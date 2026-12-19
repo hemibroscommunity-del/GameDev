@@ -81,6 +81,26 @@
   .refs .btn:disabled { opacity:.68; }
   .copy-result { min-height:1.5em; font-size:14px; }
   .send li b { color:var(--brass); }
+  #bow .num { padding:0 5px; }
+  #bow-dirs { gap:6px; }
+  #bow-dirs .btn { flex:auto; padding:0 10px; font-size:15px; }
+  #bow-dirs .on { background:var(--brass); color:#1b140a; }
+  #bow-aim { color:#F3D9A2; font-size:15px; }
+  #bow-refs { display:grid; grid-template-columns:1fr; gap:4px; }
+  #bow-refs figure { display:grid; align-items:end; }
+  #bow-refs img { margin:auto; background:white; }
+  #bow-look { height:111px; }
+  #bow-guide { width:100%; height:auto; }
+  #bow [data-copy] { width:100%; }
+  #bow summary { padding:12px 0; cursor:pointer; color:var(--brass); font-weight:600; }
+  #bow-gear { border-top:1px solid var(--line); margin-top:14px; }
+  @media (max-width:540px) {
+    #bow-dirs .btn { flex:1 0 28%; min-width:0; padding:0 2px; font-size:clamp(13px,3.8vw,15px); }
+  }
+  @media (min-width:720px) {
+    #bow-refs { grid-template-columns:1fr 2fr; gap:14px; }
+    #bow-look { height:155px; }
+  }
 </style>
 </head>
 <body>
@@ -88,6 +108,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
+  <p class="sub"><a href="#bow"><b>Next up · Bow shot</b></a> Start with East, then work through the other four shots before the dodge roll.</p>
   <p class="sub"><a href="#act-armour"><b>Step 12. Hit reaction armour</b></a> has roomier sheets for all five directions. The sword swing references are in the same step.</p>
 </header>
 
@@ -308,10 +329,78 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("paint the whole sword magenta, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
+<section class="card" id="bow">
+  <h2><span class="num">8B</span>Bow shot</h2>
+  <p><b>Start with East.</b> Attach pictures 1 and 2 in a new Gemini chat and paste the shot prompt. Check the three poses before dressing him.</p>
+  <div class="row" id="bow-dirs" role="group" aria-label="Shot direction">
+    <button class="btn on" data-bow="east">East</button>
+    <button class="btn" data-bow="south">South</button>
+    <button class="btn" data-bow="southwest">Southwest</button>
+    <button class="btn" data-bow="northwest">Northwest</button>
+    <button class="btn" data-bow="north">North</button>
+  </div>
+  <p id="bow-aim" aria-live="polite"></p>
+  <div class="pics refs" id="bow-refs">
+    <figure>
+      <img id="bow-look" src="hit-look-east.png" alt="Painted hero &middot; match his look">
+      <figcaption>1. Painted hero &middot; match his look</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="bow-look" data-number="1">Copy picture 1</button>
+        <a class="btn" id="bow-look-save" href="hit-look-east.png" download="brotown-bow-look-east.png" aria-label="Save picture 1">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
+    </figure>
+    <figure>
+      <img id="bow-guide" src="bow-guide-east.png" alt="Ready &middot; full draw &middot; release">
+      <figcaption>2. Ready &middot; full draw &middot; release</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="bow-guide" data-number="2">Copy picture 2</button>
+        <a class="btn" id="bow-guide-save" href="bow-guide-east.png" download="brotown-bow-guide-east.png" aria-label="Save picture 2">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
+    </figure>
+  </div>
+    <div class="row"><button class="btn brass" data-copy="p-bow">Copy shot prompt</button></div>
+    <details><summary>Read shot prompt</summary><div class="prompt" id="p-bow"></div></details>
+  <p class="mut">Check that his fingers hold the cyan grip, the pink string reaches his cheek in frame 2 and snaps straight in frame 3. The game adds the arrow. Keep all three cells and the white margins.</p>
+  <details id="bow-gear">
+    <summary>After the shot looks right &middot; Armour and T-shirt</summary>
+    <p>Keep the same direction selected. Save the accepted painted shot before you start. It replaces the standing reference for these steps.</p>
+    <h3>A. Full steel</h3>
+    <p>In a fresh chat attach the approved shot first, then this armour design.</p>
+    <div class="pics refs">
+    <figure>
+      <img id="bow-design" src="armour-design.jpg" alt="Steel design for A only">
+      <figcaption>2. Steel design for A only</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="bow-design" data-number="2">Copy picture 2</button>
+        <a class="btn" id="bow-design-save" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
+    </figure>
+    </div>
+    <div class="row"><button class="btn brass" data-copy="p-bowarm">Copy prompt A</button></div>
+    <details><summary>Read prompt A</summary><div class="prompt" id="p-bowarm"></div></details>
+    <h3>B. Chest and shoulders</h3>
+    <p>Use the full steel result from A as the only reference.</p>
+    <div class="row"><button class="btn brass" data-copy="p-bowchest">Copy prompt B</button></div>
+    <details><summary>Read prompt B</summary><div class="prompt" id="p-bowchest"></div></details>
+    <h3>C. Greaves and boots</h3>
+    <p>Start again from A in a fresh chat. Attach the full steel result.</p>
+    <div class="row"><button class="btn brass" data-copy="p-bowlegs">Copy prompt C</button></div>
+    <details><summary>Read prompt C</summary><div class="prompt" id="p-bowlegs"></div></details>
+    <h3>D. T-shirt</h3>
+    <p>Open a fresh chat with only the approved unarmoured shot.</p>
+    <div class="row"><button class="btn brass" data-copy="p-bowshirt">Copy prompt D</button></div>
+    <details><summary>Read prompt D</summary><div class="prompt" id="p-bowshirt"></div></details>
+  </details>
+  <p class="mut">The game mirrors east to west, southwest to southeast and northwest to northeast. Five painted shots cover all eight directions.</p>
+</section>
+
 <div class="card" id="roll">
   <!-- v2.3.7165: step 9, his dodge roll (the owner: "Go recommended", 2026-12-10); its words in ./app.js p-roll, one direction at a time -->
   <h2><span class="num">9</span>Dodge roll</h2>
-  <p>The next motion, drawn as the swing was: <b>one picture for each direction</b>, 8 frames in a row, him doing a forward roll. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
+  <p>After the bow shot, draw a forward roll. Make <b>one picture for each direction</b> with 8 frames in a row. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
   <p class="mut">Picture 2 is one roll on the same plain figure, filmed from all five directions: a crouch, the dive onto his hands, over his shoulders and back, up onto his feet, and standing again. He rolls on the spot: the game moves him along. No sword: the game hides it while he rolls.</p>
   <div class="row" id="roll-dirs">
     <button class="btn on" data-roll="south">Facing you</button>
@@ -539,6 +628,7 @@
     <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
     <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
     <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
+    <li><b>Step 8B</b> Send the three-frame bow shot for each direction, starting with East. Keep A, B, C and D together for each approved shot.</li>
     <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
     <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which). The second try: A2 and B2.</li>
     <li><b>Step 11</b>: for each direction you did, Gemini's four pictures, A (the armour on him), B (the chest armour alone), C (the leg armour alone) and D (the T-shirt), each whole as it gave it back (say the direction, and which is which).</li>
@@ -549,6 +639,6 @@
 
 <p class="mut" style="margin-top:18px">The plan: <code>docs/CHARACTER-REMAKE-PLAN.md</code>, part 5.</p>
 </div>
-<script type="module" src="./app.js?v=7170"></script>
+<script type="module" src="./app.js?v=7170-bow"></script>
 </body>
 </html>

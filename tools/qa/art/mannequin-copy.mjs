@@ -110,6 +110,34 @@ try {
       console.log('ok', motion, dir);
     }
   }
+  // Step 8B uses the bow's own five source directions, including NW.
+  assert.equal(await page.locator('[data-bow="east"]').getAttribute('aria-pressed'), 'true');
+  await page.locator('#bow-gear > summary').tap();
+  for (const dir of ['east', 'south', 'southwest', 'northwest', 'north']) {
+    await page.locator('[data-bow="' + dir + '"]').tap();
+    assert.equal(await page.locator('[data-bow][aria-pressed="true"]').getAttribute('data-bow'), dir);
+    await checkPicture('bow-look', dir === 'northwest' ? 'bow-look-northwest.png' : 'hit-look-' + dir + '.png');
+    await checkPicture('bow-guide', 'bow-guide-' + dir + '.png');
+    if (dir === 'east') await checkPicture('bow-design', 'armour-design.jpg');
+    const sizes = await page.locator('#bow-guide').evaluate(img => [img.naturalWidth, img.naturalHeight]);
+    assert.deepEqual(sizes, [3072, 1024]);
+    const buttons = await page.locator('#bow [data-copy]').all();
+    assert.equal(buttons.length, 5);
+    for (const btn of buttons) {
+      const id = await btn.getAttribute('data-copy');
+      const prompt = await page.locator('#' + id).textContent();
+      assert(prompt.includes(dir.toUpperCase() + ','));
+      if (id === 'p-bow') {
+        assert.match(prompt, /1\. Ready.*2\. Full draw.*3\. Release/s);
+        assert.match(prompt, /No arrow/);
+        assert.match(prompt, /3072 × 1024/);
+      } else assert.match(prompt, /original coordinates/);
+      await btn.tap();
+      await page.waitForFunction(id => document.querySelector('[data-copy="' + id + '"]').textContent === 'Copied', id);
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt);
+    }
+    console.log('ok bow', dir);
+  }
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
   await page.locator('[data-picture="actarm-strip"]').tap();
   const fig = page.locator('#actarm-strip').locator('..');
