@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "3d69415ca88c2b6b23e26f502e53d6a1a0db955b",
+  "tree": "caa339fc3da544b19cad5827402f7af6df32ecc0",
+  "committedAt": "2026-12-19T06:25:51-08:00",
+  "subject": "Keep Bank transfers, Marketplace orders and town controls in reach on phones (v2.3.7342) (#2692)",
+  "files": 10660,
+  "bytes": 1288165288,
+  "listingSha256": "2cd3802a5a42a806c47c87ae02f13dadb60f3386b337f466327235f8bb7002dd",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
