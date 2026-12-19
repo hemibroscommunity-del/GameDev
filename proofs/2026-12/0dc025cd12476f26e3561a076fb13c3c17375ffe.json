@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0dc025cd12476f26e3561a076fb13c3c17375ffe",
+  "tree": "00544089619216c9d5dc473ed75602b2229960c9",
+  "committedAt": "2026-12-19T07:26:03-08:00",
+  "subject": "Keep quest actions, equipment and reading controls in reach on phones (v2.3.7361) (#2695)",
+  "files": 10661,
+  "bytes": 1288190289,
+  "listingSha256": "e0ba7f2bce53edf853fc4012c286e31346fd25959b2fa2b4092144d174427f94",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
