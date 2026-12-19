@@ -102,6 +102,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
+import { newBroSize } from '../../../src/rendering/newBro.js';
 import { FRAMES, HEAD_FIT } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
 import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his standing head (no imports) */
 import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
@@ -369,7 +370,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
        (both his, at his one scale: his running head over his standing head) */
     const fit = seen.map((s) => {
       const run = s.b && s.b.pose === 'jog' ? s.b.hat : null, stand = s.c && s.c.pose === 'stand' ? s.c.hat : null;
-      const head = (HEAD_FIT[s.dir] || 1) / (STAND_HEAD_FIT[s.dir] || 1);
+      const head = (HEAD_FIT[s.dir] || 1) / (STAND_HEAD_FIT[s.dir] || 1)
+        * newBroSize('jog', s.dir) / newBroSize('stand', s.dir);
       return { dir: s.dir, standing: s.c && s.c.dir, run, stand, fit: run && stand ? +(run / stand / head).toFixed(3) : null };
     });
     rec.ok(`5. a ${HAT} sits on his running head as standing (${fit.map((f) => f.dir + ' ' + f.fit).join(', ')})`, fit.every((f) => f.standing === f.dir && f.fit != null && Math.abs(f.fit - 1) <= 0.03), fit);
@@ -478,14 +480,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`11. his hat on in every frame of every swing, his beard where it has a facing (${worn.map((w) => w.dir + ' ' + w.hat + '/' + w.beard).join(', ')})`,
         worn.every((w) => w.hat === 8 && (BEARD_FACINGS.includes(SWING8.find((r) => r[0] === w.dir)[3]) ? w.beard === 8 : true)), worn);
       /* his size: the sprite's scale is his standing's, 2 x his standing height in world px over standH (newBroSwing.js SHEET) */
-      const scales = swings.map((w) => ({ dir: w.dir, s: w.frames[0] && +w.frames[0].scale.toFixed(4) }));
+      const scales = swings.map((w) => ({ dir: w.dir, s: w.frames[0] && +(w.frames[0].scale / newBroSize('swing', w.dir)).toFixed(4) }));
       const heads = swings.map((w) => {
         const row = SWING8.find((r) => r[0] === w.dir);
         return { dir: w.dir, got: w.frames.map((f, i) => (f && f.head === (SWING_FRONT[row[3]][i] ? 'over' : 'under') ? 'ok' : `${i}:${f ? f.head : 'none'}`)) };
       });
       rec.ok(`11. the sword over his head pieces where the strip has it before his face or beard (${Object.entries(SWING_FRONT).map(([d, f]) => d + ' ' + f.map((v, i) => (v ? i : null)).filter((v) => v !== null).join('')).join(', ')}), under them in the rest`,
         heads.length === 8 && heads.every((h) => h.got.every((g) => g === 'ok')), heads);
-      rec.ok(`11. one size for every way he swings (${scales.map((x) => x.dir + ' ' + x.s).join(', ')})`, scales.every((x) => x.s > 0) && Math.max(...scales.map((x) => x.s)) / Math.min(...scales.map((x) => x.s)) < 1.15, { scales, standH: Object.fromEntries(Object.entries(SWING_SHEET).map(([k, v]) => [k, v.standH])) });
+      rec.ok(`11. consistent swing scale after profile correction (${scales.map((x) => x.dir + ' ' + x.s).join(', ')})`, scales.every((x) => x.s > 0) && Math.max(...scales.map((x) => x.s)) / Math.min(...scales.map((x) => x.s)) < 1.15, { scales, standH: Object.fromEntries(Object.entries(SWING_SHEET).map(([k, v]) => [k, v.standH])) });
       rec.ok(`11. pictures of him swinging in ${OUT}`, SWING8.every(([d]) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => fs.existsSync(path.join(OUT, `swing-${d}-${i}.png`)))));
     }
     /* v2.3.7165: his getting hit (9) */

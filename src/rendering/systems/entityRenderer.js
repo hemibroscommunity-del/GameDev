@@ -171,7 +171,8 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
+import { jogPlant } from '../jogPlant.js';
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, profileLift, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -10696,7 +10697,7 @@ export class EntityRenderer {
         const _pDsc = display.scale.y || 1;
         S._peerStandGeom.set(id, {
           bodyH: (_pRows.feet - _pRows.crown + 1) * _pStand * _pDsc,
-          footY: display.y + (_pRows.feet - 128) * _pStand * _pDsc,
+          footY: display.y - profileLift('stand', _pDir) + (_pRows.feet - 128) * _pStand * _pDsc,
           dir: _pDir,   /* which facing's rows these are -- for QA, and the one
                            thing that must equal the owner's own for parity */
         });
@@ -10856,6 +10857,10 @@ export class EntityRenderer {
         : (_rDodge ? 'dodge' : (_rJump ? 'jog' : (isHit ? 'hit' : (_rLk ? _rLk.pose : ((isMoving && !beltHoldsJog(facing, other.equip && other.equip.chest, other.equip && other.equip.legs, true)) ? 'jog' : 'stand')))));   /* v2.3.5560: standing while the belt's jog sheet is on its way (beltHold.js) */
       const spritesAvailable = hasPose(pose) || hasPose('stand');
       let useSprite = false;
+      if (_rexStandIn || pose !== 'jog') {
+        display._prevJogFrame = null;
+        display._jogAir = false;
+      }
       if (!_rexStandIn && spritesAvailable) {
         const spriteBody = display._spriteBody;
         let { dir, mirror } = resolveDirection(facing);
@@ -10867,6 +10872,7 @@ export class EntityRenderer {
           const _ds = Math.round((_rDodge.angle || 0) / (Math.PI / 4));
           ({ dir, mirror } = dodgeSheetDir(SECTORS[((_ds % 8) + 8) % 8]));
         }
+        display.y -= profileLift(pose, dir);
         let frameIdx = 0;
         let _rJogPhase = null;  /* v2.3.1367: cycle phase for native-count fullset playback */
         if (pose === 'jog') {
@@ -10910,9 +10916,8 @@ export class EntityRenderer {
           /* ...and kicks up dust at each footfall of it, on its own foot-plant
              frames (the ground's colour is yours to look up only under your
              own boots: a peer's is the dirt's) */
-          if (!_rJump && !_rClimb && display._prevJogFrame !== frameIdx) {
-            const _rPlant = _jogPlantCrossed(jogFootFrames(JOG_FOOT_FRAMES, dir), display._prevJogFrame,   /* v2.3.7165: ?newbro=1, his */ frameIdx, fc, false,
-              now - (display._prevJogAt || 0), _rCyc);
+          if (jogPlant(display, jogFootFrames(JOG_FOOT_FRAMES, dir), dir, frameIdx,
+            fc, false, now, _rCyc, !!(_rJump || _rClimb))) {
             /* ═══ v2.3.3343: ...AND IS HEARD AT EVERY FOOTFALL ═══
                Another player's steps were silent (SOUND-GAPS §5): on the same
                foot-plant frames as yours, the ground under THEIR boots (the
@@ -10920,22 +10925,20 @@ export class EntityRenderer {
                their share by distance -- a budget of its own
                (eventSounds.peerStepShare), so a crowd's walking never drowns
                their blows. */
-            if (_rPlant && typeof window !== 'undefined' && window.BT_AUDIO) {
+            if (typeof window !== 'undefined' && window.BT_AUDIO) {
               const _sx = other.renderX || other.x || 0, _sy = other.renderY || other.y || 0;
               const _sk = peerStepShare(S, _sx, _sy);
               if (_sk > 0) {
                 try { window.BT_AUDIO.footstep(_arm, groundStepAt(S, _sx, _sy + playerGroundDy(S.currentZone, _sx, _sy)), _sk); } catch (e) { /* sound only */ }
               }
             }
-            if (other._sp && _rPlant) {
+            if (other._sp) {
               const _ox = other.renderX || other.x || 0, _oy = other.renderY || other.y || 0;
               const _ov = Math.abs(other._vx || 0) + Math.abs(other._vy || 0) > 0.0001;
               sprintDust(S, _ox, _oy + playerGroundDy(S.currentZone, _ox, _oy), 'dirt',
                 _ov ? Math.atan2(other._vy || 0, other._vx || 0) : null, 1, 3);
               if (typeof window !== 'undefined' && window.__btProbe) window.__btPeerSprintDust = (window.__btPeerSprintDust || 0) + 1;
             }
-            display._prevJogFrame = frameIdx;
-            display._prevJogAt = now;
           }
           /* QA (mp-sprint), armed by the harness only: each peer's loop now */
           if (typeof window !== 'undefined' && window.__btProbe) {
@@ -12716,6 +12719,9 @@ export class EntityRenderer {
        BODY_DIR_SCALE map (silhouette-height normalization), replacing the
        old hand-tuned bump stack. */
     const bodyScale = bodyDirScale(pose, dir) * LOCAL_SCALE;
+    const lift = profileLift(pose, dir);
+    display.y -= lift;
+    const standOriginY = display.y + lift - profileLift('stand', dir);
     /* v2.3.3146: and the body scale the head traits were placed against this
        frame (_placeTrait's absBodyScale) -- mp-gatherlook divides a trait's
        scale by it to read the pose's trait size (poseTraitMul) */
@@ -12753,7 +12759,7 @@ export class EntityRenderer {
       const _pr = bodyRows('stand', dir);
       const _pbs = bodyDirScale('stand', dir) * LOCAL_SCALE;
       const _pds = display.scale.y || 1;
-      S._standInFootY = display.y + (_pr.feet - 128) * _pbs * _pds;
+      S._standInFootY = standOriginY + (_pr.feet - 128) * _pbs * _pds;
       S._standInBodyH = (_pr.feet - _pr.crown + 1) * _pbs * _pds;
     }
     /* v2.3.551: set true once the full covering set hides the body, so the
@@ -12822,25 +12828,11 @@ export class EntityRenderer {
         if (jumping) {
           frameIdx = jumpFrame(dir, fc, jumpPhase(S._jump, now));
           _jogPhase = (frameIdx + 0.5) / fc;
-          display._prevJogFrame = frameIdx;
-          display._prevJogAt = now;
-          display._jogAir = true;
         } else if (climbing) {
           /* v2.3.3994: no footstep on the vines (as in the air) */
           frameIdx = climbFrame(S._climb.dist, fc);
           _jogPhase = (frameIdx + 0.5) / fc;
-          display._prevJogFrame = frameIdx;
-          display._prevJogAt = now;
-          display._jogAir = true;
           S._climbFrame = frameIdx;   /* QA (__btClimb) */
-        } else if (display._jogAir) {
-          /* the touch-down frame: the loop picks up where the clock says, and
-             the plants it passed in the air were not steps (v2.3.3015's
-             _jogPlantCrossed counts any plant passed within a stride) -- the
-             landing's step is the jump's own (jumpActions.js landJump) */
-          display._jogAir = false;
-          display._prevJogFrame = frameIdx;
-          display._prevJogAt = now;
         }
         display._jumpFrameIdx = jumping ? frameIdx : null;   /* QA (__btJumpFx) */
         if (!climbing && S._climbFrame != null) S._climbFrame = null;   /* v2.3.3994 */
@@ -12854,28 +12846,21 @@ export class EntityRenderer {
            the frame index is unchanged). Cadence therefore follows the
            animation: quicker for N/S/E/NE, slower for the long SW/SE cycle. */
         const _contacts = jogFootFrames(JOG_FOOT_FRAMES, dir);   /* v2.3.7165: ?newbro=1 -- his run's, by facing */
-        /* Edge-trigger: fire once when the animation first lands on a plant
-           frame (works forward + backpedal; the jog advances <=1 frame/tick). */
-        if (display._prevJogFrame !== frameIdx) {
-          /* v2.3.3015: a plant passed since the last draw, not only one
-             landed on (_jogPlantCrossed) */
-          const _plant = _jogPlantCrossed(_contacts, display._prevJogFrame, frameIdx, fc, isMovingBackward,
-            now - (display._prevJogAt || 0), effectiveCycle);
-          if (_plant && typeof window !== 'undefined' && window.BT_AUDIO) {
+        if (jogPlant(display, _contacts, dir, frameIdx, fc, !!isMovingBackward,
+          now, effectiveCycle, !!(jumping || climbing))) {
+          if (typeof window !== 'undefined' && window.BT_AUDIO) {
             /* v2.3.2967: on the ground drawn under the feet (the Wheel; null
                elsewhere, which is today's dirt step) */
             window.BT_AUDIO.footstep(isWearingArmor(), footstepSurface(S));
           }
           /* v2.3.3015: a sprinting foot kicks up a puff of the ground it
              lands on, thrown back against the run (game/sprint.js) */
-          if (_plant && isSprinting(S)) {
+          if (isSprinting(S)) {
             const _moving = Math.abs(P.vx || 0) + Math.abs(P.vy || 0) > 0.01;
             sprintDust(S, P.x, P.y + playerGroundDy(S.currentZone, P.x, P.y), footstepSurface(S) || 'dirt',
               _moving ? Math.atan2(P.vy || 0, P.vx || 0) : null, 1, 4);
             if (typeof window !== 'undefined' && window.__btProbe) window.__btSprintDust = (window.__btSprintDust || 0) + 1;
           }
-          display._prevJogFrame = frameIdx;
-          display._prevJogAt = now;
         }
       } else if (pose === 'hit') {
         const hitT = (now - (S._hitFlash || 0)) / 250;
@@ -13376,7 +13361,7 @@ export class EntityRenderer {
          old constants were south's, so every other facing was sized and
          planted against a body that is not the one on screen. */
       const _sRows = bodyRows('stand', dir);
-      S._swordFootY = display.y + (_sRows.feet - 128) * _standBodyScale * _dscale;
+      S._swordFootY = standOriginY + (_sRows.feet - 128) * _standBodyScale * _dscale;
       /* Also publish the avatar's drawn body height (crown-to-foot ~188px in
          the source frame) so the stand-in renders at the matching size for this
          facing / zone. */

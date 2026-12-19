@@ -40,7 +40,7 @@
  * No import from the renderers (four-lines rule 3): they hand in what this
  * needs.  QA: window.__btNewBroSwing (the last swing drawn), mp-newbro.
  */
-import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroBeard } from './newBro.js';
+import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroSize, newBroBeard } from './newBro.js';
 import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
 import { clipBoxOrSelf } from './hairClip.js';
 import { getEquip } from './gearCatalog.js';
@@ -232,7 +232,10 @@ function hisLooks(l) {
 export function drawNewBroSwing(r, S, p) {
   const at = pick(r._newSwing, newBroSwingFacing(swingFacing(S), S._swordSwingDir), p, swordCutDir(S));
   if (!at) return;
-  const bodyH = (S._swordBodyH != null) ? S._swordBodyH : 84;
+  /* His movement and cut may face different ways. Undo only the stance
+     correction already present in bodyH before sizing the whole cut. */
+  const bodyH = (S._swordBodyH != null ? S._swordBodyH / newBroSize('stand', S._renderFacing) : 84)
+    * newBroSize('swing', at.src);
   const footY = (S._swordFootY != null) ? S._swordFootY : S.player.y;
   const sp = r.swordSprite, wsp = r.swordWeaponSprite;
   const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
@@ -280,7 +283,8 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
   const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);
   const eq = o.equip || {};
   const shirt = eq.shirt !== undefined ? eq.shirt : (o.shirt && o.shirt !== 'none' ? 'tshirt' : 'none');
-  place(r._newSwing, at, set, o.renderX ?? o.x, g.footY, g.bodyH, look,
+  const bodyH = g.bodyH / newBroSize('stand', g.dir) * newBroSize('swing', at.src);
+  place(r._newSwing, at, set, o.renderX ?? o.x, g.footY, bodyH, look,
     { legs: eq.legs, chest: eq.chest, shirt }, o.shirt || 'tshirt', o.shirtColor);
   set.weapon.tint = weaponTint(o.wpnType, o.wpnMat);
   orderGear(r, set, set.chest, at);

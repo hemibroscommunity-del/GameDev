@@ -25,7 +25,8 @@
  * Break: newBro.js frameEnds `at += heels.includes(i) ? other : heel` ->
  * FAIL 2.
  */
-import { frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS, FRAME_SLOW } from '../../src/rendering/newBro.js';   /* v2.3.7166: + FRAME_SLOW */
+import { jogPlant } from '../../src/rendering/jogPlant.js';
+import { newBroSize, frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS, FRAME_SLOW } from '../../src/rendering/newBro.js';   /* v2.3.7166: + FRAME_SLOW */
 import * as RUN from '../../src/rendering/newBroRun.js';
 
 let failed = 0;
@@ -34,6 +35,33 @@ const check = (name, ok, detail) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok || detail === undefined ? '' : '  ' + JSON.stringify(detail).slice(0, 600)));
 };
 
+check('profile scale follows the pose and mirror', ['east','west'].every(d =>
+  newBroSize('stand',d) === 1.04 && newBroSize('jog',d) === 1.06 &&
+  newBroSize('hit',d) === 1.04 && newBroSize('swing',d) === 1.13) && newBroSize('swing','northeast') === 1);
+for (const [dir, fc] of Object.entries(RUN.FRAMES)) {
+  const display = {};
+  let t = 0;
+  const step = (i, rev=false, air=false) => {
+    const plant = jogPlant(display, RUN.FOOT_FRAMES[dir], dir, i, fc, rev, t += 10, 900, air);
+    display._animPose = 'jog';
+    display._animDir = dir;
+    return plant;
+  };
+  const heard = Array.from({length:fc}, (_,i)=>i).filter(i=>step(i) && !step(i));
+  check(dir + ' sounds only on planted frames', String(heard) === String(RUN.FOOT_FRAMES[dir]), heard);
+  const f = RUN.FOOT_FRAMES[dir][0];
+  check(dir + ' no midair or extra landing step', !step(f,true,true) && !step(f,true));
+}
+{
+  const d = { _animPose:'jog', _animDir:'east' };
+  const foot = (f, rev=false) => jogPlant(d, [0,6], 'east', f, 12, rev, t += 85, 1100, false);
+  let t = 0;
+  check('catch skipped plant, skip reversal seek', !foot(5) && foot(7) && !foot(9,true) && foot(5,true));
+  d._animDir = 'north';
+  check('turn cannot cross old sheet contacts', !foot(1,true));
+  d._animDir = 'east'; d._animPose = 'stand';
+  check('restart cannot cross stale contacts', !foot(11,true));
+}
 const heels = RUN.FOOT_FRAMES.east;
 const ends = frameEnds(8, heels, 0.6);
 check('1: the ends rise to exactly 1', !!ends && ends.length === 8 && ends[7] === 1 && ends.every((e, i) => i === 0 || e > ends[i - 1]), ends);
