@@ -25,6 +25,7 @@ import { sw } from '../../../game/switches.js';
 import { tallSheetPx, tallHitStep } from '../../../game/tallSheet.js';
 import { onSafeGround } from '../../../game/trapping.js';
 import { ZONES } from '../../../data/zones.js';
+import { heroSectionBus } from './heroSectionBus.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { bandSideways } from '../bandSideways.js';
 import { winVh } from '../playViewport.js';
@@ -41,7 +42,7 @@ let _foot = 0;
 let _hudEl = null;
 let _ro = null;
 const _subs = new Set();
-function told() { _subs.forEach((fn) => { try { fn(); } catch (e) { /* its own */ } }); }
+export function tallSheetChanged() { _subs.forEach((fn) => { try { fn(); } catch (e) { /* its own */ } }); }
 /** Hear when the kept foot moves (BottomDashboard draws again). */
 export function tallSheetSubscribe(fn) { _subs.add(fn); return () => _subs.delete(fn); }
 
@@ -56,7 +57,7 @@ function watchHud() {
     _ro = new ResizeObserver(() => {
       let foot = 0;
       try { foot = Math.round(el.getBoundingClientRect().bottom); } catch (e) { foot = 0; }
-      if (foot !== _foot) { _foot = foot; told(); }
+      if (foot !== _foot) { _foot = foot; tallSheetChanged(); }
     });
     _ro.observe(el);
   } catch (e) { _ro = null; }
@@ -72,7 +73,9 @@ export function tallSheetNow() {
   const open = !!st && st.mode === 'expanded';
   if (!open || !stack.length) return 0;
   watchHud();
-  return tallSheetPx({ on: true, side, open, top: stack[stack.length - 1], root: stack[0], vh: winVh(), hudBottom: _foot });
+  const top = stack[stack.length - 1];
+  const heroSection = top === 'hero' ? (heroSectionBus.peek()?.section || heroSectionBus.shown) : null;
+  return tallSheetPx({ on: true, side, open, top, root: stack[0], heroSection, vh: winVh(), hudBottom: _foot });
 }
 
 /* ── a hit taken while it is up ── */

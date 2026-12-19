@@ -1380,7 +1380,10 @@ export const BottomDashboard = () => {
   /* ...its class and probe follow what is drawn; the status frame's kept foot moving (its ResizeObserver,
      tallSheetWire.js) draws the band again */
   useEffect(() => { tallSheetShown(tallPx); });   /* every commit: a toggle that is a no-op when nothing moved */
-  useEffect(() => tallSheetSubscribe(() => force((v) => v + 1)), []);
+  useEffect(() => tallSheetSubscribe(() => {
+    stampSheetH();
+    force((v) => v + 1);
+  }), []);
   const litRoot = mode === 'bar' ? null
     /* v2.3.2176: 'dashboard' is a real destination sideways (PANELS.dashboard,
        the 2x4 column) but it is not in DESTINATIONS, so it fell through to the

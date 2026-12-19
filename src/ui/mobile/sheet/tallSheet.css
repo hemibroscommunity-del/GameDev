@@ -11,3 +11,126 @@ html.bt-tall-sheet [data-skill-detail]{display:grid;grid-template-columns:minmax
 html.bt-tall-sheet [data-skill-detail] > .bt-back-link{grid-column:1;grid-row:1;min-height:44px;min-width:44px;font-size:13px!important;padding:0 10px 0 0!important}
 html.bt-tall-sheet [data-skill-detail] > [data-skill-head]{grid-column:1;grid-row:2}
 html.bt-tall-sheet [data-skill-detail] > [data-skill-how]{grid-column:2;grid-row:1 / span 2;min-width:0}
+
+/* v2.3.7361. Leave the quest list in its own scroller. A long objective
+   or a reward list must never displace the buttons on its right. */
+html.bt-tall-sheet [data-quest-card][data-journal-focus] {
+  flex-direction: row !important; overflow: hidden !important; gap: 8px !important;
+}
+html.bt-tall-sheet [data-quest-details] {
+  display: flex !important; flex: 1; min-width: 0; flex-direction: column; gap: 5px;
+  position: relative; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+}
+html.bt-tall-sheet [data-quest-foot] { flex-direction: column; justify-content: center; width: clamp(96px, 16vw, 148px); }
+html.bt-tall-sheet [data-quest-foot]:empty { display: none !important; }
+html.bt-tall-sheet [data-quest-foot] button { min-height: 44px; max-height: 54px; }
+html.bt-tall-sheet [data-quest-track],
+html.bt-tall-sheet [data-quest-face] { min-height: 44px; min-width: 44px; }
+html.bt-tall-sheet [data-quest-words] button { min-height: 44px !important; }
+html.bt-tall-sheet [data-quest-speech] { top: 0 !important; }
+html.bt-tall-sheet [data-quest-speech] button { min-height: 44px; min-width: 44px; }
+
+/* Two native 44px volume controls beside the switch. */
+html.bt-tall-sheet [data-sound-settings] {
+  display: grid; grid-template-columns: minmax(138px, 26%) minmax(0, 1fr);
+  grid-template-rows: 44px 44px; column-gap: 12px;
+}
+html.bt-tall-sheet [data-sound-settings] > :first-child { grid-row: span 2; }
+html.bt-tall-sheet [data-volume-row] > span:first-child { flex-basis: 60px !important; }
+
+/* The controls stay on the left. Each column has its own scroll range,
+   including when a player opens Add friend or makes the text larger. */
+html.bt-tall-sheet :is([data-dash-social], [data-notif-panel], [data-about]) {
+  display: grid; grid-template-columns: clamp(165px, 30%, 245px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); gap: 12px; padding-bottom: 4px !important;
+  overflow: hidden !important; mask-image: none !important; -webkit-mask-image: none !important;
+}
+html.bt-tall-sheet :is([data-dash-social], [data-notif-panel], [data-about]) > div,
+html.bt-tall-sheet [data-about-links] {
+  display: block !important; overflow-y: auto; overscroll-behavior: contain;
+}
+html.bt-tall-sheet [data-social-controls] > div:first-child { flex-wrap: wrap; gap: 4px !important; }
+html.bt-tall-sheet [data-social-controls] > div:first-child > span { flex-basis: 100% !important; }
+html.bt-tall-sheet [data-social-tabs] { flex-direction: column; }
+html.bt-tall-sheet [data-notif-onscreen] { width: 100%; margin-top: 6px; }
+[data-about-article] { max-width: 65ch; margin: 0 auto; }
+[data-about-links] button {
+  display: block; width: 100%; min-height: 44px; padding: 4px 10px; text-align: left;
+  background: #20374c; border: 1px solid #465d76; color: #ffda8b;
+  font: inherit; font-size: 14px; font-weight: 700; border-radius: 7px; margin-bottom: 3px;
+}
+html.bt-tall-sheet [data-achv-panel="1"] {
+  display: grid; grid-template-columns: 194px minmax(0, 1fr); align-items: start; column-gap: 10px;
+}
+html.bt-tall-sheet [data-achv-controls] {
+  display: block !important; position: sticky; top: 0; grid-row: 1;
+}
+html.bt-tall-sheet [data-achv-controls] [role="group"] {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2px !important;
+}
+html.bt-tall-sheet [data-achv-controls] [data-achv-chip] > span { width: 100%; padding-inline: 3px !important; }
+html.bt-tall-sheet [data-achv-panel="1"] > :not([data-achv-controls]) { grid-column: 2; }
+
+html.bt-tall-sheet [data-journey-records] { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+html.bt-tall-sheet [data-journey-records] > div { padding: 4px 2px !important; text-align: center; }
+html.bt-tall-sheet [data-journey-records] img { display: none; }
+html.bt-tall-sheet [data-journey-records] > div > div > div {
+  white-space: normal !important; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+html.bt-tall-sheet [data-journey-records] > div > div > div:first-child { font-size: 14px !important; }
+html.bt-tall-sheet [data-journey-acc] > div:has([data-journey-acc-cell]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Equipment uses the existing figure, six slots and the same stat controls.
+   Keep a selected item or expanded stat family scrollable under Close. */
+[data-bro-popup="Overview"] [data-family] > button { min-height: 36px; }
+html.bt-tall-sheet [data-bro-popup="Overview"] {
+  padding: 0 6px 4px !important; mask-image: none !important; -webkit-mask-image: none !important;
+}
+html.bt-tall-sheet [data-bro-popup-head="Overview"] {
+  height: 44px !important; top: 0 !important; margin-top: 0 !important; padding-top: 0 !important;
+}
+html.bt-tall-sheet [data-bro-popup-close="Overview"] { height: 44px !important; }
+html.bt-tall-sheet [data-equipment-body] { flex-wrap: nowrap !important; gap: 10px !important; }
+html.bt-tall-sheet [data-equipment-body] [data-charview] {
+  height: 96px !important; width: 64px !important;
+  display: flex; justify-content: center;
+}
+html.bt-tall-sheet [data-equipment-body] [data-charview] > div {
+  transform: scale(.64); transform-origin: center top;
+}
+html.bt-tall-sheet [data-equipment-slots] {
+  display: grid !important; grid-template-columns: repeat(3, 46px); width: auto !important;
+}
+html.bt-tall-sheet [data-equipment-detail]:has([data-pillgroup="vitals"]) {
+  display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(140px, 1fr); gap: 10px !important;
+}
+html.bt-tall-sheet [data-equipment-detail] [data-pillgroup] { justify-content: space-evenly; min-height: 94px; }
+html.bt-tall-sheet [data-equipment-detail] [data-family] > button { min-height: 44px; }
+@media (max-width: 660px) {
+  html.bt-tall-sheet [data-equipment-body] { gap: 4px !important; }
+  html.bt-tall-sheet [data-equipment-detail]:has([data-pillgroup="vitals"]) { gap: 4px !important; }
+}
+@media (max-height: 375px) {
+  html.bt-tall-sheet [data-dash-social] { grid-template-columns: 215px minmax(0, 1fr); }
+  html.bt-tall-sheet [data-social-controls] > div:first-child > span { flex-basis: 0 !important; }
+  html.bt-tall-sheet [data-social-tabs] { flex-direction: row; }
+  html.bt-tall-sheet [data-social-tabs] button { padding-inline: 1px !important; }
+}
+html.bt-tall-sheet [data-about-links] {
+  display: grid !important; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+}
+html.bt-tall-sheet [data-about] { grid-template-columns: clamp(194px, 32%, 250px) minmax(0, 1fr); }
+html.bt-tall-sheet [data-about-links] button { text-align: center; font-size: 13px; padding: 3px; margin: 0; }
+html.bt-tall-sheet [data-quest-details] [data-journal="reward"] { flex-wrap: wrap; }
+html.bt-tall-sheet [data-equipment-detail] [data-pillgroup="offense"] { container-type: inline-size; }
+@container (max-width: 210px) {
+  [data-equipment-detail] [data-pillgroup="offense"] [data-family] > button {
+    display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 1fr 1fr; gap: 0 6px !important; padding: 3px 10px !important;
+  }
+  [data-equipment-detail] [data-pillgroup="offense"] button > img { grid-row: span 2; }
+  [data-equipment-detail] [data-pillgroup="offense"] button > span:nth-of-type(2) { grid-column: 2; }
+  [data-equipment-detail] [data-pillgroup="offense"] button > span[aria-hidden] { grid-column: 3; grid-row: 1 / span 2; }
+}

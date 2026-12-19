@@ -1,7 +1,7 @@
 card: SHT
-branch: claude/sht-tall-sheet (PR 1, tag 7360)
-prs: PR 1 (7360, working)
-state: working
+branch: codex/reading-pages-7361
+prs: tall sheet (7360, merged), reading pages (7361)
+state: ready
 
 ## Done
 
@@ -17,9 +17,12 @@ state: working
   the tall sheet with a 44 px "All skills" (SkillsPanel hooks, tallSheet.css).
   Guards: its system (systems.mjs), its ledger rows (src/state/ui.js).
 
+- PR 2 (7361) keeps quest actions visible while reading, names the sound controls, and revises Social, Achievements, Journey, Notifications and About on the tall sheet. Equipment follows the HUD order and gets the extra height only for Overview. The short Gear filter uses two rows in the bag panel.
+- Run `node tools/qa/reading-pages.mjs` from the root. The test uses local player data and the actual panels.
+
 ## Next
 
-- PR 2 (7361) waits for the orchestrator's go-ahead after PR 1's audit.
+- Check on a physical phone with the browser bars showing. Try a long quest, opening and closing Equipment, filtering the bag and changing sound levels.
 
 ## Found
 

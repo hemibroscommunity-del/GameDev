@@ -45,10 +45,11 @@ export const NotificationsPanel = () => {
           aria-pressed={shown}
           onClick={(e) => { e.stopPropagation(); notifBus.setShut(shown); }}
           className="bt-chisel bt-chisel--chip"
-          style={{ flex: 'none', minHeight: 36, padding: '0 10px', fontSize: 12, fontWeight: 800, color: COL.text, touchAction: 'manipulation', cursor: 'pointer' }}>
+          style={{ flex: 'none', minHeight: 44, padding: '0 10px', fontSize: 12, fontWeight: 800, color: COL.text, touchAction: 'manipulation', cursor: 'pointer' }}>
           {shown ? 'Hide from screen' : 'Show on screen'}
         </button>
       </div>
+      <div data-notif-body="" style={{ display: 'contents' }}>
       {rows.length ? (
         <div data-notif-lines={rows.length} style={{ fontSize: 13, lineHeight: 1.35 }}>
           {rows.map((m, i) => {
@@ -76,6 +77,7 @@ export const NotificationsPanel = () => {
       )}
       <div style={{ fontSize: 11.5, color: COL.muted, marginTop: 8, lineHeight: 1.35 }}>
         {deskWords('To silence them all, tap Settings, then Notifications.')}
+      </div>
       </div>
     </div>
   );

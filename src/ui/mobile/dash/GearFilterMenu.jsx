@@ -37,7 +37,7 @@ export const GearFilterMenu = ({ fid, allEntries, counts, weaponsHeld, box }) =>
       <div className="bt-filter-head">
         {section ? (
           <button type="button" aria-label={say(SAY, 'gearPanels.back')} data-gear-back=""
-            onClick={(e) => { e.stopPropagation(); show(null); }}>{'‹ '}{section.label}</button>
+            onClick={(e) => { e.stopPropagation(); show(null); }}><span aria-hidden="true">‹</span><span>{section.label}</span></button>
         ) : <span>{say(SAY, 'gearPanels.show')}</span>}
         <button type="button" data-esc="" data-key="Esc" data-key-at="hang" aria-label={say(SAY, 'gearPanels.closeMenu')}
           onClick={(e) => { e.stopPropagation(); gearTabBus.setMenu(false); }}>{'✕'}</button>
