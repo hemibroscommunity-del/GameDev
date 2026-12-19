@@ -92,7 +92,16 @@ function bowPrompts(dir) {
   const hands = 'Keep the bald head, eyes, hands, finger positions, bow, grip and string exactly as drawn. Keep the correct overlap wherever a forearm or the bow crosses his body. No arrow, quiver or helmet.';
   const isolate = 'Start from picture A, the complete armoured bow shot. ' + aim + ' Remove the hero, head, bare arms, hands, bow, cyan grip and every strand of string. Complete the metal hidden behind them. Preserve the original outlines, colours, rivets and joints.';
   return {
-    'p-bow': [
+    // The old North release reads as a hand crossing the back of his head.
+    // Keep the guide's scale and grip. Give the drawing hand a single path.
+    'p-bow': dir === 'north' ? [
+      'Paint ONE archer firing ONE shot NORTH in three successive frames. Picture 1 defines the hero and painted finish. Picture 2 defines the grid, scale, foot line and position of the bow. Correct the arm poses using the instructions below, even where the small pixel guide is ambiguous.',
+      'Fixed camera slightly above and directly behind him. His target is straight ahead at 12 o’clock, away from us. We see his back and the back of his bald head. Keep his gaze, shoulders, feet and camera steady. The target is off the top of the sheet.',
+      'Keep the vertical bow nearly edge-on, just to screen right of his head. The same fist holds the cyan grip in the same place in all three cells. This arm reaches away into the scene and looks short from behind. Show depth with overlap. Only the other hand draws the string.',
+      '1. READY. The drawing fingers touch the middle of the resting string near the grip. The drawing elbow is low. The string runs straight between the two bow tips.\n2. FULL DRAW. The drawing elbow comes back toward the camera and rises to shoulder height. The fingers anchor at the jaw beside the ear. The bow bends. Two taut string segments connect the tips to those fingers, making a narrow V in this view. Hide the parts blocked by his head or arm.\n3. RELEASE. The bow springs back and the string is straight again, clear of the fingers. The drawing fingers open and slide a short distance along the SAME cheek toward the ear. The elbow stays up. The hand never crosses the back of his head. Keep the grip fist closed and the bow arm extended.',
+      'One bright magenta bow with a single thin magenta string and a visible cyan grip. Reserve those colours for the weapon. No arrow or projectile in any frame. The game adds the arrow. No side view, turning, hand swap, extra limbs or duplicate strings.',
+      'Same shirtless bald man, olive cargo trousers, dark boots, clean dark outlines and soft even light. No armour, jewellery or quiver. ' + grid,
+    ].join('\n\n') : [
       'Paint my game hero firing one bow shot. Picture 1 defines the man, his proportions, colours and painted finish. Picture 2 gives the three poses, camera, hand positions and framing. Replace the pixel figure with the painted man. Use smooth, clean dark outlines, clear painted shapes and soft, even light.',
       aim + ' Keep the same camera slightly above him, stance, size and shooting direction across all three frames. Match the foot positions in picture 2.',
       '1. Ready. Extend the bow arm and touch the resting string with the other hand.\n2. Full draw. Keep the bow arm extended. Pull the string back to the cheek with the other hand. Both taut segments meet at the fingers.\n3. Release. The hand follows through behind the cheek. The string has snapped straight between the tips. Keep the bow hand on the same grip.',
@@ -463,7 +472,8 @@ function pickBow(dir) {
   }
 }
 for (const btn of document.querySelectorAll('[data-bow]')) btn.addEventListener('click', () => pickBow(btn.dataset.bow));
-pickBow('east');
+const initialShot = new URLSearchParams(window.location.search).get('shot');
+pickBow(Object.hasOwn(BOW_TURNS, initialShot) ? initialShot : 'east');
 
 // v2.3.7165: step 9's direction: its two pictures (the look is step 7's,
 // saved under this direction's roll name), their saves and its words
