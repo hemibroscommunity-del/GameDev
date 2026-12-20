@@ -185,8 +185,10 @@ export function dashInspectCheck(others, bus) {
   if (id == null || !others || typeof others !== 'object') return false;
   if (Object.prototype.hasOwnProperty.call(others, id) && others[id]) {
     const o = others[id];
-    b.touch([id, o.rpgLv, o.rpgData, o.equip, o.wpnType, o.wpnMat, o.skin, o.shirt, o.cape, o.eyeStyle, o.eyeColor, o.eyewear, o.eyewearColor,
-      o.facialhair, o.facialHairColor, o.shirtColor, o.shirtArtFront, o.shirtPattern, o.allyTag, o.clanTag]);
+    b.touch([id, o.rpgLv, o.rpgData, o.equip, o.wpnType, o.wpnMat, o.skin, o.shirt, o.cape, o.allyTag, o.clanTag,
+      o.hair, o.hairColor, o.facialhair, o.facialHairColor, o.headwear, o.hatColor, o.eyewear, o.eyewearColor,
+      o.eyeStyle, o.eyeColor, o.species, o.shirtColor, o.pants, o.shoes, o.shirtArtFront, o.shirtPattern,
+      o.pantsArt, o.pantsPattern, o.tattooArt, o.faceTattooArt, o.armTattooArt]);
     return false;
   }
   b.go({ gone: id });

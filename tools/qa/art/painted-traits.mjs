@@ -182,7 +182,7 @@ try {
   const counts = await page.evaluate(portraits, styles);
   const total = Object.values(styles).flat().length;
   assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 7, 8]);
-  assert.equal(total, 47);
+  assert.equal(total, 80);
   assert.equal(counts.visible + counts.hidden, total * 8);
   assert.equal(counts.recolored, total);
   console.log('Portraits passed', counts);

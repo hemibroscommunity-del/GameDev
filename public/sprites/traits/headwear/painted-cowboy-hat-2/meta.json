@@ -1,0 +1,57 @@
+{
+  "fullFrame": true,
+  "painted": true,
+  "poseFit": true,
+  "anchors": {
+    "south": [
+      128,
+      66
+    ],
+    "southwest": [
+      128,
+      66
+    ],
+    "east": [
+      128,
+      66
+    ],
+    "northeast": [
+      128,
+      66
+    ],
+    "north": [
+      128,
+      66
+    ]
+  },
+  "scale": {
+    "south": 0.33586915,
+    "southwest": 0.39116744,
+    "east": 0.35521455,
+    "northeast": 0.34796527,
+    "north": 0.34060526
+  },
+  "crownNudge": {
+    "south": [
+      0.7,
+      -20
+    ],
+    "southwest": [
+      -0.3,
+      -20
+    ],
+    "east": [
+      0,
+      -19
+    ],
+    "northeast": [
+      0.5,
+      -16
+    ],
+    "north": [
+      0.5,
+      -16
+    ]
+  },
+  "clipsHair": true
+}

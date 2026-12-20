@@ -69,7 +69,7 @@ for (const [group, ids] of [...Object.entries(paintedItems), ...Object.entries(p
       const p = await decodePng8(asset(root + face + '.png'), inflateSync);
       const [x, y] = meta.anchors[face];
       assert(x >= 0 && y >= 0 && x < p.w && y < p.h, root + face);
-      if (group === 'headwear') asset(root + 'hairmask/' + face + '.png');
+      if (group === 'headwear' && meta.clipsHair) asset(root + 'hairmask/' + face + '.png');
     }
     asset(root + 'thumb.png');
     asset(root + 'thumb-sw.png');
@@ -92,7 +92,7 @@ for (const [group, ids] of [...Object.entries(paintedItems), ...Object.entries(p
     traits++;
   }
 }
-assert.equal(traits, 39);
+assert.equal(traits, 72);
 const booths = Object.values(MARKET_VIEWS);
 assert.equal(new Set(booths.map(e => e.face)).size, 8);
 assert.equal(new Set(booths.map(e => e.cell)).size, 12);

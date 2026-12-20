@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, hatHasMask } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -39,6 +39,7 @@ import { getHatRef } from './traits/hatColorCatalog.js';
 import { eyewearColorTarget, getEyewearRef } from './traits/eyewearColorCatalog.js';   /* v2.3.2424 */
 import { materialIndex } from './traits/traitMaterials.js'; /* v2.3.1926 */
 import { headwearIsSolid, headwearBehindBeard } from './traits/headwearCatalog.js';   /* v2.3.1934 */
+import { bandOffsetX } from './traits/bandFit.js';
 import { hatHairFit } from './traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { buildScale, getBuildHeight, getBuildFrame, DEFAULT_HEIGHT, DEFAULT_FRAME, PORTRAIT_FIT } from './traits/buildCatalog.js';   /* v2.3.1953 */
 import { SOLID_ONLY_HAT_COLOR } from './traits/recolorOptions.js'; /* v2.3.1109: shared per-hat recolour reference (call-time use; cyclic import is safe) */
@@ -399,7 +400,7 @@ function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX, fit) {
      which depends on the hair worn under the hat and so cannot live in meta.
      Mirrors entityRenderer's tune.mulX so both renderers agree. */
   const dscaleX = dscale * (mulX || 1);
-  const tx = crown[0] + cn[0] + pn[0];
+  const tx = crown[0] + cn[0] + pn[0] + bandOffsetX(meta, dir, mulX);
   const ty = crown[1] + cn[1] + pn[1] + (liftY || 0); /* v2.3.1561: float-above-hair clearance */
   /* v2.3.1526: same normalisation as entityRenderer._placeTrait. meta is in
      256-space; the texture is 128 now, so scale by 256/texWidth and offset the
@@ -409,7 +410,7 @@ function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX, fit) {
   /* Nearest when we are enlarging: the trait is pixel art and the portrait is
      itself displayed smaller than this canvas, so a smoothed 2x upscale here
      only softens edges that the display-side downscale would have kept. */
-  ctx.imageSmoothingEnabled = ctx.__btCrisp ? false : norm <= 1;   /* v2.3.6959: a crisp head never smooths (crispHeadOn below) */
+  ctx.imageSmoothingEnabled = meta.painted || (!ctx.__btCrisp && norm <= 1);   /* v2.3.6959: a crisp head never smooths (crispHeadOn below) */
   /* v2.3.2363: the THIRD place a trait is drawn, and the third that has to read
      meta.alpha -- the login preview, the equip screen, the profile tile, the
      friends list and the inspect card all composite through here, so a pane the
@@ -703,7 +704,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     wantHw ? loadMeta('headwear', headwear) : null,
     /* hat's hair-clip mask (downward-filled helmet silhouette) -- present
        only for hats with clipsHair; 404 -> null -> no clipping. */
-    wantHw ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
+    wantHw && hatHasMask(headwear) ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
     /* v2.3.1109: one shared recolour reference across the hat's facings so the
        preview's hat shade is identical per angle AND matches the in-game hat. */
     (wantHw && !isPaintedItem(headwear) && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
@@ -1287,7 +1288,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      front of (headwearBehindBeard).  Drawn after the hat in that case -- see
      the drawBeard call below the headwear line. */
   if (!(await _turn())) return;   /* v2.3.5042 */
-  const _beardOverHat = wantHw && headwearBehindBeard(headwear);
+  const _beardOverHat = wantHw && headwearBehindBeard(_hatWorn);
   const drawBeard = () => {
     if (fhImg && fhMeta) placeTrait(ctx, facialHair !== _fhWorn || paintedFace('facialhair', facialHair) ? shadePaintedItem(fhImg, facialHair, facialHairColor) : facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
@@ -1297,7 +1298,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      and the hat itself.  They used to be computed only at the hat's own
      placement line below, which is how the mask ended up landing somewhere
      the hat was not. */
-  const _hwFit = isPaintedItem(headwear) ? { dy256: 0, mulX: 1 } : hatHairFit(headwear, hwMeta, hair, hairMeta, 'stand', DIR, DIR);
+  const _hwFit = hatHairFit(headwear, hwMeta, hair, hairMeta, 'stand', DIR, DIR);
   if (hairImg && hairMeta) {
     /* Render hair to its own canvas so it can be clipped to the hat's
        silhouette mask (same as the in-game _clipHairToHat) before
@@ -1473,7 +1474,7 @@ export function prewarmPortraitDirs(opts) {
     if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', paintedTraitId('eyestyle', eyeStyle, _nb), DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
-      loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
+      if (hatHasMask(headwear)) loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
     }
   }
 }

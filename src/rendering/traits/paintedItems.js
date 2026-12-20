@@ -1,10 +1,16 @@
-// v2.3.7425: Painted expressions, facial hair and garment designs.
+// v2.3.7426: Painted headwear with hair masks and directional band fitting.
 import { eyeStyles, beardStyles } from '../../data/paintedStyles.js';
 // Saved appearance IDs always refer to the original catalog. Only a draw call
 // on the painted character substitutes an image and its matching fit metadata.
 export const paintedItems = {
   hair: ['wavy','long','split-hair','dirty-blonde','slick-back-hair','afro','blonde-hair','flat-top'],
-  headwear: ['beanie','red-cap','crown','wizard-hat','cowboy-hat'],
+  headwear: ['beanie','red-cap','crown','wizard-hat','cowboy-hat',
+    'russian-hat', 'old-school-helmet', 'top-hat', 'purple-hat', 'shark-hat', 'bandana',
+    'sombrero', 'bucket-hat', 'fedora', 'mickey-ears', 'evil-crown', 'barbarian-helmet',
+    'army-helmet', 'axe-head', 'golden-bucket', 'headphones', 'devil-horns', 'cat-ears',
+    'new-idea', 'bucket-hat-2', 'bandana-2', 'asian-hat', 'fez-hat', 'folded-brim',
+    'gray-hat', 'safety-helmet', 'naruto-headband', 'cowboy-hat-2', 'chinese-hat', 'bandana-blue',
+    'kermit-hat', 'spartan-helmet', 'halo'],
   eyewear: ['goggles', '3d-glasses', 'laser-glasses', 'thug-life', 'white-glass', 'golden-monocle', 'golden-glasses', 'eye-patch'],
   eyestyle: ['sleepy', 'one-eye', 'demon', 'wtf', 'alien']
 };
@@ -15,6 +21,10 @@ export const paintedFaces = {
 };
 export function paintedFace(group, id) {
   return isPaintedItem(id) || !!paintedFaces[group]?.includes(id);
+}
+const openHats = new Set(['axe-head', 'headphones', 'cat-ears', 'new-idea', 'bandana-2', 'naruto-headband', 'bandana-blue', 'halo']);
+export function hatHasMask(id) {
+  return !!id && id !== 'none' && !openHats.has(originalItemId(id));
 }
 export function frontOnly(group, id) {
   return group === 'eyestyle' || (group === 'facialhair' && id !== 'newbro-beard')
@@ -44,6 +54,10 @@ const ramps = {
   '3d-glasses':[54,185,238], 'white-glass':[65,186,248], 'thug-life':[8,55,141],
   'golden-monocle':[29,158,231], 'golden-glasses':[21,158,237],
   'eye-patch':[9,62,121], 'laser-glasses':[27,87,180],
+  'russian-hat':[15,76,161], 'evil-crown':[18,91,161], 'top-hat':[12,53,106],
+  'purple-hat':[14,73,140], 'bucket-hat-2':[16,60,105], bandana:[19,88,146],
+  'bandana-blue':[12,67,128], 'old-school-helmet':[25,139,218], 'cat-ears':[11,42,99],
+  'mickey-ears':[9,45,107], 'chinese-hat':[9,58,132]
 };
 // Called once when baking a colour, never in the per-pixel draw loop.
 // Input is the item by itself. Alpha and the body below are never painted.
@@ -51,7 +65,8 @@ export function shadeItemPixels(data, id, target) {
   id = originalItemId(id);
   if (!target) return;
   const beard = paintedFaces.facialhair.includes(id);
-  const curve = Object.hasOwn(ramps, id) ? ramps[id] : beard ? ramps['newbro-beard'] : null;
+  const curve = Object.hasOwn(ramps, id) ? ramps[id] : beard ? ramps['newbro-beard']
+    : paintedItems.headwear.includes(id) ? [20,115,202] : null;
   if (!curve) return;
   const [black, lit, spec] = curve;
   const ramp = new Uint8ClampedArray(256*3);
@@ -84,6 +99,11 @@ export function shadeItemPixels(data, id, target) {
     if (id==='golden-monocle' && (b>g*.55 || g<53)) continue;
     if (id==='eye-patch' && (r>130 || y>105)) continue;
     if (id==='braided' && r>128 && g>r*.63 && b<g*.58) continue;
+    if (id==='russian-hat' && (y>146 || b<r+12)) continue;
+    if (id==='evil-crown' && r>g*1.65) continue;
+    if (id==='top-hat' && r>g*1.6) continue;
+    if ((id==='cat-ears' || id==='mickey-ears') && r>g*1.55) continue;
+    if (id==='naruto-headband' && b<r+21) continue;
     if (id==='goggles' && (g<86 || b<g+6 || b<r+30 || y>224)) continue;
     if (id==='crown' && r>g*1.7 && (g<42 || b>g*.78)) continue;
     if (id==='cowboy-hat' && r>133 && g>r*.50 && b<g*.30) continue;

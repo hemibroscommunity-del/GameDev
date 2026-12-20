@@ -46,10 +46,22 @@
  * this set is the decision.
  */
 import DATA from './hairSwell.json';
-import { originalItemId } from './paintedItems.js';
+import { isPaintedItem, originalItemId } from './paintedItems.js';
 import { headwearIsBand } from './headwearCatalog.js';
 
 const REFIT_HAIR = new Set(['afro']);
+
+// At the band row the painted afro spans 50–56 px in a 256 px frame.
+// The tied bands have longer ends than the metal plate on rear views.
+const paintedTies = { south: 1.28, southwest: 1.31, east: 1.24, northeast: 1.20, north: 1.14 };
+const paintedPlate = { south: 1.30, southwest: 1.37, east: 1.26, northeast: 1.24, north: 1.22 };
+
+// Side views add most of the afro behind the ear. Shift a widened
+// painted band back toward that hair before the left/right mirror.
+export function bandOffsetX(meta, dir, mulX) {
+  if (!meta.painted || !(mulX > 1)) return 0;
+  return dir === 'east' ? -5 : dir === 'northeast' ? -2 : 0;
+}
 
 /* A band never needs to be more than half again its authored size -- past that
    the art stops reading as a band and starts reading as a hat.  The afro's
@@ -66,7 +78,8 @@ export function bandFit(hatId, hairId, dir) {
   if (!hatId || !hairId || hairId === 'none') return 1;
   // The portrait passes the image ID. The fit table uses catalog IDs.
   hairId = originalItemId(hairId);
-  if (!REFIT_HAIR.has(hairId) || !headwearIsBand(hatId)) return 1;
+  if (!REFIT_HAIR.has(hairId) || !headwearIsBand(originalItemId(hatId))) return 1;
+  if (isPaintedItem(hatId)) return (hatId === 'painted-naruto-headband' ? paintedPlate : paintedTies)[dir] || 1;
   const swell = DATA.hairSwell[hairId] && DATA.hairSwell[hairId][dir];
   if (!swell || swell < MIN_GROW) return 1;
   return Math.min(swell, BAND_GROW_MAX);

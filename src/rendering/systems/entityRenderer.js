@@ -2,7 +2,7 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
-import { isPaintedItem, paintedTraitId, frontOnly } from '../traits/paintedItems.js';
+import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -112,6 +112,7 @@ import { gearNumbersKey } from '../gearNumbers.js';   /* v2.3.5000: the bakes re
 import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, bakeWorkerStuck } from '../bakeByAddress.js';   /* v2.3.5043: an input as its address */
 import { sideForDir, getShirtArt, sanitizeShirtArt, artHasInk } from '../traits/playerArt.js';   /* v2.3.1938 */
 import { getPattern, parsePattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.1941 */
+import { bandOffsetX } from '../traits/bandFit.js';
 import { hatHairFit } from '../traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { AIM_CARET, AIM_CARET_EDGE, AIM_CARET_HOT } from '../aimCaret.js'; /* v2.3.1799 */
 import { BLOCK_ARM_ENABLED, BLOCK_ARM_FACING, BLOCK_ARM_CUT, blockArmTexture, blockArmSleeveTexture } from '../blockArm.js'; /* v2.3.1785, sleeve v2.3.1789, ENABLED v2.3.1798 */
@@ -1319,7 +1320,7 @@ if (typeof window !== 'undefined') {
    traitPose): `pose`, the one fitted, is worked out from the one drawn
    (callers pass six arguments; the seventh is never given) */
 function _hatTune(hatId, meta, hairId, drawnPose, dir, mirror, pose = traitPose(drawnPose)) {
-  if (meta && meta.painted) return null;
+  if (meta && meta.painted) return _hatHairFit(hatId, meta, paintedTraitId('hair', hairId, true), pose, dir, mirror);
   let tune = hatPoseTune(hatId, pose, dir); /* v2.3.1353/1354 */
   const nudge = _folkHatDy256 + _qaHatDy256;   /* v2.3.3915 */
   if (nudge) tune = { ...(tune || {}), dy256: ((tune && tune.dy256) || 0) + nudge };
@@ -1510,7 +1511,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
   const m = mirror ? -1 : 1;
   const bodyCrownX = spriteBody.x + (bodyTop[0] - W / 2) * absBodyScale * m;
   const bodyCrownY = spriteBody.y + (bodyTop[1] - W / 2) * absBodyScale;
-  headwear.x = bodyCrownX + (nudge[0] + poseN[0]) * absBodyScale * m;
+  headwear.x = bodyCrownX + (nudge[0] + poseN[0] + bandOffsetX(meta, dir, tune && tune.mulX)) * absBodyScale * m;
   /* v2.3.1353: tune.dy is a SCREEN-pixel nudge (down-positive), applied
      unscaled so "10px down" means 10px on every device. */
   /* v2.3.1561: tune.dy256 is a 256-space lift (the float-above-hair
@@ -4533,7 +4534,7 @@ function _placeFishHead(display, sb, bodyTex, rodTex, plate) {
    downward from its top edge).  Keyed by hat id; loaded lazily. */
 const _hairMaskCache = {};
 function _ensureHairMaskLoaded(hatId) {
-  if (!hatId || hatId === 'none') return null;
+  if (!hatHasMask(hatId)) return null;
   let e = _hairMaskCache[hatId];
   if (!e) {
     e = _hairMaskCache[hatId] = {
