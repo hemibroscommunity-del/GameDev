@@ -3,7 +3,7 @@
  * wind-up, whiff, parry, interruption, sight and damage paths. */
 import assert from 'node:assert/strict';
 import { BASIC_WINDUP, SLIME_BURST } from '../src/telegraph.js';
-import { markThrowLanding, noteGroundWarning, resumeDeathWarning } from '../../src/game/fieldWarnings.js';
+import { abilityPoint, cancelWindup, markThrowLanding, noteGroundWarning, resumeDeathWarning } from '../../src/game/fieldWarnings.js';
 import { GameRoom } from '../src/index.js';
 import { monsterSnapWire } from '../src/spawnscale.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
@@ -166,6 +166,8 @@ for (const arch of ['slime', 'snowman']) {
   assert.equal(zones[1].duration, SLIME_BURST.SWELL_MS);
   assert.equal(zones[1].r, SLIME_BURST.RADIUS);
   assert.equal(zones[1].ts + zones[1].duration, m._burstUntil);
+  cancelWindup(zones, m.id);
+  assert.deepEqual(zones.map(z => z.geo.shape), ['landing', 'burst']);
 }
 console.log('PASS basic swings, frozen landings, blocked throws and slime fuses match worker geometry');
 // Verify a Worker with the signature switch off still starts a family
@@ -189,6 +191,12 @@ for (let n = 1; n <= 32; n++) {
   const packet = JSON.parse(JSON.stringify(room.eventBuffer[0].payload));
   const geo = moveGeometry(packet);
   assert.equal(geo.shape, 'field');
+  const mark = { mid: packet.monsterId, x: packet.ax, y: packet.ay, duration: packet.ms, ts: t, geo };
+  for (const interruption of [{ curHp: 0 }, { alive: false }, { _stunUntil: t + 10 }]) {
+    shapes.length = 0;
+    assert.ok(drawTelegraphShape(gfx, mark, .5, 0xffffff, { monsters: [{ id: m.id, ...interruption }] }));
+    assert.equal(shapes.length, 0, 'interrupted combo cannot light up a later strike');
+  }
   assert.equal(GUIDE[n].windupMs, geo.beats[0][0], GUIDE[n].name);
   assert.equal(GUIDE[n].beats, geo.beats.length, GUIDE[n].name);
   assert.deepEqual(geo.beats, m._mvAim.beats);
@@ -227,11 +235,17 @@ for (let n = 1; n <= 32; n++) {
     assert.equal(m._mvUntil, t + at);
     tick(m, t + at);
     assert.equal(hit().length, 0);
+    const effect = room.eventBuffer.at(-1).payload;
+    assert.equal(effect.phase, 'execute');
+    assert.deepEqual(abilityPoint(effect, p), { x: packet.ax + parts[0][0], y: packet.ay + parts[0][1] });
   }
   assert.equal(m._mvPhase, null);
   assert.ok(m._mvCd.combo > now && m._mvGapAt > now);
 }
 assert.equal(independent.size, 32);
+assert.deepEqual(abilityPoint({ phase: 'execute', ax: 0, ay: 0, x: 8, y: 7 }, p), { x: 0, y: 0 });
+for (const event of [{ phase: 'execute', x: 22, y: 7, ax: Infinity, ay: 0 },
+  { phase: 'telegraph', x: 22, y: 7, ax: 50, ay: 100 }]) assert.equal(abilityPoint(event, p), event);
 for (const malformed of [[], [[12, [1, 1, 33]]], [[900, [5, 0, 0]]], [[900, [NaN, 0, 22]]],
     [[900, [0, 0, 32, 45]]], [[900, [0, 0, 22, 0, 0]]]]) {
   assert.equal(moveGeometry({ ability: 'combo', ms: 900, shape: 'ring', beats: malformed }).shape, 'ring');
@@ -301,6 +315,10 @@ p.blockStartT = bat._mvUntil - 50;
 tick(bat, bat._mvUntil);
 assert.ok(hit().some(event => event.payload.parried));
 assert.equal(bat._mvPhase, null);
+const pending = [{ mid: bat.id, geo: { shape: 'field' } }, { geo: { shape: 'swing', mid: bat.id } },
+  { mid: fox.id, geo: { shape: 'field' } }];
+cancelWindup(pending, room.eventBuffer.find(e => e.type === 'parry').payload.monsterId);
+assert.deepEqual(pending, [{ mid: fox.id, geo: { shape: 'field' } }]);
 const roll = reset(19);
 assert.ok(start(roll));
 p._rollUntil = roll._mvUntil + 120;

@@ -447,13 +447,13 @@ export function Menus3Power({ R, getS, top, root }) {
           const w = waitLeft[l];
           return (
             <button key={l} type="button" role="tab" aria-selected={l === lane} className={'u2-raised u2-ctl m3-lane' + (l === lane ? ' is-selected' : '')}
-              data-m3-lane={l} data-m3-lane-pts={waitingNow[l]} aria-label={say(SAY, 'menus3.laneAria', { w: laneWord(l), pts: waitingNow[l] })}
+              data-m3-lane={l} data-m3-lane-pts={waitingNow[l]} data-m3-available={w} aria-label={say(SAY, 'menus3.laneAria', { w: laneWord(l), pts: w })}
               onClick={() => setLane(l)}>
-              <span className="m3-lane-name"><LaneIcon lane={l} />{laneWord(l)}{waitingNow[l] > 0 ? <i className="m3-dot" data-m3-lane-dot="" aria-hidden="true" /> : null}</span>
-              <span className="m3-lane-sub">
-                {p ? say(SAY, 'menus3.laneLv', { n: p.level }) : say(SAY, 'menus3.laneShared')}
-                {waitingNow[l] > 0 ? ' · ' + say(SAY, 'menus3.laneLeft', { n: w }) : ''}
+              <span className="m3-lane-name"><LaneIcon lane={l} />{laneWord(l)}{p && w > 0 ? <i className="m3-dot" data-m3-lane-dot="" aria-hidden="true" /> : null}
+                {!p && <b className="m3-body-count" data-m3-lane-dot={w > 0 ? '' : undefined}>{w}</b>}
               </span>
+              <span className="m3-lane-sub">{p ? say(SAY, 'menus3.laneLv', { n: p.level }) : say(SAY, 'menus3.laneShared')}
+                {p && waitingNow[l] > 0 ? ' · ' + say(SAY, 'menus3.laneLeft', { n: w }) : ''}</span>
               {p ? <span className="m3-lane-xp" aria-hidden="true"><i style={{ width: Math.round((p.max ? 1 : p.frac) * 100) + '%' }} /></span> : null}
             </button>
           );

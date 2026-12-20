@@ -36,6 +36,7 @@ import { MONSTER_HITS } from '../src/hits.js';
 import { ZONES } from '../src/data.js';
 import { MOVE_DEFS, MONSTER_MOVES, FAMILY_MOVES, familyOf, familyMoves, moveTier } from '../src/monstermoves.js';
 import { noteMoveCaps, monsterEnragedLook, moveTierOf, moveGeometry, volleyBalls, enrageTint } from '../../src/game/monsterMoves.js';
+import { cancelWindup, markVolleyLandings } from '../../src/game/fieldWarnings.js';
 
 let NOW = 1_800_000_000_000;
 Date.now = () => NOW;
@@ -337,6 +338,15 @@ const nearest = (ps, id) => ({ id, x: ps.x, y: ps.y, extracting: false });
   const rel = abil('volley', 'execute')[0];
   check('6. thrown when the wind-up ends: the release names the three spots and the flight', !!rel && rel.release === true && rel.travelMs === D.travelMs && Array.isArray(rel.pts) && rel.pts.length === 3 && rel.ball === 'snowball', rel);
   check('6. ...nothing lands while they fly', hitsOn('p1').length === 0 && hitsOn('p2').length === 0);
+  noteMoveCaps({ monstermoves: true });
+  const scene = { _telegraphZones: [{ mid: tg.monsterId, geo: moveGeometry(tg) }] };
+  markVolleyLandings(scene, rel, volleyBalls(rel), rel.travelMs, NOW);
+  cancelWindup(scene._telegraphZones, tg.monsterId);
+  check('6. the fan becomes three landing lights for the full flight, even after a parry',
+    scene._telegraphZones.length === 3 && scene._telegraphZones.every((z, i) =>
+      z.geo.shape === 'landing' && z.x === rel.pts[i][0] && z.y === rel.pts[i][1] &&
+      z.r === D.ballR && z.ts === NOW && z.duration === D.travelMs));
+  noteMoveCaps(null);
   runMove(m);
   check('6. each lands where its ring was drawn: the middle on the one it aimed at, the left on the one standing there',
     hitsOn('p1').length === 1 && hitsOn('p2').length === 1 && hitsOn('p1')[0].ability === 'volley', { p1: hitsOn('p1'), p2: hitsOn('p2') });

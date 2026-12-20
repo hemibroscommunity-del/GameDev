@@ -391,7 +391,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
        5h, 6c): a helper's repeat run of the mode-off steps.  Unset, the whole scenario as before. */
     const passes = process.env.TWO_FROM === '2f' ? [] : [['upright', UPRIGHT], ['sideways', SIDEWAYS]];
     for (const [label, viewport] of passes) {
-      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Twobro' : 'Sidebro', wsPort, webPort, viewport, touch: true, dpr: 3, world: 'wheel', query: 'manual=5&wheelwhole' + (process.env.TWO_Q || '') });   /* v2.3.6542: wheelwhole: every Wheel monster in the arrival's list (server/src/wheelnear.js; mp-blockcost's), for part 2's real monster */
+      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Twobro' : 'Sidebro', wsPort, webPort, viewport, touch: true, dpr: 3, world: 'wheel', query: 'manual=5&wheelwhole' + (process.env.TWO_Q || '') + '&sprint=push' });   /* v2.3.6542: wheelwhole: every Wheel monster in the arrival's list (server/src/wheelnear.js; mp-blockcost's), for part 2's real monster */
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -1236,7 +1236,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
 
     /* 2f: the mode off -- today's default, the held attack on the right half */
     {
-      const Q = await H.newPlayer(browser, { name: 'Fourbro', wsPort, webPort, viewport: UPRIGHT, touch: true, dpr: 3, world: 'wheel', query: 'manual=4' + (process.env.TWO_Q || '') });
+      const Q = await H.newPlayer(browser, { name: 'Fourbro', wsPort, webPort, viewport: UPRIGHT, touch: true, dpr: 3, world: 'wheel', query: 'manual=4' + (process.env.TWO_Q || '') + '&sprint=push' });
       players.push(Q);
       Q.page.on('pageerror', (e) => errs.push('mode 4: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(Q);
@@ -1321,6 +1321,8 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         {
           const u = new URL(Q.page.url());
           u.searchParams.set('manual', '5');
+          // Full push is an opt-in for 5b–g. The button check needs its own setting.
+          u.searchParams.delete('sprint');
           u.searchParams.set('rimsprint', '0');
           await Q.page.goto(u.toString()).catch(() => null);
           await H.enterWorld(Q);

@@ -134,7 +134,7 @@ function drawGroundCue(gfx, tz, age, col, S) {
   let x = tz.x, y = tz.y;
   if (g?.shape === 'swing' || g?.shape === 'throw') {
     const m = S?.monsters && monsterById(S.monsters, g.mid);
-    if (m && (m.alive === false || m.curHp === 0 || m._burstUntil > tz.ts)) return true;
+    if (interrupted(m, tz.ts)) return true;
     if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) { x = m.x; y = m.y; }
   }
   const r = tz.r || 55, cam = S?.camera;
@@ -160,9 +160,16 @@ function drawGroundCue(gfx, tz, age, col, S) {
   return true;
 }
 
+function interrupted(m, start) {
+  return m && (m.alive === false || m.curHp === 0 || m._burstUntil > start || m._stunUntil > start);
+}
+
 export function drawTelegraphShape(gfx, tz, age, col, S) {
   const g = tz && tz.geo;
   if (!tz) return false;
+  // Only pending casts carry a top-level mid. Bash and death cancel
+  // them, including later beats of the same combo. A fuse still burns.
+  if (tz.mid != null && interrupted(monsterById(S?.monsters, tz.mid), tz.ts)) return true;
   if (!g || g.shape === 'swing' || g.shape === 'throw' || g.shape === 'landing' ||
       g.shape === 'burst' || g.shape === 'ring') return drawGroundCue(gfx, tz, age, col, S);
   if (g.shape === 'field') return drawBeats(gfx, tz, age, col);

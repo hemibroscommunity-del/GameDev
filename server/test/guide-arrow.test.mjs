@@ -70,7 +70,11 @@ check('7c handed in and a second weapon in hand: wanted, not done', G.guideState
 check('7d switched once since it showed: done', G.guideState('swap', Object.assign({}, twoAfter, { activeSlot: 'ranged' }), null, 400, 0, 'melee').done === true
   && G.guideState('swap', twoAfter, null, 400, 0, 'melee').done === false);
 check('7e left alone: done after SWAP_MS shown', G.SWAP_MS === 10000 && G.guideState('swap', twoAfter, null, G.SWAP_MS, 0, 'melee').done === true);
-check('7f it points at the weapon pill', G.guideTargets('swap', twoAfter, () => true).join() === '[data-weapon-pill]');
+check('7f desktop and floating controls keep the compact weapon pill', G.guideTargets('swap', twoAfter, shownSet(['[data-weapon-pill]'])).join() === '[data-weapon-pill]');
+const padSwap = G.guideTargets('swap', twoAfter, shownSet(['[data-weapon-pill][data-pad]']));
+check('7f2 the controller targets only usable alternatives, giving the upper staff priority',
+  padSwap.length === 2 && padSwap[0] === padSwap[1] + '[data-wpill-slot="staff"]'
+    && padSwap[1] === '[data-pad-well][data-wpill-owned="1"][data-wpill-on="0"]', padSwap);
 check('7g its words: a phone taps, a computer clicks or presses 1 2 3',
   G.guideWords('swap', '[data-weapon-pill]', false) === 'Tap a weapon to switch' && G.guideWords('swap', '[data-weapon-pill]', true) === 'Click a weapon or press 1 2 3');
 check('7h owed again while the first quest is not handed in, never after', G.guideOwedAgain(twoBefore).includes('swap') && !G.guideOwedAgain(twoAfter).includes('swap'));
@@ -82,6 +86,14 @@ const coach = readFileSync(new URL('../../src/ui/mobile/QuestCoach.jsx', import.
 /* v2.3.4196: the forge quest's tab */
 check('8a forge: wanted while smith_2 is active and unforged, not after', G.forgeWanted({ _quests: { smith_2: 'active' } }) === true && G.forgeWanted({ _quests: { smith_2: 'active' }, _questKills: { smith_2: 1 } }) === false && G.forgeWanted({ _quests: { smith_2: 'turnedIn' } }) === false);
 check('8b forge: points at the Forge tab, nothing when it is the open tab', G.guideTargets('forge', {}, () => false)[0] === '[data-smithy-tab="forge"]' && G.guideTargets('forge', {}, (s) => /data-on/.test(s)).length === 0);
+for (const tab of ['Armor', 'Forge']) {
+  const sel = '[data-smithy-tab="' + tab.toLowerCase() + '"]';
+  const target = G.guideTargets('forge', {}, shownSet([sel]))[0];
+  check('8c the hint names the ' + tab + ' tab it points at on both devices',
+    target === sel && G.guideWords('forge', target, false) === 'Tap ' + tab
+      && G.guideWords('forge', target, true) === 'Click ' + tab
+      && G.guideTargets('forge', {}, shownSet([sel, sel + '[data-on="1"]'])).length === 0);
+}
 check('6a body-level, no pointer events, no CSS filter, ?guidearrow=0, the per-character key in try/catch',
   /document\.body\.appendChild\(el\)/.test(src) && /pointerEvents = 'none'/.test(src) && !/\.filter\s*=/.test(src)
     && /sw\('guidearrow'\)/.test(src) && /'bt_guideArrow:'/.test(src) && /try \{ const v = JSON\.parse\(localStorage\.getItem/.test(src));

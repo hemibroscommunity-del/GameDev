@@ -75,7 +75,7 @@ const pages = {
   M014: page('Winged', 'Broken Fan', 950, 1,
     'Four rays spread out with a gap in the middle.',
     'Stay in the middle gap, away from the narrow tip.',
-    'This flying serpent flares its hood like a sail to ride the currents above the dunes.'),
+    'Two spirals of air form its hood. When it strikes, its tail uncoils into a gust that splits four ways.'),
   M015: page('Winged', 'Shear Gust', 850, 1,
     'A narrow gust hits the first fighter in its path.',
     'Step aside or face it and block for a friend.',
@@ -117,7 +117,7 @@ const pages = {
   M024: page('Winged', 'Lightning Sweep', 1200, 3,
     'Three bolts sweep through a quarter turn.',
     'Step behind each bolt as it fades.',
-    'Thunder rolls in the folds of its wings. A bolt of gold runs down the shaft of each feather.'),
+    'Lightning forks from the edges of its wings. Watch its chest glow just before the first bolt.'),
 
   M025: page('Aquatic', 'Broadside', 1000, 1,
     'A wide strip cuts across your path.',
@@ -134,7 +134,7 @@ const pages = {
   M028: page('Aquatic', 'Tentacle Cross', 1200, 2,
     'A ring strikes before a cross cuts through it.',
     'Start inside the ring, then slip between the arms.',
-    'Eight swirling currents meet under a head like a glass bubble. A soaking slows your stamina recovery.'),
+    'A wave curls over its eyes. Eight currents twist into arms that lash out in pairs.'),
 
   M029: page('Beast', 'Double Spit', 950, 2,
     'Two offset circles flash with a pause between.',

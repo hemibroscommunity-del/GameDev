@@ -6,6 +6,8 @@ export const SAY = Object.freeze({
   'pointsTraining.staff': 'Staff',
   'pointsTraining.body': 'Body',
   'pointsTraining.every': 'All weapons',
+  'pointsTraining.bodyAvailable': { one: 'Body, all weapons, 1 point available', other: 'Body, all weapons, {n} points available' },
+  'pointsTraining.left': { one: '1 pt left', other: '{n} pts left' },
   'pointsTraining.any': 'Any',
   'pointsTraining.anyCount': '{n} for any stat',
   'pointsTraining.only': '{w} only',

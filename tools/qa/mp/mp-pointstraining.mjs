@@ -41,6 +41,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       dock.querySelector('[data-point-confirm]'), document.querySelector('[data-padhousing="shell"]')].filter(Boolean).map(box));
   });
   const body = '[data-point-tab="shared"]';
+  const balances = async (label, usable, left) => {
+    const tab = page.locator(body);
+    const got = { body: await tab.locator('[data-body-available]').innerText(),
+      total: await page.locator('[data-point-balance]').innerText(),
+      icon: await tab.locator('img').isVisible(), caption: await tab.locator('small').innerText() };
+    rec.ok(label, got.body === String(usable) && parseInt(got.total, 10) === left &&
+      got.icon && got.caption === 'All weapons', got);
+  };
   const compare = async (stat, label) => {
     const grid = await geometry();
     await tap('[data-point-demo-toggle]');
@@ -81,6 +89,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('four tabs, six weapon cells, demo by request', await page.locator('[data-point-tab]').count() === 4
       && await page.locator('[data-prog3-row]').count() === 6 && !(await page.locator('[data-points-demo]').count()));
     rec.ok('a zero balance prints once', (await page.locator('[data-point-tab="staff"] .pt-wallet').textContent()) === '0');
+    await balances('Body shows every usable Bow point while the total counts each once', 24, 24);
     await shot('weapon');
     await compare('dmg', 'Bow');
     await tap('[data-prog3-row="bow.dmg"]');
@@ -106,6 +115,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tap('[data-pt-hide]');
     await tap('[data-point-tab="bow"]');
     await tap(body);
+    await balances('Bow and Body each spent one point in the draft', 22, 22);
     rec.ok('tab changes preserve both the source and pending points',
       await page.locator('[data-prog3-row="shared.hp"][data-draft=true][aria-pressed=true]').count() === 1 &&
       (await page.locator('.pt-source').innerText()).includes('Bow') &&
@@ -193,7 +203,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('spending the last flex leaves three Staff-only points',
       (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦0' &&
       await page.locator('[data-point-plus]').isDisabled());
+    await balances('Body shows zero when only Staff can spend the balance', 0, 3);
     await tap('[data-point-minus]');
+    await balances('Undo restores the point on Body and in the total', 1, 4);
     rec.ok('removing the draft restores the gold point',
       (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦1');
   } catch (err) {

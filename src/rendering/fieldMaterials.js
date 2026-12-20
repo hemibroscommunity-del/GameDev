@@ -42,16 +42,16 @@ function pigment(id, r, g, b) {
     case 11: return b > r * 1.2 ? ice : cloud;
     case 12: return r < g * .83 ? rime : ice;
     case 13: return hot ? gust : cloud;
-    case 14: return b > g ? gust : cloud;
+    // M014, M015, M024 and M028 already ship with painted elemental
+    // palettes. Keep the eyes, foam, clouds and lightning as painted.
     case 16: return r > b * 2 ? gust : cloud;
     case 17: return yellow && g > 116 && b < 85 ? arc : granite;
     case 18: return green ? leaf : granite;
     case 19: return geode;
-    case 21: case 23: case 24: return yellow ? arc : thunder;
+    case 21: case 23: return yellow ? arc : thunder;
     case 25: return b > r ? foam : tide;
     case 26: return b > g * 1.28 ? tide : foam;
     case 27: return yellow ? foam : tide;
-    case 28: return r > b ? tide : foam;
     case 29: case 30: case 31: case 32: return b > g * 1.14 ? spore : toxin;
     default: return null;
   }

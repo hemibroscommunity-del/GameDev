@@ -54,7 +54,7 @@ for (const a of BESTIARY) {
     const before = Uint8Array.from(p.rgb), mask = Uint8Array.from(p.alpha);
     applyFieldMaterial('/sprites/field/' + file + '?v=1', p.rgb, p.alpha);
     assert.deepEqual(Uint8Array.from(p.alpha), mask, file);
-    if (a.id === 'M015') assert.deepEqual(Uint8Array.from(p.rgb), before, file);
+    if (['M014', 'M015', 'M024', 'M028'].includes(a.id)) assert.deepEqual(Uint8Array.from(p.rgb), before, file);
     else assert.notDeepEqual(Uint8Array.from(p.rgb), before, file);
     const colors = Buffer.concat([p.rgb, p.alpha]);
     if (palette) assert(palette.equals(colors), file);

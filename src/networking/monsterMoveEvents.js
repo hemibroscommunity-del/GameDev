@@ -18,7 +18,7 @@
  *
  * Gated on the worker's cap: an event no worker of today sends draws nothing.
  * And `moveColor`: a move's warning is in its monster's element colour. */
-import { noteGroundWarning } from '../game/fieldWarnings.js';
+import { markVolleyLandings, noteGroundWarning } from '../game/fieldWarnings.js';
 import { noteFieldAim } from '../game/fieldFacing.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { cueAt } from '@/game/eventSounds.js';
@@ -83,6 +83,7 @@ export function monsterMoveEvent(S, payload) {
     const m = monsterOf(S, payload.monsterId);
     if (m) m._throwReleaseAt = Date.now();
     const ms = Math.max(1, Math.min(3000, Number(payload.travelMs) || 650));
+    markVolleyLandings(S, payload, balls, ms);
     const frames = Math.max(1, Math.round((ms / 1000) * 60));
     const kind = payload.ball === 'slime' ? 'slime' : 'snowball';
     for (const b of balls) {

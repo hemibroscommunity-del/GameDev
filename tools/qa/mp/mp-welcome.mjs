@@ -18,8 +18,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       .map(e => new URL(e.name).pathname).filter(p => p.startsWith('/ui/welcome/')));
     const first = await art();
     rec.ok('one phone painting, no background movie or creator art at login',
-      first.filter(p => /market-chase/.test(p)).length === 1 &&
-      !first.some(p => /market-(wide|workshop)|\.mp4$/.test(p)), first);
+      first.filter(p => /realms-phone/.test(p)).length === 1 &&
+      !first.some(p => /realms-(square|wide)|market-workshop|\.mp4$/.test(p)), first);
     await page.route('**/NameModal-*.js*', async route => {
       await new Promise(resolve => setTimeout(resolve, 350));
       await route.continue();

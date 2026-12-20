@@ -149,11 +149,27 @@
 .m3-xp-words { flex: none; font-size: 11px; color: var(--ui2-text-muted, #BCC8CC); }
 .m3-reset { flex: none; min-height: 44px; padding: 0 10px; font-size: 12px; font-weight: 700; background: transparent; border: 1px solid var(--ui2-line, #4B6275); color: var(--ui2-text-muted, #BCC8CC); border-radius: 8px; }
 .m3-reset.is-armed { border-color: var(--ui2-gold, #E4BA68); color: var(--ui2-gold, #E4BA68); }
-.m3-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.m3-lanes { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(78px, 1.14fr); gap: 5px; }
+/* The Body balance is what could go here after the draft, including flexible points. */
+.m3-lanes .m3-lane[data-m3-lane="body"] .m3-lane-name { gap: 2px; }
+.m3-lanes [data-m3-lane="body"]:not([data-m3-available="0"]):not(.is-selected) {
+  border-color: #69c8af;
+  background: linear-gradient(165deg, #285953, #123334);
+}
+.m3-lanes [data-m3-lane="body"] .m3-lane-ic { width: 13px; color: #ffaf96; }
+.m3-body-count { padding: 2px 3px; border-radius: 6px; background: #152532; color: #bed1de; font-size: 12px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.m3-body-count[data-m3-lane-dot] { background: linear-gradient(#ffe5a2, #e5af51); color: #241b10; text-shadow: none; }
 .m3-lane { min-width: 0; min-height: 50px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .m3-lane-name { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .m3-lane-ic { flex: none; }
 .m3-lane-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-lanes .u2-ctl.m3-lane { padding-inline: 1px; }
+@container (max-width: 398px) {
+  .m3-lanes .m3-lane-sub { font-size: 10px; letter-spacing: -.015em; }
+  .m3-lanes .m3-body-count { font-size: 11px; }
+  .m3-lanes .m3-lane-name { gap: 2px; font-size: 12px; }
+  .m3-lanes .m3-dot { margin-left: 1px; width: 6px; height: 6px; }
+}
 .m3-lane-xp { width: 70%; height: 4px; }
 .m3-power-kinds { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .m3-kind { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--ui2-line, #4B6275); }
@@ -174,7 +190,7 @@
 /* v2.3.6985 (card PTS PR 6): each stat's partner, under its points (Menus3Partner.jsx) */
 /* a card with its partner line is four lines: it grows to hold them (the kit's control height is one line's) */
 .m3-cards .m3-card-add:has(.m3-partner) { height: auto; }
-.m3-partner { font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-partner { font-size: 10.5px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; color: var(--ui2-text-muted, #BCC8CC); }
 .m3-partner.is-full { color: var(--ui2-gold, #E4BA68); }
 .m3-partner-focus { display: block; white-space: normal; font-size: 11.5px; margin-top: 2px; color: var(--ui2-text-muted, #BCC8CC); }
 .m3-partner-focus.is-full { color: var(--ui2-gold, #E4BA68); }

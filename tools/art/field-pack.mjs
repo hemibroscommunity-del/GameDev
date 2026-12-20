@@ -76,15 +76,15 @@ function mip(p, anchor, u, v) {
   return idx;
 }
 for (let m = 0; m < 33; m++) {
-  // Keep native variants and the hand-packed Dust Devil when reimporting
-  // the older roster. Never restore the retired species or legacy names.
+  // Keep native variants and separately painted sets when importing the
+  // old roster. Three directional sets come from elemental-poses.mjs.
   const current = BESTIARY[m];
   if (current.native) {
     data.push(current);
     continue;
   }
-  if (current.id === 'M015') {
-    assert(fs.existsSync(to + current.faces.ANY));
+  if (['M014', 'M015', 'M024', 'M028'].includes(current.id)) {
+    for (const file of Object.values(current.faces)) assert(fs.existsSync(to + file));
     data.push({ ...current, times: Object.fromEntries(Object.entries(current.times).map(([k, v]) => [k, CLOCKS[v]])) });
     continue;
   }
