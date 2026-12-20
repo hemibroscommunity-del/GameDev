@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a4dd6afcab38438db12d9d763c473f5c6b4a0e5f",
+  "tree": "4c40ad05ae019058ac2d2e3602808a17f75c5112",
+  "committedAt": "2026-12-19T21:27:10-08:00",
+  "subject": "Paint the BroTown welcome screens and restore the first character preview (v2.3.7172) (#2698)",
+  "files": 10745,
+  "bytes": 1310950926,
+  "listingSha256": "f3b03a20848fbaf24e8fff3c4fae5892f3072d8a009c25097b6592960b5f7623",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
