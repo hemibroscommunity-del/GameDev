@@ -36,15 +36,16 @@ export function shirtFabric(id) {
 // Use the actual visible cloth of each frame for placement. Never write
 // alpha, the silhouette or dark seams. Tint only the linen, preserving
 // the metal, dyed panels and leather. The player print goes on last.
-export function dressFabric(data, base, width, height, step, cloth, dir, tint) {
+export function dressFabric(data, base, width, height, step, cloth, dir, tint, pieces) {
   const offset = dir === 'south' ? 0 : dir === 'north' || dir === 'northeast' || dir === 'northwest' ? 128 : 64;
   const profile = dir === 'east';
   for (let start = 0; start < width; start += step) {
     const end = Math.min(start + step, width);
     let left = end, right = start, top = height, bottom = 0;
-    for (let y = 0; y < height; ++y) {
-      for (let x = start; x < end; ++x) {
-        if (base[(y * width + x) * 4 + 3] < 96) continue;
+    for (const piece of pieces(start, end)) {
+      for (const i of piece) {
+        if (base[i * 4 + 3] < 96) continue;
+        const x = i % width, y = Math.floor(i / width);
         left = Math.min(left, x);
         right = Math.max(right, x);
         top = Math.min(top, y);
