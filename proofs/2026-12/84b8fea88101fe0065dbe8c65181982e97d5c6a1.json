@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "84b8fea88101fe0065dbe8c65181982e97d5c6a1",
+  "tree": "41bcade561007526afd66190642343b660b204c4",
+  "committedAt": "2026-12-20T06:32:38-08:00",
+  "subject": "Steer the sword by thumb, restore Charge and make touch sprint intentional (v2.3.6558) (#2696)",
+  "files": 10771,
+  "bytes": 1317407060,
+  "listingSha256": "98c555209e68fe0c6812a0987cd49f534b9b178c2ed485e37da1ea8e464786ed",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
