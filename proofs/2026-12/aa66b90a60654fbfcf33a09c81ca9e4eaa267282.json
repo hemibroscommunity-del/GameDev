@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "aa66b90a60654fbfcf33a09c81ca9e4eaa267282",
+  "tree": "91cf5b24f37f05f6d75ea904c91cc9904e84002d",
+  "committedAt": "2026-12-20T10:47:21-08:00",
+  "subject": "Add six eye styles, seven beard styles and eight shirts for the painted Bro (v2.3.7425) (#2704)",
+  "files": 11414,
+  "bytes": 1372484623,
+  "listingSha256": "e7f18c24ad190e679278dd71ce32d3086e55b6783790606426a1ecb9e4efea1c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
