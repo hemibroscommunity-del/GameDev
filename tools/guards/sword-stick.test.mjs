@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { setManualCombat } from '../../src/game/manualCombat.js';
 import { swordDown, swordFrame, swordMove, swordLift, swordNearest, swordAngle, swordSweep } from '../../src/game/swordStick.js';
-import { tapAttackDone, tapAttackWaiting } from '../../src/game/tapJump.js';
+import { requestTapAttack, tapAttackDone, tapAttackWaiting } from '../../src/game/tapJump.js';
 
 const T = 10000;
 const make = () => {
@@ -40,6 +40,41 @@ for (const mode of [4, 5]) {
   assert.equal(swordAngle(a, T + 46), null);
   tapAttackDone(a, T + 46, 'swing', T + 46);
   assert(!swordNearest(a, T + 47));
+
+  // v2.3.6558: leave the attack waiting on cooldown through the lift.
+  // In mode 5 the hold queues on the frame after crossing 110ms.
+  for (const held of mode === 5 ? [false, true] : [false]) {
+    for (const interrupt of ['swap', 'zone', 'loading', 'death']) {
+      const s = make();
+      assert(swordDown(s, T));
+      if (held) {
+        swordFrame(s, T + 120, false, el);
+        assert.equal(s._latchHoldAt, T, 'hold progress starts at finger down');
+      }
+      swordLift(s, T + (held ? 125 : 45), false, el);
+      assert.equal(s._tapAttacks, 1);
+      assert(tapAttackWaiting(s, T + 130));
+      if (interrupt === 'swap') s.rpg.activeSlot = 'ranged';
+      if (interrupt === 'zone') s.currentZone = 'elsewhere';
+      if (interrupt === 'loading') s._zoneLoading = true;
+      if (interrupt === 'death') s.rpg.hp = 0;
+      assert(!tapAttackWaiting(s, T + 155), `mode ${mode} ${held ? 'hold' : 'tap'}: ${interrupt}`);
+      assert.equal(s._tapAtk.how, 'cancel');
+      s.rpg.activeSlot = 'melee';
+      s.currentZone = 'wheel';
+      s._zoneLoading = false;
+      s.rpg.hp = 80;
+      assert(!tapAttackWaiting(s, T + 170), 'returning cannot revive a canceled swing');
+    }
+  }
+
+  const airborne = make();
+  swordDown(airborne, T);
+  assert(requestTapAttack(airborne, T + 45));
+  airborne._jump = { t0: T, dur: 500 };
+  swordLift(airborne, T + 45, false, el);
+  assert.equal(airborne._tapAtkWhy, 'air');
+  assert.equal(airborne._tapAtk.swordCenter, undefined, 'a refused tap cannot tag another request in the same millisecond');
 
   for (const [dx,dy] of [[25,0],[35,18],[0,40],[-35,26],[-45,0],[-45,-25],[0,-12],[14,-12]]) {
     const s = make(), angle = Math.atan2(dy, dx);

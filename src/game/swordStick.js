@@ -34,13 +34,16 @@ function reset(S, el) {
   S._aiming = false;
 }
 
-// Preserve the original press time for the optional hold-to-lock ring.
+// v2.3.6558: keep the ring and the buffered swing on the same press time.
+// An unlock or refused attack leaves the previous request untouched.
 function center(S, p, now, el, held) {
   p.started = true;
-  if (twoButtonsLive()) twoButtonPress(S, held ? p.at : now, requestTapAttack, el);
+  const at = held ? p.at : now;
+  const previous = S._tapAtk;
+  if (twoButtonsLive()) twoButtonPress(S, at, requestTapAttack, el);
   else if (held) S.autoAttack = true;
-  else requestTapAttack(S, now);
-  tagSwordTap(S, now, p.zone, null);
+  else requestTapAttack(S, at);
+  if (S._tapAtk !== previous) tagSwordTap(S, at, p.zone, null);
 }
 
 export function swordFrame(S, now, dead, el) {
