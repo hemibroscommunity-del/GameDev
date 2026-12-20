@@ -362,7 +362,7 @@ import { SHIRT_COLOR_CATALOG, getShirtColor, setShirtColor } from '@/rendering/t
 import { getEquip, setEquip, reconcileGearStash, migrateTier1Armor } from '@/rendering/gearCatalog.js';
 import { wireGearWornSync } from '@/game/gearWornSync.js';
 import { wireTorchCrackle, wireThemeMusic } from '@/game/splashAudio.js';
-import { wireCharacterPortrait, wireSplashPrewarm, clampLongHairColor } from '@/game/characterCreatorEffects.js';
+import { wireCharacterPortrait, wireSplashPrewarm, wireDoorWarm, clampLongHairColor } from '@/game/characterCreatorEffects.js';
 import { wireTownMusic } from '@/game/townMusic.js';
 import { nextWeaponSlot } from '@/game/weaponSlots.js'; /* v2.3.1845: one weapon-cycle rotation */
 import { prevWeaponSlot } from '@/game/weaponSlots.js'; /* v2.3.3711: the mouse wheel turned up, one weapon back */
@@ -2640,6 +2640,7 @@ export var BroTown = function BroTown(_ref0) {
   useEffect(function () {
     return wireSplashPrewarm(showNameModal, _introWarmRef);
   }, [showNameModal]);
+  useEffect(function () { wireDoorWarm(bootPhase); }, [bootPhase]);   /* v2.3.6764: the world's pictures start at every door (game/doorWarm.js) */
   /* v2.3.722: torch crackle, extracted from the owner's flame clip.
      Browsers refuse un-muted autoplay, so it arms on the modal's first
      pointerdown (any tap counts), loops quietly, and stops when the

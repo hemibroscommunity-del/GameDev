@@ -1,12 +1,16 @@
 card: LOAD
-branch: claude/load-readout-pictures (part 5, the readout; card LOAD-readout.md)
-prs: #2386 (part 1, 6760: merged); #2401 (part 2, 6761); #2423 (part 3b, 6763); part 5 (6765): the draft PR of this branch
-state: ready (part 5: the four checks run on the PR; mp-loadtimes 9/9 on the session's test machine)
+branch: claude/load-doorwarm
+prs: #2386 (part 1), #2401 (part 2), #2423 (part 3b), #2679 (part 4), #2683 (part 5)
+state: Part 5 merged. Part 4 remains an experiment until a new comparison meets the target or the owner accepts the smaller gain.
 
 ## Done
 - Part 1 (#2386, 6760, merged): the readout says what the screen waited for and why it lifted.
 - Part 2 (#2401, 6761): the masked bakes kept on the phone's disk (`docs/specs/bake-keep.md`).
 - Part 3b (6763): the spare armour sets bake after the loading screen (`?sparelater=0` the old order).
+- Part 4 (#2679, 6764) starts 13 groups at login. Only successful loads count as ready.
+  After 30 seconds at login the software renderer measured 19.8 s to pictures with early
+  loading, 20.9 s without it. The earlier run measured 18.6 s and 20.4 s. Neither halved the wait.
+  It requested 210 addresses ahead of time. The renderer still gates the slowest groups.
 - Part 5 (6765, card LOAD-readout): the readout says what the pictures waited for (`loadTimes().waits`,
   DevPanel.jsx `loadWaitLines`): the renderer made, the self-test's verdict, the colour pictures' wait and
   how it ended; frames behind the screen, their rate, the longest gap; the six slowest groups' last file
@@ -20,7 +24,9 @@ state: ready (part 5: the four checks run on the PR; mp-loadtimes 9/9 on the ses
   a line that throws with no long-task observer, NaN and undefined on the resume road.
 
 ## Next
-- The gatekeeper's sitting (fast lane: screen only). The owner's paste from the preview.
+- Compare time to pictures and memory with early loading enabled and disabled on a phone.
+  Use the part 5 readout to identify the longest wait before moving more work to login.
+  Keep the large sheets behind the renderer's palette decision.
 
 ## Found (not mended: outside the card)
 - The card's "loadWatch.js already sees every address a group asks" holds for files the page fetches, but

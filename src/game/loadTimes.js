@@ -35,6 +35,12 @@
  * markLift) are in the readout too, in the same order every time.  Marks and
  * words only: nothing about when the screen lifts changes.
  *
+ * v2.3.6764: AND THE DOOR'S HEAD START (card LOAD-doorwarm).  The world's
+ * picture groups now start at the door (game/doorWarm.js): the readout says
+ * how many seconds before the tap they began, and how many of the door's
+ * groups were ready at the tap (noteDoorWarm: the door's own state, read
+ * when the readout is), so the owner's next copy shows it.
+ *
  * v2.3.6765: AND WHAT THE PICTURES WAITED FOR (card LOAD-readout).  The owner's
  * iPhone read the pictures step 11.9 s on 11-26 and 20.4 s on 12-16, and the
  * readout named only when each group ENDED.  On the session's test machine
@@ -169,6 +175,11 @@ export function timeLoadGroups(groups) {
   }
   return groups;
 }
+
+/* v2.3.6764: the door's warm, read when the readout is (preloadAnimations.js
+   gives its state; none on a road with no door) */
+let _door = null;
+export function noteDoorWarm(read) { _door = typeof read === 'function' ? read : null; }
 
 let _lift = null;                        /* v2.3.6760: { limit, capS, armour, t } */
 
@@ -324,7 +335,9 @@ export function loadTimes() {
   const groups = Object.keys(_groups).map((name) => ({ name, s: s(_groups[name]) }))
     .sort((a, b) => b.s - a.s);
   const lift = _lift ? { limit: _lift.limit, capS: _lift.capS, armour: _lift.armour, at: s(_lift.t) } : null;
-  return { steps, screen, groups, groupsFrom: s(_groupsFrom), bro, lift, spareLater: _spareLater, waits: waitsNow(at, s) };   /* v2.3.6765: + waits */
+  let door = null;
+  try { door = _door ? _door() : null; } catch (e) { door = null; }
+  return { steps, screen, groups, groupsFrom: s(_groupsFrom), bro, lift, spareLater: _spareLater, door, waits: waitsNow(at, s) };   /* v2.3.6765: + waits */
 }
 
 /* v2.3.6765: the most the readout's text may hold, so the panel's Copy button

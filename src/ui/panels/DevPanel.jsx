@@ -36,6 +36,12 @@ export function loadTimesLines(L) {
   for (const st of ((L && L.bro) || [])) out.push((st.at == null ? '   --' : String(st.at.toFixed(1)).padStart(5) + ' s') + '  ' + ((st.key === 'bro-alt' && L.spareLater ? BRO_ALT_LATER : BRO_STEP_WORDS[st.key]) || st.key));
   out.push('Armour frames ready when it lifted: ' + (!lf || !lf.armour ? '--'
     : lf.armour.want === 0 ? 'none worn' : lf.armour.have + ' of ' + lf.armour.want));
+  /* v2.3.6764: the world's pictures began at the door (game/doorWarm.js): how
+     long before the tap, and how many of its groups were ready at the tap */
+  const d = L && L.door;
+  out.push("The door's head start: " + (!d ? '--' : d.phase === 'off' ? 'none (switched off)'
+    : d.headStart == null ? (d.doorAt == null ? 'none (no door on this road)' : 'none (tapped before it began)')
+    : d.headStart.toFixed(1) + ' s before the tap, ' + (d.readyAtTap || 0) + ' of ' + d.total + ' picture groups ready at the tap'));
   return out;
 }
 

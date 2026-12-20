@@ -34,7 +34,9 @@
  * group that failed reads "rejected" there now; it read "fulfilled".) */
 
 import { preloadLoginSpin } from './loginSpinPreload.js'; /* v2.3.4295: the login wheel's art */
-import { timeLoadGroups, markLoad } from '../game/loadTimes.js';   /* v2.3.5019: the load timer's picture groups */
+import { timeLoadGroups, markLoad, noteDoorWarm } from '../game/loadTimes.js';   /* v2.3.5019: the load timer's picture groups; v2.3.6764: + the door's head start */
+import { makeDoorWarm, DOOR_ORDER } from '../game/doorWarm.js';   /* v2.3.6764: the world's pictures start at the door (card LOAD-doorwarm) */
+import { sw } from '../game/switches.js';   /* v2.3.6764: `?doorwarm=0` */
 import { preloadLootIcons } from './lootIcons.js'; /* v2.3.2771 */
 import { warmStormSparks } from './stormSparksFx.js'; /* v2.3.4356: the storm eye's lightning's picture */
 import { warmWaterAttack } from './waterAttackFx.js'; /* v2.3.4355: the water attack's picture */
@@ -366,6 +368,9 @@ export async function freeZoneAssets(fromZoneId, toZoneId) {
 }
 
 export async function preloadWorldAnimations() {
+  /* v2.3.6764: the tap: the door's pacing ends here; every group below starts
+     as it always did (the door's already begun give back their kept promises) */
+  doorTapped();
   const groups = {
     /* v2.3.5256: the slimes' strips load as you walk (wheelMonsterArt.js), not here: only their splat and orb; `?slimewalk=0` as before */
     slime: SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites(),
@@ -619,3 +624,43 @@ export async function preloadWorldAnimations() {
   try { if (typeof window !== 'undefined') window.__btPreloadReport = report; } catch (e) {}
   return report;
 }
+
+/* ═══ v2.3.6764: THE DOOR'S WARM (card LOAD-doorwarm; the rule: game/doorWarm.js) ═══
+   The owner, 2026-12-16: "Go with your recommended" (start the world's
+   pictures on the login screen, not at the tap).  DOOR_STARTS is each door
+   group's name to the SAME loader its line in preloadWorldAnimations above
+   calls (`npcArt: loadNpcSprites()` there, `npcArt: loadNpcSprites` here:
+   doorwarm.test holds every pair equal), so an address is the loader's own
+   and at the tap its kept promise answers the loading screen's second ask.
+   No list of files.  The login screen, the character list and the creator
+   call warmAtDoor (characterCreatorEffects.js wireDoorWarm); the loading
+   screen calls doorTapped first.  A resume or the auto-rejoin shows no door:
+   nothing starts early there.  `?doorwarm=0`: nothing starts early anywhere. */
+export const DOOR_STARTS = {
+  npcArt: loadNpcSprites,
+  lootIcons: preloadLootIcons,
+  smallIcons: preloadSmallIconTextures,
+  questPins: preloadQuestPinTextures,
+  coinPiles: preloadCoinPiles,
+  nodeLabels: preloadNodeLabelIcons,
+  dailyChest: preloadDailyChest,
+  rideArt: preloadRideArt,
+  xpBar: preloadXpBar,
+  gestureCue: preloadGestureCue,
+  controls: preloadControls,
+  questArt: preloadQuestArt,
+  walkability: loadWalkabilityMaps,
+};
+const _door = makeDoorWarm({
+  on: !sw('doorwarm'),
+  order: DOOR_ORDER.filter((n) => typeof DOOR_STARTS[n] === 'function'),
+  start: (n) => DOOR_STARTS[n](),
+  now: () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()),
+});
+noteDoorWarm(() => _door.state());
+try { if (typeof window !== 'undefined') window.__btDoorWarm = () => _door.state(); } catch (e) { /* QA only */ }
+/** A door is up: `kind` 'login' or 'create'; `first` the bro's base sheets'
+ *  warm on the creator (pixiRenderer prewarmBaseSheets), started before the groups. */
+export function warmAtDoor(kind, first) { return _door.door(kind, first); }
+/** The tap into the game: the door's pacing ends. */
+export function doorTapped() { return _door.tap(); }
