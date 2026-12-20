@@ -412,7 +412,12 @@ function buildSheet(set, name, m, img, roles, place) {
     src._btLook = look;
   }
   look.src = src;   /* v2.3.6962: sent again from here (shapeAgain) */
-  if (lit) { _stats.litSheets++; if (m.litShape) _stats.litShaped++; }
+  if (lit) {
+    _stats.litSheets++;
+    if (m.litShape) _stats.litShaped++;
+    // Only look.shape owns the upload bytes. The frame closures keep m.
+    m.litShape = null;
+  }
   /* ═══ v2.3.5007: A SHEET'S FRAMES MADE WHEN IT IS FIRST DRAWN ═══
      Each frame is up to three Rectangles (four boxed numbers each on V8: a
      Rectangle's fields hold fractions somewhere, so all of them do), for

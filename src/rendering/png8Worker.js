@@ -220,13 +220,20 @@ self.onmessage = async (ev) => {
     if (m.png) {
       const pr = await fetch(new URL(m.png, self.location.href).href);
       if (!pr.ok) throw new Error('picture ' + pr.status);
-      const dec = await decodePng8(new Uint8Array(await pr.arrayBuffer()), undefined, 4);
+      const bytes = new Uint8Array(await pr.arrayBuffer());
+      const dec = await decodePng8(bytes, undefined, 4);
       if (!dec) throw new Error('not a palette PNG');
       const townRow = numberTownPlot(m.png, dec);   /* v2.3.7195: before the shape */
       const shapeRows = await shapeUnder(dec, m.shape);   /* v2.3.6960 */
       const rgb = dec.rgb.slice(), alpha = dec.alpha;
+      // A large page with unchanged indices already has a lossless backup.
+      // Transfer the original PNG. A remapped or lit page needs its final indices.
+      const png = m.keepPng && !townRow && !shapeRows && dec.w === dec.stride
+        && dec.idx.length >= 65536 && bytes.length < dec.idx.length ? bytes : null;
+      const transfers = [dec.idx.buffer, rgb.buffer, alpha.buffer];
+      if (png) transfers.push(png.buffer);
       self.postMessage({ id: m.id, ok: true, w: dec.w, h: dec.h, stride: dec.stride, n: dec.n,
-        idx: dec.idx, rgb, alpha, shapeRows, townRow }, [dec.idx.buffer, rgb.buffer, alpha.buffer]);
+        idx: dec.idx, rgb, alpha, shapeRows, townRow, png }, transfers);
       return;
     }
     const jr = await fetch(new URL(m.url, self.location.href).href);

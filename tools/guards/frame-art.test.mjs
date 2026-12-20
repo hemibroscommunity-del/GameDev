@@ -155,6 +155,46 @@ for (const [k, name] of [['fireGoblin', 'FireGoblin'], ['skeleton', 'Skeleton']]
   console.log('Full frame budget, movement priority, queue reset and loading-screen path OK');
 }
 
+/* A field heading can keep its own PNG only after a successful upload.
+   Simulate a rebuild without a worker and compare every palette index. */
+{
+  const { decodePng8 } = await import('../../src/rendering/png8Decode.js');
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../../public/sprites/field/', import.meta.url);
+  const bytes = new Uint8Array(readFileSync(new URL(readdirSync(dir).find(f => f.endsWith('.png')), dir)));
+  const { idx } = await decodePng8(bytes, undefined, 4);
+  const p = source('rendering/p256');
+  const a = load(p.slice(p.indexOf('const _toPack ='), p.indexOf('let _timer = 0;')), {
+    WANTED: true, sw: () => false, addPictureRestorer() {}, decodePng8, readPaletteBlob: async () => null,
+  }, '{ queueSourcePack, installP256Upload, unpack, _packed, _toPack }');
+  const src = Object.assign(new EventEmitter(), { resource: idx, options: { resource: idx }, _gpuData: {}, __btPng: { bytes, idx } });
+  class TextureSystem {
+    _renderer = { uid: 3 };
+    _gl = { isContextLost: () => false };
+    onSourceUpdate(s) { assert.deepEqual(s.resource, idx); }
+  }
+  a.installP256Upload(TextureSystem);
+  const gpu = new TextureSystem();
+  a.queueSourcePack(src);
+  gpu.onSourceUpdate(src);
+  assert.equal(src.resource, idx, 'must wait for this renderer');
+  src._gpuData[3] = {};
+  for (let i = 0; i < 2; i++) {
+    gpu.onSourceUpdate(src);
+    assert.equal(src.resource.length, 0);
+    assert.equal(src.options.resource, null);
+    assert.equal(src.__btPack.z, bytes);
+    assert(!a._toPack.has(src) && a._packed.has(src));
+    assert.equal(await a.unpack(src), true);
+    assert.deepEqual(src.resource, idx);
+  }
+  gpu.onSourceUpdate(src);
+  assert.equal(src.listenerCount('destroy'), 1);
+  src.emit('destroy', src);
+  assert(!a._packed.size && !a._toPack.size && !src.__btPack && !src.__btPng);
+  console.log('PNG reuse, two renderer rebuilds, retirement and lossless recovery OK');
+}
+
 /* Each shared palette row has one owner across independent Pixi sources. */
 {
   const p = source('rendering/paletteLoad');

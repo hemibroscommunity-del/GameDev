@@ -159,7 +159,7 @@ function restIdle() {
   if (_idle) clearTimeout(_idle);
   _idle = setTimeout(() => { _idle = 0; if (!_wait.size) stop(); }, IDLE_MS);
 }
-function readPng8(file, shape, field) {
+function readPng8(file, shape, field, keepPng) {
   const w = worker();
   if (!w) return Promise.resolve(null);
   if (_idle) { clearTimeout(_idle); _idle = 0; }
@@ -174,7 +174,7 @@ function readPng8(file, shape, field) {
       reject(new Error('field page timed out'));
     }, 8000);
     _wait.set(id, (message) => { if (field) clearTimeout(timer); resolve(message); });
-    try { w.postMessage({ id, png: file, shape: shape || null }); }
+    try { w.postMessage({ id, png: file, shape: shape || null, keepPng }); }
     catch (e) {
       if (field) clearTimeout(timer);
       _wait.delete(id);
@@ -251,7 +251,7 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field) : null;
+    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field, want.pack) : null;
     const src = m && m.ok ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
@@ -264,7 +264,10 @@ export const paletteLoadParser = {
       stats.asPictures++;
       return loadTextures.load(url, asset, loader);
     }
-    if (want.pack) queueSourcePack(src);   /* v2.3.7199: pack townPlots/trees after GPU upload */
+    if (want.pack && queueSourcePack(src) && m.png) {
+      src.__btPng = { bytes: m.png, idx: m.idx };
+      src.once('destroy', () => { src.__btPng = null; });
+    }
     if (want.kind === 'ground') stats.ground++;
     else if (want.kind === 'floor') stats.floors++;   /* v2.3.6977 */
     if (src._btPal && src._btPal.litCol) stats.litCol++;   /* v2.3.6977: lit by its own colours (the farm's ground, a dungeon's floor) */

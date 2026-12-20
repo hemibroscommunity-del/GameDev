@@ -86,8 +86,11 @@ const rising = (xs) => xs.every((x, i) => i === 0 || x >= xs[i - 1]);
   b.lift();
   check('2.4 100 only as the screen lifts', b.view().pct === 100 && seen[seen.length - 1] === 100 && seen.filter((p) => p === 100).length === 1, seen.slice(-3));
   const v0 = b.view();
-  b.ask('/late.png'); b.step('server');
-  check('2.5 nothing counts after the lift', JSON.stringify(b.view()) === JSON.stringify(v0));
+  const draws = seen.length;
+  b.sizes(() => 7);
+  b.ask('/late.png'); b.arrive('/late.png', 7, false); b.step('server');
+  check('2.5a late file sizes and arrivals cause no more draws', seen.length === draws);
+  check('2.5b nothing counts after the lift', JSON.stringify(b.view()) === JSON.stringify(v0));
   check('2.6 the steps are the bro\'s chain, the world and the server: the last fifth', STEPS.join() === 'loads,masks,upload,gear,done,world,server' && DOWNLOAD_SHARE === 0.8);
 }
 
