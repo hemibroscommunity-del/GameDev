@@ -1,17 +1,9 @@
-/* Shirt (torso clothing) trait catalog + active-selection store.
- *
- * Mirror of facialHairCatalog.js for the shirt category.  A shirt renders
- * via the shared crown-anchored trait placement -- it's a trait dropped to
- * the chest with a large positive crownNudge Y (the beard does the same to
- * reach the chin).  Sprites live under public/sprites/traits/shirt/<id>/.
- *
- * To add a new shirt: drop its folder under public/sprites/traits/shirt/<id>/
- * (5 base-dir PNGs + meta.json from tools/downscale_trait.py) and add one
- * { id, name } entry below.
- */
+// A single pose-specific garment carries the selected fabric, dye and custom print.
+import { shirtStyles, shirtStyle } from './shirtStyles.js';
 export const SHIRT_CATALOG = [
   { id: 'none', name: 'None' },
   { id: 'tshirt', name: 'T-Shirt' },
+  ...shirtStyles,
 ];
 
 const STORAGE_KEY = 'bt-shirt';
@@ -22,12 +14,21 @@ try {
 } catch (e) { /* localStorage unavailable */ }
 
 const _listeners = new Set();
+// Unequipping in Gear is temporary. A creator selection or a character
+// restore (even another 'none') clears this character's remembered outfit.
+let removedStyle = null;
+export function setShirtWorn(on) {
+  const previous = shirtStyle(_active);
+  setShirt(on ? removedStyle || previous || 'tshirt' : 'none');
+  if (!on) removedStyle = previous;
+}
 
 /** Currently selected shirt id ('none' = bare torso). */
 export function getShirt() { return _active; }
 
 /** Set + persist the active shirt.  Notifies the renderer.  No-op if same. */
 export function setShirt(id) {
+  removedStyle = null;
   if (id === _active) return;
   _active = id;
   try { localStorage.setItem(STORAGE_KEY, id); } catch (e) { /* ignore */ }

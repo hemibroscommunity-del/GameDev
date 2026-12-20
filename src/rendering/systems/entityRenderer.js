@@ -2123,10 +2123,11 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
     /* v2.3.3751: the look palette's tee (on; `?lookpalette=0` off): its stand
        and jog from the shared numbers, the tint, pattern and print painted
        from the look's row as it is drawn (lookShirtFrame.js) -- a patterned
-       or printed tee no longer a copy per player.  A plain tee stays the
+       or printed tee no longer a copy per player. Fabric maps use the baked
+       sheet below because the palette has no fabric layer. A plain tee stays the
        shared sheet and its tint (the numbers save it nothing).  Null: as
        before. */
-    if (tex && _slotName === 'shirt' && !tex._btNewBroGear) {   /* v2.3.7165: his tee is not today's look tee */
+    if (tex && _slotName === 'shirt' && !tex._btNewBroGear && !display._shirtLook?.style) {   /* v2.3.7165: his tee is not today's look tee */
       const _L = display._shirtLook;
       /* v2.3.4992: `plain` -- the body is drawn from the numbers this frame,
          so a plain tee is too (lookShirtFrame.js: one look batch, not two) */
@@ -2146,7 +2147,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       const _L = display._shirtLook;
       const dressed = (tex._btNewBroGear ? newBroShirtFrame : getShirtLookFrame)(item, _gPose, dir, _gFrame, {
         art: _L.art ? _L.art[sideForDir(dir)] : null,
-        pattern: _L.pattern, tint: _L.tint, mirror: display._shirtArtMirror,
+        style: _L.style, pattern: _L.pattern, tint: _L.tint, mirror: display._shirtArtMirror,
       });
       if (dressed) { tex = dressed; _shirtBaked = true; }
     }
@@ -11126,7 +11127,7 @@ export class EntityRenderer {
           const _oTint = shirtFill(other.shirt || 'tshirt', other.shirtColor);
           display._shirtLook = _shirtLook(sanitizeShirtArt(other.shirtArtFront),
             sanitizeShirtArt(other.shirtArtBack),
-            sanitizePattern(other.shirtPattern, 'shirt'), _oTint);   /* v2.3.1941 */
+            sanitizePattern(other.shirtPattern, 'shirt'), _oTint, other.shirt);   /* v2.3.1941 */
           display._shirtArtMirror = mirror;
           _placeGear(display, {
             shirt: _oShirtEquip, legs: _oEq.legs, chest: _oEq.chest,
@@ -13070,7 +13071,7 @@ export class EntityRenderer {
         spriteBody.tint = 0xffffff;
         const _myTint = shirtFill(_shId, _shCol);
         display._shirtLook = _shirtLook(getShirtArt('front'), getShirtArt('back'),
-          getPattern('shirt'), _myTint);   /* v2.3.1938; v2.3.1941 */
+          getPattern('shirt'), _myTint, _shId);   /* v2.3.1938; v2.3.1941 */
         display._shirtArtMirror = mirror;
         _placeGear(display, {
           shirt: getEquip('shirt'), legs: getEquip('legs'),
@@ -13218,7 +13219,7 @@ export class EntityRenderer {
           if (_sbActive) {
             const _sbTint = shirtFill(_shId, _shCol);
             display._shirtLook = _shirtLook(getShirtArt('front'), getShirtArt('back'),
-              getPattern('shirt'), _sbTint);   /* v2.3.1938; v2.3.1941 */
+              getPattern('shirt'), _sbTint, _shId);   /* v2.3.1938; v2.3.1941 */
             display._shirtArtMirror = mirror;
             _placeGear(display, {
               shirt: getEquip('shirt'), legs: getEquip('legs'),
@@ -15790,7 +15791,7 @@ export class EntityRenderer {
     if (folk._body) folk._body.visible = false;
     const tint = shirtFill(look.shirt || 'tshirt', look.shirtColor);
     /* v2.3.4058: at work, his tee's colour without its print (folkPose.js: no bake) */
-    folk._shirtLook = work ? null : _shirtLook(null, null, sanitizePattern(look.shirtPattern, 'shirt'), tint);
+    folk._shirtLook = work ? null : _shirtLook(null, null, sanitizePattern(look.shirtPattern, 'shirt'), tint, look.shirt);
     folk._shirtArtMirror = mirror;
     _placeGear(folk, { shirt: shirtEquip, legs: 'none', chest: 'none', shoulders: 'none', shirtTint: tint }, pose, dir, frameIdx);
     _hideBodyRegions(folk);

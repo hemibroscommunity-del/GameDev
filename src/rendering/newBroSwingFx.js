@@ -45,6 +45,7 @@ import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
 import { clipBoxOrSelf } from './hairClip.js';
 import { getEquip } from './gearCatalog.js';
 import { gearArtSafe, gearTint } from './gearVariants.js';
+import { shirtStyle } from './traits/shirtStyles.js';
 import { getShirt } from './traits/shirtCatalog.js';
 import { getShirtColor, shirtFill } from './traits/shirtColorCatalog.js';
 import { weaponTint } from './traits/materialTints.js';
@@ -200,8 +201,9 @@ function place(art, at, set, x, footY, bodyH, look, eq, shirt, color, design) {
   const rgb = tee && shirtFill(shirt, color);
   put(set.legs, legs && art.legs[src], legs && gearTint(eq.legs));
   put(set.chest, chest && art.chest[src], chest && gearTint(eq.chest));
-  const printed = tee && design && newBroShirtFrame(eq.shirt, 'swing', src, fi, {
-    art: design.art?.[sideForDir(src)], pattern: design.pattern, tint: rgb, mirror: at.mirror,
+  const style = shirtStyle(shirt);
+  const printed = tee && (style || design) && newBroShirtFrame(eq.shirt, 'swing', src, fi, {
+    style, art: design?.art?.[sideForDir(src)], pattern: design?.pattern, tint: rgb, mirror: at.mirror,
   }, art);
   put(set.shirt, tee && art.shirt[src], rgb ? (rgb[0] << 16) | (rgb[1] << 8) | rgb[2] : 0xffffff);
   if (printed && set.shirt) { set.shirt.texture = printed; set.shirt.tint = 0xffffff; }
@@ -249,6 +251,7 @@ function hisLooks(l) {
   return { ...l, facialhair: newBroBeard(l.facialhair, true),
     hair: paintedTraitId('hair', l.hair, true),
     headwear: paintedTraitId('headwear', l.headwear, true),
+    eyeStyle: paintedTraitId('eyestyle', l.eyeStyle, true),
     eyewear: paintedTraitId('eyewear', l.eyewear, true) };
 }
 

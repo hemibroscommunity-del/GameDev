@@ -2870,7 +2870,7 @@ export var BroTown = function BroTown(_ref0) {
               style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', transform: 'scale(1.7)', transformOrigin: '38% 40%' } }))
         : /*#__PURE__*/React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, decoding: 'async',
             onError: function (e) { _thumbFallback(e, cat, opt.id); },
-            style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: paintedBroOn && (cat === 'eyestyle' || cat === 'eyewear') ? 'auto' : 'pixelated' } }),
+            style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: paintedBroOn && (cat === 'eyestyle' || cat === 'eyewear' || cat === 'facialhair' || cat === 'shirt') ? 'auto' : 'pixelated' } }),
     null);   /* v2.3.2454: the check is painted into cc-tile-on.png */
   };
   /* v2.3.797: the collapsed-pill kit (_swOf/_miniThumb/_miniSwatch summary

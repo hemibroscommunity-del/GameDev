@@ -7,6 +7,7 @@
  * `target` is the LIT beard color; null = the sprite's native color.
  */
 
+import { paintedFace } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -120,7 +121,7 @@ function build(fhId, colorId) {
   _building[key] = Promise.all(faces.map(async dir => {
     try {
       const img = await loadImg(fhId === 'newbro-beard' ? `/sprites/newbro/beard/${dir}.png` : `/sprites/traits/facialhair/${fhId}/${dir}.png`);
-      const cv = fhId === 'newbro-beard' ? shadePaintedItem(img, fhId, target) : recolorHairToCanvas(img, target);
+      const cv = (fhId === 'newbro-beard' || paintedFace('facialhair', fhId)) ? shadePaintedItem(img, fhId, target) : recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = litDeskTagFacing(t, 'facialhair', fhId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

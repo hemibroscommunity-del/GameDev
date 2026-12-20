@@ -14,6 +14,7 @@
  */
 
 import { Cache, Rectangle, Texture } from 'pixi.js';
+import { shirtFabric } from './shirtFabric.js';
 import { gearSheetCanvas, dressShirtSheet, dressShirtStrip } from './gearBake.js';   /* v2.3.5014: the sheet's first steps (and a drawn shirt's composeShirt), shared with the body bake's worker */
 import { parsePattern } from './traits/patternCatalog.js';   /* v2.3.5014: QA only (__btShirtWorkerCompare) */
 import { artHash } from './traits/playerArt.js';   /* v2.3.1940: shared drawing key */
@@ -757,6 +758,17 @@ export function workerSheetSource(img, url) {
    job is still wanted (bodyBake.js drops one that is not, when its turn
    comes: the sheet was let go of and not asked for again). */
 const _shirtOnWay = new Map();   /* key -> promise */
+// Decode a selected fabric once on the page. The worker receives plain
+// pixels alongside the print and pattern for either kind of shirt sheet.
+export function bakeShirtOnWorker(urls, job, wanted) {
+  const opts = job.strip ? job.opts : job.stamp;
+  const submit = () => bakeOnWorker('shirt', urls, job, 0, 0, wanted);
+  if (!opts?.style) return submit();
+  return shirtFabric(opts.style).then(fabric => {
+    opts.fabric = fabric;
+    return submit();
+  }, () => null);
+}
 function _buildShirtOnWorker(key, slot, item, pose, dir, stampArt) {
   _sheets[key] = 'loading';
   const was = _shirtOnWay.get(key);
@@ -764,7 +776,7 @@ function _buildShirtOnWorker(key, slot, item, pose, dir, stampArt) {
   const bust = _gearRound[key] ? `&g=${_gearRound[key]}` : '';
   const job = { slot, pose, stamp: stampArt, pack: TRIM_SLOTS.has(slot) && TRIM_POSES.has(pose) };
   const asked = performance.now();
-  const p = bakeOnWorker('shirt', spriteUrls(`/sprites/gear/${slot}/${item}/${pose}-${dir}.png?v=${GEAR_VERSION}${bust}`), job, 0, 0,
+  const p = bakeShirtOnWorker(spriteUrls(`/sprites/gear/${slot}/${item}/${pose}-${dir}.png?v=${GEAR_VERSION}${bust}`), job,
     () => _sheets[key] === 'loading').then((r) => {
     _shirtOnWay.delete(key);
     /* dropped unwanted, and asked for again since: a job of its own */
@@ -820,6 +832,7 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
        gearBake.js (moved there verbatim, with their notes), which the body
        bake's worker runs too */
     const { img: plainImg, fw, fh } = gearSheetCanvas(rawImg, slot);
+    if (stampArt?.style && !stampArt.fabric) stampArt.fabric = await shirtFabric(stampArt.style);
     const img = stampArt ? dressShirtSheet(plainImg, fw, fh, pose, stampArt) : plainImg;
     /* v2.3.2750: crop the empty space off every frame before upload -- see
        packTrimmed below.  Falls through to the plain strip for the sheets it
@@ -1071,22 +1084,22 @@ function touchArt(k) {
  *  and the plain sprite tint exactly as before this version. */
 export function getShirtLookFrame(item, pose, dir, frameIdx, look) {
   if (!item || item === 'none' || !look) return null;
-  if (!look.art && !look.pattern) return null;
+  if (!look.art && !look.pattern && !look.style) return null;
   item = gearArt(item);
   /* ONE cache identity for the whole dressed look.  The drawing is hashed
      because it is 256 characters; the pattern and the tint are already short,
      so they go in as they are and stay readable in the QA sheet dump.
      The mirror flag is part of it too: a mirrored facing bakes a pre-flipped
      print AND a pre-flipped tile, and the two must not share a texture. */
-  const ak = (look.art ? artHash(look.art) : 'x')
+  const ak = (look.style || 'tee') + '.' + (look.art ? artHash(look.art) : 'x')
     + '.' + (look.pattern ? (look.pattern.id + '-' + look.pattern.colorIdx) : 'x')
     + '.' + (look.tint ? look.tint.join('_') : 'x');
-  const key = 'shirtart/' + ak + '/' + (look.mirror ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
+  const key = 'shirtart/' + ak + '/' + (look.mirror && (look.art || look.pattern) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
   const entry = _sheets[key];
   if (entry === undefined) {
     touchArt(ak);
     buildSheet(key, 'shirt', item, pose, dir, 0, {
-      art: look.art || null, pattern: look.pattern || null,
+      style: look.style, dir, art: look.art || null, pattern: look.pattern || null,
       tint: look.tint || null, mirror: !!look.mirror,
     });
     return null;

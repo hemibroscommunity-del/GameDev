@@ -1,3 +1,4 @@
+import { beardStyles } from '../../data/paintedStyles.js';
 /* Facial-hair trait catalog + active-selection store.
  *
  * Mirror of headwearCatalog.js for the facial-hair category (beard,
@@ -20,6 +21,7 @@
 export const FACIALHAIR_CATALOG = [
   { id: 'none', name: 'None' },
   { id: 'beard', name: 'Beard' },
+  ...beardStyles,
 ];
 
 const STORAGE_KEY = 'bt-facialhair';

@@ -21,6 +21,7 @@ import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, loo
 import { headwearBehindBeard, headwearUnderHair } from '../traits/headwearCatalog.js';
 import { lookArmourFrame, lookArmourOn, lookSheetForWorker } from '../lookArmour.js';
 import { pageAddress, sw } from '@/game/switches.js';   /* v2.3.6971: + sw (`?litmarks=0`) */
+import { shirtStyle } from '../traits/shirtStyles.js';
 import { parsePattern, sanitizePattern } from '../traits/patternCatalog.js';
 import { wornSigOf } from '../maskedEvict.js';
 import { buildScale } from '../traits/buildCatalog.js';
@@ -605,10 +606,11 @@ export function figureFeetX(display) {
    Returns null when there is neither a drawing nor a pattern, and that null is
    load-bearing: it is what keeps a plain coloured shirt on the shared sheet
    with the cheap sprite tint, exactly as it was before any of this existed. */
-export function _shirtLook(front, back, patternStr, tint) {
+export function _shirtLook(front, back, patternStr, tint, shirt) {
+  const style = shirtStyle(shirt);
   const art = _shirtArtPair(front, back);
   const pattern = parsePattern(patternStr, 'shirt');
-  return (art || pattern) ? { art, pattern, tint: tint || null } : null;
+  return (art || pattern || style) ? { art, pattern, style, tint: tint || null } : null;
 }
 /* v2.3.7165: ?newbro=1 -- a pose that borrows the standing's rows (a
    swing, the roll, mining...: everything but his drawn ones) is TODAY's

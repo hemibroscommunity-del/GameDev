@@ -295,6 +295,8 @@ export const ASSET_FAMILIES = Object.freeze([
   fam('traits-shirt-thumb', 'made', 'public/sprites/traits/shirt/*/thumb.png', { tool: 'unknown', draw: 'dom', loader: 'src/rendering/traitThumbs.js' }),
   fam('traits-shirt', 'supplied', 'public/sprites/traits/shirt/*/{east,north,northeast,south,southwest}.png',
     { draw: 'none', note: 'halved in place by tools/downscale_traits.py, no hi/ kept; the tee worn is gear/shirt/tshirt' }),
+  fam('traits-shirt-fabric', 'supplied', 'public/sprites/traits/shirt/*/fabric.png',
+    { draw: 'dom', loader: 'src/rendering/shirtFabric.js', px: '192x64', note: 'Three painted views of each outfit. The garment compositor samples them within the animated shirt silhouette.' }),
   fam('traits-shirt-meta', 'data', 'public/sprites/traits/shirt/*/meta.json', { tool: 'unknown', draw: 'none' }),
   fam('traits-nft', 'supplied', 'public/sprites/traits/nft/*/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),

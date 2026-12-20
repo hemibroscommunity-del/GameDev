@@ -1,3 +1,5 @@
+import { getShirt, onShirtChange } from '@/rendering/traits/shirtCatalog.js';
+import { wornShirt } from '@/rendering/traits/shirtStyles.js';
 import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '@/rendering/traits/eyewearColorCatalog.js';
 import React from 'react';
 import { drawCharacterPortrait } from '@/rendering/characterPortrait.js';
@@ -102,7 +104,7 @@ export function useWardrobeRev() {
       onFacialHairChange, onFacialHairColorChange,
       onHeadwearChange, onHatColorChange,
       onShirtColorChange, onEyeColorChange,   /* v2.3.1928 */
-      onEyewearColorChange, onEyewearChange,   /* v2.3.2361 */
+      onShirtChange, onEyewearColorChange, onEyewearChange,   /* v2.3.2361 */
       onEyeStyleChange,   /* v2.3.2643: subscribed in the same change that added the read (the v2.3.1835 lesson) */
       onSpeciesChange,   /* v2.3.2682: same lesson */
     ].map((sub) => { try { return sub(bump); } catch (e) { return null; } });
@@ -134,14 +136,7 @@ export function localPortraitOpts(dir, weapon, shield, extra) {
     eyewearColor: eyewearColorTarget(getEyewearColor(), getEyewear()),
     eyeStyle: getEyeStyle(),   /* v2.3.2643 */
     species: getSpecies(),   /* v2.3.2682 */
-    /* The shirt is a GEAR SLOT, not a trait — getShirt() is a different
-       wardrobe with the same word on it, and reading the trait one here
-       drew a bare-chested figure while the world sprite wore a tee.
-       Caught by looking: __btWardrobe reported gearShirt 'tshirt' while
-       this canvas rendered bare skin.  The COLOUR is still the trait
-       (getShirtColor), which is what the world tints the gear sheet with
-       and what join sends as `stc`. */
-    shirt: getEquip('shirt'), shirtColor: shirtColorTarget(getShirtColor()),
+    shirt: wornShirt(getEquip('shirt'), getShirt()), shirtColor: shirtColorTarget(getShirtColor()),
     gear: { chest: getEquip('chest'), legs: getEquip('legs'), shoulders: getEquip('shoulders') },
     /* v2.3.1841 (owner: "It should also reflect the currently equipped items
        (like sword and shield) but right now it doesn't").  These come from

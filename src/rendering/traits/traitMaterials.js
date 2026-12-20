@@ -227,6 +227,14 @@ MAIN_MATERIAL['white-glass'] = 'light';    /* the LENS, 60% -- the dark 40% is t
  * Measured the same way as everything above (segmentMaterials over the three
  * shipped facings, pooled).  Both of these would take the wrong part from
  * "biggest wins", which is the whole reason they are pinned. */
+// The fallback material of the painted expressions. Their primary route
+// uses per-pixel masks to retain the whites, eyebrows and glints.
+MAIN_MATERIAL['eyes:fierce'] = 212;
+MAIN_MATERIAL['eyes:happy'] = 'all';
+MAIN_MATERIAL['eyes:wink'] = 114;
+MAIN_MATERIAL['eyes:feline'] = 42;
+MAIN_MATERIAL['eyes:storm'] = 201;
+MAIN_MATERIAL['eyes:starlit'] = 276;
 MAIN_MATERIAL['eyes:sleepy'] = 230;        /* the navy LID, 42% -- it is what the style's colour IS.
                                               The 32% dark is the outline, and the 11% pink inner-corner
                                               highlight is the only bright thing on the piece: both stay. */

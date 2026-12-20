@@ -1,3 +1,4 @@
+import { wornShirt } from '@/rendering/traits/shirtStyles.js';
 /* ═══ v2.3.6926: ANOTHER PLAYER'S THREE PANELS, IN THE BAND (card OG part 5; `?dashinspect=0` today's pop-up) ═══
  *
  * The owner, 2026-12-01: "... "inspect" players just changes the dashboard
@@ -76,7 +77,7 @@ function peerFigureOpts(o) {
   /* as equipModel.js peerEquippedSlots: no weapon drawn until their blob says it is not Fists */
   const weapon = rd && typeof c.wpnType === 'string' && c.wpnType && rd.weapon !== 'Fists' ? { type: c.wpnType, gearBase: c.wpnMat } : null;
   /* the shirt as the world wears it on them (entityRenderer: their layered `equip.shirt`, else the old field) */
-  const shirt = eq.shirt !== undefined ? eq.shirt : (c.shirt && c.shirt !== 'none' ? 'tshirt' : 'none');
+  const shirt = wornShirt(eq.shirt, c.shirt);
   return Object.assign({}, portraitOptsFromPeer(c), {
     dir: DIR, shirt,
     gear: { chest: worn(eq.chest), legs: worn(eq.legs), shoulders: worn(eq.shoulders) },
@@ -89,8 +90,10 @@ function lookKey(o) {
   const c = o || {};
   const rd = c.rpgData && typeof c.rpgData === 'object' ? c.rpgData : {};
   const eq = c.equip && typeof c.equip === 'object' ? c.equip : {};
-  return [c.skin, c.hair, c.hairColor, c.facialhair, c.headwear, c.hatColor, c.eyewear, c.eyewearColor, c.eyeStyle, c.eyeColor, c.shirt, c.shirtColor, c.pants, c.shoes,
-    c.cape, c.species, eq.chest, eq.legs, eq.shoulders, eq.shirt, c.wpnType, c.wpnMat, rd.weapon, rd.shield].join('|');
+  return [c.skin, c.hair, c.hairColor, c.facialhair, c.headwear, c.hatColor, c.eyewear, c.shirt, c.shirtColor, c.pants, c.shoes,
+    c.cape, c.species, c.eyeStyle, c.eyeColor, c.facialHairColor, c.eyewearColor,
+    c.shirtArtFront, c.shirtPattern, c.pantsArt, c.pantsPattern, c.tattooArt, c.faceTattooArt, c.armTattooArt,
+    eq.chest, eq.legs, eq.shoulders, eq.shirt, c.wpnType, c.wpnMat, rd.weapon, rd.shield].join('|');
 }
 
 /* their bro, full-body, in Gear's crop (CharacterView's window) */

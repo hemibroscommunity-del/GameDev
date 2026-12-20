@@ -9,7 +9,7 @@ import { paintedWorldOn } from '../../src/game/paintedWorld.js';
 import { readerFor } from '../../src/game/switches.js';
 import { MARKET_VIEWS } from '../../src/data/marketViews.js';
 import { decodePng8 } from '../../src/rendering/png8Decode.js';
-import { paintedItems, paintedTraitId, frontOnly, shadeItemPixels } from '../../src/rendering/traits/paintedItems.js';
+import { paintedItems, paintedFaces, paintedTraitId, frontOnly, shadeItemPixels } from '../../src/rendering/traits/paintedItems.js';
 import { decodePlaced } from '../../public/tools/world/core/placedfile.js';
 import { porchRows, mayorSpot } from '../../public/tools/world/core/placing.js';
 import { planFeatures } from '../../public/tools/world/core/layout.js';
@@ -57,7 +57,7 @@ for (const a of BESTIARY) {
 }
 assert.equal(pages, 257);
 let traits = 0;
-for (const [group, ids] of Object.entries(paintedItems)) {
+for (const [group, ids] of [...Object.entries(paintedItems), ...Object.entries(paintedFaces)]) {
   for (const id of ids) {
     const source = paintedTraitId(group, id, true);
     const root = 'public/sprites/traits/' + group + '/' + source + '/';
@@ -92,7 +92,7 @@ for (const [group, ids] of Object.entries(paintedItems)) {
     traits++;
   }
 }
-assert.equal(traits, 26);
+assert.equal(traits, 39);
 const booths = Object.values(MARKET_VIEWS);
 assert.equal(new Set(booths.map(e => e.face)).size, 8);
 assert.equal(new Set(booths.map(e => e.cell)).size, 12);

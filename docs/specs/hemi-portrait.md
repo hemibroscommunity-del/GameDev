@@ -56,6 +56,14 @@ the one furthest from your shirt colour (the skin on a bare chest), by RGB
 distance weighted 2, 4, 3; a tie goes to the first by name. The same look
 always gets the same background.
 
+## Painted styles
+
+The game draws its own headshot whenever a look includes one of the six
+painted eye styles, seven facial hair styles or eight shirt designs from
+`src/data/paintedStyles.js`. Those 21 choices have no matching bust layers.
+`portraitDataUrl` keeps the complete look together, even with `?hemiface=1`.
+Removing the last of these styles restores the usual portrait choice.
+
 ## The mapping
 
 | The game's | The collection's | Rule |
@@ -127,7 +135,8 @@ bust's grid), placed as the others are:
    while it is the nearest, with a line above).
 3. `node tools/portrait/make-hemi-atlas.mjs` re-makes the atlas, its index
    (`src/rendering/hemiAtlasIndex.js`, generated) and the townsfolk's
-   fixture. A new catalog item with no row fails `hemi-portrait` 3.
+   fixture. Check 3 requires a row for every item outside the 21 painted
+   choices. Check 7g verifies which renderer receives each complete look.
 
 ## Off
 
@@ -151,8 +160,9 @@ Nothing is deleted:
   townsfolk's baked busts from the source layers pixel for pixel; from the
   shipped atlas, within the Python tool's own tolerance (none of them has a
   pixel off by more than 50; the mean difference is under 1 level); every
-  item of every look catalog, every colour and every pattern builds a bust;
-  the collection's rules; the background; the 6 x 6 blocks; the switch; the
-  atlas is the tool's.
+  catalog item goes through the portrait selection and recipe checks.
+  Every colour and every pattern builds a bust. The tests also cover
+  the collection's rules, the background, the 6 x 6 blocks and the switch.
+  They verify that rebuilding the atlas reproduces the shipped files.
 - `tools/qa/ui-review/states.mjs`: `character-hemi`, `character-hemi-hat`,
   `character-hemi-off` (the Character page with the portrait).

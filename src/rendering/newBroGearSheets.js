@@ -39,6 +39,7 @@
  */
 import { NEWBRO, newBroSwingSheet } from './newBro.js';
 import { LOOK_IDLE_MS } from './newBroLook.js';
+import { shirtFabric } from './shirtFabric.js';
 import { composeShirt } from './playerDecal.js';
 import { artHash } from './traits/playerArt.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
@@ -178,9 +179,9 @@ if (typeof window !== 'undefined' && NEWBRO) {
 const prints = new Map();
 const PRINT_CAP = 24;
 export function newBroShirtFrame(item, pose, dir, index, look, swing) {
-  if (!item || item === 'none' || !look || (!look.art && !look.pattern)) return null;
+  if (!item || item === 'none' || !look || (!look.art && !look.pattern && !look.style)) return null;
   const path = (pose === 'stand' ? '' : (pose === 'jog' ? 'run' : pose) + '-') + dir;
-  const key = [path, look.art && artHash(look.art), look.pattern?.id, look.pattern?.colorIdx,
+  const key = [path, look.style, look.art && artHash(look.art), look.pattern?.id, look.pattern?.colorIdx,
     look.tint, !!look.mirror].join('/');
   const now = performance.now();
   let entry = prints.get(key);
@@ -199,10 +200,10 @@ export function newBroShirtFrame(item, pose, dir, index, look, swing) {
     entry.loader = loadSetLater({
       files: { frames: newBroGearUrl('shirt', path) + '?v=' + (swing ? swing.ver : SPRITE_VERSION) },
       into: entry,
-      load: (url) => loadWebpOrPng(url).then((img) => {
+      load: (url) => Promise.all([loadWebpOrPng(url), shirtFabric(look.style)]).then(([img, fabric]) => {
         if (prints.get(key) !== entry || entry.frames) return null;
         const sh = swing && newBroSwingSheet(dir);
-        const cv = composeShirt(img, img.height, sh ? { ...look, frameW: sh.w } : look);
+        const cv = composeShirt(img, img.height, { ...look, fabric, dir, frameW: sh?.w });
         if (sh) return swing.slice(cv, sh.w, sh.h, sh.n, 'newswing-' + dir + '-print');
         const frames = framesOf(cv, pose, dir);
         cv.width = 0;
