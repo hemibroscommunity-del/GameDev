@@ -3,6 +3,7 @@ import { COL, panelStyle, getState } from './common.js';
 import { MonsterCodex } from './MonsterCodex.jsx';   /* v2.3.3209: the monster codex */
 import { takeCodexOpen, codexOpenWaiting } from '@/game/monsterCodex.js';   /* v2.3.3336: the NEW MONSTER card's tap */
 import { CodexPage } from './CodexPage.jsx';   /* v2.3.6693: the Codex under the new dashboard (card UI2-codex) */
+import { Bestiary, BestiaryDoor } from './Bestiary.jsx';
 import { ui2FrameOn } from '../ui2Frame.js';
 import { CodexGrid } from './CodexGrid.jsx';   /* v2.3.6938: the zero-scroll Codex, the owner's wireframe v9.5 (card OG part 18) */
 import { sw } from '@/game/switches.js';
@@ -69,7 +70,7 @@ const EncyclopediaChoice = () => {
 };
 /* v2.3.6938 (card OG part 18; the owner, 2026-12-01, with the wireframe v9.5: "Modify the
    structures of quest and codex to be like this wireframe mockup"): under the former look the
-   Codex is four folder tabs, a 2 x 3 paged grid and one card, nothing scrolling
+   Codex is five folder tabs, a 2 x 3 paged grid and one card, nothing scrolling
    (dash/CodexGrid.jsx); `?cxgrid=0` today's tabs and MonsterCodex.jsx, below */
 const EncyclopediaFormer = ({ getS }) => (sw('cxgrid') ? <EncyclopediaWas getS={getS} /> : <CodexGrid getS={getS} />);
 export { EncyclopediaChoice as EncyclopediaPanel };
@@ -118,6 +119,7 @@ const EncyclopediaWas = ({ getS }) => {
   const showTabs = lists.codex.length + lists.materials.length + lists.zones.length > 0;
   const cur = showTabs ? tab : 'monsters';
   const rows = cur === 'monsters' ? [] : lists[cur] || [];
+  if (tab === 'bestiary') return <Bestiary onClose={() => setTab('monsters')} />;
 
   return (
     <div style={panelStyle}>
@@ -128,6 +130,7 @@ const EncyclopediaWas = ({ getS }) => {
           </button>
         ))}
       </div>
+      {cur === 'monsters' && !monster ? <BestiaryDoor onClick={() => setTab('bestiary')} /> : null}
       {cur === 'monsters' ? <MonsterCodex open={monster} setOpen={setMonster} /> : rows.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '16px 0' }}>
           {/* v2.3.1235: batch-1 rollout — empty-state contract: icon ≤40px,

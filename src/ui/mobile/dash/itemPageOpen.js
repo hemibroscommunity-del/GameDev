@@ -35,12 +35,11 @@ import { itemDetailBus } from './itemDetailBus.js';
 import { gearTabBus } from './gearTabBus.js';
 import { weaponSlotFor } from './equipActions.js';
 import { weaponRows, shieldRows, armourRows } from './gearStats.js';
-import { cellContent } from './gearCells.js';
+import { cellContent, weaponElements } from './gearCells.js';
 import { gearCell } from './itemCategory.js';
 import { isCapeItemKey } from './InventoryPanel.jsx';
 import { getEquippedSlots, weaponDisplayName } from '../sheet/equipModel.js';
 import { getEquipReqLabel } from '../../../data/gameSystems.js';
-import { gemElementName } from '@/data/gems.js';
 import { SAY } from '@/data/say/itemInspect.js';
 import { SAY as SAY_CP } from '@/data/say/codexPages.js';   /* v2.3.6693: the Codex's road (card UI2-codex) */
 import { say } from '@/game/say.js';
@@ -80,7 +79,6 @@ export function closeItemPage() {
 }
 
 const KIND_OF_FIELD = { weapon: 'sword', rangedWeapon: 'bow', staffWeapon: 'staff' };
-const gemsOf = (w) => (w ? [w.element1, w.element2].filter(Boolean).map((e) => gemElementName(e) + ' Gem') : []);
 const hardOf = (w) => (w && typeof w === 'object' && w.hardness != null ? Number(w.hardness) || 0 : null);
 const safe = (f, d) => { try { const v = f(); return v == null ? d : v; } catch (e) { return d; } };
 
@@ -122,7 +120,8 @@ function fromEntry(R, entry) {
       rows: hidden ? [] : rows, line: hidden ? card.info : rows.length ? '' : (info || card.desc || ''),
       count: entry.count || 0,
       hardness: !hidden && entry.kind === 'stashWeapon' ? hardOf(o) : null,
-      gems: !hidden && entry.kind === 'stashWeapon' ? gemsOf(o) : [],
+      gems: !hidden && entry.kind === 'stashWeapon' ? weaponElements(o) : [],
+      hasShard: !hidden && !!o?.shardLand,
       req: hidden ? null : req,
       actions: itemActionList(target, card),
     },
@@ -162,7 +161,8 @@ function fromCell(R, id) {
       rows: ct.rows || [],
       line: (ct.rows && ct.rows.length) ? '' : (card.info || ''),
       hardness: c.field ? hardOf(ct.item) : null,
-      gems: c.field ? gemsOf(ct.item) : [],
+      gems: c.field ? weaponElements(ct.item) : [],
+      hasShard: !!ct.item?.shardLand,
       req: null,   /* worn: the gate has said yes */
       actions,
     },

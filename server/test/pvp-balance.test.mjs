@@ -30,6 +30,7 @@ import { GameRoom } from '../src/index.js';
 import { PVP } from '../src/pvpbalance.js';
 import { ONE_FORMULA } from '../src/oneformula.js'; /* v2.3.3260: one formula for every fight */
 import { STAFF_BOLT, BOW_VOLLEY_WORTH } from '../src/combat.js';
+import { dragAimAngle } from '../../src/game/dragAim.js';
 import * as PS from '../../src/game/pvpSwing.js';   /* the page's half */
 
 let failures = 0;
@@ -501,6 +502,61 @@ room._liveFlags = {};
   room._prog3AwardXp = savedXp;
   A.z = B.z = 'town';
   room.monsters[ZONE] = [];
+}
+
+/* ── 9. A manual guard in PvP ──
+   B faces east and stands still. A attacks from the west. Use the phone's
+   drag angle, real move and attack messages, and the worker's own history.
+   A sees B one tick behind, so the newest facing must NOT decide the hit. */
+{
+  arm('melee'); target(); fresh();
+  B.shield = { gearBase: 'wood', name: 'Pine Shield' };
+  B.stamina = B.maxStamina;
+  sessA.rtt = 2 * room.TICK_RATE;
+  const interval = globalThis.setInterval;
+  let tick;
+  try {
+    globalThis.setInterval = (fn) => { tick = fn; return 1; };
+    room.startTickLoop();
+  } finally { globalThis.setInterval = interval; }
+  const guard = async (dx) => {
+    T += room.TICK_RATE;
+    await room.webSocketMessage(wsB, JSON.stringify({
+      type: 'move', x: B.x, y: B.y, z: B.z, d: 'right', f: 'east',
+      blocking: true, ba: dragAimAngle(dx, 0),
+    }));
+    tick();
+  };
+  const strike = async (kind, sw) => {
+    room.eventBuffer.length = 0;
+    await room.webSocketMessage(wsA, JSON.stringify({
+      type: 'player_attack', kind, sw, target: 'bp_pb_b', angle: 0, arc: 2, range: 120,
+    }));
+    return room.eventBuffer.find(e => e.type === 'pvp_hit' && e.payload.target === 'bp_pb_b')?.payload;
+  };
+
+  await guard(24);
+  const raised = B.blockStartT;
+  T += room.PARRY_WINDOW_MS;
+  await guard(-24);
+  await guard(24);
+  const past = room.stateHistory.bp_pb_b.at(-2);
+  check('a stationary PvP guard can turn independently of body facing without another parry',
+    raised > 0 && B.blockStartT === raised && B.blocking && B.ba === 0 && past.blocking && past.ba === Math.PI, past);
+  const hp = B.hp, stamina = B.stamina;
+  const blocked = await strike('melee', 9101);
+  check('the guard facing the incoming sword at the rewound tick stops all damage and spends stamina',
+    blocked?.blocked && !blocked.parried && blocked.rewindTicks === 1 && blocked.dmgTaken === 0 &&
+    B.hp === hp && B.blocking && B.stamina < stamina && blocked.staminaDrain === stamina - B.stamina, blocked);
+
+  arm('ranged'); fresh();
+  await guard(24);
+  await guard(-24);
+  const bar = B.stamina;
+  const open = await strike('ranged', 9102);
+  check('a raised guard turned away at the rewound tick lets the arrow through despite turning back',
+    open?.blocked === false && open.rewindTicks === 1 && open.dmgTaken > 0 && B.hp === hp - open.dmgTaken &&
+    B.stamina === bar && B.blocking && B.ba === Math.PI, open);
 }
 
 Date.now = realNow;

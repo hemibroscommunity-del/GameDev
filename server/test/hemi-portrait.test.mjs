@@ -11,7 +11,7 @@
  *      it lists, and the busts built from it stay within the Python tool's
  *      own tolerance (no more than 12 of 1,024 pixels off by more than 50);
  *   3. every catalog item has an atlas entry or a tested game portrait.
- *      The monkey and 21 painted styles keep the game's own headshot.
+ *      The monkey and 25 painted styles keep the game's own headshot.
  *   4. the collection's rules: bald under a hat, hair under a band, a chosen
  *      colour ramps the trait, the default keeps the collection's colours;
  *   5. the background is one of the collection's, the same for the same look;
@@ -116,8 +116,8 @@ const BGS = HEMI_ATLAS.backgrounds;
 // Pin the exact choices independently of the renderer and catalogs.
 const gameOnly = {
   eyeStyle: ['fierce', 'happy', 'wink', 'feline', 'storm', 'starlit'],
-  facialHair: ['handlebar', 'walrus', 'van-dyke', 'chops', 'forked', 'sage', 'braided'],
-  shirt: ['ranger', 'royal', 'sailor', 'smith', 'duelist', 'arena', 'outlaw', 'runic'],
+  facialHair: ['handlebar', 'walrus', 'van-dyke', 'boxed', 'chops', 'forked', 'sage', 'braided'],
+  shirt: ['ranger', 'royal', 'sailor', 'smith', 'duelist', 'arena', 'outlaw', 'runic', 'chef', 'bolt', 'overalls'],
 };
 const base = { skin: null, hair: 'none', headwear: 'none', facialHair: 'none', eyewear: 'none', eyeStyle: 'none', species: 'none', shirt: 'tshirt', shirtColor: null, shirtPattern: '' };
 const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.headwear.name, r.eyewear && r.eyewear.name, r.beard && 'beard', r.shirt && 'yellowshirt'].filter(Boolean);
@@ -269,7 +269,7 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   check('7d. no Test panel row is left (there is nothing for it to turn off)', !CLIENT_SAVERS.some((c) => c.id === 'hemiface'));
   const src = read('src/rendering/characterPortrait.js').toString();
   check('7e. supported headshots still try the optional bust and fall through to the game\'s own',
-    /if \(headshot\) \{[^{}]*const hemi = painted \? '' : await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
+    /if \(headshot\) \{[^{}]*const hemi = useFigure \? '' : await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
   const pre = read('src/rendering/preloadAnimations.js').toString();
   check('7f. the atlas loads behind the loading screen (preloadWorldAnimations: PRELOADING IS LAW)', /hemiBust: preloadHemiBust\(\)/.test(pre));
   // Run the actual headshot branch with the optional bust available. Record
@@ -277,11 +277,13 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   const fn = src.match(/export (async function portraitDataUrl\([\s\S]*?\n\})/)[1];
   let requested, drawn;
   const portrait = runInNewContext('(' + fn + ')', {
-    paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
+    newBroPortrait: opts => opts?.broStyle !== 'classic', paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
     hemiBustUrl: opts => { requested = opts; return hemiRecipe(opts, BGS) ? 'bust' : ''; },
     drawCharacterPortrait: (cv, opts) => { drawn = opts; },
     document: { createElement: () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'game' }) },
   });
+  const retro = await portrait({ ...base, broStyle: "classic" }, true);
+  check("7h. Classic keeps the editable game portrait even with the optional atlas", retro === "game" && !requested && drawn.broStyle === "classic");
   const catalogs = { hair: HAIR_CATALOG, headwear: HEADWEAR_CATALOG, eyewear: EYEWEAR_CATALOG,
     eyeStyle: EYE_STYLE_CATALOG, facialHair: FACIALHAIR_CATALOG, shirt: SHIRT_CATALOG, species: SPECIES_CATALOG };
   const wrong = [];
@@ -300,8 +302,8 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
       }
     }
   }
-  check(`7g. all 21 painted choices keep the complete game look and all ${existing} existing entries follow their original path`,
-    painted === 21 && !wrong.length, { painted, wrong });
+  check(`7g. all 25 painted choices keep the complete game look and all ${existing} existing entries follow their original path`,
+    painted === 25 && !wrong.length, { painted, wrong });
 }
 
 /* ── 8. the files are the tool's ──────────────────────────────────────── */

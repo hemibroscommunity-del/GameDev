@@ -202,6 +202,7 @@ Server cases in `GameRoom.webSocketMessage`, `server/src/index.js`
 | `amulet_forge_request` | v2.3.1192 server amulet forge — `{op:'smelt'\|'craft'\|'gem', ...}` under `caps.amuletForge`; echo is `player_state` only (see `docs/specs/amulet-forge.md`) | amulet.js |
 | `chat_mute` | v2.3.1981 persistent chat mute — `{target, on, name?}` under `caps.chatMute`. Stored in `chat_mute:<pid>` against the stable `bp_` identity and enforced on the FAN-OUT: a muted player's `chat`/`emote` is filtered out of the muter's own tick frame (tick.js), and their party chat / friend DM is not sent. Answers `chat_mute_list`. Its own case, never rebroadcast — an old worker would relay it and announce your mute to the room, which is why the client gates the send on the cap | chatmod.js |
 | `chat_report` | v2.3.1981 abuse report — `{target, reason?}` under `caps.chatMute`. Stored in `chat_report:<id>` with the SERVER's copy of the recent chat; a client-supplied text/name is ignored outright (rule 16). Reason clamped to an allowlist; rate-limited per reporter (60 s per target, 5/h, 20/day). Answers `chat_report_ack`. Operator reads them at `GET /api/admin/reports` | chatmod.js |
+| `weapon_gem` | `{slot, gem}` spends a polished gem under `caps.weapongem`. With `caps.weaponshard`, `{slot, shard, gid}` spends one shard instead. Both answer privately with `weapon_gem_result` and send `player_state` on success. | weapongem.js |
 | `gem_cut_request` | v2.3.1198 server gem cutting — `{gem}` under `caps.gems`; answers private `gem_cut_result` + `player_state` echo (see `docs/specs/amulet-forge.md` "Gem income") | amulet.js |
 | `quest_accept` / `quest_turn_in` | Quest lifecycle | ~4000 / ~4009 |
 
@@ -792,6 +793,24 @@ piece (stats_update, equip_request) opens it and sends `item_reveal` too; a
 join opens anything worn that is marked, and everything marked for a phone
 without `rb` or under `revealbag: false`, sending each `item_reveal` after
 `player_state`. Full table: docs/specs/reveal-in-bag.md.
+
+**Weapon shards (v2.3.7431)**
+
+When both `weapongem` and `weaponshard` are advertised, `weapon_gem` accepts
+`{slot, shard, gid}`. Send the equipped slot (`weapon`, `rangedWeapon` or
+`staffWeapon`), the land key (for example `ember`) and that weapon's ID.
+A missing or stale ID fails with `changed`. Omit `gem`. An earlier worker rejects
+the request without spending a polished gem. The worker validates the slot,
+ID, shard and bag count before any change. See `docs/specs/weapon-gems.md`.
+
+The private `weapon_gem_result` echoes `slot`, `shard`, `gid` and the derived `gem`.
+Success includes the usual weapon data and zero XP. On failure it includes
+`reason`. An unknown slot or shard is echoed as `null`. The saved weapon
+and `player_state` carry `shardLand` alongside `element1`.
+
+The optional `el` field on `monster_hit` and `pvp_hit` identifies the element
+for the damage icon. The worker can send it on a killing blow even when
+no status takes effect. The existing `elem` on a PvP status still works.
 
 **Shield gems (v2.3.3187, caps.shieldgem):** new c→s case `shield_gem {gem,
 gid}` or `{gem, sig}` (a polished gem into the shield the worker holds for

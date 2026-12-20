@@ -65,7 +65,7 @@ export function v17GearOn() {
 /** An item's action (itemInspect.js ACTION_FACE's ids) and the role it plays (V17:44-45). */
 export const ITEM_ACT_INTENT = Object.freeze({
   equip: 'commit', unequip: 'commit', capeOn: 'commit', capeOff: 'commit', reveal: 'commit',
-  eat: 'commit', drink: 'commit', light: 'commit', sell: 'commit', open: 'commit', openChest: 'commit',
+  applyShard: 'commit', eat: 'commit', drink: 'commit', light: 'commit', sell: 'commit', open: 'commit', openChest: 'commit',
   lock: 'adjust',   /* (inspect: its silver face is a dismiss's today; no role named, its colour says it) */
   drop: 'danger',   /* the one that loses the item (V17:45 "Drop item") */
 });

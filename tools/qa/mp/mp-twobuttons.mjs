@@ -111,7 +111,7 @@
  *   3c. walked back and forth between 435 and 520 px (past the 440 a new
  *       sighting needs, inside the 550 the sight is held to) six times: the buttons and the phase never
  *       changed (no flicker at the edge);
- *   3d. out to 700 px: the phase gone, the line gone, Block and Charge gone,
+ *   3d. out to 700 px: the phase, line and Charge gone. Block stays on the pad,
  *       each in ONE change, Special never came (came once, went once over the whole walk; v2.3.6544:
  *       each button counted on its own, and 3c a SKIP with the frame time where
  *       this page draws a frame wider than the sight's 400 ms hold: TRAPS 200);
@@ -129,7 +129,7 @@
  *       on it: the dash went (its probe), the body carried toward the
  *       monster (150 px or more nearer), then in reach;
  *   3i. hopped far off (nothing in sight), a monster's hit stamped as the
- *       worker's would: Block comes, Special does not; Block gone again
+ *       worker's would. Block is available, Special stays hidden. The threat expires
  *       about 3 s after the hit.
  *
  * PART 4 (PR 5, tag 6544): THE TEST PANEL'S ROW AND THE TEACHING WORDS
@@ -250,13 +250,13 @@ const FACE_ICON = (P) => P.page.evaluate(() => {
     pad: !!base && base.getAttribute('data-pad') === '1', face: on(base && base.querySelector('.bt-pad-face')) };
 });
 /* v2.3.6640 (card PAD): the controller's socket a control sits in, on the page (window.__btPad's layout; mp-padskin's WELL).
-   v2.3.6641 (part 3): one shell, its wells; in a fight (Block shown) Block is the big well and Jump the middle one (padSkin.js wellOf) */
+   With a shield equipped, Block keeps its own well, to the left of Jump, throughout a fight. */
 const PAD_SOCKETS = (P) => P.page.evaluate(() => {
   const sh = document.querySelector('[data-padhousing="shell"]'), L = window.__btPad && window.__btPad.layout;
   if (!sh || !L || !L.wells) return null;
-  const b = sh.getBoundingClientRect(), W = L.wells, fight = !!document.querySelector('[data-shield]');
+  const b = sh.getBoundingClientRect(), W = L.wells;
   const at = (w) => ({ x: b.left + w.x, y: b.bottom - w.y, d: w.d });
-  return { attack: at(W.attack), special: at(W.special), ctx: at(W.mobility), jump: at(fight ? W.mid : W.big), block: at(fight ? W.big : W.mid) };
+  return { attack: at(W.attack), special: at(W.special), ctx: at(W.mobility), jump: at(W.big), block: at(W.block) };
 });
 
 /* v2.3.6641 (card PAD part 4): each control's ART (its face, the picture in its well) and its touch BOX, read apart: a box may be
@@ -264,7 +264,16 @@ const PAD_SOCKETS = (P) => P.page.evaluate(() => {
 const PAD_FACES = (P, sels) => P.page.evaluate((qs) => { const o = {}; for (const [k, q] of qs) { const el = document.querySelector(q); if (!el) continue; const f = el.querySelector('.bt-pad-face') || el; const b = f.getBoundingClientRect(); o[k] = { x: b.left + b.width / 2, y: b.top + b.height / 2, d: Math.round(Math.min(b.width, b.height)) }; } return o; }, sels);
 const PAD_BOXES = (P, sels) => P.page.evaluate((qs) => {
   const o = [], bad = [];
-  for (const [k, q] of qs) { const el = document.querySelector(q); if (!el) continue; const b = el.getBoundingClientRect(); o.push([k, b]); if (b.width < 43.5 || b.height < 43.5) bad.push(k + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); if (b.left < innerWidth / 2 - 1) bad.push(k + ' left half'); }
+  for (const [k, q] of qs) {
+    const el = document.querySelector(q);
+    if (!el) continue;
+    const b = el.getBoundingClientRect();
+    o.push([k, b]);
+    if (b.width < 43.5 || b.height < 43.5) bad.push(k + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
+    /* Block's centre is on the right. Its left rim can cross the middle by
+       a few pixels with all three large actions on the lower row. */
+    if ((k === 'block' ? b.left + b.width / 2 : b.left) < innerWidth / 2 - 1) bad.push(k + ' left half');
+  }
   for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) { const a = o[i][1], b = o[j][1]; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) bad.push(o[i][0] + '/' + o[j][0] + ' boxes overlap'); }
   return bad;
 }, sels);
@@ -1090,8 +1099,12 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       await H.waitFor(P, (S) => S._sightPhase || 'none', (v) => v === 'none', { timeout: 8000, label: 'nothing in sight' }).catch(() => null);
       await P.page.waitForTimeout(600);   /* the buttons' 200 ms render tick, twice and more */
       const q0 = await EDGE(P);
-      rec.ok(`3a. ${label}: far off (${q0.at} px), nothing in sight: Attack and Jump only (Block ${q0.block}, Special ${q0.special}, Whirlwind ${q0.ability}, Charge ${q0.charge}), no line`,
-        q0.phase === 'none' && q0.attack && q0.jump && !q0.block && !q0.special && !q0.ability && !q0.charge && !!q0.line && !q0.line.drawn && q0.latch === 'idle', q0);
+      // The pad exposes an equipped shield whenever guarding is legal.
+      // The legacy arc still shows it only while a threat is present.
+      const padShield = !!(await PAD_SOCKETS(P));
+      const calmBlock = (state) => state.block === (padShield && !state.swim);
+      rec.ok(`3a. ${label}: far off (${q0.at} px), nothing in sight: Attack, Jump and the equipped pad shield (Block ${q0.block}, Special ${q0.special}, Whirlwind ${q0.ability}, Charge ${q0.charge}), no line`,
+        q0.phase === 'none' && q0.attack && q0.jump && calmBlock(q0) && !q0.special && !q0.ability && !q0.charge && !!q0.line && !q0.line.drawn && q0.latch === 'idle', q0);
       const marks = await P.page.evaluate(() => ({ p: window._ctEdge.phase.length, d: window._ctEdge.dom.length }));
       /* 3b: in to 435; this box draws a frame every few hundred ms, so wait on the page's own sight (TRAPS 200) */
       await walkTo(435, 0);
@@ -1139,7 +1152,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       /* 3d: out */
       await walkTo(700, 0);
       await H.waitFor(P, (S) => S._sightPhase || 'none', (v) => v === 'none', { timeout: 15000, label: 'lost at 700' }).catch(() => null);
-      await H.waitFor(P, () => !document.querySelector('[data-shield]') && !document.querySelector('[data-charge]'), (v) => v, { timeout: 8000, label: 'Block and Charge gone' }).catch(() => null);
+      await H.waitFor(P, () => !document.querySelector('[data-charge]'), (v) => v, { timeout: 8000, label: 'Charge gone' }).catch(() => null);
       await P.page.waitForTimeout(600);
       const q3 = await EDGE(P);
       const w3 = await P.page.evaluate(() => { const w = window._ctEdge; clearInterval(window.__ctEdgeT); w.mo.disconnect(); w.fOn = false; return { phase: w.phase, dom: w.dom }; });
@@ -1152,10 +1165,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       const flips = (k) => { let n = 0; for (let j = Math.max(1, from.d); j < w3.dom.length; j++) if (w3.dom[j].v[k] !== w3.dom[j - 1].v[k]) n++; return n; };
       const fb = flips('block'), fs = flips('special'), fa = flips('ability'), fc = flips('charge'), want = strict ? 2 : 1;
       const wet3 = w3.dom.some((x) => x.why && x.why.sw);
-      const name3d = `3d. ${label}: out to ${q3.at} px: the phase, the line, Block and Charge gone, each in one change, Special never came`;
-      if (wet3 && fc === want && fs === 0 && q3.phases - from.p === want && !q3.block && !q3.charge) rec.skip(name3d, `the path crossed the water (Block not drawn while swimming, by design): Block changed ${fb} times, Charge ${fc}, Special ${fs}, the phase ${q3.phases - from.p}`);
-      else rec.ok(`3d. ${label}: out to ${q3.at} px: the phase, the line, Block and Charge gone, each in one change, Special never came (${strict ? 'over the whole walk: in, out' : 'after the edge'}: the phase ${q3.phases - from.p} changes, Block ${fb}, Charge ${fc}, Special ${fs}, Whirlwind ${fa})`,
-        q3.phase === 'none' && q3.line && !q3.line.drawn && !q3.block && !q3.special && !q3.charge && q3.phases - from.p === want && fb === want && fc === want && fs === 0, { q3, w3 });
+      const name3d = `3d. ${label}: out to ${q3.at} px: the phase, line and Charge gone, equipped pad shield steady, Special never came`;
+      if (wet3 && fc === want && fs === 0 && q3.phases - from.p === want && calmBlock(q3) && !q3.charge && fb !== (padShield ? 0 : want)) rec.skip(name3d, `the path crossed the water (Block not drawn while swimming, by design): Block changed ${fb} times, Charge ${fc}, Special ${fs}, the phase ${q3.phases - from.p}`);
+      else rec.ok(`3d. ${label}: out to ${q3.at} px: the phase, line and Charge gone, equipped pad shield steady, Special never came (${strict ? 'over the whole walk: in, out' : 'after the edge'}: the phase ${q3.phases - from.p} changes, Block ${fb}, Charge ${fc}, Special ${fs}, Whirlwind ${fa})`,
+        q3.phase === 'none' && q3.line && !q3.line.drawn && calmBlock(q3) && !q3.special && !q3.charge && q3.phases - from.p === want && fb === (padShield ? 0 : want) && fc === want && fs === 0, { q3, w3 });
       /* ── v2.3.6549 (card CT part 16): the spots, the reach, Charge, an unseen hit ── */
       const CIRCLES = (sels) => P.page.evaluate((qs) => { const o = {}; for (const [k, q] of qs) { const el = document.querySelector(q); if (!el) continue; const b = el.getBoundingClientRect(); o[k] = { x: b.left + b.width / 2, y: b.top + b.height / 2, d: Math.min(b.width, b.height), l: b.left, w: innerWidth }; } return o; }, sels);
       const SELS = [['attack', '.bt-rjoy-base'], ['jump', '[data-jump]'], ['block', '[data-shield]'], ['charge', '[data-charge]'], ['special', '[data-special]'], ['whirl', '[data-ability="whirl"]'], ['bash', '[data-ability="bash"]']];
@@ -1210,14 +1223,15 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       await H.waitFor(P, (S) => [S._sightPhase || 'none', S._thumbPhase || 'calm', S._latchPhase || 'idle'].join(), (v) => v === 'none,calm,idle' || v === 'none,calm,active', { timeout: 15000, label: 'calm' }).catch(() => null);
       const calm = await EDGE(P);
       await P.page.evaluate(() => { window._gameState.current.lastDamageTaken = Date.now(); window.__ctHurtAt = Date.now(); });
-      const up = await H.waitFor(P, () => !!document.querySelector('[data-shield]'), (v) => v, { timeout: 3000, label: 'Block at the hit' }).catch(() => null);
+      const threat = await H.waitFor(P, S => ({ phase: S._thumbPhase, block: !!document.querySelector('[data-shield]') }),
+        v => v.phase === 'threat' && (v.block || calm.swim), { timeout: 3000, label: 'threat after hit' }).catch(() => null);
       const q6 = await EDGE(P);
-      const gone = await H.waitFor(P, () => ({ b: !!document.querySelector('[data-shield]'), t: Date.now() - window.__ctHurtAt }), (v) => !v.b, { timeout: 8000, label: 'Block gone' }).catch(() => null);
-      /* v2.3.6640 (card PAD): the hop off can end in the water (dryHop's last try, on the water spoke: wm-tidal-*), where Block is not drawn
-         by design (3d's skip): a placement, not the rule -- read once under the controller, never with `&padskin=0`, its body swimming */
-      if (calm.swim && !up) rec.skip(`3i. ${label}: nothing in sight, a monster's hit: Block came`, `the hop off ended in the water (swim ${calm.swim}): Block is not drawn while swimming, by design`);
-      else rec.ok(`3i. ${label}: nothing in sight, a monster's hit: Block came (${!!up}), Special did not (${q6.special}); gone ${gone ? gone.t : '?'} ms after the hit (3 s and a render)`,
-        calm.phase === 'none' && !calm.block && !!up && !q6.special && q6.thumb === 'threat' && !!gone && gone.t >= 2800 && gone.t <= 4500, { calm, q6, gone });
+      const gone = await H.waitFor(P, S => ({ b: !!document.querySelector('[data-shield]'), phase: S._thumbPhase, t: Date.now() - window.__ctHurtAt }),
+        (v) => v.phase === 'calm' && v.b === (padShield && !calm.swim), { timeout: 8000, label: 'threat cleared' }).catch(() => null);
+      if (calm.swim && !q6.block) rec.skip(`3i. ${label}: a monster's hit while out of sight`, 'the hop ended in water, where Block is not available');
+      else rec.ok(`3i. ${label}: an unseen hit makes a threat for 3 s and a render. Block stays available on the pad and Special stays hidden`,
+        calm.phase === 'none' && calmBlock(calm) && !!threat && q6.block && !q6.special && q6.thumb === 'threat'
+          && !!gone && gone.t >= 2800 && gone.t <= 4500, { calm, q6, gone });
     }
 
     /* 2f: the mode off -- today's default, the held attack on the right half */

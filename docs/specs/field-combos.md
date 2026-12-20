@@ -17,27 +17,27 @@ The Worker sends one existing monster_ability combo event, including its facing 
 | Fire | Kiln Beetle | 900 ms | Stand between the vents. Its back hardens during the warning. |
 | Fire | Cinder Newt | 800 ms | Step inside the hook as the heat travels back along its tail. |
 | Fire | Basalt Ram | 1050 ms | A straight hit banks into an angled lane. Step to the opposite side. |
-| Fire | Bellows Bro | 1150 ms | Move past a shoulder before the short strip widens into a blast. |
+| Fire | Fire Goblin | 1150 ms | Move past a shoulder before the short strip widens into a blast. |
 | Frost | Rime Owl | 900 ms | Hold the seam between two quill rows. |
-| Frost | Glacier Claw | 950 ms | Step out through either end before the pinch closes. |
+| Frost | Snowman | 950 ms | Cross the two rows of ice and clear the circle before it bursts. |
 | Frost | Bell Yak | 1100 ms | Move inside the two expanding rings. |
 | Frost | Mirror Fox | 1000 ms | Avoid one print and then the reflected print behind the fox. |
 | Desert | Gale Fennec | 800 ms | Cross the angled return lane. |
-| Desert | Fan Cobra | 950 ms | Stand in the missing centre rib between four rays. |
-| Desert | Hooktail | 850 ms | Only the nearest body in the shaft takes the strike. Block for a friend. |
+| Desert | Gale Serpent | 950 ms | Stand in the gap between the two middle gusts, away from the tip. |
+| Desert | Dust Devil | 850 ms | The gust hits only the first player in its path. Block for a friend. |
 | Desert | Pilot Vulture | 1100 ms | Leave the wedge and its delayed landing circle. |
 | Hollows | Drill Mole | 1000 ms | Walk out of the eruption at your previous position. |
 | Hollows | Temple Tortoise | 1200 ms | Cross an edge of the square footprint. |
 | Hollows | Amethyst Bat | 900 ms | Remain beside the strip through the echo. |
-| Hollows | Chain Chest | 1050 ms | Dodge the fists and go behind the chain before it retracts. |
+| Hollows | Rock Golem | 1050 ms | Dodge the fists and step off the line between them before the ground splits. |
 | Storm | Volt Hare | 850 ms | Wait outside the zigzag and follow its spent segments. |
-| Storm | Magnet Marshal | 1100 ms | Leave the centre after the magnetic flanks strike. |
+| Storm | Storm Eye | 1100 ms | Leave the centre after lightning strikes the two flanks. |
 | Storm | Arc Eel | 1000 ms | Step inside the conductive ring. |
-| Storm | Dynamo Rooster | 1200 ms | Follow the clock hand through three quarter-turn positions. |
-| Sea | Skiff Hermit | 1000 ms | Cross the broadside strip and strike from the unguarded bow or stern. |
+| Storm | Thunderbird | 1200 ms | Step behind each bolt as the lightning sweeps through a quarter turn. |
+| Sea | Skiff Hermit | 1000 ms | Cross the broadside strip and attack from the front or rear. |
 | Sea | Volley Puffer | 900 ms | Step from a diagonal into a spent straight ray. |
 | Sea | Cannon Claw | 950 ms | Clear the barrel and the delayed burst at its end. |
-| Sea | Deep Diver | 1200 ms | Leave the pool between the two tentacles. |
+| Sea | Riptide Octopus | 1200 ms | Stand inside the ring, then slip between the crossing arms. |
 | Mire | Blister Toad | 950 ms | Step past the first glob before the other cheek fires. |
 | Mire | Lantern Moth | 1000 ms | Back away from the two joined lobes. |
 | Mire | Glass Snail | 1150 ms | Follow the clean side of its spiral and hit after its shell opens. |

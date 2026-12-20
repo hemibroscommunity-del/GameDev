@@ -2994,6 +2994,17 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('crack: each land\'s shard holds the same element\'s raw gem on both sides (and the meadow none)',
     JSON.stringify(CS.SHARD_GEM_ELEMENT) === JSON.stringify(SC.SHARD_CRACK.LANDS) && !('meadow' in CS.SHARD_GEM_ELEMENT),
     { phone: CS.SHARD_GEM_ELEMENT, worker: SC.SHARD_CRACK.LANDS });
+  /* v2.3.7431: applying a shard directly also accepts the old Floral
+     Shard from the meadow. Keep the picker's damage labels in sync. */
+  const { weaponGemRequest } = await import('../src/weapongem.js');
+  const lands = [...Object.keys(SC.SHARD_CRACK.LANDS), 'meadow', '__proto__', 'constructor', null];
+  const different = lands.filter((shard) => CS.shardWeaponElement(shard) !== weaponGemRequest({ slot: 'weapon', shard, gid: null }).gem);
+  check('weapon shards agree for each land, both Floral Shards and invalid keys', different.length === 0, different);
+  const { SAY } = await import('../../src/data/say/itemDetail.js');
+  const { ELEM_UP } = await import('../src/elemental.js');
+  const bonus = (mult) => '+' + Math.round((mult - 1) * 100) + '%';
+  check('the shard picker names the direct and weakness bonuses paid by the worker',
+    SAY['itemDetail.shardDamage'].includes(bonus(ELEM_UP.DIRECT)) && SAY['itemDetail.shardWeak'].includes(bonus(ELEM_UP.MULT)));
   const landOff = Object.keys(SC.SHARD_CRACK.LANDS).filter((l) => !SRV.ZONES[l] || SRV.ZONES[l].element !== SC.SHARD_CRACK.LANDS[l]);
   check('crack: a shard\'s gem is its land\'s own element (data.js ZONES)', landOff.length === 0, landOff);
   check('crack: the chance by Gem Cutting level, the die, the most a Crack all sends, the raw gems a gem takes and the XP are the worker\'s',

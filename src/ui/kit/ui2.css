@@ -615,6 +615,28 @@
 }
 .ui2 .u2-slot[data-grade='normal'] { --g-0: rgba(126, 143, 151, 0.55); --g-1: rgba(126, 143, 151, 0.35); }
 .ui2 .u2-slot[data-grade='rare']   { --g-0: var(--ui2-grade-rare); --g-1: var(--ui2-grade-rare); --g-glow: rgba(91, 153, 222, 0.35); }
+.ui2 { --u2-plate-bevel: linear-gradient(145deg, var(--ui2-blue-edge), var(--ui2-text-ivory) 14%, var(--ui2-grade-rare) 33%, var(--ui2-blue-rim) 58%, var(--ui2-blue-face-0) 79%, var(--ui2-blue-rim)); }
+/* Revealed rare plate and greaves share the same silver bevel in the bag
+   and on the Bro. Weapons and sealed silhouettes keep their grade rings. */
+.ui2 [data-gear-cell='chest'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-gear-cell='legs'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-m3-slot='chest'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-m3-slot='legs'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-m3-slotpage='chest'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-m3-slotpage='legs'] .u2-slot[data-grade='rare']:not(.is-empty):not([data-unrevealed]),
+.ui2 [data-m3-item='cell:chest'] .u2-slot[data-grade='rare'],
+.ui2 [data-m3-item='cell:legs'] .u2-slot[data-grade='rare'],
+.ui2 [data-m3-item^='stashArmor:'] .u2-slot[data-grade='rare'],
+.ui2 [data-m3-item^='stashLegs:'] .u2-slot[data-grade='rare'],
+.ui2 [data-m3-item^='stashGear:'] .u2-slot[data-grade='rare'],
+.ui2 [data-gear-bag] .u2-slot[data-bag-key^='stashArmor-'][data-grade='rare']:not([data-unrevealed]),
+.ui2 [data-gear-bag] .u2-slot[data-bag-key^='stashLegs-'][data-grade='rare']:not([data-unrevealed]),
+.ui2 [data-gear-bag] .u2-slot[data-bag-key^='stashGear-'][data-grade='rare']:not([data-unrevealed]) {
+  --g-glow: transparent;
+  background:
+    radial-gradient(ellipse at 44% 26%, var(--ui2-blue-rim), var(--ui2-well-soft) 54%, var(--ui2-well-deep) 87%) padding-box,
+    var(--u2-plate-bevel) border-box;
+}
 /* Elite: the more pronounced metallic finish (a light top and a deep foot to its orange) */
 .ui2 .u2-slot[data-grade='elite']  { --g-0: var(--ui2-grade-elite-light); --g-1: var(--ui2-grade-elite); --g-glow: rgba(232, 137, 58, 0.38); }
 /* Godly: prismatic, still (the restrained glint is the light top-left; no loop) */

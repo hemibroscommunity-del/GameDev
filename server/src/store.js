@@ -223,6 +223,7 @@ export const storeMethods = {
         type: typeof w.type === 'string' ? w.type : null,
         tier: typeof w.tier === 'string' ? w.tier : null,
         tierMult: typeof w.tierMult === 'number' ? w.tierMult : 1,
+        ...(w.shardLand ? { shardLand: w.shardLand } : null),
         element1: typeof w.element1 === 'string' ? w.element1 : null,
         element2: typeof w.element2 === 'string' ? w.element2 : null,
         quality: typeof w.quality === 'string' ? w.quality : null,

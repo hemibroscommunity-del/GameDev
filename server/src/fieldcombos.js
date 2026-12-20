@@ -57,11 +57,11 @@ export function fieldPattern(id, m, p) {
       beat(0, strip(d + 50, -58, d + 50, 24, 23)); beat(430, strip(d + 50, 24, 10, 58, 27)); break;
     case 7: // Basalt Ram. Bank off the far edge into a second lane.
       beat(0, strip(0, 0, d + 64, 0, 27)); beat(460, strip(d + 64, 0, d - 24, 98, 27)); break;
-    case 8: // Bellows Bro. Mouth opens into a short expanding cone.
+    case 8: // Fire Goblin. A short line of fire ends in a delayed blast.
       beat(0, strip(0, 0, 85, 0, 28)); beat(410, dot(118, 0, 63)); break;
     case 9: // Rime Owl. Two quill rows split by a safe path.
       beat(0, strip(24, 36, 182, 36, 18)); beat(380, strip(24, -36, 182, -36, 18)); break;
-    case 10: // Glacier Claw. An inward pinch, then the meeting point.
+    case 10: // Snowman. Two rows of ice close in, then the centre bursts.
       beat(0, strip(d, -108, d, -24, 27), strip(d, 108, d, 24, 27)); beat(480, dot(d, 0, 47)); break;
     case 11: // Bell Yak. The second chime leaves a safe centre.
       beat(0, [0, 0, 105, 42]); beat(650, [0, 0, 181, 105]); break;
@@ -69,9 +69,9 @@ export function fieldPattern(id, m, p) {
       beat(0, dot(d, 0, 48)); beat(530, dot(-d, 0, 48)); break;
     case 13: // Gale Fennec. Only the return lane cuts.
       beat(0, strip(d + 80, 26, -23, -11, 21)); break;
-    case 14: // Fan Cobra. Four ribs with a missing centre.
+    case 14: // Gale Serpent. Four gusts fan out with a gap down the middle.
       beat(0, ...[-.84, -.42, .42, .84].map(angle => ray(angle, 189, 15))); break;
-    case 15: // Hooktail. Only the first unshielded point on this shaft.
+    case 15: // Dust Devil. A narrow gust catches the first player in its path.
       beat(0, strip(0, 0, 194, 0, 17)); break;
     case 16: // Pilot Vulture. Downwash and a landing disc.
       beat(0, ray(-.38, 128, 23), ray(.38, 128, 23)); beat(500, dot(d + 31, 0, 48)); break;
@@ -81,17 +81,17 @@ export function fieldPattern(id, m, p) {
       beat(0, strip(d - 51, 0, d + 51, 0, 51)); break;
     case 19: // Amethyst Bat. Out and back over one strip.
       beat(0, strip(0, 0, 178, 0, 24)); beat(560, strip(178, 0, 0, 0, 24)); break;
-    case 20: // Chain Chest. Fists then the chain between them.
+    case 20: // Rock Golem. Two fists land, then a fault opens between them.
       beat(0, dot(d, -86, 33), dot(d, 86, 33)); beat(470, strip(d, -86, d, 86, 21)); break;
     case 21: // Volt Hare. A three-corner zigzag.
       beat(0, strip(0, 0, 52, -40, 18)); beat(350, strip(52, -40, 108, 40, 18));
       beat(700, strip(108, 40, 174, -28, 18)); break;
-    case 22: // Magnet Marshal. Flanks first. Then the centre bar.
+    case 22: // Storm Eye. Shock the outside lanes first, then the centre.
       beat(0, strip(18, -55, 146, -55, 22), strip(18, 55, 146, 55, 22));
       beat(520, strip(18, 0, 146, 0, 33)); break;
     case 23: // Arc Eel. Live rim, quiet centre.
       beat(0, [...dot(d, 0, 98), 52]); break;
-    case 24: // Dynamo Rooster. Clock hand in three positions a quarter turn apart in total.
+    case 24: // Thunderbird. Three bolts sweep through a quarter turn.
       beat(0, ray(-Math.PI / 4, 171, 20)); beat(400, ray(0, 171, 20)); beat(800, ray(Math.PI / 4, 171, 20)); break;
     case 25: // Skiff Hermit. Broadside strip and a narrow opening at either end.
       beat(0, strip(d, -115, d, 115, 32)); break;
@@ -99,7 +99,7 @@ export function fieldPattern(id, m, p) {
       beat(0, ...cross(0)); beat(600, ...cross(Math.PI / 4)); break;
     case 27: // Cannon Claw. The barrel and burst have separate timing.
       beat(0, strip(0, 0, d + 27, 0, 18)); beat(420, dot(d + 27, 0, 62)); break;
-    case 28: // Deep Diver. Pool, then two tentacles across it.
+    case 28: // Riptide Octopus. A ring of water, then crossed tentacles.
       beat(0, [...dot(d, 0, 89), 55]); beat(510, strip(d - 86, 0, d + 86, 0, 18), strip(d, -86, d, 86, 18)); break;
     case 29: // Blister Toad. The second cheek lags.
       beat(0, dot(d - 24, -24, 43)); beat(620, dot(d + 24, 24, 43)); break;

@@ -362,7 +362,8 @@ export function EnchantPanel(props) {
                 });
                 var e1n = w.element1.charAt(0).toUpperCase() + w.element1.slice(1);
                 var e2n = elem.charAt(0).toUpperCase() + elem.slice(1);
-                w.name = e1n + e2n.toLowerCase() + ' ' + WEAPON_TYPES[w.type].label;
+                var element = e1n + e2n.toLowerCase();
+                w.name = w.shardLand ? say(SAY, 'enchant.shardWeapon', { element, type: WEAPON_TYPES[w.type].label }) : element + ' ' + WEAPON_TYPES[w.type].label;
               }
               var _enLvlBefore = sk.enchanting.level;
               var leveled = addLifeSkillXp(sk, 'enchanting', w.tier === 'fusion' ? 50 : 25);
@@ -414,7 +415,7 @@ export function EnchantPanel(props) {
             onClick: function onClick() { if (can) askWeaponGemOut(stateRef.current, key); }
           }, say(SAY, waiting && wgWait && wgWait.out && wgWait.slot === key ? 'enchant.takingOut' : 'enchant.takeOut')), /*#__PURE__*/React.createElement("span", {
             style: { fontSize: 11.5, color: coins >= cost ? LS.txt3 : '#E58C7A', fontVariantNumeric: 'tabular-nums' }
-          }, say(SAY, 'enchant.outCost', { cost })));
+          }, say(SAY, wpn.shardLand ? (wpn.element2 ? 'enchant.mixedOut' : 'enchant.shardOut') : 'enchant.outCost', { cost })));
         }());
       }), rpgState.amulet && /*#__PURE__*/React.createElement("div", {
         style: {

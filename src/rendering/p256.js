@@ -32,7 +32,8 @@
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { P256_FILES } from '../data/p256Files.js';
 import { picNumbersOn, stripAsNumbers, stripRowsAsk, stripPlanAnswered, stripPlanDone, stripShapeNext } from './picsNumbers.js';   /* v2.3.6284: + the rows' plan */
-import { stripReadOn, readWhole, deflateOnWorker } from './stripRead.js';   /* v2.3.6284: the twin read, and its numbers packed, off the page's thread (card HB2 PR 5) */
+import { decodePng8 } from './png8Decode.js';
+import { stripReadOn, readWhole, deflateOnWorker, readPaletteBlob } from './stripRead.js';   /* v2.3.6284: the twin read, and its numbers packed, off the page's thread (card HB2 PR 5) */
 import { inflateRawSync } from './inflateRaw.js';   /* v2.3.6284: a raw pack unpacked where the browser has no deflate-raw */
 import { isPaletteSource } from './paletteDraw.js';
 import { paletteDecided } from './paletteTex.js';
@@ -497,36 +498,66 @@ function waitingBytes() {
   for (const src of _toPack) n += (src && !src.destroyed && src.resource && src.resource.length) || 0;
   return n;
 }
+// A retired heading may still be referenced by a previous drawing batch.
+// Drop its backup too, including any pending first upload.
+function forgetPack(src) {
+  _packed.delete(src);
+  _toPack.delete(src);
+  src.__btPack = src.__btPng = null;
+}
+function keepPack(src, idx, z, raw, png) {
+  src.__btPack = { z, n: idx.length, raw, png };
+  src.resource = EMPTY;
+  if (src._btNumbers) src._btNumbers = null;
+  try { if (src.options) src.options.resource = null; } catch (e) { /* frozen */ }
+  _packed.add(src);
+  if (!src.__btPackWatched) {
+    src.once('destroy', forgetPack);
+    src.__btPackWatched = true;
+  }
+  _pk.packed++;
+  _pk.packedMB = +(_pk.packedMB + idx.length / 1048576).toFixed(2);
+  _pk.packedKB += Math.round(z.length / 1024);
+}
+// Unmodified, unpadded sheets can reuse the worker's original PNG at upload.
+// No second compression job, and no discarded pixels before GPU confirmation.
+function keepPng(src, renderer) {
+  const saved = src.__btPng;
+  if (!saved || src.destroyed || src.__btPack || !src._gpuData?.[renderer.uid]) return false;
+  src.__btPng = null;
+  if (saved.idx !== src.resource) return false;
+  _toPack.delete(src);
+  keepPack(src, saved.idx, saved.bytes, false, true);
+  return true;
+}
 async function pack(src, renderer) {
+  if (keepPng(src, renderer)) return;
   const idx = src.resource;
   if (!idx || !idx.length || src.__btPack) return;
   src.__btPack = { z: null, n: idx.length, busy: true };
   let z = null, raw = false;
   try { const b = await packBytes(idx); z = b.z; raw = b.raw; } catch (e) { z = null; }   /* v2.3.6284: on the worker */
-  const P = src.__btPack;
-  P.busy = false;
-  P.raw = raw;
+  if (!src.__btPack) return;   // destroyed during compression
   /* given up: nothing to pack it with, the source gone, or it changed or left
      this chip meanwhile */
   if (!z || src.destroyed || src.resource !== idx || !(src._gpuData && src._gpuData[renderer.uid])) { src.__btPack = null; if (!z) _pk.failed++; return; }
-  P.z = z;
-  src.resource = EMPTY;
-  if (src._btNumbers) src._btNumbers = null;
-  try { if (src.options) src.options.resource = null; } catch (e) { /* frozen */ }
-  _packed.add(src);
-  src.once('destroy', () => _packed.delete(src));
-  _pk.packed++;
-  _pk.packedMB = +(_pk.packedMB + idx.length / 1048576).toFixed(2);
-  _pk.packedKB += Math.round(z.length / 1024);
+  keepPack(src, idx, z, raw, false);
+}
+async function pngIndices(bytes) {
+  const page = await readPaletteBlob(new Blob([bytes])).catch(() => null)
+    || await decodePng8(bytes, undefined, 4);
+  if (!page) throw new Error('palette restore failed');
+  return page.idx;
 }
 export function unpack(src) {
   if (!isPacked(src)) return Promise.resolve(true);
   const P = src.__btPack;
   if (P.out) return P.out;
-  P.out = inflate(P.z, P.raw, P.n).then((idx) => {
+  P.out = (P.png ? pngIndices(P.z) : inflate(P.z, P.raw, P.n)).then((idx) => {
     if (src.destroyed) return false;
-    if (idx.length !== P.n) { _pk.failed++; return false; }
+    if (idx.length !== P.n) { _pk.failed++; P.out = null; return false; }
     src.resource = idx;
+    if (P.png) src.__btPng = { bytes: P.z, idx };
     src.__btPack = null;
     _packed.delete(src);
     _pk.unpacked++;
@@ -567,7 +598,9 @@ export function installP256Upload(GlTextureSystem) {
       unpack(source);
       return;
     }
-    return upd.call(this, source);
+    const result = upd.call(this, source);
+    if (source.__btPng && !this._gl.isContextLost()) keepPng(source, this._renderer);
+    return result;
   };
 }
 
@@ -589,12 +622,16 @@ export function startP256Pack(renderer, canvas) {
       while (_timer === timer && _toPack.size) {
         const gl = renderer.gl;
         if (!gl || gl.isContextLost()) break;
-        let next = null, bestLen = -1;
+        let next = null, bestLen = -1, ready = null, readyLen = -1;
         for (const src of _toPack) {
           if (src.destroyed) { _toPack.delete(src); continue; }
           if (failed.has(src)) continue;
           const len = (src.resource && src.resource.length) || 0;
           if (len > bestLen) { bestLen = len; next = src; }
+          if (len > readyLen && src._gpuData && src._gpuData[renderer.uid]) {
+            ready = src;
+            readyLen = len;
+          }
         }
         if (!next) break;
         if (!(next._gpuData && next._gpuData[renderer.uid])) {
@@ -608,11 +645,15 @@ export function startP256Pack(renderer, canvas) {
               _pk.sent++;
               Promise.resolve().then(drainPack);
             } });
-            break;
+            // While the upload waits behind movement, the worker can
+            // still compress the largest picture already on this GPU.
+            if (!ready) break;
+            next = ready;
+          } else {
+            try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
+            if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
+            _pk.sent++;
           }
-          try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
-          if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
-          _pk.sent++;
         }
         _toPack.delete(next);
         await pack(next, renderer);

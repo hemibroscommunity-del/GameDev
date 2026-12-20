@@ -63,7 +63,7 @@ import { mapDetailFor, freeMapDetail } from './worldMapDetail.js';   /* v2.3.331
 import { folkDisplayName } from '../data/folkNames.js';          /* v2.3.4048: a pin's name is his nickname */
 import { questPinsOf, MAP_PIN } from '../game/questPins.js';       /* v2.3.3525: the townsfolk's quest pins */
 import { QUEST_PIN } from '../data/ownerIcons.js';                 /* v2.3.3525: ...in the owner's own pictures */
-import { mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../game/mapFrame.js';   /* v2.3.7101: on a phone the map opens in a frame (card OG part 39) */
+import { mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds, questArrowPoints } from '../game/mapFrame.js';   /* v2.3.7101: on a phone the map opens in a frame (card OG part 39) */
 import { fineInput } from '../game/deviceProfile.js';
 import { sw } from '../game/switches.js';
 import { playVw, playVh } from './mobile/playViewport.js';
@@ -1110,6 +1110,15 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
       g.setLineDash([]);
       g.lineWidth = QUEST_LINE.CASE_W; g.strokeStyle = 'rgba(11,22,27,0.55)'; g.stroke();
       g.lineWidth = QUEST_LINE.W; g.strokeStyle = C_STAR; g.setLineDash(roundDash(QUEST_LINE.DASH, QUEST_LINE.W)); g.stroke(); g.setLineDash([]);
+      const arrow = questArrowPoints(px, py, qx, qy);
+      if (arrow) {
+        g.save();
+        g.beginPath(); g.moveTo(arrow[0], arrow[1]);
+        for (let i = 2; i < arrow.length; i += 2) g.lineTo(arrow[i], arrow[i + 1]);
+        g.closePath(); g.fillStyle = C_STAR; g.fill();
+        g.lineWidth = 1.2; g.lineJoin = 'round'; g.strokeStyle = HALO; g.stroke();
+        g.restore();
+      }
     }
     starAt(g, qx, qy, 9);
     more.quest = { x: Math.round(quest.x), y: Math.round(quest.y), qid: quest.qid || null, way: quest.way || null };   /* v2.3.3522: + whose road */

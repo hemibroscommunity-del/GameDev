@@ -36,6 +36,27 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }, null, { timeout: 12000, polling: 150 }).then(() => true, () => false);
     await tut('login-create').tap();
     rec.ok('the first character is visible before touching any trait', await painted());
+    /* v2.3.7429: a fresh device starts painted. Switch on the creator
+       itself, then confirm the same preference in the saved roster. */
+    const style = (id) => page.locator('[data-bro-style="' + id + '"]');
+    const selected = (id) => style(id).getAttribute('aria-pressed').then(v => v === 'true');
+    rec.ok('the Trait Picker opens in Default', await selected('default'));
+    const original = await page.locator('.bt-cc-stage canvas').evaluate(c => c.toDataURL());
+    await style('classic').tap();
+    const switched = await page.waitForFunction(src => {
+      const c = document.querySelector('.bt-cc-stage canvas');
+      return c && c.toDataURL() !== src;
+    }, original, { timeout: 12000, polling: 150 }).then(() => true, () => false);
+    rec.ok('Classic redraws the character immediately', switched && await selected('classic') && await painted());
+    await page.locator('[data-appearance="shirt"]').tap();
+    await page.locator('.bt-cc-strip button').nth(1).tap();
+    await page.locator('.bt-cc-colors-row button').first().tap();
+    const shirt = () => page.evaluate(() => [localStorage.getItem('bt-shirt'), localStorage.getItem('bt-shirtcolor')]);
+    const picked = await shirt();
+    await style('default').tap();
+    rec.ok('Default keeps the Shirt tab, garment and dye', picked.every(v => v && v !== 'none' && v !== 'default')
+      && (await shirt()).join() === picked.join() && await page.locator('[data-appearance="shirt"][aria-selected=true]').count() === 1);
+    await style('classic').tap();
     await tut('cc-randomize').tap();
     rec.ok('a character is still drawn after randomizing', await painted());
     await page.locator('.bt-cc-back').tap();
@@ -52,6 +73,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     await tut('login-key').tap();
     await tut('char-row').last().waitFor();
+    rec.ok('Choose Your Bro remembers Classic', await selected('classic'));
+    await style('default').tap();
+    rec.ok('returning to Default keeps all ten characters', await selected('default') && await tut('char-row').count() === 10);
     for (const [width, height] of [[430, 932], [568, 320]]) {
       await page.setViewportSize({ width, height });
       const last = tut('char-menu').last();

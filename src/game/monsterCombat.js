@@ -67,7 +67,7 @@ import { swordFeelContact } from '@/game/swordFeel.js';   /* v2.3.4800: the cut'
 import { manualOn, mcFrame, mcFireWaiting, mcFireDone, mcTakeArmed, mcBowInterval, mcFreeSwing, mcHitVol, mcHitPitch } from '@/game/manualCombat.js'; /* v2.3.4395: manual combat (`?manual=1`) -- a bow or a staff shoots once for each flick, never because the stick is held */
 import { staffFeelCycle, staffFireWaiting, staffFireTake, staffShotLife, STAFF_FEEL } from '@/game/staffFeel.js'; /* v2.3.4803: the staff's feel -- a bolt for each lift, carrying its gather */
 import { bowFeelGapMs, bowFeelWire, bowFeelLoosed } from '@/game/bowFeel.js'; /* v2.3.4802: the bow's draw -- a drawn bow looses at once for its share, its relay carries the draw (`dr`), its arrow leaves on the loose */
-import { isDazed } from '@/game/elemHits.js'; /* v2.3.3014: nor while a rock monster has you dazed */
+import { isDazed, elemLook } from '@/game/elemHits.js'; /* v2.3.3014: nor while a rock monster has you dazed */
 import { dropShield } from '@/game/shieldToggle.js'; /* v2.3.2248: attacking breaks the shield hold */
 import { bodyFacesLock } from '@/game/targeting.js'; /* v2.3.2251: engagedStance; v2.3.6551: bodyFacesLock, which asks it, and mode 5's latched lock faces too */
 import { brewMulNow, pvpClaim } from '@/game/fightFood.js'; /* v2.3.3133: the brew, read once and claimed right in a duel */
@@ -2718,13 +2718,9 @@ export function updateMonsterCombat(S, deps) {
                    styling rides through S._ownSpecialRecent. */
                 S._ownSpecialRecent = _isSpecialDmg;
                 if (!S._serverMonsters) {
-                  if (isCrit && collisionResult) {
-                    pushDmgPopup(S, m.x, monsterPopupY(m, -20), 'ZAP ' + dmg, DMG_CRIT_COLOR, { iconKey: 'crit', crit: true, special: _isSpecialDmg });
-                  } else if (isCrit) {
-                    pushDmgPopup(S, m.x, monsterPopupY(m, -20), String(dmg), DMG_CRIT_COLOR, { iconKey: 'crit', crit: true, special: _isSpecialDmg });
-                  } else {
-                    pushDmgPopup(S, m.x, monsterPopupY(m, -20), '' + dmg, '#fff', { iconKey: 'sword', special: _isSpecialDmg });
-                  }
+                  const iconKey = elemLook(hitElement)?.icon || (isCrit ? 'crit' : 'sword');
+                  pushDmgPopup(S, m.x, monsterPopupY(m, -20), (isCrit && collisionResult ? 'ZAP ' : '') + dmg,
+                    isCrit ? DMG_CRIT_COLOR : '#fff', { iconKey, crit: !!isCrit, special: _isSpecialDmg });
                 }
                 /* v2.3.254: "block N" mitigation indicator removed
                    alongside the level-diff scaling above. */

@@ -69,10 +69,10 @@ export function newBroGearRunHas(slot, dir) {
   return !!(NEWBRO && layer && RUN_FACINGS[layer] && RUN_FACINGS[layer].includes(dir));
 }
 
-/** Is his piece for this gear slot laid in, in this facing? (the switch on) */
-export function newBroGearHas(slot, dir) {
+/** A menu preview can switch figures before the world next loads its sheets. */
+export function newBroGearHas(slot, dir, drawn = NEWBRO) {
   const layer = SLOT_LAYER[slot];
-  return !!(NEWBRO && layer && FACINGS[layer] && FACINGS[layer].includes(dir));
+  return !!(drawn && layer && FACINGS[layer] && FACINGS[layer].includes(dir));
 }
 
 /* a piece's picture made into his standing's frame, marked as his piece */
@@ -148,7 +148,7 @@ export function newBroGearFrame(slot, item, pose, dir, frameIdx) {
    drawn from naming the look), never tinted by the metal.  Not a gear slot: no
    item asks for them, the plate does. */
 /** Are his arms over his plate cut in this source facing? (the menus) */
-export const newBroArmsHas = (dir) => !!(NEWBRO && FACINGS.arms && FACINGS.arms.includes(dir));
+export const newBroArmsHas = (dir, drawn = NEWBRO) => !!(drawn && FACINGS.arms && FACINGS.arms.includes(dir));
 /** His arms' frame over his plate in a source facing: the look's (`look`, the
  *  key his body's frame carries) when in, else his own colours'; null where
  *  none is cut (and a picture not in yet asked for again, its round come).

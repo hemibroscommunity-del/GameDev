@@ -85,6 +85,7 @@ import { withPoints, statCapped, pooled, derivedInPlace } from './statPreview.js
 /* ── the worker's constants this scene needs and the client had no copy of ──
    Each is a server literal; statsim.test.mjs reads the worker's own value
    (or measures its behaviour) and fails if one moves without the other. */
+export const DIRECT_ELEMENT_MULT = 1.10;   /* v2.3.7431: elemental.js ELEM_UP.DIRECT against the neutral meadow slime */
 export const SLIME_THROW = {
   CD_MS: 2000,        /* index.js MONSTER_RANGED_BY_ARCH.fodder.cd */
   WINDUP_MS: 350,     /* telegraph.js BASIC_WINDUP.THROW_MS -- the arm going back */
@@ -221,7 +222,7 @@ export function autoSwingMs(R, wpn) {
 
 /** Everything one weapon's hit needs, resolved once.  Null without a weapon:
  *  the auto-attack does not swing an empty hand, so neither does the scene. */
-export function offenseOf(R, wpn, slime) {
+export function offenseOf(R, wpn, slime, caps) {
   if (!R || !wpn || !WEAPON_TYPES[wpn.type]) return null;
   const mlvl = slime ? slime.level : undefined;
   const hb = combatHitBase(R, wpn, mlvl);
@@ -230,6 +231,10 @@ export function offenseOf(R, wpn, slime) {
   const cat = prog3CatFor(wpn.type);
   const ab = getAmuletBonus(R.amulet);
   const el = wpn.element1 || null;
+  /* v2.3.7431: a neutral target gets the direct-hit bonus only on a
+     worker that advertises it. Specials use the second socket if set. */
+  const specialEl = (typeof wpn.element2 === 'string' && wpn.element2) ? wpn.element2 : el;
+  const direct = (e) => !!(caps && caps.weaponshard && caps.elemup && typeof e === 'string' && Object.hasOwn(ELEMENTS, e));
   return {
     type: wpn.type, cat,
     ranged: wpn.type === 'bow' || wpn.type === 'staff',
@@ -243,7 +248,7 @@ export function offenseOf(R, wpn, slime) {
     /* the flame-gem amulet, on an elemental weapon only (combat.js v2.3.1139) */
     amulet: (ab && ab.stat === 'elemDmg' && el) ? 1 + ab.value / 100 : 1,
     period: autoSwingMs(R, wpn),
-    element: el,
+    element: el, direct: direct(el), directSpecial: direct(specialEl),
     status: el && ELEMENTS[el] ? ELEMENTS[el].status : null,
     elemPower: prog3ElemPower(R, cat, mlvl),
   };
@@ -260,17 +265,22 @@ export function rollHit(off, uVar, uCrit, special, band) {
   const isCrit = uCrit < off.crit.chance;
   if (isCrit) dmg = Math.max(dmg * off.crit.mult, off.rangeTop * CRIT_ANCHOR_MULT) + off.crit.flat;
   dmg *= off.amulet;
-  return { dmg: Math.max(1, Math.round(dmg)), isCrit };
+  return { dmg: Math.max(1, Math.round(dmg)), isCrit, direct: special ? off.directSpecial : off.direct };
 }
 
 /** _handleMonsterDamage's handling of what the roll returned: a big bolt is
  *  worth the orbs it spent, a volley arrow WORTH/part of a special, and the
- *  credited figure is rounded once more (x the fracture mult, 1 on a slime). */
-export function landedDmg(rolled, orbs, part) {
+ *  neutral bonus comes after the split. Only the first arrow into this
+ *  slime shoves it, so the volley's later arrows carry noKb. */
+export function landedDmg(rolled, orbs, part, shot = 0) {
   let dmg = rolled.dmg;
   if (orbs > 1) dmg *= orbs * staffBoltK();   /* v2.3.3260: the one formula's bolt worth */
   if (part > 1) dmg = dmg * Math.min(1, BOW_VOLLEY.WORTH / part);
-  return Math.max(1, Math.round(Math.max(1, dmg)));
+  dmg = Math.max(1, dmg);
+  if (rolled.direct && !(part > 1 && shot > 0)) {
+    return Math.max(Math.round(dmg) + 1, Math.round(dmg * DIRECT_ELEMENT_MULT));
+  }
+  return Math.round(dmg);
 }
 
 /* The status a normal hit leaves -- monsterCombat sends the weapon's FIRST
@@ -601,7 +611,7 @@ function specialPass(off, slime, seed, caps) {
   for (let j = 0; j < sp.n; j++) {
     const dice = SP_DICE[j] || SP_DICE[0];
     const r = rollHit(off, sceneDie(seed, dice[0], 0), sceneDie(seed, dice[1], 0), true, sp.band);
-    const raw = landedDmg(r, sp.orbs, sp.part);
+    const raw = landedDmg(r, sp.orbs, sp.part, j);
     total += raw;
     if (hp <= 0) continue;
     before = hp;
@@ -620,7 +630,7 @@ function specialStats(off, caps) {
     const seed = mix32(VERDICT_SEED + f);
     for (let j = 0; j < sp.n; j++) {
       const dice = SP_DICE[j] || SP_DICE[0];
-      sum += landedDmg(rollHit(off, sceneDie(seed, dice[0], 0), sceneDie(seed, dice[1], 0), true, sp.band), sp.orbs, sp.part);
+      sum += landedDmg(rollHit(off, sceneDie(seed, dice[0], 0), sceneDie(seed, dice[1], 0), true, sp.band), sp.orbs, sp.part, j);
     }
   }
   return sum / VERDICT_FIGHTS;
@@ -672,7 +682,7 @@ function manaPass(off, R, slime, seed, caps) {
     for (let j = 0; j < sp.n; j++) {
       const dice = SP_DICE[j] || SP_DICE[0];
       const r = rollHit(off, sceneDie(seed, dice[0], c), sceneDie(seed, dice[1], c), true, sp.band);
-      const raw = landedDmg(r, sp.orbs, sp.part);
+      const raw = landedDmg(r, sp.orbs, sp.part, j);
       if (hp <= 0) continue;
       const before = hp;
       hp = Math.max(0, hp - raw);
@@ -922,7 +932,7 @@ const LANE_GEAR = { sword: 'a melee weapon', bow: 'a bow', staff: 'a staff' };
  *   n       the stepper's count -- the second half fights with all of them
  *   weapon  what the figure holds (the lane's weapon, or the one in hand)
  *   shield  is a shield worn (Stamina's guard needs one)
- *   caps    the connected worker's caps (bowvolley / bigorb)
+ *   caps    the connected worker's caps (bowvolley / bigorb / weaponshard / elemup)
  *   rollMs  v2.3.2987: the hero's roll window (game/dodge.js dodgeWindowMs,
  *           which this module cannot import) -- a stamina roll starts half of
  *           it before the attack it dodges; absent, the old 260ms lead
@@ -950,7 +960,7 @@ export function prepareStatScene(R, stat, cat, n, weapon, shield, caps, rollMs) 
 
   const gearNote = (what) => 'Equip ' + (LANE_GEAR[cat] || 'a weapon') + ' to see ' + what + '.';
   if (OFFENSE[stat] || stat === 'elem') {
-    const o0 = offenseOf(A, weapon, slime), o1 = offenseOf(B, weapon, slime);
+    const o0 = offenseOf(A, weapon, slime, caps), o1 = offenseOf(B, weapon, slime, caps);
     if (!o0) return { ...base, kind: 'empty', note: gearNote('this fight'), verdict: null, play: none };
     let note = null;
     if (stat === 'elem') {
@@ -976,7 +986,7 @@ export function prepareStatScene(R, stat, cat, n, weapon, shield, caps, rollMs) 
     };
   }
   if (stat === 'special') {
-    const o0 = offenseOf(A, weapon, slime), o1 = offenseOf(B, weapon, slime);
+    const o0 = offenseOf(A, weapon, slime, caps), o1 = offenseOf(B, weapon, slime, caps);
     if (!o0) return { ...base, kind: 'empty', note: gearNote('its special'), verdict: null, play: none };
     /* the average special, in the numbers the world prints (display scale) */
     const a0 = specialStats(o0, caps) / DISPLAY_SCALE_K, a1 = capped ? null : specialStats(o1, caps) / DISPLAY_SCALE_K;
@@ -987,7 +997,7 @@ export function prepareStatScene(R, stat, cat, n, weapon, shield, caps, rollMs) 
     };
   }
   if (stat === 'range') {
-    const o0 = offenseOf(A, weapon, slime), o1 = offenseOf(B, weapon, slime);
+    const o0 = offenseOf(A, weapon, slime, caps), o1 = offenseOf(B, weapon, slime, caps);
     if (!o0) return { ...base, kind: 'empty', note: gearNote('its reach'), verdict: null, play: none };
     const r0 = reachOf(A, o0), r1 = reachOf(B, o1);
     /* The slime stands where the point makes the difference: past today's
@@ -1028,7 +1038,7 @@ export function prepareStatScene(R, stat, cat, n, weapon, shield, caps, rollMs) 
     /* v2.3.3008: the bar and the casts it pays for (manaPass).  Two lines
        under it: the Max MP itself, now -> after (the owner's ask, word for
        word), and the specials a full bar pays for. */
-    const o0 = offenseOf(A, weapon, slime), o1 = offenseOf(B, weapon, slime);
+    const o0 = offenseOf(A, weapon, slime, caps), o1 = offenseOf(B, weapon, slime, caps);
     const mp = (C) => String(Math.round((C && C.maxMana) || 100));
     return {
       ...base, kind: 'mana', shot: o0 && o0.ranged ? o0.type : null,

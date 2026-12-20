@@ -145,6 +145,7 @@ export const BAG_ROADS = Object.freeze({
   /* ── gems and shards ── */
   gem_take:           R('take', 'gem', 'gtZero', 'gems.js gemTake: the bag\'s part (every gem spent)', 'burn'),
   gem_give:           R('give', 'gem', 'none', 'gems.js gemGive (every gem gained)', 'mint'),
+  weapon_shard:       R('take', 'ownWholeFloor', 'gtZero', 'weapongem.js _handleWeaponGem', 'burn'),
   shard_crack:        R('take', 'ownWholeFloor', 'gtZero', 'shardcrack.js _handleShardCrack', 'burn'),
   rare_gem_combine:   R('take', 'ownWholeFloor', 'gtZero', 'shardcrack.js _handleGemCombine: a rare gem', 'burn'),
 

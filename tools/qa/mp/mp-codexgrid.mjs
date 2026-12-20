@@ -3,7 +3,7 @@
  * The owner, 2026-12-01, with the wireframe v9.5: "Modify the structures of
  * quest and codex to be like this wireframe mockup."  Plays the game's default
  * (`lookDefault`: the former look, `?ui2=0`):
- *   1. UPRIGHT (390 x 844, touch), seven monsters met and two not: four folder
+ *   1. UPRIGHT (390 x 844, touch), seven monsters met and two not: five folder
  *      tabs; six tiles and a pager "1 / 2"; NOTHING SCROLLS (the root, the
  *      grid and the card: scrollHeight <= clientHeight) and every tile, chip
  *      and the pager lie inside the card or grid they belong to;
@@ -85,12 +85,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
     let v = await look(P);
     for (let t = 0; t < 8000 && !v; t += 500) { await P.page.waitForTimeout(500); v = await look(P); }   /* the panel is a lazy import */
     if (!v) { await shot(P, 'nogrid'); rec.ok('debug: what the band shows', false, await P.page.evaluate(() => ({ cx: !!document.querySelector('[data-cx-grid]'), panel: document.querySelector('[data-dash-panel]') && document.querySelector('[data-dash-panel]').getAttribute('data-dash-panel'), nav: (window.__broDashPanelBus.state || {}).stack }))); }
-    rec.ok('the Codex is the zero-scroll grid ' + JSON.stringify(v && v.tabs), !!v && JSON.stringify(v.tabs) === '["monsters","folk","gather","items"]', v);
+    rec.ok('the Codex is the zero-scroll grid ' + JSON.stringify(v && v.tabs), !!v && JSON.stringify(v.tabs) === '["monsters","bestiary","folk","gather","items"]', v);
     if (!v) return;
     rec.ok(`six tiles, the pager ${v.pager}, a met monster's card (${v.name})`, v.tiles === 6 && v.pager === '1 / 2' && v.known === '1', v);
     rec.ok(`its LOOT TABLE: four chips, its pager ${v.chipPager}`, v.chips === 4 && v.chipPager === '1', v);
     flat(rec, 'Monsters', v);
     await shot(P, 'monsters');
+    await click(P, '[data-cx-tab="bestiary"]');
+    await click(P, '[data-bestiary-card="M000"]');
+    rec.ok('The Bestiary has a separate illustrated page for the first field monster',
+      await P.page.locator('[data-bestiary-entry="M000"] .bt-be-art').isVisible());
+    await click(P, '[data-cx-tab="monsters"]');
     /* a loot chip opens its item; Back returns */
     const from = v.card;
     await click(P, '[data-cx-drop]:nth-of-type(3)');
@@ -179,7 +184,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.unfoldBand(P).catch(() => {});
     await openCodex(P);
     v = await look(P);
-    rec.ok(`sideways: the tabs and six tiles drawn (${v && v.h} px)`, !!v && v.tabs.length === 4 && v.tiles === 6 && v.h > 60, v);
+    rec.ok(`sideways: the tabs and six tiles drawn (${v && v.h} px)`, !!v && v.tabs.length === 5 && v.tiles === 6 && v.h > 60, v);
     await shot(P, 'sideways');
   } finally { await P.ctx?.close?.().catch(() => {}); }
   /* 6. the switch thrown: `?cxgrid=0` keeps today's Codex */

@@ -590,6 +590,7 @@ export const PHASES = [
    zone's door; `S._realtimeStatus`, connection's; `S._pvpSkullType`,
    fight's). */
 export const NOT_A_MACHINE = [
+  { variable: 'style', file: 'src/game/broStyle.js', why: 'Default and Classic are display preferences the player can change on this device at any time' },
   { field: '_lockDroppedWhy', why: 'the reason the last lock dropped, a word kept for QA (targeting.js); nothing moves on it' },
   { field: '_facingSrc', why: 'which input decided the facing this frame, for QA (entityRenderer.js); recomputed every frame' },
   { field: '_aimSrc', why: 'the input the aim came from (lock, mouse, stick, tap): a source, not a step' },

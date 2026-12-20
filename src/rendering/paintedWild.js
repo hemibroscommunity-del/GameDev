@@ -146,13 +146,14 @@ export function fieldProfile(m, quests) {
   if (job && (quests?.[job] === 'active' || quests?.[job] === 'complete')) return null;
   // Keep the whole starter meadow consistent, even before accepting.
   if (land === 'verdant' && (quests?.tut_1 !== 'turnedIn' || !/-t[0-9]+-/.test(m.id))) return pool[0];
-  let a = weak.get(m);
-  if (a) return a;
+  if (weak.has(m)) return weak.get(m);
   // Stable over a turn, a hit, an archetype change and a reconnect.
   const id = String(m.id);
   let seed = 0;
   for (let n = 0; n < id.length; n++) seed = (Math.imul(seed, 31) + id.charCodeAt(n)) >>> 0;
-  a = pool[seed % pool.length];
+  // Native slots use the original variant animation, load gate and remains.
+  const slot = pool[seed % pool.length];
+  const a = slot.native ? null : slot;
   weak.set(m, a);
   return a;
 }

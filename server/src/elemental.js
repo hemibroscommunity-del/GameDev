@@ -112,7 +112,8 @@ export function getEffectiveness(attackElem, targetElem) {
  * UP.  A hit carrying an element that BEATS the monster's (the wheel above)
  * lands UP.MULT harder: the gem's own hit (combat.js _handleMonsterDamage)
  * and the Element Burst (burst.js).  No penalty the other way -- a gem that
- * loses the matchup hits as hard as no gem, and the phone's "DN" goes.
+ * loses the matchup still carries its ordinary direct-hit bonus (v2.3.7431).
+ * This bonus is replaced by UP on a weakness and is never paid on Burst.
  * Applied where FRACTURE is, after the attacker's ceiling: like fracture it
  * is the worker's own fact about the TARGET (its own copy of the gem against
  * the monster's element), nothing a claim can raise, so the ceiling that
@@ -129,7 +130,7 @@ export function getEffectiveness(attackElem, targetElem) {
  *
  * Kill switches: `elemup`, `soakhit`, `shockspark` -- each `false` in the
  * live flags puts its part back as it was (combat.js). */
-export const ELEM_UP = Object.freeze({ MULT: 1.25 });
+export const ELEM_UP = Object.freeze({ MULT: 1.25, DIRECT: 1.10 });
 export const SOAK_HIT = Object.freeze({ MULT: 0.8 });
 export const SHOCK_SPARK = Object.freeze({ R: 150, PCT: 0.25 });
 

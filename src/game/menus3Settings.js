@@ -5,7 +5,7 @@
  * Account."  The placement map (SPEC.md, "The Game Itself") says what goes
  * in each:
  *   Sound    mute, music, effects;
- *   Screen   the landscape menu side, full screen, replay the controls
+ *   Screen   Bro style, the landscape menu side, full screen, replay the controls
  *            lesson (and, only where today's page shows them, the quest
  *            path's look and the debug overlay);
  *   Alerts   silence the alerts, show the play-screen chat feed (and the
@@ -33,7 +33,7 @@ export const SETTINGS_RAIL = Object.freeze(['sound', 'screen', 'alerts', 'accoun
 /* each rail's rows, top to bottom */
 export const SETTINGS_ROWS = Object.freeze({
   sound: Object.freeze(['audio', 'music', 'effects']),
-  screen: Object.freeze(['menuSide', 'sprint', 'fullScreen', 'controls', 'questPath', 'debug']),   /* v2.3.7021: + Sprint, a touch screen's (card SPR part 2) */
+  screen: Object.freeze(['broStyle', 'menuSide', 'sprint', 'fullScreen', 'controls', 'questPath', 'debug']),   /* v2.3.7429: Bro style is available on every screen. */
   alerts: Object.freeze(['silence', 'onScreen', 'news']),
   account: Object.freeze(['account', 'restart']),
   help: Object.freeze(['feedback', 'about']),
@@ -53,6 +53,7 @@ export const SETTINGS_TODAY = Object.freeze({
   'settings.music': 'music',
   'settings.effects': 'effects',
   'settings.debug': 'debug',
+  'settings.broStyle': 'broStyle',
   'settings.questPath': 'questPath',
   'settings.menuSide': 'menuSide',
   'settings.sprint': 'sprint',

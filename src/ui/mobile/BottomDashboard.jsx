@@ -1,3 +1,4 @@
+import { onBroStyleChange } from '../../game/broStyle.js';
 import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '../../rendering/traits/eyewearColorCatalog.js';
 import React, { useEffect, useRef, useState, startTransition } from 'react';   /* v2.3.4470: + startTransition (the band's beat) */
 /* v2.3.1236: owner feedback r4 §2 — WEAPON_TYPES / calcDisplayDmgRange /
@@ -1224,7 +1225,7 @@ export const BottomDashboard = () => {
       }, true, crispHeadOn() ? CRISP_HEAD_SCALE : 1).then(url => { if (alive && url && mine === seq) setProfilePortrait(url); });
     };
     regen();
-    const unsubs = [onSkinChange(regen), onHairChange(regen), onHairColorChange(regen),
+    const unsubs = [onBroStyleChange(regen), onSkinChange(regen), onHairChange(regen), onHairColorChange(regen),
       onHeadwearChange(regen), onHatColorChange(regen),
       onFacialHairChange(regen), onFacialHairColorChange(regen),
       onShirtChange(regen), onShirtColorChange(regen), onEyeColorChange(regen), /* v2.3.1928 */
@@ -1438,7 +1439,7 @@ export const BottomDashboard = () => {
       {/* v2.3.177 (F3): item-detail popup mounts here so it inherits the
           dashboard's React tree but its position:fixed inset:0 makes it
           float above the entire app at zIndex 50. */}
-      <ItemDetailPopup />
+      <ItemDetailPopup stateRef={stateSnapRef} />
       {pointsShortcut && !ui2 && <PointReminder stateRef={stateSnapRef} />}
       {/* v2.3.911: build-skill point-spend confirmation window (floats above
           the dashboard at zIndex 60, over the Builds menu). */}

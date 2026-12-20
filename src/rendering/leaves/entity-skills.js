@@ -63,7 +63,7 @@ export function _placeStandaloneTrait(sprite, entry, dir, mirror, cwx, cwy, scal
   /* v2.3.1943: mulX is the band refit — the stand-in poses composite through
      here, so without it a headband would snap back to its bare-head width for
      the quarter-second of every swing, chop and cook. */
-  sprite.scale.x = m * scaleVal * dscale * norm * (mulX || 1);
+  sprite.scale.x = (meta.reflectArt === dir ? -m : m) * scaleVal * dscale * norm * (mulX || 1);
   sprite.scale.y = scaleVal * dscale * norm;
   /* v2.3.2363: the SECOND placement path gets the meta's alpha too.  TRAPS #15
      is the receipt for what happens when a trait property lands in only one of

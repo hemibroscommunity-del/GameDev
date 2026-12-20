@@ -157,14 +157,8 @@ export const BandGrip = ({ min, expanded }) => (
    reader and the tests) are the chip's as before.  The picture is a square
    of the box's shorter side, centred; a press dips and darkens it
    (game.css .bt-band-close--arrow). */
-/* ═══ v2.3.6954: ...AND THE ARROW IS THE OWNER'S PLUS AND MINUS (card OG part 34; `?plusminus=0` the arrow) ═══
-   The owner, 2026-12-02: "Swap out arrows for expanded minimize icons of plus
-   and minus".  So the picture is foldPicture(min) (foldArrowSwitch.js): the
-   PLUS while the band is folded, the MINUS while it is open, two files, never
-   turned; `?plusminus=0` the arrow as above.  The box, the press, the hooks
-   (data-fold-arrow keeps up = the fold opens, down = it closes, which the
-   neighbours' tests read as OPEN / CLOSE) and the aria-label are the chip's
-   as before; data-fold-face names the picture (plus / minus / arrow). */
+// The arrow and its colored inset use the same direction. Keep the tap area,
+// label, and focus behavior identical for ?plusminus=1 and ?foldarrow=0.
 export const BandClose = ({ min, expanded, h, hook }) => {
   const arrow = foldArrowOn();
   const pic = arrow ? foldPicture(min) : null;

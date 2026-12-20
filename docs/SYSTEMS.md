@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, dragAim, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)
@@ -363,7 +363,7 @@ How a character looks: traits, the look palette, garments, heads, gear on the bo
 - **Files**: everything under `src/rendering/lookSets/`
 - **Files**: `src/rendering/`: lookArmour, lookArmourProbe, lookBake, lookExpand, lookFolk, lookPalette, lookPaletteProbe, lookShirt, lookShirtFrame, lookShirtProbe, lookUnpack, hemiLook, hemiBust, hemiBustCore, hemiAtlasIndex, characterPortrait, traitThumbs, gearBake, gearCatalog, gearLookFrame, gearLookProbe, gearNumbers, gearSheets, gearVariants, gearVersion, gearWalkFrame, weaponLookFrame, bodyRecolor, toolRecolor, garmentConfine, hairClip, headCrowns, headFrames, flipHead, earAnchors, earSides, eyeBlankMask, eyeMask, standInGarb, standInInk, standIns, retryLooks, capeSprites, playerSkins, nftAvatars
 - **Files**: `server/src/`: lookrelay, poses
-- **Files**: `src/game/`: matterTable
+- **Files**: `src/game/`: broStyle, matterTable
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#look)
 - **Words**: `look`, `trait`, `hair`, `head`, `garment`, `cape`, `armour`, `armor`, `skin`, `stand-in`, `standin`, `portrait`

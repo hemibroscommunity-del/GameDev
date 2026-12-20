@@ -134,6 +134,7 @@ function behave(M) {
         if (!PS.insideShell(G, a.x, a.y, R, M.PAD_FIT.MARGIN - 0.01, art)) bad.push(tag + ': the well is not inside the plate\'s leather with its margin');
         if (a.x + R > L.shell.w - ins.right * L.s - M.PAD_FIT.MARGIN + 0.01) bad.push(tag + ': the well past the leather\'s right');
         if (a.y - R < ins.bottom * L.s + M.PAD_FIT.MARGIN - 0.01) bad.push(tag + ': the well under the leather\'s bottom');
+        if (art === PAD_ART2 && G.wells.special.y - G.wells.special.d * fit.k / 2 < a.y + R + 0.99) bad.push(tag + ': Attack rim too close to Special');
         if (a.d > U.wells.attack.d + 1e-9) bad.push(tag + ': fitted bigger than unfitted');
         if (Math.abs(a.box.size - Math.max(44, a.d)) > 1e-9) bad.push(tag + ': the touch box is not the face (44 at least)');
         for (const n of Object.keys(G.wells)) {

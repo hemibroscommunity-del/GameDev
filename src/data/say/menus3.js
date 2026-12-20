@@ -48,6 +48,7 @@ export const SAY = Object.freeze({
   'menus3.counterSell': 'Sell at Diego\u2019s Shop',
   'menus3.counterSmelt': 'Smelt at the Blacksmith',
   'menus3.counterCook': 'Cook at the Cookhouse',
+  'menus3.counterCrack': 'Crack for a raw gem at the Gem Works',
   'menus3.counterSetGem': 'Set at the Gem Works',
   'menus3.counterHarden': 'Harden at the Woodworker',
   'menus3.counterBank': 'Keep it at the Bank',

@@ -87,5 +87,15 @@ check('6a body-level, no pointer events, no CSS filter, ?guidearrow=0, the per-c
     && /sw\('guidearrow'\)/.test(src) && /'bt_guideArrow:'/.test(src) && /try \{ const v = JSON\.parse\(localStorage\.getItem/.test(src));
 check('6b QuestCoach mounts it', /return startGuideArrow\(/.test(coach));
 
+// The downward SVG's ray must still meet the button after clamping, or
+// Mayor Bro after the controller or camera moves the arrow away from him.
+for (const [side, x, y, left, top] of [['above', 16, 574, 2, 512], ['below', 418, 56, 372, 62], ['left', 150, 275, 88, 222]]) {
+  const r = { left: side === 'left' ? x : x - 14, top: y - (side === 'left' ? 14 : side === 'below' ? 28 : 0), width: 28, height: 28 };
+  const a = G.guideAim(r, side, left, top);
+  const dx = x - (left + 28), dy = y - (top + 28), distance = Math.hypot(dx, dy);
+  check('9 ' + side + ' aims at its target after placement', a.x === x && a.y === y
+    && Math.abs(-Math.sin(a.angle) * distance - dx) < 1e-6 && Math.abs(Math.cos(a.angle) * distance - dy) < 1e-6, a);
+}
+
 if (failures) { console.log(failures + ' FAILED'); process.exit(1); }
 console.log('all passed');

@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAP_FRAME, MINI_TAP, mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../../src/game/mapFrame.js';
+import { MAP_FRAME, MINI_TAP, mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds, questArrowPoints } from '../../src/game/mapFrame.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let passes = 0, failures = 0;
@@ -74,6 +74,20 @@ check('5d. you and the star close: no line', questLineEnds(0, 0, QUEST_LINE.MIN,
 check('5e. the map draws it so (the quest line and the pins\' lines)', /questLineEnds\(px, py, qx, qy\)/.test(src) && /g\.setLineDash\(roundDash\(QUEST_LINE\.DASH, QUEST_LINE\.W\)\)/.test(src)
   && /g\.setLineDash\(roundDash\(DASH, LINE_W\)\)/.test(fs.readFileSync(path.join(REPO, 'src/ui/worldMapPins.js'), 'utf8')));
 check('5f. in the frame the key folds to its chip', /data-world-map-keychip=""/.test(src) && /display: fr && !keyOpen \? 'none' : 'flex'/.test(src));
+
+// Reproduce the Commons screenshot (a south-facing player, star a little
+// west of south) and test every octant including a clipped destination.
+for (const [dx, dy] of [[-5,33], [90,0], [66,66], [0,44], [-99,99], [-28,0], [-64,-64], [0,-77], [33,-33]]) {
+  const a = questArrowPoints(65, 46, 65 + dx, 46 + dy);
+  const ax = a[0] - a[4], ay = a[1] - a[5];
+  check('6a. quest arrow toward ' + [dx,dy], Math.abs(ax * dy - ay * dx) < 1e-8
+    && ax * dx + ay * dy > 0 && Math.hypot(a[0] - 65 - dx, a[1] - 46 - dy) >= 9.9, a);
+}
+check('6b. no arrow over a nearby star', !questArrowPoints(40,30,40,30) && !questArrowPoints(40,30,52,39));
+check('6c. both minimaps and the full map draw the same quest direction',
+  src.includes('questArrowPoints(px, py, qx, qy)') && ['wheelMinimap','minimapRenderer'].every(name =>
+    fs.readFileSync(path.join(REPO, 'src/rendering/systems/' + name + '.js'), 'utf8')
+      .includes('questArrowPoints(P.x * SCALE, P.y * SCALE, x1, y1)')));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

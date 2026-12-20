@@ -34,9 +34,10 @@
  * standing, his getting hit and his sword swing are what the proof remakes,
  * on the same terms (HIS STANDING, HIS GETTING HIT, HIS SWORD SWING, below).
  *
- * Use ?paintedworld=0 to return to the original figure.
+ * Classic uses the original figure in the current world.
  */
 import { sw } from '../game/switches.js';
+import { getBroStyle, onBroStyleChange } from '../game/broStyle.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import * as RUN from './newBroRun.js';
 import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
@@ -44,7 +45,14 @@ import { FACINGS as BEARD_FACINGS } from './newBroBeard.js';   /* v2.3.7165: his
 import * as HIT from './newBroHit.js';   /* v2.3.7165: his getting hit (tools/art/figure-render/newbro-hit.py) */
 import * as SWING from './newBroSwing.js';   /* v2.3.7165: his sword swing (tools/art/figure-render/newbro-swing.py) */
 
-export const NEWBRO = (() => { try { return sw('newbro') || PAINTED_WORLD; } catch (e) { return false; } })();
+const paintedAvailable = (() => { try { return sw('newbro') || PAINTED_WORLD; } catch (e) { return false; } })();
+export const paintedBroStyle = (style = getBroStyle()) => paintedAvailable && style !== 'classic';
+
+// Both the picker and the game use the original, unmodified sheets in Classic.
+// Keep these bindings live until the loading screen commits to one set of
+// sprites, anchors and masks. Never swap the tables under an active renderer.
+export let NEWBRO = paintedBroStyle();
+export function lockBroStyle() { stopPickerChanges(); }
 
 /** Is this pose the new run? (the jog, while the switch is on) */
 export const newBroRun = (pose) => NEWBRO && pose === 'jog';
@@ -263,13 +271,13 @@ export const traitPose = (pose) => (newBroRun(pose) || newBroHit(pose) ? 'stand'
  *  standing too, now his standing is drawn (his head 0.74-0.86 of today's);
  *  `pose` is the key pose (newBroKeyPose): his standing's only while drawn,
  *  never the roll's borrowed standing. */
-export const newBroHeadFit = (pose, dir) => {
-  const fit = newBroRun(pose) ? RUN.HEAD_FIT : (NEWBRO && pose === NEW_STAND) ? STAND.HEAD_FIT : null;
+export const newBroHeadFit = (pose, dir, drawn = NEWBRO) => {
+  const fit = newBroRun(pose) ? RUN.HEAD_FIT : (drawn && pose === NEW_STAND) ? STAND.HEAD_FIT : null;
   return (fit && fit[srcDir(dir)]) || 1;
 };
 
 /* v2.3.7165: his getting hit's measures, once laid in (`hit-<dir>-<i>`, today's keys, as his run's) */
-const HIT_ON = newBroHit('hit');
+const HIT_ON = HIT.FACINGS.length === 5;
 /** body-anchors.json as loaded, with his run's, standing's and getting hit's head boxes in it. */
 export function newBroBodyAnchors(table) {
   if (NEWBRO && table) Object.assign(table, RUN.BODY_ANCHORS, STAND.BODY_ANCHORS, HIT_ON ? HIT.BODY_ANCHORS : null);
@@ -326,7 +334,7 @@ export function newBroLookManifest(setName, m) {
    made at the 256 frame's own size, as the menus draw today's traits from
    their `hi/` art. The drawing screens use this same copy and its hit grids. */
 /** Allow a caller to explicitly request the original body. */
-export const newBroPortrait = (opts) => NEWBRO && !(opts && opts.todaysBody);
+export const newBroPortrait = (opts) => !opts?.todaysBody && (opts?.broStyle == null ? NEWBRO : paintedBroStyle(opts.broStyle));
 /** The menus' copy of his standing for a facing (the mirrors as today's). */
 export const newBroPortraitUrl = (dir) => `/sprites/newbro/portrait/stand-${srcDir(dir)}.png`;
 /** His standing's crown, 256 units, for a facing. */
@@ -348,9 +356,9 @@ export const NEWBRO_STAND_KEY = NEW_STAND;
    in the facings he holds it in front of him; the menus draw his fist again
    over the weapon (characterPortrait.js). */
 /** His fists' holes, keyed as fistMasks.js's (`stand-<dir>`, `-l` the left hand). */
-export const NEWBRO_FISTS = (NEWBRO && STAND.FISTS) || {};
+export const NEWBRO_FISTS = STAND.FISTS || {};
 /** The menus' (256), keyed `stand-<dir>` (the sheet's right hand). */
-export const NEWBRO_FISTS_HI = (NEWBRO && STAND.FISTS_HI) || {};
+export const NEWBRO_FISTS_HI = STAND.FISTS_HI || {};
 const GRIP_KEYS = ['stand-east', 'stand-southwest-l', 'stand-south', 'stand-southwest'];   /* facing 0 E, 1 SE (south-west mirrored), 2 S, 3 SW */
 /** Is his fist cut into a held greatsword in this pose and facing (0 east ... 7 north-east)? */
 export const newBroGripHole = (pose, facingIdx) => NEWBRO && pose === 'stand' && !!NEWBRO_FISTS[GRIP_KEYS[facingIdx]];
@@ -380,7 +388,8 @@ export const newBroBeard = (id, drawn) => (drawn && id === 'beard' && BEARD_FACI
 /** A head piece's folder (his beard's is his own). */
 export const traitDir = (cat, id) => (cat === 'facialhair' && id === NEW_BEARD ? '/sprites/newbro/beard' : `/sprites/traits/${cat}/${id}`);
 /** For the loading screen's catalog walk: his beard, when laid in and the switch on (the preload law). */
-export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length ? [{ id: NEW_BEARD }] : []);
+const beardCatalog = () => Object.freeze(NEWBRO && BEARD_FACINGS.length ? [{ id: NEW_BEARD }] : []);
+export let NEWBRO_BEARD_CATALOG = beardCatalog();
 
 /* ═══ v2.3.7165: HIS SWORD SWING ═══
    The owner: "The swing originally was in 3 directions. I want it in all 8
@@ -404,7 +413,8 @@ export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length
    8-way facing, where today's chose one of three sheets by the aim's main
    axis. */
 /** Is his swing drawn? (the switch on, and his five facings laid in) */
-export const NEWBRO_SWING = NEWBRO && SWING.FACINGS.length === 5;
+const swingReady = SWING.FACINGS.length === 5;
+export let NEWBRO_SWING = NEWBRO && swingReady;
 const SWING_FACING = Object.freeze({
   south: ['south', false], southwest: ['southwest', false], southeast: ['southwest', true], east: ['east', false],
   west: ['east', true], northeast: ['northeast', false], northwest: ['northeast', true], north: ['north', false],
@@ -430,9 +440,15 @@ export const newBroSwingKey = (src) => SWING_KEY + src;
 /** The stand-in crowns his head pieces sit on (effectsRenderer _placeSkillTraitsOn's
  *  form: { fw, fh, crowns }, read off a sprite anchored at (fw / 2, fh) -- his
  *  standing's middle across, his feet's row -- as his swing's sprite is). */
-export const NEWBRO_SWING_CROWNS = Object.freeze(NEWBRO_SWING ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
+export const NEWBRO_SWING_CROWNS = Object.freeze(swingReady ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
   { fw: 2 * SWING.SHEET[d].mid, fh: SWING.SHEET[d].foot, crowns: SWING.CROWNS[d].crowns }])) : {});
 /** Their size: a head piece sits on his swing as on his standing (his head
  *  fit; halved, the sheet's px being two of the 256 frame's units). */
-export const NEWBRO_SWING_TRAIT_MUL = Object.freeze(NEWBRO_SWING ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
+export const NEWBRO_SWING_TRAIT_MUL = Object.freeze(swingReady ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
   (STAND.HEAD_FIT[d] || 1) / 2])) : {});
+
+const stopPickerChanges = onBroStyleChange(() => {
+  NEWBRO = paintedBroStyle();
+  NEWBRO_SWING = NEWBRO && swingReady;
+  NEWBRO_BEARD_CATALOG = beardCatalog();
+});

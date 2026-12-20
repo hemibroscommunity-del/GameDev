@@ -11,6 +11,7 @@
  * (server/src/weapongem.js):
  *
  *   weapon_gem { slot, gem }   slot 'weapon' | 'rangedWeapon' | 'staffWeapon'
+ *   weapon_gem { slot, shard, gid }   v2.3.7431, caps.weaponshard
  *
  * and nothing changes here until the worker answers.  The player_state that
  * follows `weapon_gem_result` carries the weapon (wsClient takes weapons
@@ -22,6 +23,10 @@
  * Against an older worker, or with the kill switch on, the Enchanter keeps
  * its old local slot (EnchantPanel.jsx). */
 import { ELEMENTS } from '@/data/index.js';
+import { gemElementName } from '@/data/gems.js';
+import { ZONE_SHARDS } from '@/data/shards.js';
+import { SAY } from '@/data/say/enchant.js';
+import { say } from '@/game/say.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { cue } from '@/game/eventSounds.js';
 import { celebrateLifeSkillLevel } from '@/game/levelCelebration.js';
@@ -35,8 +40,8 @@ let _pending = null;
 const _listeners = new Set();
 const emit = () => { for (const fn of _listeners) { try { fn(); } catch (e) { /* one dead listener must not starve the rest */ } } };
 
-/** The last answer {ok, reason?, slot, gem, at}, and the ask in flight
- *  ({slot, gem, at}, or a take-out: {slot, out: true, at}). */
+/** The last answer {ok, reason?, slot, gem, shard?, gid?, at}, and the ask in flight
+ *  ({slot, gem, at}, {slot, shard, gid, at} or a take-out: {slot, out: true, at}). */
 export const weaponGemBus = {
   get() { return _last; },
   pending() { return _pending && Date.now() - _pending.at < WEAPON_GEM_WAIT_MS ? _pending : null; },
@@ -46,6 +51,18 @@ export const weaponGemBus = {
 /** Does the worker put weapon gems in?  (else the Enchanter's old local slot) */
 export function weaponGemOnServer(S) {
   return !!(S && S._serverCaps && S._serverCaps.weapongem && S.channel);
+}
+
+/** One shard for the equipped weapon in the chosen slot, only on a
+ *  supporting worker. Never spend a shard or set a weapon locally. */
+export function canUseWeaponShard(S) {
+  return weaponGemOnServer(S) && !!S._serverCaps.weaponshard;
+}
+
+/* v2.3.7433: a weapon waiting for its server ID cannot be chosen by
+   slot alone. A delayed reply for a different weapon can share the slot. */
+export function weaponShardReady(w) {
+  return !!w && typeof w.gid === 'string' && !!w.gid && !w.element1 && !w.element2;
 }
 
 /** Is the monsters' hold rule on?  (the Enchanter's words for frost and venom) */
@@ -58,6 +75,9 @@ const REASON = Object.freeze({
   down: 'Not while you are down',
   bad_slot: 'Could not set the gem',
   bad_gem: 'That gem does not fit a weapon',
+  bad_shard: say(SAY, 'enchant.badShard'),
+  no_shard: say(SAY, 'enchant.noShard'),
+  changed: say(SAY, 'enchant.weaponChanged'),
   locked: 'Your gear is locked for now',
   no_weapon: 'No weapon in that slot',
   full: 'Take the gem out first',
@@ -80,6 +100,22 @@ export function askWeaponGem(S, slot, gem) {
   _pending = { at: Date.now(), slot, gem };
   emit();
   return payload;
+}
+
+export function applyWeaponShard(S, slot, shard) {
+  if (!canUseWeaponShard(S) || weaponGemBus.pending()) return false;
+  if (slot !== 'weapon' && slot !== 'rangedWeapon' && slot !== 'staffWeapon') return false;
+  if (typeof shard !== 'string' || !Object.prototype.hasOwnProperty.call(ZONE_SHARDS, shard)) return false;
+  const R = S.rpg;
+  const w = R && R[slot];
+  if (!weaponShardReady(w) || !(R.inventory?.[ZONE_SHARDS[shard].key] > 0)) return false;
+  // Send the inventory source and weapon identity. Only the worker names the element.
+  try {
+    if (act('weapon_gem', { slot, shard, gid: w.gid }) === false) return false;
+  } catch { return false; }
+  _pending = { at: Date.now(), slot, shard, gid: w.gid };
+  emit();
+  return true;
 }
 
 /** Take the gem(s) out of the weapon in `slot`: the Blacksmith's own ask
@@ -108,33 +144,37 @@ export function noteWeaponsArrived(S) {
   emit();
 }
 
-function say(S, text, color) {
+function popup(S, text, color) {
   try { const P = S && S.player; if (P) pushDmgPopup(S, P.x, P.y - 30, text, color || '#D8AA58'); } catch (e) { /* popup only */ }
 }
 
 /** weapon_gem_result */
 export function applyWeaponGemResult(S, payload) {
   if (!payload || typeof payload !== 'object') return;
-  _pending = null;
+  // An older answer can arrive after the wait expired and a new choice was sent.
+  if (_pending && !_pending.out && _pending.slot === payload.slot
+      && (_pending.shard ? _pending.shard === payload.shard && _pending.gid === payload.gid : !payload.shard)) _pending = null;
   const R = S && S.rpg;
   if (payload.ok) {
     const el = ELEMENTS[payload.gem];
-    say(S, (typeof payload.gem === 'string' ? payload.gem : 'Gem') + ' set!', el && el.color);
+    popup(S, payload.shard ? say(SAY, 'enchant.shardApplied', { element: gemElementName(payload.gem) })
+      : (typeof payload.gem === 'string' ? payload.gem : 'Gem') + ' set!', el && el.color);
     if (R) {
       /* the quests that ask for a gem set read these (the browser's own
          flags, rule 18: the worker never writes them mid-session) */
       if (!R._questFlags) R._questFlags = {};
       R._questFlags.enchantedWeapon = true;
-      R._questFlags.slottedGem = true;
+      if (!payload.shard) R._questFlags.slottedGem = true;
     }
     if (payload.leveled && typeof payload.newLevel === 'number') {
       try { celebrateLifeSkillLevel(S, 'enchanting', payload.newLevel, typeof payload.fromLevel === 'number' ? payload.fromLevel : payload.newLevel - 1); } catch (e) { /* the bar still shows it */ }
     }
     try { cue('gemSet'); } catch (e) { /* sound only */ }
   } else {
-    say(S, weaponGemReasonText(payload.reason), '#E58C7A');
+    popup(S, weaponGemReasonText(payload.reason), '#E58C7A');
   }
-  _last = { ok: !!payload.ok, reason: payload.reason || null, slot: payload.slot || null, gem: payload.gem || null, xp: payload.xp || 0, at: Date.now() };
+  _last = { ok: !!payload.ok, reason: payload.reason || null, slot: payload.slot || null, gem: payload.gem || null,
+    shard: payload.shard || null, gid: payload.gid || null, xp: payload.xp || 0, at: Date.now() };
   try { if (typeof window !== 'undefined' && window.__btProbe) (window.__btWeaponGemLog || (window.__btWeaponGemLog = [])).push(_last); } catch (e) { /* probe only */ }
   emit();
 }

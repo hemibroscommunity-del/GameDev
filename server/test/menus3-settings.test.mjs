@@ -69,13 +69,14 @@ check('1d a row lives in one rail', (() => { const all = [].concat(...SETTINGS_R
   check('2i Feedback and About in Help, the news in Alerts', settingsRailOf('feedback') === 'help' && settingsRailOf('about') === 'help' && settingsRailOf('news') === 'alerts');
   check('2j the sound\'s three in Sound', SETTINGS_ROWS.sound.join() === 'audio,music,effects');
   check('2k the restart in Account', settingsRailOf(SETTINGS_TODAY['settings.restart']) === 'account');
+  check('2l Bro style in Screen', settingsRailOf(SETTINGS_TODAY['settings.broStyle']) === 'screen');
 }
 
 /* ── 3. the device ── */
-check('3a a phone, no switches: no full screen, no quest path, no debug', settingsRows('screen', {}).join() === 'menuSide,controls', settingsRows('screen', {}));
-check('3d v2.3.7021: a touch screen: Sprint, under the menu side (card SPR part 2); a computer none (3a)', settingsRows('screen', { touch: true }).join() === 'menuSide,sprint,controls', settingsRows('screen', { touch: true }));
+check('3a no switches: Bro style, menu side and controls', settingsRows('screen', {}).join() === 'broStyle,menuSide,controls', settingsRows('screen', {}));
+check('3d v2.3.7021: a touch screen: Sprint, under the menu side (card SPR part 2); a computer none (3a)', settingsRows('screen', { touch: true }).join() === 'broStyle,menuSide,sprint,controls', settingsRows('screen', { touch: true }));
 check('3b iPhone Safari in the browser: Play full screen', settingsRows('screen', { iosBrowser: true }).indexOf('fullScreen') >= 0);
-check('3c ?questpath and ?dev=1: their rows', settingsRows('screen', { groundPath: true, dev: true }).join() === 'menuSide,controls,questPath,debug');
+check('3c ?questpath and ?dev=1: their rows', settingsRows('screen', { groundPath: true, dev: true }).join() === 'broStyle,menuSide,controls,questPath,debug');
 check('3d the other rails show all', settingsRows('alerts', {}).join() === 'silence,onScreen,news' && settingsRows('help').join() === 'feedback,about');
 
 /* ── 4. the road ── */

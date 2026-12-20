@@ -57,6 +57,7 @@ import { propsForZone } from '@/data/worldProps.js';
 import { ZONES } from '@/data/zones.js';
 import { TILE } from '@/data/constants.js';
 import { questRouteExits, questRoutePoint } from '@/game/questRoute.js'; /* v2.3.1817: which portal the active quest wants; v2.3.2128: plural; v2.3.2992: the road's end */
+import { questArrowPoints } from '@/game/mapFrame.js';
 import { isWheelTrialZone } from '@/game/worldTrial.js';
 import { hudMinimized } from '@/ui/wheelMiniSize.js';
 import { WheelMinimap } from './wheelMinimap.js';   /* v2.3.2966: the Wheel's own, bigger box */
@@ -1062,6 +1063,8 @@ export class MinimapRenderer {
           this.road.clear();
           this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_CASE, color: C_ROAD_CASE, alpha: 0.55, cap: 'round' });
           this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_W, color: C_QUEST_STAR, alpha: 0.95, cap: 'round' });
+          const arrow = questArrowPoints(P.x * SCALE, P.y * SCALE, x1, y1);
+          if (arrow) this.road.poly(arrow).fill(C_QUEST_STAR).stroke({ width: 1.2, color: C_ROAD_CASE, join: 'round' });
           this._roadSig = roadSig;
         }
         len = Math.round(L - ROAD_FROM);
@@ -1094,7 +1097,7 @@ export class MinimapRenderer {
     /* You: a chevron pointing where you face, so the map answers "which way
        am I pointed" as well as "where am I" — the two questions you open a
        minimap for.  SECTORS order is E,SE,S,SW,W,NW,N,NE and the glyph is
-       authored pointing up (north), hence the -PI/2. */
+       authored pointing up (north), hence the +PI/2. */
     const fIdx = FACING_SECTORS.indexOf(S._renderFacing || 'south');
     this._player.x = P.x * SCALE;
     this._player.y = P.y * SCALE;

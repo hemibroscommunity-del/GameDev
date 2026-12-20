@@ -34,7 +34,9 @@ Before this phase:
   beats wind, wind beats venom, venom beats flora, flora beats water, and
   water beats flame. So each land's gem is strong against the next land's
   monsters.
-  - A gem that loses the matchup hits exactly as hard as no gem.
+  - As of v2.3.7431, direct elemental weapon hits against all other monsters
+    deal **10% more**. This works for both shards and polished gems.
+    Weakness still gives **25% total**. PvP damage is unchanged.
   - "DN" is never shown.
 - **Soak (water).** A soaked monster's blows land **20% softer**. That includes
   its swings, its throws, its slams and lunges, a blue slime's burst, a boss's
@@ -60,9 +62,20 @@ The numbers live in `server/src/elemental.js`, and the phone's copies in
 
 | What | Number | Where |
 |---|---|---|
+| Ordinary elemental weapon hit | x1.10 when UP does not apply | `ELEM_UP.DIRECT` |
 | UP | x1.25 when the hit's element beats the monster's, else x1 (never less) | `ELEM_UP.MULT`, `elementUpMult` |
 | A soaked monster's blow | x0.8, before the one-hit rail | `SOAK_HIT.MULT`, `soakHitMult` |
 | The spark | the nearest live monster within 150 px of the impact, a quarter of the hit | `SHOCK_SPARK.R`, `SHOCK_SPARK.PCT` |
+
+### Direct weapon hits (v2.3.7431)
+
+Only the equipped weapon on the worker determines the bonus. Apply one
+multiplier after the weapon ceiling and fracture, with a minimum gain of
+one point before dividing a free swing into shares. The ordinary bonus
+skips lodged projectile ticks and follow-up volley arrows marked `noKb`.
+Splash, status ticks and Element Burst receive no ordinary bonus. A spark
+still takes its usual fraction of the hit. Setting either `weaponshard` or
+`elemup` to false disables the ordinary bonus. Only weakness sets `up: 1`.
 
 ### UP
 

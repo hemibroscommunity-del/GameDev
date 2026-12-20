@@ -27,3 +27,64 @@ export function readGuard(p) {
   }
   return p.guard;
 }
+
+// The worker sends heading and time for single-target attacks. The reach
+// follows _basicAtkGeom × BASIC_WINDUP.WHIFF_GRACE and the impact follows
+// SNOWBALL_HIT_RADIUS. field-combos.test.mjs checks both against GameRoom.
+const SWING_REACH = 72 * 1.3;
+const BALL_REACH = 40;
+
+function forgetWindup(zones, mid) {
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const g = zones[i].geo;
+    // A ball already in flight keeps its frozen destination.
+    if (g && g.mid === mid && (g.shape === 'swing' || g.shape === 'throw' || g.shape === 'burst')) {
+      zones.splice(i, 1);
+    }
+  }
+}
+
+export function noteGroundWarning(S, m, p, now) {
+  const shape = p.ability, mid = p.monsterId;
+  const burst = shape === 'burst';
+  if (mid == null || (!burst && (p.phase !== 'windup' || (shape !== 'swing' && shape !== 'throw')))) return;
+  if (burst && p.phase !== 'swell' && p.phase !== 'execute') return;
+  const zones = S._telegraphZones ||= [];
+  forgetWindup(zones, mid);
+  if (p.phase === 'execute') return;
+  const x = burst ? p.ax : p.x, y = burst ? p.ay : p.y;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(p.ms) || p.ms < 80 || p.ms > 4000) return;
+  const r = burst ? p.radius : SWING_REACH;
+  if (!Number.isFinite(r) || r <= 0 || r > 600) return;
+  const geo = { shape, mid };
+  if (!burst) {
+    geo.ry = r / ((m?.arch || m?.archetype) === 'snowman' ? 1.5 : 3);
+    if (Number.isInteger(p.face8) && p.face8 >= 0 && p.face8 < 8) {
+      geo.ux = Math.cos(p.face8 * Math.PI / 4);
+      geo.uy = Math.sin(p.face8 * Math.PI / 4);
+      geo.tip = shape === 'throw' ? 84 : 1 / Math.hypot(geo.ux / r, geo.uy / geo.ry);
+    } else if (shape === 'throw') return;
+  }
+  zones.push({ x, y, r, ts: now, duration: p.ms, color: '#ff582a', geo });
+}
+
+// Aim only becomes a point at release. A rock can stop the flight short.
+export function markThrowLanding(S, p, travelMs, stopped, now = Date.now()) {
+  const zones = S._telegraphZones ||= [];
+  const mid = p.monsterId;
+  forgetWindup(zones, mid);
+  if (stopped || mid == null || !Number.isFinite(p.tx) || !Number.isFinite(p.ty) ||
+      !Number.isFinite(travelMs) || travelMs < 1 || travelMs > 4000) return;
+  zones.push({ x: p.tx, y: p.ty, r: BALL_REACH, ts: now, duration: travelMs,
+    color: '#ff582a', geo: { shape: 'landing', mid } });
+}
+
+// Rejoining halfway through a death fuse can miss the swell event.
+// Tick snapshots carry only its deadline. These two values are pinned
+// against SLIME_BURST in the same test as the attack geometry.
+export function resumeDeathWarning(S, m, now) {
+  if (m.curHp !== 0 || !(m._burstUntil > now)) return;
+  const ms = 1600;
+  noteGroundWarning(S, m, { ability: 'burst', phase: 'swell', monsterId: m.id,
+    ax: Math.round(m.x), ay: Math.round(m.y), ms, radius: 110 }, Math.min(now, m._burstUntil - ms));
+}

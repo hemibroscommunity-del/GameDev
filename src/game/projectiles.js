@@ -934,11 +934,12 @@ function _segGap(px, py, ax, ay, bx, by) {
    the player; `setRpgState`/`setLevelUpMsg` arrive via deps (arrows only);
    everything else is a module import below. S is stateRef.current. */
 import { combatDt } from './frameClock.js';   /* v2.3.5233: the 30 lane's step is not combat's (card O PR 13) */
+import { elemLook } from '@/game/elemHits.js';
 import {
   BT_AUDIO, ELEMENTS, QUEST_CHAINS, QUEST_STATUS, RARITY_TIERS,
   PVP_THREAT_DURATION,
   WEAPON_TYPES, WELL_RESTED_XP_MULT, ZONES, applyStatus, awardWeaponXp, calcWeaponDmg,
-  discoverCollision, getActiveWeapon, getCollisionDeathFX, getElementDeathFX,
+  discoverCollision, getCollisionDeathFX, getElementDeathFX, weaponForCat,
   getEvasionPts, resolveCollision, rollPassiveDodge, staffAoeMult,
   monsterBodyOffsetY, monsterProceduralRadius, trainDefense, applyIronSkin, applyResilience, /* v2.3.1314 */
   toDisplayDamage, /* v2.3.2520: the display damage scale */
@@ -1145,7 +1146,6 @@ export function updateArrows(S, deps) {
           var freeAim = S._aiming ? (S._aimAngle || 0) : null;
           var _arrPrev = S.arrows;   /* v2.3.5906: for the held relays of arrows gone this frame (flushHeldRelays) */
           S.arrows = S.arrows.filter(function (a) {
-            var _S$rpg15;
             /* v2.3.1425: STUCK-IN-MONSTER -- a special projectile that
                hit a monster embeds in its body instead of vanishing (it
                used to look like it flew past).  While stuck it rides
@@ -1237,7 +1237,7 @@ export function updateArrows(S, deps) {
                    decals -- is still local and instant; only the NUMBER
                    waits, on the schedule the HP bar already used. */
                 if (!S._serverMonsters) {
-                  pushDmgPopup(S, _sm.x, monsterPopupY(_sm, -10), _cBase + '', '#ffe08a', { iconKey: a.isStaff ? 'spell' : 'arrow' });
+                  pushDmgPopup(S, _sm.x, monsterPopupY(_sm, -10), _cBase + '', '#ffe08a', { iconKey: elemLook(a.element)?.icon || (a.isStaff ? 'spell' : 'arrow') });
                 }
               }
               return true;
@@ -1319,7 +1319,7 @@ export function updateArrows(S, deps) {
                     /* v2.3.2232: server-settled zones read the number off
                        monster_hit -- see the note on the in-flight tick. */
                     if (!S._serverMonsters) {
-                      pushDmgPopup(S, _lm.x, monsterPopupY(_lm, -10), _lBase + '', '#ffe08a', { iconKey: 'arrow' });
+                      pushDmgPopup(S, _lm.x, monsterPopupY(_lm, -10), _lBase + '', '#ffe08a', { iconKey: elemLook(_lElem)?.icon || 'arrow' });
                     }
                   }
                 }
@@ -1338,17 +1338,18 @@ export function updateArrows(S, deps) {
               }
               return _pAge < _pLife;
             }
-            /* v2.3.213: fall back to inert object when unarmed so
-               arrow tick doesn't crash on .type/.tierMult reads. */
-            var activeWpn = (S.rpg && getActiveWeapon(S.rpg)) || { element1: null, element2: null };
+            /* v2.3.7433: A slot switch during flight must not turn an
+               arrow into a staff hit or a bolt into a bow hit. The worker
+               uses the slot to pick the weapon, element and XP. All shots
+               record isStaff. Basics freeze the element in _releaseElem,
+               specials and retreat shots in element. An explicit null is
+               a plain shot, even when the new weapon has an element. */
+            var isStaffProj = !!a.isStaff;
+            var activeWpn = weaponForCat(S.rpg, isStaffProj ? 'staff' : 'bow') || {};
             var pDmg = S.rpg ? calcWeaponDmg(activeWpn.type || 'greatsword', S.rpg || {}, activeWpn.tierMult || 1, activeWpn) : 10;
-            /* Derive element/type early so kill logic can use them */
-            var projElem = a.element || (activeWpn === null || activeWpn === void 0 ? void 0 : activeWpn.element1);
-            /* v2.3.7176: the drawing keeps the released shot's gem like
-               the watching phone, even if the shooter has swapped slots.
-               Keep the attack simulation and damage messages unchanged. */
-            var shotArtElem = a._releaseElem !== undefined ? a._releaseElem : a.element !== undefined ? a.element : projElem;
-            var isStaffProj = (activeWpn === null || activeWpn === void 0 ? void 0 : activeWpn.type) === 'staff' || a.isSpecial && ((_S$rpg15 = S.rpg) === null || _S$rpg15 === void 0 ? void 0 : _S$rpg15.activeSlot) === 'staff';
+            var arrowElem = a._releaseElem !== undefined ? a._releaseElem
+              : a.element !== undefined ? a.element
+              : (a.isSpecial && activeWpn?.element2) || activeWpn?.element1 || null;
             /* v2.3.937: bow arrows nock at the teal grip (S._bowGrip{X,Y},
                published each frame by the bow stand-in) and don't fly until the
                quick draw reaches its release at BOW_RELEASE_MS (110 ms; mirrors
@@ -1761,6 +1762,10 @@ export function updateArrows(S, deps) {
             }
             var hit = false;
             if (S.monsters && S.monsters.length) {
+              /* v2.3.7433: Build this shot's sweep BEFORE filtering
+                 monsters. Otherwise the first shot tests the origin,
+                 and later shots can inherit a different shot's path. */
+              var _hitHalf = _projCapsule(a);
               var _capMinX = Math.min(_capAx, _capBx) - 320, _capMaxX = Math.max(_capAx, _capBx) + 320;
               var _capMinY = Math.min(_capAy, _capBy) - 360, _capMaxY = Math.max(_capAy, _capBy) + 360;
               for (var _ami = 0; _ami < S.monsters.length; _ami++) {
@@ -1832,7 +1837,6 @@ export function updateArrows(S, deps) {
                  MONSTER's radius with no projectile allowance baked into it
                  (unlike the PvP numbers next door -- see the header), so the
                  half-thickness is a straight capsule-vs-circle sum. */
-              var _hitHalf = _projCapsule(a);
               var _segD = _segGap(_hitX, _mProjY, _capAx, _capAy, _capBx, _capBy);
               var _hitRE = _hitR + _hitHalf;
               /* v2.3.2701: touching is not enough if a rock stands between. */
@@ -1853,15 +1857,8 @@ export function updateArrows(S, deps) {
                 if (_pointD >= _hitRE) { a._renderX = _segHitX; a._renderY = _segHitY; }
                 a.hitIds.add(m.id);
                 if (a.volleyHitIds) a.volleyHitIds.add(m.id);   /* v2.3.1435: claim for the whole cone */
-                /* v2.3.4387: a special's element is the second gem, or the first on a
-                   one-gem weapon, as the sword's (monsterCombat v2.3.3513) and
-                   the worker's (weapongem.js weaponHitElement): read as
-                   element2 alone, a one-gem bow's or staff's special showed no
-                   status here while the worker put one on (VB-1 G1-7) */
-                var arrowElem = a.isSpecial ? activeWpn && (activeWpn.element2 || activeWpn.element1) : activeWpn === null || activeWpn === void 0 ? void 0 : activeWpn.element1;
                 if (arrowElem) {
-                  var _ELEMENTS$arrowElem;
-                  var statusId = (_ELEMENTS$arrowElem = ELEMENTS[arrowElem]) === null || _ELEMENTS$arrowElem === void 0 ? void 0 : _ELEMENTS$arrowElem.status;
+                  var statusId = ELEMENTS[arrowElem]?.status;
                   if (statusId) {
                     applyStatus(m, statusId, S.player, Date.now());
                     /* §12.2 cert — first elemental status applied (ranged). */
@@ -1933,7 +1930,7 @@ export function updateArrows(S, deps) {
                        server now drives authoritative statuses/DoT/
                        collisions from it (melee always sent it; this was
                        null, so bow/staff builds had no server elemental). */
-                    monsterId: m.id, zone: S.currentZone, element: projElem || null,
+                    monsterId: m.id, zone: S.currentZone, element: arrowElem || null,
                     /* Arrow path = ranged; worker uses this to deny the
                        melee-only lifesteal even if activeSlot drifted
                        (that gate is slot-keyed, so special can't leak it).
@@ -2214,14 +2211,14 @@ export function updateArrows(S, deps) {
                 var _lfx = {
                   arch: m.archetype || m.type,   /* what it is NOW, for the burst at the landing */
                   snap: _snapHere,
-                  bolt: !!(a.isStaff || isStaffProj), staff: !!a.isStaff, big: !!a.isSpecial,
+                  bolt: isStaffProj, staff: isStaffProj, big: !!a.isSpecial,
                   bigBolt: !!a.big,   /* v2.3.2842: the one-bolt staff special -- its crash runs bigger */
-                  elem: shotArtElem || null,
-                  orbColor: shotArtElem && ELEMENTS[shotArtElem] ? ELEMENTS[shotArtElem].color : '#a78bfa',
+                  elem: arrowElem || null,
+                  orbColor: arrowElem && ELEMENTS[arrowElem] ? ELEMENTS[arrowElem].color : '#a78bfa',
                   kind: (_hitMat && _hitMat.kind) || 'flesh',
                   snd: hitSoundOf(m.archetype || m.type),   /* v2.3.3001: its voice, as it was when hit */
                   stub: !a.isStaff && !a.isSpecial,
-                  stubColor: shotArtElem && ELEMENTS[shotArtElem] ? ELEMENTS[shotArtElem].color : '#8B6914',
+                  stubColor: arrowElem && ELEMENTS[arrowElem] ? ELEMENTS[arrowElem].color : '#8B6914',
                 };
                 if (!a.isStaff && a.isSpecial && !a.stuckIn && m.alive && m.curHp > 0) {
                   a._landFx = _lfx;   /* it sticks, below; the stuckIn branch lands it */
@@ -2266,7 +2263,7 @@ export function updateArrows(S, deps) {
                    decals -- is still local and instant; only the NUMBER
                    waits, on the schedule the HP bar already used. */
                 if (!S._serverMonsters) {
-                  pushDmgPopup(S, m.x, monsterPopupY(m, -10), _displayDmg + '', '#ff9', { iconKey: a.isStaff ? 'spell' : 'arrow', special: !!a.isSpecial });
+                  pushDmgPopup(S, m.x, monsterPopupY(m, -10), _displayDmg + '', '#ff9', { iconKey: elemLook(arrowElem)?.icon || (a.isStaff ? 'spell' : 'arrow'), special: !!a.isSpecial });
                 }
                 if (m.curHp <= 0) {
                   /* In server-mode the network monster_killed event is
@@ -2343,7 +2340,7 @@ export function updateArrows(S, deps) {
                     try {
                       var killAngle = a.ang;
                       var arrowDeathParts = [];
-                      var _arrowKillElem = arrowElem || projElem || null;
+                      var _arrowKillElem = arrowElem || null;
                       var _arrowKillColl = arrowCollision ? arrowCollision.collision : null;
                       var _arrowBodySize = { fodder: 8, brute: 15, swarm: 6, sentinel: 12, volatile: 9, stalker: 10, hexer: 10 }[m.archetype || 'fodder'] || 10;
                       if (_arrowKillColl) {
@@ -2576,7 +2573,7 @@ export function updateArrows(S, deps) {
                        told (monster_damage's `element`): a worker with
                        caps.pvpextras puts its status on the player it hit,
                        the same as on a monster.  An older one ignores it. */
-                    element: projElem || undefined,
+                    element: arrowElem || undefined,
                     /* v2.3.4802: a drawn arrow names its shot (drawgather.js: its share lands as a sword's); absent, today's.
                        v2.3.4803: a gathered bolt's share lands on a player as a sword's does.  ONE key: the two lanes each
                        added an `sw:` here and in an object literal the second silently wins (the arrow's was lost). */
@@ -2633,7 +2630,7 @@ export function updateArrows(S, deps) {
                too, until it lands (the `_land` branch at the top). */
             if (hit && !a.pierce && !a.stuckIn && !a._land) return false;
             /* Store render-ready element info */
-            a._projElem = shotArtElem;
+            a._projElem = arrowElem;
             a._isStaffProj = isStaffProj;
             if (a._land) return true;   /* v2.3.2844: no prop stop for a shot that has already hit */
             /* v2.3.2701: the prop stop decided above the loop.  Not for a
@@ -2686,16 +2683,16 @@ export function updateArrows(S, deps) {
                    the same as reaching its range.  v2.3.2730: and it CRASHES
                    there, through the same orbCrashFx a monster hit uses, in the
                    element's colour, with the spell-landing voice on top. */
-                orbCrashFx(S, _impX, _impY, projElem && ELEMENTS[projElem] ? ELEMENTS[projElem].color : '#a78bfa',
-                  { elem: projElem || null, vdx: a._fxResX, vdy: a._fxResY });   /* v2.3.2841: the staff cast's crash, where the orb was seen */
+                orbCrashFx(S, _impX, _impY, arrowElem && ELEMENTS[arrowElem] ? ELEMENTS[arrowElem].color : '#a78bfa',
+                  { elem: arrowElem || null, vdx: a._fxResX, vdy: a._fxResY });   /* v2.3.2841: the staff cast's crash, where the orb was seen */
                 try { BT_AUDIO.magicHit({ vol: 0.3 }); } catch (e) { /* audio is best-effort */ }
                 /* v2.3.2995: and it leaves its mark on the object, in its
                    element's way (combatHelpers.scorchStyle) -- unless the
                    object broke, or it hit the side you cannot see */
                 if (_wHit && !_wHit.broke && _pFace !== 'n') {
-                  var _mkStyle = scorchStyle(projElem);
+                  var _mkStyle = scorchStyle(arrowElem);
                   if (_mkStyle) markProp(S, { kind: 'scorch', id: _pId, oi: _wOi, x: _impX, y: _impY, gy: _pGy, face: _pFace,
-                    r: a.isSpecial ? 18 : 11, style: _mkStyle, glow: scorchGlow(projElem && ELEMENTS[projElem] ? ELEMENTS[projElem].color : null), ttl: SCORCH_MS });
+                    r: a.isSpecial ? 18 : 11, style: _mkStyle, glow: scorchGlow(arrowElem && ELEMENTS[arrowElem] ? ELEMENTS[arrowElem].color : null), ttl: SCORCH_MS });
                 }
                 return false;
               }

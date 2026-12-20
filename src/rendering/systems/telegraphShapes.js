@@ -26,6 +26,8 @@
  * blue on snow) read as nothing on the first phone picture
  * (tools/qa/mp/out/monstermoves-combo.png), the elemWindup shapes' lesson.
  * Returns true when it drew the entry. */
+import { monsterById } from '../../networking/entityIndex.js';
+
 const EDGE = 0x1a1410;
 function edge(gfx, col, a, w) {
   gfx.stroke({ color: EDGE, width: (w || 2) + 3, alpha: a * 0.55 });
@@ -41,8 +43,8 @@ function drawBeats(gfx, tz, age, col) {
   for (const beat of tz.geo.beats) {
     if (beat[0] <= time) { last = beat[0]; continue; }
     const phase = Math.max(0, (time - last) / (beat[0] - last));
-    const strokeA = next ? 0.7 + phase * 0.3 : 0.42;
-    const fillA = next ? 0.14 + phase * 0.3 : 0.065;
+    const strokeA = next ? 0.86 + phase * 0.14 : 0.42;
+    const fillA = next ? 0.24 + phase * 0.27 : 0.09;
     for (let i = 1; i < beat.length; i++) {
       const part = beat[i], x = tz.x + part[0], y = tz.y + part[1], r = part[2];
       if (part.length === 5) {
@@ -60,7 +62,7 @@ function drawBeats(gfx, tz, age, col) {
           const px = x + (bx - x) * phase, py = y + (by - y) * phase;
           gfx.moveTo(px - nx, py - ny);
           gfx.lineTo(px + nx, py + ny);
-          line(gfx, 0xfffadc, 0.9);
+          line(gfx, 0xfffadc, 0.95, 3.5);
         }
       } else {
         const hole = part[3] || 0;
@@ -81,7 +83,7 @@ function drawBeats(gfx, tz, age, col) {
         line(gfx, col, strokeA);
         if (next && phase > 0) {
           gfx.circle(x, y, hole + (r - hole) * phase);
-          line(gfx, 0xfffadc, 0.9);
+          line(gfx, 0xfffadc, 0.95, 3.5);
         }
       }
     }
@@ -100,11 +102,71 @@ function drawBeats(gfx, tz, age, col) {
   }
   return true;
 }
+
+// Keep the damage boundary fixed. A second band of light expands to meet
+// it at impact. All strokes share the ground Graphics, below both actors.
+function rim(gfx, x, y, rx, ry) {
+  if (rx === ry) gfx.circle(x, y, rx);
+  else gfx.ellipse(x, y, rx, ry);
+}
+
+function lightGround(gfx, x, y, rx, ry, age, col, k) {
+  rim(gfx, x, y, rx, ry);
+  gfx.fill({ color: col, alpha: 0.23 + age * 0.25 });
+  rim(gfx, x, y, rx, ry);
+  gfx.stroke({ color: EDGE, alpha: 0.64, width: 6 * k });
+  rim(gfx, x, y, rx, ry);
+  gfx.stroke({ color: col, alpha: 0.94, width: 4 * k });
+  rim(gfx, x, y, rx, ry);
+  gfx.stroke({ color: 0xfff2ae, alpha: 0.83 + age * 0.17, width: 1.5 * k });
+  if (age > 0.02) {
+    rim(gfx, x, y, rx * age, ry * age);
+    gfx.stroke({ color: 0xffbb37, width: 7 * k, alpha: 0.23 });
+    rim(gfx, x, y, rx * age, ry * age);
+    gfx.stroke({ color: 0xfffcd9, width: 2 * k, alpha: 0.55 + age * 0.45 });
+  }
+}
+
+// A swing is single-target. Show the full escape distance and light the
+// facing side. A throw has only a heading until its destination is known.
+function drawGroundCue(gfx, tz, age, col, S) {
+  const g = tz.geo;
+  let x = tz.x, y = tz.y;
+  if (g?.shape === 'swing' || g?.shape === 'throw') {
+    const m = S?.monsters && monsterById(S.monsters, g.mid);
+    if (m && (m.alive === false || m.curHp === 0 || m._burstUntil > tz.ts)) return true;
+    if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) { x = m.x; y = m.y; }
+  }
+  const r = tz.r || 55, cam = S?.camera;
+  if (cam && S._viewW > 0 && S._viewH > 0 &&
+      (x + r + 16 < cam.x || x - r - 16 > cam.x + S._viewW ||
+       y + r + 16 < cam.y || y - r - 16 > cam.y + S._viewH)) return true;
+  const k = Math.max(0.75, Math.min(2, 1 / (S?._worldScaleX || 1)));
+  if (g?.shape !== 'throw') lightGround(gfx, x, y, r, g?.ry || r, age, col, k);
+  if (g?.tip) {
+    const { ux, uy, tip } = g;
+    const size = Math.min(tip * 0.27, 10 * k);
+    for (let i = 0; i < 2; i++) {
+      const d = tip - size * (1.3 - age + i * 1.25);
+      const px = x + ux * d, py = y + uy * d, bx = px - ux * size, by = py - uy * size;
+      for (let j = 0; j < 2; j++) {
+        gfx.moveTo(bx - uy * size, by + ux * size);
+        gfx.lineTo(px, py);
+        gfx.lineTo(bx + uy * size, by - ux * size);
+        gfx.stroke({ color: j ? 0xfffadc : 0xb92f14, width: (j ? 2.5 : 6) * k, alpha: i ? 0.82 : 1 });
+      }
+    }
+  }
+  return true;
+}
+
 export function drawTelegraphShape(gfx, tz, age, col, S) {
   const g = tz && tz.geo;
-  if (!g) return false;
+  if (!tz) return false;
+  if (!g || g.shape === 'swing' || g.shape === 'throw' || g.shape === 'landing' ||
+      g.shape === 'burst' || g.shape === 'ring') return drawGroundCue(gfx, tz, age, col, S);
   if (g.shape === 'field') return drawBeats(gfx, tz, age, col);
-  const fillA = 0.14 + age * 0.24, lineA = 0.6 + age * 0.4;
+  const fillA = 0.22 + age * 0.26, lineA = 0.83 + age * 0.17;
   if (g.shape === 'line') {
     const dx = g.bx - tz.x, dy = g.by - tz.y, L = Math.hypot(dx, dy) || 1;
     const nx = -dy / L * g.w, ny = dx / L * g.w;
@@ -135,16 +197,6 @@ export function drawTelegraphShape(gfx, tz, age, col, S) {
       gfx.circle(ex, ey, g.br);
       line(gfx, col, lineA);
     }
-    return true;
-  }
-  if (g.shape === 'ring') {
-    const R = tz.r || 150;
-    gfx.circle(tz.x, tz.y, R);
-    gfx.fill({ color: col, alpha: fillA });
-    gfx.circle(tz.x, tz.y, R);
-    edge(gfx, col, lineA);
-    gfx.circle(tz.x, tz.y, R);
-    line(gfx, col, lineA);
     return true;
   }
   if (g.shape === 'rings') {

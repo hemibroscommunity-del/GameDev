@@ -1,6 +1,6 @@
 import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
-import { toggleShield, shieldButtonLive } from '@/game/shieldToggle.js';
+import { toggleShield, shieldButtonLive, shieldEquipped, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
 import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
@@ -8,7 +8,7 @@ import { fightOn } from '@/game/sparTargets.js';
 import { blockShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: Block at a threat (card CT part 16) */   /* v2.3.6543: in the two buttons, Block and the specials come with the sight (card CT PR 4) */
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
-import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
+import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
 import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press (the gatekeeper's sitting 67) */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
@@ -40,8 +40,8 @@ import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dir
  * the same mistake: the button is off to the LEFT of the disc, not centred under
  * it, so it is not under the attacking thumb's travel.
  *
- * WHEN: shieldButtonLive -- a fight is on or about to be, and a shield is
- * equipped.  Polled at the same 200ms the ability buttons use.
+ * The controller keeps this button available whenever a shield is equipped
+ * on land. The older controls share its space outside combat.
  *
  * Every touch stops the event, exactly as AbilityButtons and the old
  * LockOnActions did: the whole right half of the screen is a touch zone
@@ -827,18 +827,11 @@ export function ctlBottom(px) {
   return 'calc(var(--sheet-h, var(--dash-h)) + ' + px + 'px)';
 }
 
-/* ═══ v2.3.6641: WHETHER BLOCK SHOWS, ONE FUNCTION (card PAD part 3) ═══
-   The owner, 2026-11-25: "Make the jump button turn into the shield button
-   while in combat."  In the controller the big left button is Block exactly
-   when this button would show (padSkin.js wellOf), so JumpButton asks the
-   same function rather than a second rule: the shield in hand and in range
-   (shieldToggle.js shieldButtonLive, true while the guard is up) and the
-   two buttons' moment (controlVisibility.js blockShown). */
+/* A player can put their guard up before anyone attacks, including in PvP.
+   The legacy floating controls still share space with other actions. */
 export function blockLive(S) {
   if (!S || !S.rpg) return null;
-  /* `true`, or null when Block does not show: the render's gate is this
-     `return null` (sight.test 10 reads it off the syntax tree), and
-     padSkin.js wellOf takes only `true` for a fight */
+  if (padLive()) return shieldEquipped(S);
   var live = shieldButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) && blockShown(S, twoButtonsLive(), fightOn);
   if (!live) return null;
   return true;
@@ -846,9 +839,37 @@ export function blockLive(S) {
 
 /* v2.3.6641: when a finger last pressed Block (the mouse press after it is the same press: press, below) */
 let _shieldTouchAt = 0;
+function ownTouch(list, press) {
+  if (press && list) for (let i = 0; i < list.length; i++) {
+    if (list[i].identifier === press.id) return list[i];
+  }
+  return null;
+}
+
+function aimTransform(S) {
+  return S && S._shieldUp && S._shieldManualAngle != null
+    ? 'rotate(' + S._shieldManualAngle + 'rad)' : 'scale(0)';
+}
+
 export const ShieldButton = React.memo(function ShieldButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef;
+  const arrow = React.useRef(null);
+  // Keep the pointer on the rim in sync without redrawing React on every move.
+  const showAim = () => {
+    if (arrow.current) arrow.current.style.transform = aimTransform(stateRef.current);
+  };
+  React.useEffect(() => {
+    const cancel = () => {
+      const s = stateRef && stateRef.current;
+      if (shieldLift(s, null, true) && arrow.current) {
+        arrow.current.style.transform = aimTransform(s);
+        arrow.current.parentNode?.removeAttribute('data-pressed');
+      }
+    };
+    window.addEventListener('blur', cancel);
+    return () => { window.removeEventListener('blur', cancel); cancel(); };
+  }, [stateRef]);
   var isLandscape = props.isLandscape;
   var _tick = React.useState(0);
   var setTick = _tick[1];
@@ -886,10 +907,13 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     if (typeof window === 'undefined') return undefined;
     var fn = function () {
       var s2 = stateRef && stateRef.current;
-      return { live: shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
+      /* "live" covers equipment and terrain. "shown" tracks the proximity
+         gate, which is always open for the controller's dedicated slot. */
+      var pad = padLive();
+      return { live: pad ? shieldEquipped(s2) : shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
         hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
         monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
-        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
+        shown: pad || blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
     };
     window.__btShieldBtn = fn;
     return function () { if (window.__btShieldBtn === fn) window.__btShieldBtn = null; };
@@ -901,7 +925,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && S._shieldCdUntil && _flNow < S._shieldCdUntil), _flNow);   /* v2.3.7191: the look's own store (above) */
   if (!S || !S.rpg) return null;
-  var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
+  var live = blockLive(S);
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
   if (!live && !S._shieldUp) return null;
@@ -913,25 +937,50 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      the diagonal bottom-left of the disc, on its own, for "mental separation
      for combat purpose" -- see blockAnchor. */
   var anchor = thumbAnchor('block', isLandscape) || blockAnchor(isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons, a spot of its own */
-  anchor = padAnchor('block', isLandscape, anchor, live);   /* v2.3.6640: its socket in the controller (card PAD); v2.3.6641: the big well in a fight, the middle one while a raised guard outlives it (padSkin.js wellOf) */
+  anchor = padAnchor('block', isLandscape, anchor);
   var size = anchor.size;
   var right = anchor.right;
-  var press = function (e) {
-    e.preventDefault(); e.stopPropagation();
-    /* v2.3.6641 (card PAD part 4): the browser's mouse press after a touch is
-       the same press, never a second toggle.  touchend's preventDefault (below)
-       stops it only while touchend is cancelable, and Chrome sends it
-       uncancelable once the page has held the touch past its wait (seen on the
-       test box: mp-padskin 6d sideways read the guard lowered by 'tap' where
-       Attack was meant to lower it).  The weapon pill's rule (800 ms). */
-    /* v2.3.6641 (the gatekeeper's sitting 67): and touchend stamps too (below;
-       padSkin.js pressGate): the mouse press comes after it */
-    var g = pressGate(e.type, Date.now(), _shieldTouchAt);
+  const press = (e) => {
+    e.stopPropagation();
+    // React touchstart is passive. touch-action:none and cancelling the lift
+    // handle the browser gesture. Suppress its emulated mouse press as well.
+    const g = pressGate(e.type, Date.now(), _shieldTouchAt);
     _shieldTouchAt = g.at;
     if (!g.go) return;
-    pressOn(e);   /* v2.3.3018: the sheet's Pressed */
-    try { toggleShield(stateRef.current); } catch (err) { /* refusal is silent-safe */ }
-    setTick(function (v) { return v + 1; });
+    const s = stateRef.current;
+    if (e.type === 'touchstart') {
+      const t = e.changedTouches[0];
+      if (!t || !s) return;
+      const old = s._shieldPress;
+      if (old) {
+        if (old.id !== t.identifier && ownTouch(e.touches, old)) return;
+        shieldLift(s, null, true); // the OS lost a lift
+      }
+      if (!shieldDown(s, t)) return;
+    } else {
+      e.preventDefault();
+      if (s && s._shieldPress) return;
+      toggleShield(s);
+    }
+    pressOn(e);
+    setTick(v => v + 1);
+  };
+  const move = (e) => {
+    const s = stateRef.current;
+    if (shieldMove(s, ownTouch(e.changedTouches, s && s._shieldPress))) showAim();
+  };
+  const lift = (e) => {
+    if (e.cancelable) e.preventDefault();
+    _shieldTouchAt = pressGate('touchend', Date.now(), _shieldTouchAt).at;
+    const s = stateRef.current;
+    const p = s && s._shieldPress;
+    const t = ownTouch(e.changedTouches, p);
+    if (!t && ownTouch(e.touches, p)) return; // another finger lifted
+    if (shieldLift(s, t, !t || e.type === 'touchcancel')) {
+      showAim();
+      setTick(v => v + 1);
+    }
+    pressOff(e);
   };
 
   /* ═══ v2.3.3018: THE MOCKUP'S LOOK, THE SHIELD'S OWN PICTURE ═══
@@ -960,21 +1009,9 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
     onMouseDown: press,
-    /* ═══ v2.3.3018: A REAL TAP TOGGLED THE SHIELD TWICE ═══
-       React registers touchstart PASSIVE at its root (react-dom 18:
-       touchstart, touchmove and wheel), so press()'s preventDefault above is
-       ignored -- and a tap that nothing cancels is followed by the browser's
-       emulated mousedown, which runs press() again: up, then straight back
-       down.  Found by mp-btnskin, the first scenario to tap this button with
-       a REAL finger (CDP); every other one dispatches a bare TouchEvent,
-       which no browser follows with mouse events.  touchend is not passive,
-       so cancelling it here stops the emulated mouse events -- the guard
-       Special, Whirl/Bash, Element Burst, Sprint and the weapon button
-       already carry.  Not stopped from bubbling: nothing on this side needs
-       to stop hearing a release, and lE/rE/bE ignore a touch that is not
-       theirs. */
-    onTouchEnd: function (e) { e.preventDefault(); _shieldTouchAt = pressGate('touchend', Date.now(), _shieldTouchAt).at; pressOff(e); },   /* v2.3.6641: the stamp at the finger's lift too (pressGate) */
-    onTouchCancel: pressOff,
+    onTouchMove: move,
+    onTouchEnd: lift,
+    onTouchCancel: lift,
     onMouseUp: pressOff,
     onMouseLeave: pressOff,
     onContextMenu: function (e) { e.preventDefault(); },
@@ -1001,7 +1038,15 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      gold shield fills the face inside the ring (controlSkin BlockFace, the
      specials' way), grey while the stamina's cooldown runs; the ring, its
      arc, the glow and the sparkles still say down / UP / cooling. */
-  React.createElement(BlockFace, { size: size, grey: onCd })));
+  React.createElement(BlockFace, { size: size, grey: onCd })),
+  React.createElement('svg', {
+    ref: arrow, 'aria-hidden': true, viewBox: '0 0 64 64',
+    style: { position: 'absolute', pointerEvents: 'none', zIndex: 4,
+      width: anchor.face || size, height: anchor.face || size,
+      left: (size - (anchor.face || size)) / 2, top: (size - (anchor.face || size)) / 2 + (anchor.dy || 0),
+      transform: aimTransform(S) },
+  }, React.createElement('path', { d: 'M49 23 L63 32 L49 41 L52 32 Z',
+    fill: '#fff3bd', stroke: '#182938', strokeWidth: 2, strokeLinejoin: 'round' })));
 });
 
 /* v2.3.2246's note on the icon, kept with the button it was written for:

@@ -23,6 +23,7 @@
  *      the keys the draw itself would ask (bodyKeysAsked);
  *   6. playerSkins.js: bodyKeysAsked answers a key BEFORE any bake or cache
  *      read, and unloadBodySheets unloads (never destroys) a baked source.
+ *   7. an unposed figure lets go of its shirt before print eviction.
  *
  * The leaf imports the player's sprites (Pixi), which a server suite cannot
  * load on GitHub (only server/'s packages), so the function and its two
@@ -129,6 +130,8 @@ const ticks = (from, to, d, every = 100) => { const a = []; for (let t = from; t
   check('5. _updateNPCs measures the nearest townsperson and asks it every frame',
     /if \(_past < _folkNearest\) _folkNearest = _past;/.test(upd) && /_folkSheetsStep\(now, _folkNearest\);/.test(upd), upd.length);
   check('5. prewarmFolkBodies keeps the jobs it baked', /_folkJobs = jobs;/.test(cut(ER, 'prewarmFolkBodies')));
+  check('5. outside the pose margin, park the NPC until the next full draw',
+    /FOLK_POSE_MARGIN[\s\S]*?parkFolk\(display, npc, now, Texture\.EMPTY\);\s*_folkLive = true;\s*\} else _folkLive = this\._drawFolk/.test(upd));
 }
 
 /* 6. playerSkins.js */
@@ -141,6 +144,24 @@ const ticks = (from, to, d, every = 100) => { const a = []; for (let t = from; t
   const unl = cut(PS, 'unloadBodySheets');
   check('6. unloadBodySheets unloads a baked source and never destroys it (the picture stays in the page)',
     /src\.unload\(\)/.test(unl) && !/\.destroy\(|releaseCanvasSource|delete _bodySheets/.test(unl), unl.slice(0, 300));
+}
+
+/* 7. v2.3.7429: the cache retires prints while an offscreen NPC can still
+   be in the scene. Releasing this sprite must leave other users alone. */
+{
+  const poses = src('src/rendering/folkPose.js');
+  const park = vm.runInNewContext([cut(poses, 'folkStride'), cut(poses, 'parkFolk'),
+    cut(src('src/rendering/folkSkill.js'), 'hideFolkSkill'), 'parkFolk'].join('\n'), { folkFacing: () => 'east' });
+  const empty = {}, print = { source: { destroyed: false } };
+  const shirt = { texture: print };
+  const display = { _lastX: 0, _lastY: 0, _folk: { visible: true, _gearShirt: shirt }, _folkSkill: { visible: true } };
+  park(display, { x: 3, y: 0 }, 100, empty);
+  check('7. a parked NPC releases the print without freeing the shared source',
+    !display._folk.visible && !display._folkSkill.visible && shirt.texture === empty && !print.source.destroyed);
+  print.source.destroyed = true;
+  park(display, { x: 8, y: 0 }, 3100, empty);
+  check('7. the retired print stays detached as the offscreen stride advances',
+    shirt.texture === empty && display._walkPhase === 8 && display._walkDir === 'east');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,10 +1,7 @@
 /* ═══ v2.3.6641: THE CONTROLLER, ONE SHELL, PLAYED ON A PHONE (card PAD part 3; `?padskin=0` today's look) ═══
  *
- * The owner, 2026-11-25: "The controller is too large and doesn't connect in
- * a seamless way to the dashboard. ... Make the jump button turn into the
- * shield button while in combat. Tapping attack button or shield button
- * again lowers it".  In the Wheel (BroTown), 430 x 775 upright and 844 x 390
- * sideways at 2x, real touches (CDP):
+ * Check the permanent Block, Jump and Attack controls through combat with
+ * real touches in the Wheel, at 430 x 775 upright and 844 x 390 sideways.
  *
  *   0. `&padskin=0` is today's look: no shell, no painted face, the pill;
  *   1. THE SHELL: one, as wide as the play column, its bottom edge ON the
@@ -24,11 +21,9 @@
  *      the mobility well and the board's face NOT drawn over it;
  *   5c. ...turned away, the sighting gone, still riding: the board's
  *      button back in the mobility well (the way off), Charge gone;
- *   6. IN A FIGHT (a shield worn, a monster near): the big well is Block,
- *      wearing the shield, and Jump is the middle well; a TAP raises the
- *      guard and it stays up with no finger on it; a second tap lowers it; a
- *      tap on Attack lowers it; OUT of the fight (back in town) the big well
- *      is Jump again;
+ *   6. Equipping a shield enables Block before combat. A tap raises the
+ *      guard, a second tap or Attack lowers it. Block, Jump and Attack
+ *      keep the same positions approaching a monster and returning home.
  *   7. no page errors;
  *   8. (part 6) Whirlwind and Shield Bash in the tier; 8g (part 11) the
  *      steel in a fight at 390 x 844, 375 x 667 and 844 x 390;
@@ -159,6 +154,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
       /* 2 */
       const at = [['jump', 'big'], ['attack', 'attack'], ['w1', 'w1'], ['w2', 'w2'], ['w3', 'w3'], ['stick', 'stick']];
+      const equipped = await H.readState(P, S => !!(S.rpg && S.rpg.shield) && !(S._wheelSwim && S._wheelSwim.on));
+      rec.ok(`2. ${label}: Block in town matches shield eligibility`, !!L.c.block === equipped, { equipped, block: !!L.c.block });
+      if (L.c.block) at.push(['block', 'block']);
       if (L.c.skate) at.push(['skate', 'mobility']);
       const miss = at.filter(([k, w]) => { const c = L.c[k], W0 = WELL(L, w); return !c || !near(c.face, W0, 1.5) || (k !== 'stick' && k[0] !== 'w' && Math.abs(c.face.w - W0.d) > 1.5); })
         .map(([k, w]) => [k, w, L.c[k] && L.c[k].face, WELL(L, w)]);
@@ -181,7 +179,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         return { k, joyzone: el ? el.getAttribute('data-joyzone') : null, tag: el ? String(el.className || el.tagName).slice(0, 40) : null };
       }), [['mid', WELL(L, 'mid').x, WELL(L, 'mid').y], ['special', WELL(L, 'special').x, WELL(L, 'special').y]]);
       rec.ok(`4. ${label}: the middle and Special wells empty in town, a touch there reaches the world`,
-        !L.c.block && !L.c.special && empty.every((e) => e.joyzone === 'R'), { empty });
+        !L.c.special && empty.every((e) => e.joyzone === 'R'), { empty });
 
       /* 10 (v2.3.6941, card OG part 21): the owner's art of 2026-12-02 by default: the leather
          plate, every face off the owner's sheet, and a thumb held on Jump shows its PRESSED twin
@@ -248,6 +246,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       let shieldOn = false;
       for (let k = 0; k < 60 && !shieldOn; k++) { shieldOn = await wear(); if (!shieldOn) await P.page.waitForTimeout(250); }
       rec.ok(`6. ${label}: a shield in hand (guard)`, !!shieldOn);
+      await P.page.waitForFunction(() => !!document.querySelector('[data-shield]'), null, { timeout: 8000 }).catch(() => null);
+      const T = await LOOK(P);
+      const fixed = (view) => [['block', 'block'], ['jump', 'big'], ['attack', 'attack']].every(([key, name]) => {
+        const c = view.c[key], initial = T.c[key];
+        if (!c || !initial) return false;
+        const well = WELL(view, name);
+        return near(c.face, well, 1.5) && Math.abs(c.face.w - well.d) <= 1.5
+          && near(c.box, initial.box, 1) && Math.abs(c.box.w - initial.box.w) <= 0.5;
+      });
+      rec.ok(`6. ${label}: equipping the shield in town makes Block available immediately beside Jump and Attack`,
+        fixed(T) && T.c.block.box.x < T.c.jump.box.x && T.c.jump.box.x < T.c.attack.box.x, T.c);
       const home = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
       const mon = await H.readState(P, (S) => {
         const p = S.player; let best = null;
@@ -261,13 +270,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`6. ${label}: a live monster known (guard)`, !!mon, mon);
       if (!mon) { await P.ctx.close().catch(() => {}); continue; }
       await H.hopTo(P, Math.round(mon.x - 130), Math.round(mon.y), { tries: 260 }).catch(() => null);
-      const fight = await P.page.waitForFunction(() => !!document.querySelector('[data-shield]'), null, { timeout: 20000 }).then(() => true).catch(() => false);
+      const fight = await H.waitFor(P, S => !!S.lockedTarget || S._thumbPhase === 'threat' || S._thumbPhase === 'reach',
+        v => v === true, { timeout: 20000, label: 'near the monster' }).catch(() => false);
       await P.page.waitForTimeout(600);
       const G = await LOOK(P);
-      rec.ok(`6a. ${label}: in a fight the big well is Block, wearing the shield, and Jump the middle well`,
-        fight && !!G.c.block && near(G.c.block.face, WELL(G, 'big'), 1.5) && !!G.c.jump && near(G.c.jump.face, WELL(G, 'mid'), 1.5)
-        && !!G.c.block.box && Math.abs(G.c.block.box.w - L.c.jump.box.w) <= 0.5,
-        { fight, block: G.c.block && G.c.block.face, jump: G.c.jump && G.c.jump.face, big: WELL(G, 'big'), mid: WELL(G, 'mid') });
+      rec.ok(`6a. ${label}: Block, Jump and Attack stay in their own wells during combat`,
+        !!fight && fixed(G), { fight, block: G.c.block, jump: G.c.jump, attack: G.c.attack });
       const up = () => H.readState(P, (S) => !!S._shieldUp);
       let u1 = null, u2 = null, u3 = null, u4 = null, u5 = null;
       if (G.c.block) {
@@ -289,10 +297,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`6c. ${label}: a second tap lowers it (${u2})`, u1 === true && u2 === false);
       rec.ok(`6d. ${label}: a tap on Attack lowers it (${u3} then ${u4}, why ${u5})`, u3 === true && u4 === false, { u5 });
       await H.hopTo(P, home.x, home.y, { tries: 260 }).catch(() => null);
-      const calm = await P.page.waitForFunction(() => !document.querySelector('[data-shield]'), null, { timeout: 30000 }).then(() => true).catch(() => false);
+      const calm = await H.waitFor(P, S => !S.lockedTarget && (!S._thumbPhase || S._thumbPhase === 'calm') && !S._shieldUp,
+        v => v === true, { timeout: 30000, label: 'out of combat' }).catch(() => false);
       await P.page.waitForTimeout(600);
       const C = await LOOK(P);
-      rec.ok(`6e. ${label}: out of the fight the big well is Jump again`, calm && !!C.c.jump && near(C.c.jump.face, WELL(C, 'big'), 1.5) && !C.c.block, { calm, jump: C.c.jump && C.c.jump.face });
+      rec.ok(`6e. ${label}: back in town the equipped Block stays put beside Jump and Attack`,
+        !!calm && fixed(C), { calm, block: C.c.block, jump: C.c.jump, attack: C.c.attack });
       await P.ctx.close().catch(() => {});
     }
 
@@ -582,11 +592,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
          control moved) */
       const moved = (A, B) => ['attack', 'block', 'jump', 'special', 'skate', 'charge', 'w1', 'w2', 'w3'].filter((k) => A.c[k] && B.c[k] && !near(A.c[k].face, B.c[k].face, 0.5));
       /* with the tier drawn every socketed control shown is in its well, where part 4 measured it */
-      const WELLS8 = { attack: 'attack', block: 'big', jump: 'mid', special: 'special', skate: 'mobility', charge: 'mobility', w1: 'w1', w2: 'w2', w3: 'w3' };
+      const WELLS8 = { attack: 'attack', block: 'block', jump: 'big', special: 'special', skate: 'mobility', charge: 'mobility', w1: 'w1', w2: 'w2', w3: 'w3' };
       const GW = { pad: G.pad && G.pad.layout, shell: G.shell, bandTop: G.bandTop };   /* WELL's shape (the probe holds { layout, tier }) */
       const off8 = GW.pad && G.shell ? Object.keys(WELLS8).filter((k) => G.c[k] && !near(G.c[k].face, WELL(GW, WELLS8[k]), 1.5)) : ['no layout'];
       rec.ok(`8c. ${label}: with the tier drawn every socketed control is in its well (${Object.keys(WELLS8).filter((k) => G.c[k]).join(' ')}; off: ${off8.join(' ') || 'none'})`,
-        !!G.tier && off8.length === 0 && !!G.c.attack && !!G.c.block, off8);
+        !!G.tier && off8.length === 0 && !!G.c.attack && !!G.c.block && !!G.c.jump, off8);
       /* v2.3.6646 (card PAD part 11; the owner: "Turn steel"): in this fight
          the three places wear the steel sheet's colours, never the gold:
          8g. Whirlwind's and Shield Bash's ring the steel gradient (data-metal,
@@ -621,13 +631,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1200);
       const W = await LOOK8();
       const bowUp = await up();
-      /* every socketed control shown in its well (Jump the big well once
-         the fight's Block is gone: the bow locks nothing, today's rule) */
+      /* A bow can guard without a lock. Jump and Block keep their wells. */
       const WW = { pad: W.pad && W.pad.layout, shell: W.shell, bandTop: W.bandTop };
-      const wellOfW = (k) => (k === 'jump' ? (W.c.block ? 'mid' : 'big') : WELLS8[k]);
-      const offW = WW.pad && W.shell ? Object.keys(WELLS8).filter((k) => W.c[k] && !near(W.c[k].face, WELL(WW, wellOfW(k)), 1.5)) : ['no layout'];
+      const offW = WW.pad && W.shell ? Object.keys(WELLS8).filter((k) => W.c[k] && !near(W.c[k].face, WELL(WW, WELLS8[k]), 1.5)) : ['no layout'];
       rec.ok(`8f. ${label}: the bow in hand, the guard down (${bowUp}): neither drawn, no tier, every socketed control in its well (off: ${offW.join(' ') || 'none'})`,
-        bow === 'ranged' && !bowUp && !W.c.whirl && !W.c.bash && !W.tier && !(W.pad && W.pad.tier) && offW.length === 0,
+        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !W.c.whirl && !W.c.bash && !W.tier && !(W.pad && W.pad.tier) && offW.length === 0,
         { bow, whirl: !!W.c.whirl, bash: !!W.c.bash, tier: W.tier, offW });
       await P.ctx.close().catch(() => {});
     }

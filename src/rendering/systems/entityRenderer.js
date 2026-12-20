@@ -2,7 +2,7 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
-import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask } from '../traits/paintedItems.js';
+import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -81,7 +81,7 @@ import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the te
 import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, peekFishFrame, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
-import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
+import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride, parkFolk } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
 import { isFolkSkill, drawFolkSkill, hideFolkSkill, dropFolkSkill, folkSkillProbe, folkSkillPrepare, folkSkillFallback } from '../folkSkill.js';   /* v2.3.5462: ...at their own trades (card TF) */
 import { folkBeatOf } from '../../game/townsfolkWalk.js';   /* v2.3.5462: his beat */
 import { exBodyPose, hideHeld, ownToolPose, poseHidesHeld } from '../../game/poseHides.js';   /* v2.3.6208: what a body's pose hides, asked by my bro and a peer alike */
@@ -974,7 +974,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
     .then(j => {
       if (timer) clearTimeout(timer);
       if (j) {
-        e.meta = _traitMetaLean(j);
+        e.meta = traitPlacementMeta(category, id, _traitMetaLean(j));
         if (e.meta && e.meta.anchors) {
           for (const d of Object.keys(e.tex)) {
             if (e.meta.anchors[d] && !(e.startedDirs && e.startedDirs[d])) {
@@ -1520,7 +1520,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
     + ((tune && tune.dy) || 0);
   /* v2.3.1943: tune.mulX widens a trait WITHOUT making it taller — the band
      refit.  Defaults to 1, so every other trait is untouched. */
-  headwear.scale.x = m * absBodyScale * dscale * norm * ((tune && tune.mulX) || 1);
+  headwear.scale.x = (meta.reflectArt === dir ? -m : m) * absBodyScale * dscale * norm * ((tune && tune.mulX) || 1);
   headwear.scale.y = absBodyScale * dscale * norm;
   /* v2.3.2363: `alpha` in the trait's meta -- a tinted pane you see the real
      eyes through (the goggles).  Written every frame rather than once, because
@@ -16064,7 +16064,7 @@ export class EntityRenderer {
                still followed (folkStride: a few numbers), or the frame he
                came back would read all the way he walked meanwhile as one
                step: a jog and a facing he never had (mp-folkwalk 4) */
-            folkStride(display, npc, now);
+            parkFolk(display, npc, now, Texture.EMPTY);
             _folkLive = true;
           } else _folkLive = this._drawFolk(S, now, npc, display);
         }

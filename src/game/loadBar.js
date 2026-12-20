@@ -138,6 +138,7 @@ export function makeLoadBar(opts) {
 
   const api = {
     sizes(fn) {
+      if (lifted) return;
       sizeOf = typeof fn === 'function' ? fn : () => null;
       /* a file still waited for takes its size from the table now */
       let delta = 0;
@@ -200,6 +201,10 @@ export function makeLoadBar(opts) {
     lift() {
       if (lifted) return;
       lifted = true;
+      // The final view stays readable after the intro. Only its counters
+      // are needed in play, not the file records or asset-size lookup.
+      files.clear();
+      sizeOf = null;
       changed();
     },
     view() {

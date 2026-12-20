@@ -253,7 +253,7 @@ check('forged trade2_state / trade2_invite dropped by deny-list', room.eventBuff
   check('state_sync advertises caps.trade2Weapons', sync.caps.trade2Weapons === true, sync.caps);
 
   // fresh session; stage/unstage/commit flow
-  psA.weaponStash = [mkW('A-blade')]; psB.weaponStash = [mkW('B-bow')];
+  psA.weaponStash = [{ ...mkW('A-blade'), tier: 'elemental', element1: 'flame', shardLand: 'ember' }]; psB.weaponStash = [mkW('B-bow')];
   await cmd(wss.a, 'trade2_open', { target: P('b') });
   await cmd(wss.b, 'trade2_open', { target: P('a') });
 
@@ -289,6 +289,9 @@ check('forged trade2_state / trade2_invite dropped by deny-list', room.eventBuff
   check('commit swaps the escrowed weapons to the other side',
     psB.weaponStash.some((w) => w.name === 'A-blade') && psA.weaponStash.some((w) => w.name === 'B-bow'),
     { a: psA.weaponStash.map((w) => w.name), b: psB.weaponStash.map((w) => w.name) });
+  const bought = psB.weaponStash.find((w) => w.name === 'A-blade');
+  check('a traded shard weapon still carries its element and cannot pay out a polished gem',
+    bought?.element1 === 'flame' && bought.shardLand === 'ember' && !room._extractableGems(bought, 'weapon').length, bought);
   check('commit clears both escrow records',
     !state._store.get('trade2wpn:' + P('a') + ':' + aSeq2) && !state._store.get('trade2wpn:' + P('b') + ':' + bSeq2));
 

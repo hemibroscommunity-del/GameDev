@@ -156,6 +156,8 @@ uniform float uRimSkip;
    frame's 0-1 units (jogWaist.js), 0 for any other piece: one grade over it */
 uniform vec4 uGrade2;
 uniform float uPrism2;
+/* Rare is polished metal. Only elite and godly cast an exterior glow. */
+uniform vec2 uRare;
 uniform float uSplitY;
 
 /* v2.3.3953: the glow's opacity at the art's edge (it fades out from there) */
@@ -216,17 +218,34 @@ ${SHEEN_LIFT}    /* the sweep's band (only when pinned now -- see AUTO_SWEEP) st
         /* v2.3.3953: which half of a full set's figure this pixel is in,
            blended over a couple of rows at the waist */
         float lo = uSplitY > 0.0 ? smoothstep(uSplitY - 0.012, uSplitY + 0.012, p.y) : 0.0;
-        float ga = mix(uGrade.a, uGrade2.a, lo);
+        /* Keep each side's weight separate. A rare chest never tints
+           the orange glow of the greaves where the two meet. */
+        float rare = mix(uRare.x, uRare.y, lo);
+        float ga = mix(uGrade.a - uRare.x, uGrade2.a - uRare.y, lo);
         vec3 rb = hueRgb(fract(uTime * 0.16 + p.x * 1.6 + p.y * 1.2));
         vec3 g1 = uPrism > 0.5 ? rb : uGrade.rgb;
         vec3 g2 = uPrism2 > 0.5 ? rb : uGrade2.rgb;
-        if (uGrade.a <= 0.0) g1 = g2;
-        if (uGrade2.a <= 0.0) g2 = g1;
+        if (uGrade.a <= uRare.x) g1 = g2;
+        if (uGrade2.a <= uRare.y) g2 = g1;
         vec3 gc = mix(g1, g2, lo);
         if (c.a > 0.0) {
             float l = dot(col, vec3(0.299, 0.587, 0.114));
             vec3 lit = gc * clamp(l * 1.3 + 0.2, 0.0, 1.0);
             col = mix(col, lit, hi * 0.6 * ga);
+            if (rare > 0.0) {
+                /* Follow the painted bevels, even on a moving limb. Deep
+                   sapphire on the bevel, cool silver on its bright crest.
+                   Leave dark seams, warm copper and the silhouette intact.
+                   The self-test's glintCpu mirrors this with neutral light. */
+                float facet = dot(art, vec3(0.299, 0.587, 0.114));
+                float cut = smoothstep(0.45, 0.68, facet);
+                float crest = smoothstep(0.61, 0.94, facet);
+                vec3 blue = uRare.x > 0.0 ? uGrade.rgb : uGrade2.rgb;
+                vec3 sapphire = mix(blue, vec3(0.87, 0.96, 1.00), crest);
+                float warmth = max(0.0, uTint.r - uTint.b);
+                float polish = (0.52 + 0.20 * side) * (1.0 - 0.55 * warmth);
+                col = mix(col, sapphire * (0.75 + 0.25 * facet), rare * cut * polish);
+            }
             outc = vec4(col * c.a, c.a);
         }
         if (c.a < 0.999 && ga > 0.0) {
@@ -298,6 +317,7 @@ function makeGlintFilter() {
         uRimSkip: { value: 0, type: 'f32' },
         uGrade2: { value: new Float32Array([0, 0, 0, 0]), type: 'vec4<f32>' },   /* v2.3.3953: a full set's greaves */
         uPrism2: { value: 0, type: 'f32' },
+        uRare: { value: new Float32Array(2), type: 'vec2<f32>' },
         uSplitY: { value: 0, type: 'f32' },
       },
     },
@@ -356,7 +376,7 @@ export function prewarmGlintPipe(renderer) {
     const u = f.resources.glintUniforms.uniforms;
     u.uProgress = 0.5; u.uSheen = 1;
     u.uGrade[3] = 1; u.uPrism = 1;   /* v2.3.3142: and the grade's look, so its branch is warmed too */
-    u.uGrade2[3] = 1; u.uSplitY = 0.5;   /* v2.3.3953: and a full set's two halves */
+    u.uGrade2[3] = 1; u.uRare[1] = 1; u.uSplitY = 0.5;   /* v2.3.3953: and a full set's two halves */
     spr.filters = [f];
     renderer.render({ container: spr });
     ok = true;
@@ -393,7 +413,7 @@ function glintSelfTest(renderer) {
       const u = f.resources.glintUniforms.uniforms;
       u.uProgress = 0; u.uStrength = 0; u.uSheen = SELF_SHEEN.k;
       u.uColor[0] = SELF_SHEEN.r; u.uColor[1] = SELF_SHEEN.g; u.uColor[2] = SELF_SHEEN.b;
-      if (grade) { for (let k = 0; k < 4; k++) u.uGrade[k] = grade[k]; u.uPrism = 0; }
+      if (grade) { for (let k = 0; k < 4; k++) u.uGrade[k] = grade[k]; u.uPrism = 0; u.uRare[0] = grade[3]; }
       const src = new BufferImageSource({ resource: pic, width: SELF_SIZE, height: SELF_SIZE, alphaMode: 'premultiplied-alpha', label: 'bt-glint-selftest' });
       spr = new Sprite(new Texture({ source: src }));
       spr.filters = [f];
@@ -459,7 +479,7 @@ export const GRADE_SHINE = Object.assign(Object.create(null), {
  * entry, server/src/tick.js), which counts a godly piece only when it can
  * prove it (combat.js's rule); yours from your own bag, by the same rule. */
 export const GRADE_LOOK = Object.assign(Object.create(null), {
-  rare: { color: [0.32, 0.62, 1.0], k: 1 },
+  rare: { color: [0.08, 0.39, 0.86], k: 1 },
   elite: { color: [1.0, 0.56, 0.14], k: 1 },
   godly: { color: [1.0, 1.0, 1.0], k: 1, prism: 1 },
 });
@@ -1108,6 +1128,8 @@ export class GlintSystem {
            as before; with one, a plain torso is plain above it */
         u.uSplitY = this._fullBodies.has(spr) && w.split > 0 ? w.split : 0;
         if (!(u.uSplitY > 0) && !l1) u.uGrade2[3] = 0;
+        u.uRare[0] = l1 === GRADE_LOOK.rare ? u.uGrade[3] : 0;
+        u.uRare[1] = l2 === GRADE_LOOK.rare ? u.uGrade2[3] : 0;
         u.uTime = tSec;
         u.uRim = rimCss(spr);   /* v2.3.3953: one game px, as this piece is drawn */
         u.uRimSkip = this._fullBodies.has(spr) ? 0 : (w.part === 'c' ? 1 : w.part === 'l' ? -1 : 0);

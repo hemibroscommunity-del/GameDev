@@ -21,7 +21,8 @@
  * on leaving, as today's (CodexStage.jsx: the owner's "loading only when you
  * open the info tab").  The Codex's rule (a page opens at one kill) is
  * codexView.js's, read there only. */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Bestiary, BestiaryDoor } from '@/ui/mobile/dash/Bestiary.jsx';
 import { Ui2Slot, Ui2Group, Ui2Value, Ui2Empty, ui2RootClass } from '@/ui/kit/index.js';
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { codexView, codexMet } from '@/game/codexView.js';
@@ -81,6 +82,7 @@ export function codexTitle(top, getS) {
 
 /* ── the Codex's own page: the kinds, and the monsters' tiles ── */
 function CodexRoot({ getS, top }) {
+  const [bestiary, setBestiary] = useState(false);
   useClock(() => revOf(getS()), 500);
   /* the NEW MONSTER card's tap: that monster's page, over the Codex (as today's) */
   useEffect(() => {
@@ -98,6 +100,7 @@ function CodexRoot({ getS, top }) {
     : !(c && c.known) && !codexLive(S) ? say(SAY_CX, 'monsterCodex.noteOld') : '';
   const pick = (id) => { menus3Bus.keep({ rail: id, scroll: 0 }); menus3Bus.bump(); };
   const door = view.empty && view.empty.door;
+  if (bestiary) return <Bestiary onClose={() => setBestiary(false)} />;
   return (
     <div className="m3-codex" data-m3-codex={view.shelf} data-m3-codex-met={view.met}>
       <div className="m3-rail" role="tablist" aria-label={say(SAY, 'codexPages.shelvesAria')}>
@@ -107,6 +110,7 @@ function CodexRoot({ getS, top }) {
         ))}
       </div>
       {view.cards.length ? <p className="m3-line m3-cx-met" data-m3-cx-head="">{note || view.metWords}</p> : null}
+      {view.cards.length ? <BestiaryDoor onClick={() => setBestiary(true)} /> : null}
       {view.cards.length ? (
         <div className="m3-grid" data-m3-grid={view.cards.length} style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 4), minmax(0, 1fr))' }}>
           {view.cards.map((card) => (

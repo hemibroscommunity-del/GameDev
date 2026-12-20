@@ -10,9 +10,8 @@ import { padTierBus } from './padTier.js';   /* v2.3.6642: the right lobe's tier
  * Part 1's two grips are gone: ONE housing (public/ui/pad/housing.png) spans
  * the play column, its bottom edge ON the band's top edge (the controls'
  * own --sheet-h over --dash-h, so it rides the band open or folded), drawn
- * as THREE CUTS of the one picture by CSS border-image: the stick's lobe and
- * the right lobe at their own shape, the rail between them stretched, so
- * any width keeps the gold outline whole and nothing is squeezed.
+ * with CSS border-image. The low rail stretches across the remaining
+ * space after fitting the stick and the three main action buttons.
  * Pictures only: the shell takes no touch (pointer-events none), so a tap on
  * its empty space reaches the world as before; every control is its own
  * element above it, in its well (game/padSkin.js padLayout).  Drawn here:
@@ -52,33 +51,29 @@ export function PadHousings(props) {
   };
   var W = L.wells;
   var thumb = { x: W.stick.x, y: W.stick.y, d: L.thumb };
-  /* ═══ v2.3.6642: THE TIER (card PAD part 6; padSkin.js specialLayout) ═══
-     While Whirlwind or Shield Bash shows, the right lobe is drawn `rise` px
-     taller: the same picture's right lobe (from the right cut) over the
-     shell's own, its rows over TIER_BAND unmoved in shape and lifted, the
-     band stretched, the rows under it where the shell's are (border-image:
-     the left slice is everything left of the cut, drawn 0 wide).  A child of
-     the shell, before the wells' layer: over the shell's outline, under its
-     empty wells.  No well picture in the tier: each button wears its own
-     face, and an unshown one leaves the housing's dark. */
+  /* The tall end of the original plate is now wider. Keep the shoulder
+     and rim at the same scale as the stick and stretch the flat between
+     them. Clip off the part of the picture that belongs to the stick and
+     rail. The same nine slices add a row when Bash or Whirlwind is up. */
   var T = specialLayout(L, tierShown);
-  /* QA's probe (mp-padskin): the layout this shell was drawn from; v2.3.6642: + the tier's (null: none) */
   if (typeof window !== 'undefined') window.__btPad = { layout: L, tier: T };
-  var tier = null;
-  if (T && T.rise > 0) {
-    var tTop = TIER_BAND.top * L.s, tBot = (REF.H - TIER_BAND.bottom) * L.s;
-    var iTop = Math.round(TIER_BAND.top * k), iBot = Math.round((REF.H - TIER_BAND.bottom) * k);
-    tier = React.createElement('div', {
-      'data-padhousing': 'tier', 'data-rise': T.rise,
-      style: {
-        position: 'absolute', left: sh.w - sh.cutR - sh.cutL, bottom: 0, width: sh.cutR, height: sh.h + T.rise, pointerEvents: 'none',
-        boxSizing: 'border-box', borderStyle: 'solid', borderColor: 'transparent',
-        borderWidth: tTop + 'px 0 ' + tBot + 'px 0',
-        /* slices top 0 bottom left(everything left of the cut) fill / widths top 0 bottom 0 */
-        borderImage: ['url(' + padArtUrl('housing') + ')', iTop, 0, iBot, H.w - cutR, 'fill', '/', tTop + 'px', 0, tBot + 'px', 0, 'stretch'].join(' '),
-      },
-    });
-  }
+  var rightH = sh.h + (T ? T.rise : 0);
+  var right = React.createElement('div', {
+    'data-padhousing': T ? 'tier' : undefined, 'data-rise': T ? T.rise : undefined,
+    style: {
+      position: 'absolute', right: -sh.cutR, bottom: 0, width: sh.cutR, height: rightH,
+      overflow: 'hidden', pointerEvents: 'none',
+    },
+  }, React.createElement('div', {
+    style: {
+      position: 'absolute', left: -(REF.W - PAD.CUT_R) * L.s, right: 0, bottom: 0, height: rightH,
+      borderImage: ['url(' + padArtUrl('housing') + ')',
+        Math.round(TIER_BAND.top * k), Math.round((REF.W - PAD.FLAT_END) * k),
+        Math.round((REF.H - TIER_BAND.bottom) * k), Math.round(PAD.FLAT_START * k), 'fill', '/',
+        TIER_BAND.top * L.s + 'px', (REF.W - PAD.FLAT_END) * L.s + 'px',
+        (REF.H - TIER_BAND.bottom) * L.s + 'px', PAD.FLAT_START * L.s + 'px', 'stretch'].join(' '),
+    },
+  }));
   return React.createElement('div', {
     className: 'bt-desktop-hide bt-pad-shell', 'data-padhousing': 'shell', 'aria-hidden': 'true',
     style: {
@@ -89,7 +84,7 @@ export function PadHousings(props) {
       borderImage: 'url(' + padArtUrl('housing') + ') 0 ' + cutR + ' 0 ' + cutL + ' fill / 0 ' + sh.cutR + 'px 0 ' + sh.cutL + 'px stretch',
     },
   },
-  tier,
+  right,
   /* Use the tray's flat top and bottom rails all the way to the right.
      Only the leather between them grows when the extra row is present. */
   art2 ? React.createElement('span', { className: 'bt-pad-grip-right', style: {
@@ -121,7 +116,7 @@ export function PadHousings(props) {
  * empty well, no well drawn twice.  `?padart=0`: the steel's sockets in the
  * right lobe, as before. */
 const WELL = PAD_ART2.well;
-const RIGHT_WELLS = Object.freeze(['mobility', 'mid', 'special', 'big', 'attack']);
+const RIGHT_WELLS = Object.freeze(['mobility', 'mid', 'special', 'block', 'big', 'attack']);
 const RAIL_WELLS = Object.freeze(['w1', 'w2', 'w3']);
 function wells(pic, W, well) {
   if (!well) return RIGHT_WELLS.map(function (n) { return pic('socket', W[n], n); });

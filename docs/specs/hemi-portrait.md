@@ -59,8 +59,8 @@ always gets the same background.
 ## Painted styles
 
 The game draws its own headshot whenever a look includes one of the six
-painted eye styles, seven facial hair styles or eight shirt designs from
-`src/data/paintedStyles.js`. Those 21 choices have no matching bust layers.
+painted eye styles, eight facial hair styles or eight shirt designs from
+`src/data/paintedStyles.js`. Those 22 choices have no matching bust layers.
 `portraitDataUrl` keeps the complete look together, even with `?hemiface=1`.
 Removing the last of these styles restores the usual portrait choice.
 
@@ -135,7 +135,7 @@ bust's grid), placed as the others are:
    while it is the nearest, with a line above).
 3. `node tools/portrait/make-hemi-atlas.mjs` re-makes the atlas, its index
    (`src/rendering/hemiAtlasIndex.js`, generated) and the townsfolk's
-   fixture. Check 3 requires a row for every item outside the 21 painted
+   fixture. Check 3 requires a row for every item outside the 22 painted
    choices. Check 7g verifies which renderer receives each complete look.
 
 ## Off

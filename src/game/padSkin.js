@@ -1,67 +1,27 @@
-/* ═══ v2.3.6641: THE CONTROLLER, ONE HOUSING ON THE DASHBOARD (card PAD part 3; `?padskin=0` today's look) ═══
- * The owner, 2026-11-25, after trying part 1's two grips (v2.3.6640) on their
- * iPhone: "The controller is too large and doesn't connect in a seamless way
- * to the dashboard. The shape also doesn't make much sense. Here's a
- * redesign showing how it should attach to the dashboard. Make the jump
- * button turn into the shield button while in combat. Tapping attack button
- * or shield button again lowers it".
- *
- * ONE SHELL (public/ui/pad/housing.png): the stick's lobe at the left, a low
- * rail in the middle, the taller lobe at the right, its gold outline
- * unbroken; it spans the play column, its bottom edge ON the band's top edge.
- * Drawn as three cuts of the one picture (CSS border-image: the lobes at
- * their own shape, the rail stretched), so any width keeps the outline whole.
- *
- * THE WELLS are the owner's layout.json (each control's centre and size in a
- * 920 x 280 reference: REF_SLOTS below), all scaled together by the column's
- * width (`s`, capped at the owner's 430 px phone: never scaled up past it):
- * at 430 px the shell is 131 px tall, Attack and the big left button 65,
- * the three small wells 37, the weapon wells 41, the stick's base 83.
- *   left lobe    the stick (its base always drawn, the thumb at its middle
- *                at rest: TouchControls moves it as today)
- *   the rail     three WEAPON WELLS, today's order (melee, ranged, staff:
- *                WeaponPill's), in place of the pill
- *   right lobe   top row: the shared MOBILITY well (Skate or Charge, never
- *                both: ctxFor), the MIDDLE well, SPECIAL; bottom row: the
- *                BIG left button, ATTACK
- * Jump becomes the shield in a fight (the owner's words): out of a fight the
- * big button is Jump and the middle well is empty; in one (exactly when the
- * Block button shows today: ShieldButton blockLive) the big button is Block,
- * wearing the shield, and Jump is in the middle well, small (wellOf).
- *
- * TOUCH BOXES are not the art: every control's box is at least 44 x 44 CSS
- * px, holds its art, and overlaps no other (pad-skin.test 3).  Below 430 px
- * the art shrinks with the column but a box does not: where two would touch,
- * their wells are spread apart (GAP_PX between box centres at least) and a
- * top-row box rises off the big buttons' (padLayout).
- *
- * No imports but the measured art (a data module): node tests it
- * (server/test/pad-skin.test.mjs).
- */
+/* The touch controller shares one shell with the dashboard. All three
+ * main actions stay put when combat starts, including when the raised
+ * shield is following a drag. Scale artwork up to the 430 px reference
+ * phone and keep each button's touch target at least 44 CSS px wide.
+ * The right end of the plate can stretch to make room for a weapon on
+ * the upper row. The optional Bash/Whirlwind tier stays above that row. */
 import { PAD_ART } from '../data/padArt.js';
 import { PAD_ART2 } from '../data/padArt2.js';   /* v2.3.6941 (card OG part 21): the owner's art of 2026-12-02 */
 
-/* the owner's layout.json (assets/icons-source/owner-2026-11-25-pad3):
-   [centre x, centre y, size] in the 920 x 280 reference.  The top row is
-   moved down 4 (62 -> 66): at 62 its wells reached 1.5 over the outline's
-   inside (padArt.js housing.inside: 23.5 then); the weapon wells down 4 (207
-   -> 211) and the first one 88 -> 86, the three alike: at 207 they sat 4 on
-   the rail's gold (its inside from 167.8 then).  The card's "clear of the
-   outline".  v2.3.6645 (card PAD part 10, the owner's steel sheet): the same
-   places; the steel rim's inside measures 20.3 at the right lobe's top and
-   166.7 at the rail, so every well sits a little clearer of it */
+/* Artwork reference: [centre x, centre y, diameter], y from the top.
+   The stick is painted into the plate. Its end of the shell stays fixed. */
 export const REF = Object.freeze({ W: 920, H: 280 });
 export const REF_SLOTS = Object.freeze({
   stick: [118, 159, 178],
   thumb: [118, 159, 86],
-  w1: [295, 211, 86],
-  w2: [396, 211, 86],
-  w3: [491, 211, 86],
-  mobility: [634, 66, 80],
-  mid: [735, 66, 80],
-  special: [835, 66, 80],
-  big: [638, 183, 140],
-  attack: [809, 183, 140],
+  w1: [280, 211, 86],
+  w2: [380, 211, 86],
+  w3: [390, 66, 86],
+  mobility: [520, 66, 80],
+  mid: [668, 66, 80],
+  special: [816, 66, 80],
+  block: [520, 183, 130],
+  big: [668, 183, 130],
+  attack: [816, 183, 130],
 });
 
 export const PAD = Object.freeze({
@@ -75,6 +35,14 @@ export const PAD = Object.freeze({
      420): a stretched rail never smears the shoulder's foot) */
   CUT_L: 260,
   CUT_R: 420,
+  /* The tall end of either plate has straight rails between x=660 and
+     x=800. Stretch only there, keeping the shoulder and right rim intact. */
+  FLAT_START: 660,
+  FLAT_END: 800,
+  /* The right end starts just before its first socket, with enough space
+     for the rounded shoulder. The first socket on a phone is the staff. */
+  WITH_STAFF: 656,
+  ACTIONS_ONLY: 550,
   /* a touch box's least size, CSS px (Apple's 44) */
   BOX: 44,
   /* the least distance between two neighbours' box centres in a row (px):
@@ -138,7 +106,7 @@ export function padMetal(inTier, gold) {
   return inTier && !gold ? 'steel' : null;
 }
 
-export const WELLS = Object.freeze(['stick', 'w1', 'w2', 'w3', 'mobility', 'mid', 'special', 'big', 'attack']);
+export const WELLS = Object.freeze(['stick', 'w1', 'w2', 'w3', 'mobility', 'mid', 'special', 'block', 'big', 'attack']);
 
 /** v2.3.6641 (card PAD part 4): the width the controller lays out at: the
  *  world's (`canvasW`, the canvas's CSS width as resize() told it) where it is
@@ -161,76 +129,58 @@ export function padWidthOf(col, canvasW) {
 export function padLayout(land, vw) {
   const width = typeof vw === 'number' && vw > 0 ? vw : PAD.REF_VW;
   const s = Math.min(width, PAD.REF_VW) / REF.W;
-  const shell = { w: width, h: Math.round(REF.H * s), cutL: PAD.CUT_L * s, cutR: PAD.CUT_R * s };
+  const R = REF_SLOTS;
   const up = (y) => (REF.H - y) * s;
-  const fromL = (x) => x * s;
   const fromR = (x) => width - (REF.W - x) * s;
   const wells = Object.create(null);
-  const put = (name, x, y, d) => { wells[name] = { x, y, d, box: { x, y, size: Math.max(PAD.BOX, d) } }; };
-  const R = REF_SLOTS;
-  put('stick', fromL(R.stick[0]), up(R.stick[1]), R.stick[2] * s);
-  /* the right lobe: anchored to the column's right edge */
-  put('big', fromR(R.big[0]), up(R.big[1]), R.big[2] * s);
-  put('attack', fromR(R.attack[0]), up(R.attack[1]), R.attack[2] * s);
-  /* the top row: where boxes would touch it spreads RIGHTWARD from
-     Mobility, into the air Special has before the outline (the lobe's left
-     flank is steep at Mobility's shoulder), then moves left as little as
-     keeps both ends inside (insideShell, below) */
-  const gapL = Math.max((R.mid[0] - R.mobility[0]) * s, PAD.GAP_PX);
-  const gapR = Math.max((R.special[0] - R.mid[0]) * s, PAD.GAP_PX);
-  const spread = gapL + gapR - (R.special[0] - R.mobility[0]) * s;
-  const topY = up(R.mid[1]);
-  const row = (mobX, k) => {
-    put('mobility', mobX, topY, R.mobility[2] * s * k);
-    put('mid', mobX + gapL, topY, R.mid[2] * s * k);
-    put('special', mobX + gapL + gapR, topY, R.special[2] * s * k);
+  const put = (name, x, y) => {
+    const d = R[name][2] * s;
+    wells[name] = { x, y, d, box: { x, y, size: Math.max(PAD.BOX, d) } };
   };
-  const out = { s, land: !!land, shell, wells, thumb: R.thumb[2] * s };
-  const fits = (n) => insideShell(out, wells[n].x, wells[n].y, wells[n].d / 2, 0);
-  /* the least leftward move that keeps both ends inside; under about 390
-     px no move does (three 44 px boxes need 90 px of centres, the lobe's
-     top holds about 200 s), so the row's ART shrinks a step at a time, to
-     0.8 of its size at the least (its boxes stay 44): what gives on a
-     narrow phone, said in the PR.  v2.3.6645: the steel lobe is roomier
-     (its shoulder 10 of the reference further left): the art is whole down
-     to 345 px, gives from 340, and no fit is left only under 320 */
-  let placed = false;
-  for (let k = 1; k >= 0.8 - 1e-9 && !placed; k -= 0.05) {
-    for (let left = 0; left <= Math.max(0, spread) + 1e-9; left += 0.5) {
-      row(fromR(R.mobility[0]) - left, k);
-      if (fits('mobility') && fits('special')) { placed = true; break; }
-    }
-  }
-  if (!placed) row(fromR(R.mobility[0]) - Math.max(0, spread) / 2, 0.8);
-  /* a top-row box rises off the big buttons' boxes (it still holds its art) */
-  const bigTop = Math.max(wells.big.y + wells.big.box.size / 2, wells.attack.y + wells.attack.box.size / 2);
-  for (const n of ['mobility', 'mid', 'special']) {
-    const w = wells[n];
-    const low = w.y - w.box.size / 2;
-    if (low < bigTop + 1) w.box.y = Math.min(w.y + (bigTop + 1 - low), w.y - w.d / 2 + w.box.size / 2);
-  }
-  /* the rail: the weapon wells centred on the rail as the owner drew them
-     (w2 6 of the reference right of the rail's middle: 16 from v2.3.6645,
-     the steel's rail ending at 500, the same place), spread apart where
-     boxes would touch */
-  const railMid = (shell.cutL + (width - shell.cutR)) / 2 + (R.w2[0] - (PAD.CUT_L + (REF.W - PAD.CUT_R)) / 2) * s;
+  put('stick', R.stick[0] * s, up(R.stick[1]));
+  const stickRight = wells.stick.x + wells.stick.box.size / 2;
+  const mainY = up(R.big[1]);
+  const half = Math.max(PAD.BOX, R.block[2] * s) / 2;
+  const gap = Math.max((R.w2[0] - R.w1[0]) * s, PAD.GAP_PX);
+  /* Leave two weapon targets between the stick and the shield, even
+     when a very narrow screen pushes the shield and Jump a little right. */
+  const start = stickRight + PAD.BOX / 2 + 1;
+  const blockX = Math.max(fromR(R.block[0]), start + gap + PAD.BOX / 2 + 1 + half);
+  put('block', blockX, mainY);
+  put('big', Math.max(fromR(R.big[0]), blockX + 2 * half + 1), mainY);
+  put('attack', fromR(R.attack[0]), mainY);
+
+  /* Centre as many weapons on the rail as it holds, in weapon order.
+     On a phone the staff steps up beside Mobility so the lower row has
+     room for a full-sized shield. Stretch the housing's right slice too. */
+  const end = blockX - half - PAD.BOX / 2 - 1;
+  const compact = end - start < gap * 2;
+  const railMid = (start + end) / 2;
   const wy = up(R.w2[1]);
-  put('w2', railMid, wy, R.w2[2] * s);
-  put('w1', railMid - Math.max((R.w2[0] - R.w1[0]) * s, PAD.GAP_PX), wy, R.w1[2] * s);
-  put('w3', railMid + Math.max((R.w3[0] - R.w2[0]) * s, PAD.GAP_PX), wy, R.w3[2] * s);
-  return out;
+  put('w1', railMid - (compact ? gap / 2 : gap), wy);
+  put('w2', railMid + (compact ? gap / 2 : 0), wy);
+  const topY = up(R.mid[1]);
+  put('w3', compact ? fromR(R.w3[0]) : railMid + gap, compact ? topY : wy);
+  const shell = { w: width, h: Math.round(REF.H * s), cutL: PAD.CUT_L * s, cutR: (compact ? PAD.WITH_STAFF : PAD.ACTIONS_ONLY) * s };
+
+  /* Keep the upper row aligned over the actions where possible. On a
+     narrow screen make space for the staff's 44 px touch target. */
+  const mobX = Math.max(fromR(R.mobility[0]), compact ? wells.w3.x + PAD.GAP_PX : 0);
+  put('mobility', mobX, topY);
+  put('mid', Math.max(fromR(R.mid[0]), mobX + PAD.GAP_PX), topY);
+  put('special', fromR(R.special[0]), topY);
+  for (const name of ['mobility', 'mid', 'special']) {
+    const w = wells[name];
+    w.box.y = Math.max(w.y, mainY + half + 1 + w.box.size / 2);
+  }
+  return { s, land: !!land, shell, wells, thumb: R.thumb[2] * s };
 }
 
-/** The well a control sits in: `fight` is whether the Block button shows
- *  today (ShieldButton blockLive: the one rule, not a second).  Out of a
- *  fight the big button is Jump and Block has no well; in one the big button
- *  is Block and Jump is in the middle well.  Skate and Charge share the
- *  mobility well.  Null: no well (it keeps today's place). */
-export function wellOf(name, fight) {
-  if (name === 'attack' || name === 'special') return name;
+/** Shield and Jump have permanent, separate wells. Only Mobility is shared. */
+export function wellOf(name) {
+  if (name === 'attack' || name === 'special' || name === 'block') return name;
   if (name === 'skate' || name === 'charge') return 'mobility';
-  if (name === 'jump') return fight === true ? 'mid' : 'big';
-  if (name === 'block') return fight === true ? 'big' : 'mid';
+  if (name === 'jump') return 'big';
   return null;
 }
 
@@ -239,8 +189,8 @@ export function wellOf(name, fight) {
  *  over the band), the box padLayout's, the face its art's size.  `today`
  *  is the control's size with `?padskin=0`, kept for the record (a box is
  *  44 at least, never today's bigger one: the owner's "too large"). */
-export function padSpot(name, layout, today, fight) {
-  const k = wellOf(name, fight);
+export function padSpot(name, layout, today) {
+  const k = wellOf(name);
   if (!k || !layout || !layout.wells[k]) return null;
   const w = layout.wells[k];
   const size = Math.round(w.box.size);
@@ -341,7 +291,12 @@ export function insideShell(layout, x, y, r, clear, art) {
   const c = typeof clear === 'number' ? clear : 0;
   const toRef = (px) => {
     if (px <= shell.cutL) return px / s;
-    if (px >= shell.w - shell.cutR) return REF.W - (shell.w - px) / s;
+    if (px >= shell.w - shell.cutR) {
+      const shoulder = REF.W - PAD.CUT_R + (px - (shell.w - shell.cutR)) / s;
+      const rim = REF.W - (shell.w - px) / s;
+      if (shoulder < PAD.FLAT_START) return shoulder;
+      return Math.max(PAD.FLAT_END, rim);
+    }
     return PAD.CUT_L + 1;   /* the rail: flat */
   };
   /* between two measured columns, the line between them; past the last
@@ -364,30 +319,9 @@ export function insideShell(layout, x, y, r, clear, art) {
   return true;
 }
 
-/* ═══ v2.3.6642: WHIRLWIND AND SHIELD BASH, A TIER OVER THE RIGHT LOBE (card PAD part 6) ═══
- * The gatekeeper (debts.md 66, 67): "Whirlwind and Shield Bash in their old
- * places beside the new Special socket".  Part 3 gave them no well: they
- * floated in today's places (ShieldButton rightCluster, ctlColumn) over and
- * beside the shell.  The housing as drawn holds no free place for a 44 px
- * box: upright the rail is the three weapon wells end to end, the right
- * lobe's top row is Mobility, the middle well and Special, and the stick
- * fills its lobe.  So, with no new picture, the right lobe GROWS a tier
- * while either shows: the same housing.png's right lobe drawn taller, the
- * band between its top row and its outline's top (TIER_BAND, reference
- * rows) stretched (PadHousings.jsx), and the two sit in it, each over a
- * column of the top row:
- *   Whirlwind over SPECIAL (the sword's special beside the sword's special:
- *     the gatekeeper's "beside the new Special socket"),
- *   Shield Bash over the MOBILITY well (over the big well, which is Block,
- *     the shield, whenever Bash shows: the guard is up),
- * each the top row's art size, its touch box 44 at least, 1 px over the top
- * row's boxes.  Nothing socketed moves (the tier is above them); when
- * neither shows the tier is not drawn and nothing shifts.  Whether one
- * shows is the old buttons' own rule (game/abilities.js abilityStatus:
- * Whirlwind the sword's, in a fight; Bash the raised shield's, any weapon),
- * handed in as `shown`: never a second rule here.  Their faces are the old
- * buttons' own (controlSkin Skin, the tornado and the bash), drawn at the
- * well's size: no new art. */
+/* Whirlwind sits above Special. Shield Bash sits above Mobility, in
+   line with the shield. Grow the tray by one row while either is visible
+   so every permanent control and weapon stays in the same place. */
 export const SPECIAL_KINDS = Object.freeze(['bash', 'whirl']);
 export const SPECIAL_COLS = Object.freeze({ bash: 'mobility', whirl: 'special' });
 /* the reference rows of the right lobe stretched to make the tier: under

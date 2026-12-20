@@ -20,7 +20,7 @@
  *     down with it (--bt-charhud-h), sideways the party chip beside it.
  *   - ATTACK (the controller's well, src/game/padSkin.js padLayout) grows
  *     towards twice its face, from today's centre, as far as it stays clear
- *     of the big left button's box (Jump, or Block in a fight), the top
+ *     of the Jump button's box, the top
  *     row's art (Mobility, the middle well, Special: their boxes rise off it
  *     as padLayout already lifts them off the big buttons), the column's
  *     right edge and the band's top.  Its touch box is its face (as today:
@@ -177,13 +177,14 @@ export function bigAttack(L, want, fit) {
   const target = a.d * (want > 0 ? want : B.WANT);
   const right = L.shell.w - B.EDGE;
   const left = big.box.x + big.box.size / 2 + 1;   /* a pixel of air past the big button's box */
-  let top = Infinity;
+  let top = Infinity, rimTop = Infinity;
   for (const n of ['mobility', 'mid', 'special']) {
     const w = L.wells[n];
     if (!w) continue;
     const half = Math.max(w.d, w.box.size) / 2;
     if (w.x + half <= left || w.x - half >= right) continue;   /* not over Attack's span */
     top = Math.min(top, w.y - w.d / 2 - 1);   /* under its art's foot, a pixel of air */
+    if (fit && fit.k > 1) rimTop = Math.min(rimTop, w.y - w.d * fit.k / 2 - 1);
   }
   const room = Math.min(right - left, top - B.EDGE);
   let d = Math.max(a.d, Math.min(target, room));
@@ -199,7 +200,11 @@ export function bigAttack(L, want, fit) {
     inR = L.shell.w - fit.inside.right * L.s - m;
     inB = fit.inside.bottom * L.s + m;
     plate = Math.min((inR - left) / (0.5 + hw), (top - inB) / (0.5 + hw));
+    /* Special is directly over Attack. Leave room between the outer
+       rings as well as between the faces and their touch targets. */
+    plate = Math.min(plate, (rimTop - inB) / (2 * hw));
     d = Math.max(0, Math.min(d, plate));
+    top = Math.min(top, rimTop - d * (hw - 0.5));
   }
   const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2, inR - d * hw);
   const cy = Math.min(Math.max(a.y, B.EDGE + d / 2, inB + d * hw), top - d / 2);

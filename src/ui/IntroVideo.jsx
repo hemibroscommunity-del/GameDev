@@ -152,7 +152,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     const bar = startLoadWatch();
     let drawAsked = false, raf = 0;
     const last = { words: null, mb: null, p: -1, stage: 'download' };
-    const qa = (() => { try { return (window.__btLoadBar = { log: [], view: () => (bar ? bar.view() : null) }); } catch (e) { return null; } })();
+    const qa = (() => { try { return (window.__btLoadBar = { log: [], view: bar ? bar.view : () => null }); } catch (e) { return null; } })();
     const draw = () => {
       drawAsked = false;
       if (!bar) return;

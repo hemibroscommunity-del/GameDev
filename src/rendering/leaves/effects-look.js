@@ -10,7 +10,7 @@
  * has no room): only what the renderer itself imported, from the same files. */
 import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalog.js';
 import { sideForDir, artHasInk, artHash, artIsSymmetric } from '../traits/playerArt.js';
-import { shirtStyle } from '../traits/shirtStyles.js';
+import { shirtStyle, asymmetricShirt } from '../traits/shirtStyles.js';
 import { parsePattern } from '../traits/patternCatalog.js';
 import { DEFAULT_SKIN_TARGET, artForFacing, skinTarget, pantsTarget, shoesTarget, getSkin, getPants, getShoes } from '../playerSkins.js';
 import { garbKey, peerGarb, localGarb } from '../standInGarb.js';
@@ -101,7 +101,7 @@ export function _dressedKeyOf(item, pose, dir, look, tint, mirror) {
   const side = sideForDir(dir);
   const art = look.art ? look.art[side] : null;
   return (look.style || 'tee') + '.' + (art ? look.key[side] : 'x') + '.' + look.pat + '.' + (tint ? tint.join('_') : 'x')
-    + '/' + (mirror && (art || look.pattern) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
+    + '/' + (mirror && (art || look.pattern || asymmetricShirt(look.style)) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
 }
 export function _shirtLookOf(front, back, patternStr, shirt) {
   const style = shirtStyle(shirt);

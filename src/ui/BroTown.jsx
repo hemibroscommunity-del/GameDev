@@ -1,5 +1,6 @@
 import { paintedTraitId } from '@/rendering/traits/paintedItems.js';
 import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
+import { bindStyleRejoin } from '@/game/broStyle.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { DMG_CRIT_COLOR, FIRE_FRAME_MS } from '@/rendering/systems/effectsRenderer.js'; /* v2.3.2213: the crit preview hook uses the real crit colour; v2.3.3666: + the fire-lighter's cadence */
 import { fireLightSpot } from '@/rendering/campfireFx.js';   /* v2.3.3666: where a light's fire burns, and its campfire */
@@ -2423,6 +2424,23 @@ export var BroTown = function BroTown(_ref0) {
     setShowMayorGreeting = _useState231[1];
   var showLogin = false; /* disabled — no passphrase system */
   var showNameModal = showWelcome;
+  // The picker can swap figures in place. Once playing, only rejoin by
+  // explicit choice, in town and on the same saved character this tab owns.
+  useEffect(function () {
+    return bindStyleRejoin(function (apply) {
+      var S = stateRef.current;
+      if (!S || !S._tabKey || S._tabKey !== getBtPassphrase() || !S._rpgFromServer ||
+        !S.player || S.currentZone !== 'wheel' || S._zoneLoading) return false;
+      var ground = rideGround(S);
+      if (!inTownAt('wheel', ground.centre, ground.safeR, S.player.x, S.player.y)) return false;
+      if (apply) {
+        sessionStorage.setItem('bt_play_now', '1');
+        window.location.replace(window.location.pathname + keptQuery());
+      }
+      return true;
+    });
+  }, []);
+
   var _useState191 = useState(''),
     _useState192 = _slicedToArray(_useState191, 2),
     nameInput = _useState192[0],
@@ -8120,7 +8138,7 @@ export var BroTown = function BroTown(_ref0) {
            desktop twin, gated on _shieldKb (set only by the Q handler) so
            it can never fight the ring on a touch device that also has a
            mouse plugged in. */
-        if (S._shieldUp && S._shieldKb && typeof S._mouseAimAngle === 'number') {
+        if (S._shieldUp && S._shieldManualAngle == null && S._shieldKb && typeof S._mouseAimAngle === 'number') {
           /* ═══ v2.3.3847: THE TOGGLED GUARD: AT WHAT IS NEAR, ELSE THE POINTER ═══
              The owner: "right click should just hold up shield until you
              click right click again. You should also be able to just hold it
@@ -8136,23 +8154,9 @@ export var BroTown = function BroTown(_ref0) {
           var _spa = deskPointerAngle(S);
           S._shieldAngle = _sta != null ? _sta : (_spa != null ? _spa : S._mouseAimAngle);
         } else if (S._shieldUp) {
-          /* v2.3.2242: a raised shield faces the locked target every frame --
-             BlockRing's lerp used to do this; the toggle button has no finger
-             on it to steer, so the game is the only steer there is.
-             ═══ v2.3.2472: ...AND WHEN THERE IS NO LOCK, THE NEAREST MONSTER ═══
-             Owner decision D8: with the button back on bow and staff it
-             "auto-aims at the nearest monster".  This branch used to REQUIRE a
-             lock, which those two weapons almost never have (they acquire
-             nothing automatically -- a tap is their only lock), so a raised
-             guard kept whatever angle raiseShieldToggle seeded it with and
-             never turned again as the fight moved.  The whole ladder lives in
-             shieldAimAngle (lock -> nearest -> remembered -> aim -> facing), so
-             calling it unconditionally is what hands those weapons the live
-             tracking melee has had since v2.3.2242 -- and it is a no-op when
-             there is nothing to point at, because the ladder then returns the
-             angle already stored.
-             v2.3.2451's `_rShieldSteered` term is gone with the hold gesture
-             that set it: nothing on the sticks steers the arc any more. */
+          /* v2.3.7432: a drag on Block holds the chosen angle even when
+             a dying slime is replaced by another target. A normal tap
+             keeps tracking the lock, recent attacker or nearest enemy. */
           S._shieldAngle = shieldAimAngle(S);
         }
         blockFlashFrame(S, Date.now());   /* v2.3.6947: the Block button's flash when a parry is on (ui/panels/blockFlash.js; card OG part 27) */
@@ -11534,7 +11538,7 @@ export var BroTown = function BroTown(_ref0) {
       /* v2.3.2258: the opening lunge REPLACES this press's swing when it
          fires -- both would bill the same thumb twice, and castAbility has
          already set the swing window and the animation. */
-      if (swordDown(Sb, bSwipe.st)) return; if (discPress(Sb) === 'stick') return; if (twoButtonsLive()) { twoButtonPress(Sb, Date.now(), requestTapAttack, rJoyRef.current); return; } if (handleRBtnPress() === true) return;   /* v2.3.6542: the two buttons' Attack is a latch: a press with a monster in sight locks it and attacks until an end, again lets go, with none in sight one attack the way you face (game/latch.js; card CT PR 3); v2.3.6547: the press's road is game/freeAttack.js twoButtonPress (nothing on it moves the body: item 8) */
+      if (swordDown(Sb, bSwipe.st)) { if (Sb._shieldUp) dropShield(Sb, 'attack'); return; } if (discPress(Sb) === 'stick') return; if (twoButtonsLive()) { twoButtonPress(Sb, Date.now(), requestTapAttack, rJoyRef.current); return; } if (handleRBtnPress() === true) return;   /* v2.3.6542: the two buttons' Attack is a latch: a press with a monster in sight locks it and attacks until an end, again lets go, with none in sight one attack the way you face (game/latch.js; card CT PR 3); v2.3.6547: the press's road is game/freeAttack.js twoButtonPress (nothing on it moves the body: item 8) */
       /* v2.3.4395: manual combat -- the disc's press attacks nothing: a
          stroke across it swings a sword (bM), a flick off it shoots (bE) */
       if (mcSwipes(stateRef.current)) { if (stateRef.current) mcSwipeStart(stateRef.current, bSwipe.st, t.clientX, t.clientY); return; }   /* a staff: the press attacks, as it did */

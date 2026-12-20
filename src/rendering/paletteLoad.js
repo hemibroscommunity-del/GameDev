@@ -46,6 +46,7 @@
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { paletteOn, makePaletteSource, isPaletteSource, makePaletteSourceOnRow, takePaletteRow, givePaletteRow } from './paletteTex.js';
 import { whenPaletteDecided, queueSourcePack } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do; v2.3.7199: + queueSourcePack */
+import { applyFieldMaterial } from './fieldMaterials.js';
 import { sw } from '../game/switches.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
 import { isDungeonFloorPath } from './floorNumbers.js';   /* v2.3.6977: a Wheel dungeon's floor swatch (card LIT, PR 16) */   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
@@ -109,9 +110,9 @@ export function paletteFileFor(url) {
   if (!paletteOn()) return null;
   const { query } = split(url);
   const p = pathOf(url);
-  // Transient turns retire quickly. Keep their indices without an extra
-  // worker copy for compression, unlike the persistent market and FX.
-  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true };
+  // Field poses use frame rectangles only. Compress each heading's 648 KiB
+  // of indices once on the GPU. The packer skips retired pages.
+  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true, pack: true };
   if (/^\/sprites\/fx\/matter\/[a-z]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
@@ -159,7 +160,7 @@ function restIdle() {
   if (_idle) clearTimeout(_idle);
   _idle = setTimeout(() => { _idle = 0; if (!_wait.size) stop(); }, IDLE_MS);
 }
-function readPng8(file, shape, field) {
+function readPng8(file, shape, field, keepPng) {
   const w = worker();
   if (!w) return Promise.resolve(null);
   if (_idle) { clearTimeout(_idle); _idle = 0; }
@@ -174,7 +175,7 @@ function readPng8(file, shape, field) {
       reject(new Error('field page timed out'));
     }, 8000);
     _wait.set(id, (message) => { if (field) clearTimeout(timer); resolve(message); });
-    try { w.postMessage({ id, png: file, shape: shape || null }); }
+    try { w.postMessage({ id, png: file, shape: shape || null, keepPng }); }
     catch (e) {
       if (field) clearTimeout(timer);
       _wait.delete(id);
@@ -251,7 +252,8 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field) : null;
+    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field, want.pack) : null;
+    if (want?.field && m?.ok) applyFieldMaterial(want.file, m.rgb, m.alpha);
     const src = m && m.ok ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
@@ -264,7 +266,10 @@ export const paletteLoadParser = {
       stats.asPictures++;
       return loadTextures.load(url, asset, loader);
     }
-    if (want.pack) queueSourcePack(src);   /* v2.3.7199: pack townPlots/trees after GPU upload */
+    if (want.pack && queueSourcePack(src) && m.png) {
+      src.__btPng = { bytes: m.png, idx: m.idx };
+      src.once('destroy', () => { src.__btPng = null; });
+    }
     if (want.kind === 'ground') stats.ground++;
     else if (want.kind === 'floor') stats.floors++;   /* v2.3.6977 */
     if (src._btPal && src._btPal.litCol) stats.litCol++;   /* v2.3.6977: lit by its own colours (the farm's ground, a dungeon's floor) */

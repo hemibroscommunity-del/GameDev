@@ -325,6 +325,7 @@ const CAP_GATES = [
   'shieldwear' /* v2.3.3091: the shield on the arm -- lower case, a kill switch */,
   'shieldgem' /* v2.3.3187: a gem goes into a shield on the worker -- lower case, a kill switch */,
   'weapongem' /* v2.3.3513: a gem goes into a weapon on the worker -- lower case, a kill switch */,
+  'weaponshard' /* v2.3.7431: a shard can be applied directly to a weapon */,
   'monsterhold' /* v2.3.3513: a freeze or root stops a monster 1.5 s, then not again for 3 s -- lower case, a kill switch */,
   'shardcrack' /* v2.3.3516: shards cracked for raw gems, three combined into a gem, gems in the bag -- lower case, a kill switch */,
   'elemup' /* v2.3.3518: a gem that beats the monster's element lands 25% harder, and the phone's "UP" is the worker's -- a kill switch */,

@@ -18,7 +18,7 @@
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { isPaintedItem, paintedFace } from '../../src/rendering/traits/paintedItems.js';
+import { isPaintedItem, paintedFace, traitPlacementMeta } from '../../src/rendering/traits/paintedItems.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -218,6 +218,35 @@ for (const [label, file, fn, getter] of [
   check('4e preloadTraits awaits your eyewear colour', /own\.push\(coloredEyewearReady\(getEyewear\(\), getEyewearColor\(\)\)\)/.test(pt));
   check('4f preloadTraits awaits your eye-style colour (the eye colour paints it, as the draw does)',
     /own\.push\(coloredEyeStyleReady\(getEyeStyle\(\), getEyeColor\(\)\)\)/.test(pt));
+}
+
+// Correct the handedness of the source image without moving the eye to
+// the back of the head, including the separate attack and skill sprites.
+{
+  const ER = src('src/rendering/systems/entityRenderer.js');
+  const skills = src('src/rendering/leaves/entity-skills.js');
+  const ctx = vm.createContext({
+    newBroHitHead: () => null, newBroHeadFit: () => 1, newBroKeyPose: pose => pose,
+    _ensureBodyData() {}, _crownOverride: null, _lookupBodyTop: () => [128, 128],
+    MIRROR_SCREEN_DIR: { east: 'west', southwest: 'southeast' }, traitPose: p => p, bandOffsetX: () => 0,
+  });
+  vm.runInContext(cut(ER, '_placeTrait') + '\n' + cut(skills, '_placeStandaloneTrait'), ctx);
+  const reversed = ['painted-one-eye', 'painted-wtf', 'painted-sleepy', 'painted-alien', 'painted-demon'];
+  for (const id of [...reversed, 'one-eye', 'fierce', 'storm']) {
+    const raw = JSON.parse(src('public/sprites/traits/eyestyle/' + id + '/meta.json'));
+    const meta = traitPlacementMeta('eyestyle', id, raw);
+    for (const dir of ['east', 'southwest', 'south']) for (const mirror of [false, true]) {
+      const entry = { meta, tex: { [dir]: { width: 256 } } };
+      const sprite = () => ({ scale: {}, anchor: { set() {} } });
+      const walk = sprite(), swing = sprite();
+      ctx._placeTrait(walk, entry, { _spriteBody: { x: 0, y: 0 } }, 'stand', dir, mirror, 0, 1);
+      ctx._placeStandaloneTrait(swing, entry, dir, mirror, 0, 0, 1);
+      const m = mirror ? -1 : 1;
+      const sign = dir === 'east' && reversed.includes(id) ? -m : m;
+      check('5 profile ' + id + '/' + dir + (mirror ? ' mirrored' : ''), [walk, swing].every(s =>
+        s.visible && s.x === m * raw.crownNudge[dir][0] && Math.sign(s.scale.x) === sign && s.scale.y > 0));
+    }
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

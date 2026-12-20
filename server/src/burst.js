@@ -242,7 +242,7 @@ export const burstMethods = {
          damage SOURCE would not grow a second copy of kill credit); `tag`
          rides through to the monster_hit payload so the caster's client can
          draw its own popup. */
-      const got = this._applyMonsterDot(zone, m, dmg, session.id, null, { burst: true, up: up > 1 });   /* v2.3.3518: + its UP */
+      const got = this._applyMonsterDot(zone, m, dmg, session.id, null, { burst: true, up: up > 1, el: element });   /* v2.3.3518: + its UP */
       dealt += got;
       xpDealt += got * this._combatXpDecay(ps, slot === 'ranged' ? 'bow' : slot === 'staff' ? 'staff' : 'sword', m.level);
     }

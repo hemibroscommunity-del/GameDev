@@ -2,10 +2,18 @@
  * coordinates directly. Test the full spawn table plus the GameRoom
  * wind-up, whiff, parry, interruption, sight and damage paths. */
 import assert from 'node:assert/strict';
+import { BASIC_WINDUP, SLIME_BURST } from '../src/telegraph.js';
+import { markThrowLanding, noteGroundWarning, resumeDeathWarning } from '../../src/game/fieldWarnings.js';
 import { GameRoom } from '../src/index.js';
+import { monsterSnapWire } from '../src/spawnscale.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { fieldNumber, fieldPattern, containsPart, fieldGuard } from '../src/fieldcombos.js';
+import { WEAPON_GEMS } from '../src/data.js';
+import { ELEM_UP, elementUpMult } from '../src/elemental.js';
 import { BESTIARY } from '../../src/data/fieldArt.js';
+import { BESTIARY as GUIDE } from '../../src/data/bestiary.js';
+import { CODEX_ENTRIES, CODEX_TYPES } from '../../src/data/monsterCodex.js';
+import { applyZoneVariant } from '../../src/data/monsterVariants.js';
 import { noteMoveCaps, moveGeometry } from '../../src/game/monsterMoves.js';
 import { drawTelegraphShape } from '../../src/rendering/systems/telegraphShapes.js';
 
@@ -24,6 +32,21 @@ const p = room.playerState[id];
 const quests = { tut_1: 'turnedIn' };
 const all = room._ensureZoneMonsters(WHEEL_ZONE);
 const seen = new Map();
+// These four species use the original Wheel sprites. Exercise the wire
+// and the same variant lookup as wsClient, including first-tier spawns.
+for (const [n, kind, sprite] of [[8, 'gobling', 'fireGoblin'], [10, 'snowling', 'snowman'],
+    [20, 'pebbling', 'rockmonster'], [22, 'sparklet', 'stormEye']]) {
+  const field = GUIDE[n], native = CODEX_ENTRIES[kind];
+  assert.deepEqual([field.name, field.type, field.land], [native.name, native.type, native.home]);
+  for (const m of all.filter(m => m.home === native.home)) {
+    const wire = monsterSnapWire(m);
+    assert.equal(wire.home, field.land);
+    const local = applyZoneVariant({ ...wire, archetype: wire.arch, type: wire.arch }, wire.home);
+    assert.equal(local.archetype, sprite, wire.id);
+  }
+}
+assert.deepEqual([14, 15, 24, 28].map(n => GUIDE[n].name),
+  ['Gale Serpent', 'Dust Devil', 'Thunderbird', 'Riptide Octopus']);
 for (const m of all) {
   if (!(m.tier >= 2)) { assert.equal(fieldNumber(m, { _quests: quests }), 0); continue; }
   const pool = BESTIARY.filter(a => a.land === m.home);
@@ -31,9 +54,26 @@ for (const m of all) {
   for (const ch of m.id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
   const key = fieldNumber(m, { _quests: quests });
   assert.equal(BESTIARY[key].id, pool[seed % pool.length].id);
+  const entry = GUIDE[key];
+  assert.equal(entry.id, BESTIARY[key].id);
+  assert.equal(entry.name, BESTIARY[key].name);
+  assert.equal(entry.land, room._rewardZone(WHEEL_ZONE, m));
+  assert.equal(entry.element, m.element);
+  assert.equal(entry.deathBurst, room._burstsOnDeath(m));
+  assert.deepEqual([...WEAPON_GEMS].filter(gem => elementUpMult(gem, m.element) === ELEM_UP.MULT),
+    [entry.weakness], entry.name);
   if (!seen.has(key)) seen.set(key, m);
 }
 assert.equal(seen.size, 33);
+assert.equal(GUIDE.length, seen.size);
+for (const field of ['id', 'name', 'attack', 'cue', 'counter', 'description']) {
+  assert.ok(GUIDE.every(entry => entry[field]?.trim()), field);
+  assert.equal(new Set(GUIDE.map(entry => entry[field])).size, seen.size, field);
+}
+for (const entry of GUIDE) assert.ok(CODEX_TYPES.includes(entry.type), entry.name);
+assert.equal(GUIDE[0].windupMs, SLIME_BURST.SWELL_MS);
+assert.equal(GUIDE[0].beats, 1);
+console.log('PASS all 33 bestiary entries match the field art, spawn elements, weaknesses and death bursts');
 assert.equal(fieldNumber(seen.get(2), {}), 0);
 assert.equal(fieldNumber(seen.get(9), { _quests: { tut_2: 'active' } }), 0);
 assert.equal(fieldNumber(seen.get(13), { _quests: { tut_3: 'complete' } }), 0);
@@ -44,6 +84,7 @@ noteMoveCaps({ monstermoves: true });
 const independent = new Set();
 const shapes = [];
 const gfx = {
+  ellipse(x, y, rx, ry) { assert.ok(Number.isFinite(x + y + rx + ry) && rx > 0 && ry > 0); shapes.push([x, y, rx, ry]); },
   circle(x, y, r) { assert.ok(Number.isFinite(x + y + r) && r > 0); shapes.push([x, y, r]); },
   arc(x, y, r, a, b) { assert.ok(Number.isFinite(x + y + r + a + b) && a < b); shapes.push([x, y, r, a, b]); },
   poly(pts) { assert.ok(pts.every(Number.isFinite)); shapes.push(pts); },
@@ -66,6 +107,67 @@ const reset = (n, dx = 70, dy = 0) => {
 const hit = () => room.eventBuffer.filter(e => e.type === 'monster_attack');
 const tick = (m, time) => { now = time; return room._resolveMonsterMove(WHEEL_ZONE, m, now); };
 assert.equal(start(reset(0)), false);
+// The basic attacks run even before any field moves unlock. Use the
+// worker's real event, geometry and expiry, with a spectator looking west.
+for (const arch of ['slime', 'snowman']) {
+  const m = { ...reset(0, -60), arch, variant: 'blueSlime', alive: true, curHp: 20 };
+  const S = { monsters: [m], player: { x: m.x + 60, y: m.y }, _worldScaleX: 0.7 };
+  room._startBasicWindup(WHEEL_ZONE, m, id, now, 'swing', 1500);
+  const swing = room.eventBuffer.at(-1).payload;
+  noteGroundWarning(S, m, swing, now);
+  const zones = S._telegraphZones;
+  assert.equal(zones.length, 1);
+  const z = zones[0];
+  assert.equal(z.duration, m._bwUntil - now);
+  assert.equal(z.geo.ux, -1);
+  const geom = room._basicAtkGeom(m, WHEEL_ZONE);
+  const r = geom.range * BASIC_WINDUP.WHIFF_GRACE;
+  assert.equal(z.r, r);
+  m.x += 13; // a shove during the swing
+  shapes.length = 0;
+  assert.ok(drawTelegraphShape(gfx, z, .5, 0xff582a, S));
+  assert.deepEqual(shapes[0], [m.x, m.y, r, r / geom.yScale]);
+  assert.ok(shapes.some(a => a[2] === r / 2));
+  shapes.length = 0;
+  m.curHp = 0;
+  drawTelegraphShape(gfx, z, .8, 0xff582a, S);
+  assert.equal(shapes.length, 0);
+  m.curHp = 20;
+  room._startBasicWindup(WHEEL_ZONE, m, id, now, 'throw', 1500);
+  noteGroundWarning(S, m, room.eventBuffer.at(-1).payload, now);
+  assert.equal(zones.length, 1);
+  assert.equal(zones[0].geo.shape, 'throw');
+  drawTelegraphShape(gfx, zones[0], .4, 0xff582a, S);
+  assert.equal(shapes.length, 0, 'aim has no invented destination');
+  const shot = { monsterId: m.id, tx: p.x, ty: p.y };
+  markThrowLanding(S, shot, 650, { t: .75 }, now);
+  assert.equal(zones.length, 0, 'no impact behind a blocking prop');
+  markThrowLanding(S, shot, 650, null, now);
+  assert.equal(zones[0].duration, 650);
+  S.player.x += 100;
+  drawTelegraphShape(gfx, zones[0], .5, 0xff582a, S);
+  assert.deepEqual(shapes[0], [shot.tx, shot.ty, room.SNOWBALL_HIT_RADIUS]);
+  noteGroundWarning(S, m, swing, now);
+  assert.ok(room._startSlimeBurst(WHEEL_ZONE, m, id, null, now));
+  const burst = room.eventBuffer.at(-1).payload;
+  noteGroundWarning(S, m, burst, now);
+  assert.deepEqual(zones.map(z => z.geo.shape), ['landing', 'burst']);
+  assert.equal(zones[1].duration, SLIME_BURST.SWELL_MS);
+  shapes.length = 0;
+  drawTelegraphShape(gfx, zones[1], .5, 0xff582a, S);
+  assert.deepEqual(shapes[0], [burst.ax, burst.ay, SLIME_BURST.RADIUS]);
+  noteGroundWarning(S, m, { ...burst, phase: 'execute' }, now);
+  assert.deepEqual(zones.map(z => z.geo.shape), ['landing']);
+  resumeDeathWarning(S, m, now + 900);
+  assert.equal(zones.length, 1, 'a living boss split is not a death fuse');
+  m.curHp = 0;
+  resumeDeathWarning(S, m, now + 900);
+  assert.equal(zones[1].ts, now);
+  assert.equal(zones[1].duration, SLIME_BURST.SWELL_MS);
+  assert.equal(zones[1].r, SLIME_BURST.RADIUS);
+  assert.equal(zones[1].ts + zones[1].duration, m._burstUntil);
+}
+console.log('PASS basic swings, frozen landings, blocked throws and slime fuses match worker geometry');
 // Verify a Worker with the signature switch off still starts a family
 // combo. It must carry the plain follow ring and no signature geometry.
 if (!room._moveKindOn('fieldmoves')) {
@@ -87,6 +189,8 @@ for (let n = 1; n <= 32; n++) {
   const packet = JSON.parse(JSON.stringify(room.eventBuffer[0].payload));
   const geo = moveGeometry(packet);
   assert.equal(geo.shape, 'field');
+  assert.equal(GUIDE[n].windupMs, geo.beats[0][0], GUIDE[n].name);
+  assert.equal(GUIDE[n].beats, geo.beats.length, GUIDE[n].name);
   assert.deepEqual(geo.beats, m._mvAim.beats);
   assert.deepEqual(geo.guard, m._mvAim.guard || null);
   assert.equal(!!geo.guard, [1, 5, 25, 31].includes(n));
@@ -150,6 +254,21 @@ for (const [n, front, side, rear] of [[5, 1, 1, .55], [25, 1, .55, 1], [31, .55,
   tick(shell, shell._mvUntil);
   assert.equal(fieldGuard(shell, { x: x - 60, y }), 1);
 }
+
+// The Dust Devil's gust reaches the shield in front even when the player
+// behind it was targeted first. Both players stand inside the same gust.
+const gust = reset(15, 110);
+const guard = room.playerState.p2 = { ...p, id: 'p2', x: p.x - 50,
+  blocking: true, ba: Math.PI, blockStartT: now };
+assert.ok(start(gust));
+const lane = gust._mvAim.beats[0][1];
+for (const player of [p, guard]) {
+  assert.ok(containsPart(lane, player.x - gust._mvAim.x, player.y - gust._mvAim.y));
+}
+tick(gust, gust._mvUntil);
+assert.deepEqual(hit().map(e => [e.payload.targetId, e.payload.blocked]), [['p2', true]]);
+assert.equal(p.hp, p.maxHp);
+delete room.playerState.p2;
 
 const pinch = reset(30);
 assert.ok(start(pinch));

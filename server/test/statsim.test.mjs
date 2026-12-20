@@ -36,7 +36,7 @@ setPagePartners(true);
 import { STAFF_BOLT, BOW_VOLLEY_WORTH } from '../src/combat.js';
 import { ZONES as SERVER_ZONES, BLOCK_STAMINA_COST } from '../src/data.js';
 import { SLIME_BURST, TELEGRAPH, BASIC_WINDUP } from '../src/telegraph.js';
-import { applyElementStatus, tickElementStatuses, elemAttackStat } from '../src/elemental.js';
+import { applyElementStatus, tickElementStatuses, elemAttackStat, ELEM_UP } from '../src/elemental.js';
 import {
   setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled, setProg3SharedEnabled,
   setProg3RelEnabled, setMilestonesRetired,
@@ -48,7 +48,7 @@ import { setOneFormulaEnabled } from '../../src/data/oneFormula.js'; /* v2.3.326
 import { BOW_VOLLEY } from '../../src/game/bowVolley.js';
 import {
   sceneSlime, offenseOf, rollHit, landedDmg, takenOf, burstOf, simulateStatScene, prepareStatScene, slimeDamagePreview,
-  SLIME_THROW, SLIME_SWING, SERVER_TICK_MS, BLUE_BURST, GUARD, SIM_STATS, sceneDie, hitsToDown, killStats, dotOf, thornOf,
+  DIRECT_ELEMENT_MULT, SLIME_THROW, SLIME_SWING, SERVER_TICK_MS, BLUE_BURST, GUARD, SIM_STATS, sceneDie, hitsToDown, killStats, dotOf, thornOf,
   guardHoldMs, walkPxPerSec, specialsOnABar, slimeSwingBlockCost /* v2.3.6987 */,
 } from '../../src/ui/mobile/sheet/statSim.js';
 import { rpgBlockSize } from '../../src/data/abilities.js';
@@ -181,6 +181,8 @@ for (const b of BUILDS) {
 {
   check('the volley\'s WORTH is the worker\'s', BOW_VOLLEY.WORTH === BOW_VOLLEY_WORTH, { client: BOW_VOLLEY.WORTH, worker: BOW_VOLLEY_WORTH });
   const sid = 'sim-wire';
+  const caps = { weaponshard: 1, elemup: true, bigorb: true, bowvolley: true };
+  check('the neutral direct-hit multiplier matches the worker', DIRECT_ELEMENT_MULT === ELEM_UP.DIRECT);
   const hitOnce = (ch, payload, dice) => {
     room.playerState[sid] = Object.assign(ch, { z: 'meadow', x: 500, y: 500, id: sid });
     const m = { id: 'sim-m', arch: 'fodder', level: slime.level, hp: 1e6, maxHp: 1e6, dmg: 10, alive: true, x: 520, y: 500, spawnX: 520, spawnY: 500, statuses: null };
@@ -197,19 +199,19 @@ for (const b of BUILDS) {
   let badArrow = null, badBolt = null, badPlain = null;
   for (const uV of [0, 0.5, 0.999999]) for (const uC of [0, 0.999]) {
     const bow = BUILDS[3].c();
-    const offB = offenseOf(bow, bow.rangedWeapon, slime);
+    const offB = offenseOf(bow, bow.rangedWeapon, slime, caps);
     const gotArrow = hitOnce(bow, { slot: 'ranged', special: true, part: 3 }, [uV, uC]);
     const wantArrow = landedDmg(rollHit(offB, uV, uC, true), 1, 3);
     if (gotArrow !== wantArrow) badArrow = badArrow || { uV, uC, worker: gotArrow, scene: wantArrow };
 
     const st = BUILDS[4].c();
-    const offS = offenseOf(st, st.staffWeapon, slime);
+    const offS = offenseOf(st, st.staffWeapon, slime, caps);
     const gotBolt = hitOnce(st, { slot: 'staff', special: true, orbs: 3 }, [uV, uC]);
     const wantBolt = landedDmg(rollHit(offS, uV, uC, true, STAFF_BIG_BOLT_BAND), 3, 1);
     if (gotBolt !== wantBolt) badBolt = badBolt || { uV, uC, worker: gotBolt, scene: wantBolt };
 
     const gs = BUILDS[1].c();
-    const offG = offenseOf(gs, gs.weapon, slime);
+    const offG = offenseOf(gs, gs.weapon, slime, caps);
     const gotPlain = hitOnce(gs, { slot: 'melee', special: false }, [uV, uC]);
     const wantPlain = landedDmg(rollHit(offG, uV, uC, false), 1, 1);
     if (gotPlain !== wantPlain) badPlain = badPlain || { uV, uC, worker: gotPlain, scene: wantPlain };
@@ -217,6 +219,26 @@ for (const b of BUILDS) {
   check('an ordinary swing lands what the scene prints (end to end through monster_damage)', !badPlain, badPlain);
   check('a volley arrow (part: 3) lands what the scene prints', !badArrow, badArrow);
   check('the big bolt (orbs: 3) lands what the scene prints', !badBolt, badBolt);
+  /* The volley lands on a single slime. Its first impact shoves, and
+     projectiles.js marks the other two noKb. */
+  for (let shot = 0; shot < 3; shot++) {
+    const bow = BUILDS[3].c();
+    Object.assign(bow.rangedWeapon, { element1: 'flame', shardLand: 'ember' });
+    const off = offenseOf(bow, bow.rangedWeapon, slime, caps);
+    const got = hitOnce(bow, { slot: 'ranged', special: true, part: 3, noKb: shot > 0 }, [0.5, 0.999]);
+    const want = landedDmg(rollHit(off, 0.5, 0.999, true), 1, 3, shot);
+    check(`a shard bow's volley arrow ${shot + 1} lands what the scene prints`, got === want, { worker: got, scene: want });
+  }
+  const hero = makeChar();
+  Object.assign(hero.weapon, { element1: 'flame', shardLand: 'ember' });
+  const firstHit = (flags) => prepareStatScene(hero, 'dmg', 'sword', 1, hero.weapon, false, flags)
+    .play(42)[0].beats.find((b) => b.k === 'hit').raw;
+  const oldHit = firstHit({ elemup: true });
+  check('a scene without either capability keeps the original swing',
+    firstHit({ weaponshard: 1, elemup: false }) === oldHit && firstHit({}) === oldHit);
+  check('a shard sword gets the neutral bonus in the actual scene',
+    firstHit(caps) === Math.max(oldHit + 1, Math.round(oldHit * ELEM_UP.DIRECT)));
+  check('even a one-point direct hit earns the minimum bonus', landedDmg({ dmg: 1, direct: true }, 1, 1) === 2);
   delete room.playerState[sid];
   room.monsters.meadow = [];
 }

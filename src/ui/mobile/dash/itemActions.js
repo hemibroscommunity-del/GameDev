@@ -22,6 +22,9 @@ import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { cue } from '@/game/eventSounds.js';
 import { askFishWeigh } from '@/game/fishWeigh.js';   /* v2.3.4151: v2.3.4036's Inspect, joined to the list */
 import { getState } from './common.js';
+import { itemDetailBus } from './itemDetailBus.js';
+import { SAY } from '@/data/say/itemDetail.js';
+import { say } from '@/game/say.js';
 import { eatBus } from '../eatBus.js';
 import { firemakingBus } from '../firemakingBus.js';
 import { chestRevealBus } from '../ChestReveal.jsx';
@@ -57,6 +60,7 @@ export function itemActionList(target, card) {
   const a = (card && card.actions) || {};
   const out = [];
   const add = (id, label, tone, extra) => out.push({ id, label, tone, off: false, why: '', attrs: null, ...(extra || null) });
+  if (a.applyShard) add('applyShard', say(SAY, 'itemDetail.applyShard'), 'primary', { attrs: { 'data-apply-shard': target.key } });
   if (a.light) add('light', 'Light fire', 'primary');
   if (a.eat) add('eat', 'Eat', 'primary');
   if (a.open) add('open', 'Open Golden Ticket', 'primary');
@@ -106,6 +110,10 @@ export function runItemAction(id, target, card, ui, opts) {
   const close = () => { try { if (ui && ui.close) ui.close(); } catch (e) { /* the screen went */ } };
   if (!target) return;
   switch (id) {
+    // v2.3.7431: a tap chooses a shard, never spends it. The picker has its own confirmation.
+    case 'applyShard':
+      if (target.kind === 'inventory' && card?.actions?.applyShard) itemDetailBus.open({ kind: 'shardWeapon', key: target.key });
+      return;
     /* v2.3.853: logs no longer cook directly -- they light a campfire. */
     case 'light': firemakingBus.open(target.key); close(); return;
     case 'eat': eatBus.open(target.key); close(); return;

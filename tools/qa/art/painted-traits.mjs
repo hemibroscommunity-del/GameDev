@@ -15,6 +15,7 @@ const styles = {
 };
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
+    import { getBroStyle, setBroStyle } from './src/game/broStyle.js';
     import { drawCharacterPortrait, portraitOptsFromPeer } from './src/rendering/characterPortrait.js';
     import { portraitLook } from './src/game/characterCreatorEffects.js';
     import { peerCosmeticsFromWire } from './src/networking/peerCosmetics.js';
@@ -31,6 +32,7 @@ const bundle = await build({
     import { SHIRT_CATALOG, getShirt, setShirt } from './src/rendering/traits/shirtCatalog.js';
     import { getShirtColor, setShirtColor } from './src/rendering/traits/shirtColorCatalog.js';
     window.qa = {
+      getBroStyle, setBroStyle,
       drawCharacterPortrait, portraitLook, peerCosmeticsFromWire, portraitOptsFromPeer,
       composeShirt, newBroShirtFrame, newBroGearUrl, framesOf, drawGearFrame, sliceCropped, SHEET,
       catalog: {
@@ -46,7 +48,8 @@ const bundle = await build({
       async draw(opts) {
         const canvas = document.createElement('canvas');
         await drawCharacterPortrait(canvas, opts);
-        if (!canvas.__btNewBro) throw Error('Expected the painted Bro');
+        const painted = !opts.todaysBody && (opts.broStyle ?? getBroStyle()) !== 'classic';
+        if (canvas.__btNewBro !== painted) throw Error('Wrong figure for ' + getBroStyle());
         return canvas;
       },
     };
@@ -95,6 +98,19 @@ async function portraits(styles) {
           continue;
         }
         if (changed < 4) throw Error('Missing art ' + key);
+        // One Eye's source looks left, Fierce's looks right. Both blue
+        // irises must end up ahead of the whites in the actual portrait.
+        if (group === 'eyeStyle' && (id === 'one-eye' || id === 'fierce') && (dir === 'east' || dir === 'west')) {
+          const rgba = new Uint8ClampedArray(native.buffer), width = Math.sqrt(native.length);
+          let iris = 0, white = 0, ni = 0, nw = 0;
+          for (let i = 0; i < native.length; i++) {
+            if (bare[i] === native[i]) continue;
+            const r = rgba[4*i], g = rgba[4*i+1], b = rgba[4*i+2];
+            if (b > r+28 && b > g+8) { iris += i % width; ni++; }
+            else if (r > 185 && g > 175 && b > 155) { white += i % width; nw++; }
+          }
+          if (!ni || !nw || (iris/ni - white/nw) * (dir === 'east' ? 1 : -1) <= 0) throw Error('Eye looks backwards ' + key);
+        }
         visible++;
         if (dir === 'south') {
           for (const [other, data] of previous) {
@@ -103,6 +119,14 @@ async function portraits(styles) {
           previous.set(id, native);
           const tinted = await pixels({ ...choice, ...swatches[group] });
           if (!diff(native, tinted)) throw Error('Swatch had no effect ' + key);
+          // The dye changes the linen but leaves the scarf, bolt, denim and other trim intact.
+          if (group === 'shirt') {
+            let kept = 0;
+            for (let i = 0; i < native.length; i++) {
+              if (native[i] !== plain[i] && native[i] === tinted[i]) kept++;
+            }
+            if (kept < 4) throw Error('Swatch erased the trim ' + key);
+          }
           recolored++;
         }
       }
@@ -199,11 +223,12 @@ const browser = process.env.BROWSER === 'webkit'
   ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
 try {
   const page = await browser.newPage();
-  const errors = [];
+  const errors = [], loaded = new Set();
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', res => { if (res.status() >= 400) errors.push(res.url()); });
   await page.route('http://local.test/**', route => {
     const file = new URL(route.request().url()).pathname;
+    loaded.add(file);
     if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<body></body>' });
     const path = resolve(root, '.' + file);
     return path.startsWith(root + sep) && existsSync(path)
@@ -217,8 +242,8 @@ try {
   await page.evaluate(fabricFit);
   const counts = await page.evaluate(portraits, styles);
   const total = Object.values(styles).flat().length;
-  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 7, 8]);
-  assert.equal(total, 80);
+  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 8, 11]);
+  assert.equal(total, 85);
   assert.equal(counts.visible + counts.hidden, total * 8);
   assert.equal(counts.recolored, total);
   console.log('Portraits passed', counts);
@@ -237,6 +262,45 @@ try {
     if (local.toDataURL() !== peer.toDataURL()) throw Error('Restored and peer portraits differ');
   });
   console.log('Local selection and peer portrait passed after reload');
+  // Compare every facing to the original figure, even when switching
+  // on a page which started out using the new character sheets.
+  const originalLooks = (todaysBody = false) => page.evaluate(async original => {
+    const { draw, portraitLook } = window.qa;
+    const rows = [];
+    for (const previewDir of ['south', 'southwest', 'west', 'northwest', 'north', 'northeast', 'east', 'southeast']) {
+      for (const look of [{}, { hairSel: 'wavy', headwearSel: 'wizard-hat', eyeStyleSel: 'sleepy',
+          shirtSel: 'tshirt', hairColorSel: 'teal', shirtColorSel: 'red' },
+        { hairSel: 'long', facialHairSel: 'beard', beardColorSel: 'white', shirtSel: 'tshirt' }]) {
+        const canvas = await draw({ ...portraitLook({ previewDir, ...look }), todaysBody: original });
+        rows.push(canvas.toDataURL());
+        canvas.width = canvas.height = 0;
+      }
+    }
+    return rows;
+  }, todaysBody);
+  const portrait = () => page.evaluate(async () => (await window.qa.draw({
+    dir: 'southwest', headwear: 'arabian-robe', facialHair: 'boxed', shirt: 'runic',
+  })).toDataURL());
+  const initial = await portrait();
+  const original = await originalLooks(true);
+  await page.evaluate(() => window.qa.setBroStyle('classic'));
+  const retro = await portrait();
+  assert.notEqual(retro, initial);
+  assert.deepEqual(await originalLooks(), original);
+  loaded.clear();
+  await start();
+  assert.equal(await page.evaluate(() => window.qa.getBroStyle()), 'classic');
+  assert.equal(await portrait(), retro);
+  assert.deepEqual(await page.evaluate(() => window.qa.read()), outfit);
+  assert.deepEqual(await originalLooks(), original);
+  for (const d of ['south', 'southwest', 'north', 'northeast', 'east']) {
+    assert(loaded.has('/sprites/player/stand-' + d + '.png'), 'Missing original standing art ' + d);
+  }
+  assert.deepEqual([...loaded].filter(f => f.includes('/newbro/') || f.includes('/painted-')), []);
+  console.log('Classic matched the original art across 24 previews before and after reload');
+  await page.evaluate(() => window.qa.setBroStyle('default'));
+  assert.equal(await portrait(), initial);
+  await start();   // Release the portrait cache before loading the animation sheets.
   const frames = await page.evaluate(shirts, styles.shirt);
   assert.equal(frames, 119 * styles.shirt.length);
   assert.deepEqual(errors, []);

@@ -264,8 +264,10 @@ function watchReads(room) {
   };
 }
 
-async function newRoom() {
-  const st = makeStorage(new Map([['rpg:' + A, rec()], ['rpg:' + B, rec()]]));
+async function newRoom(row) {
+  const hold = rec();
+  if (row?.name === 'weapon_gem') hold.weapon = { type: 'greatsword', gearBase: 'copper', tierMult: 1.12 };
+  const st = makeStorage(new Map([['rpg:' + A, hold], ['rpg:' + B, rec()]]));
   const writes = [];
   const put = st.storage.put;
   st.storage.put = async function (k, v) {
@@ -370,7 +372,7 @@ function casesOf(row) {
 }
 let plantedOnce = false;
 async function runSocketRow(row) {
-  const w = await newRoom();
+  const w = await newRoom(row);
   if (PLANT && row.name === 'achv_title' && !plantedOnce) {
     plantedOnce = true;
     w.room._achvTitle = function (session, p) { const ps = this.playerState[session.id]; if (ps && p) ps[p.id] = p; };
@@ -382,6 +384,13 @@ async function runSocketRow(row) {
     const ctx = { other: B };
     const vals = {};
     for (const f of fields) vals[f] = plain(f, ctx);
+    /* v2.3.7431: exercise both exclusive forms. A shard with a gem
+       would always fail before the weapon ID is read. */
+    if (row.name === 'weapon_gem') {
+      vals.slot = 'weapon';
+      if (field === 'gem') { delete vals.shard; delete vals.gid; }
+      else { delete vals.gem; vals.shard = 'ember'; vals.gid = w.room.playerState[A].weapon.gid; }
+    }
     let v = make();
     if (v === OTHER) v = B;
     if (field !== '(body)') vals[field] = v;

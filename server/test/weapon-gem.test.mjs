@@ -41,6 +41,7 @@ import * as EL from '../src/elemental.js';
 import { LIVEOPS } from '../src/liveops.js';
 import { GEM_EXTRACT_BASE_COST, BLACKSMITH_TIERS, WEAPON_GEMS, GEM_SET_XP } from '../src/data.js';
 import { weaponSig } from '../src/salvage.js';
+import { weaponIdGive } from '../src/stash.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 /* v2.3.4924: plays the world (the Wheel), off retired-lands.test's FIXTURES
    list: the fight is on the Wheel's plain monsters, the frozen chase where a
@@ -136,6 +137,7 @@ const ask = async (payload) => {
 {
   const sync = ws.sent.find((m) => m.type === 'state_sync' && m.caps);
   check('caps.weapongem is advertised', !!sync && sync.caps.weapongem === true, sync && sync.caps.weapongem);
+  check('caps.weaponshard enables direct application', sync?.caps.weaponshard === 1 && LIVEOPS.FLAG_NAME_RE.test('weaponshard'));
   check('caps.monsterhold is advertised', !!sync && sync.caps.monsterhold === true, sync && sync.caps.monsterhold);
   check('...both under names the liveflags route accepts (lower case: kill switches)', LIVEOPS.FLAG_NAME_RE.test('weapongem') && LIVEOPS.FLAG_NAME_RE.test('monsterhold'));
   check('the receipt is privileged (a client cannot forge it on another screen)', PRIVILEGED_EVENTS.has('weapon_gem_result'));
@@ -231,6 +233,7 @@ const ask = async (payload) => {
   const ws2 = fakeWs();
   await join(ws2, PID);
   const sync = ws2.sent.find((m) => m.type === 'state_sync' && m.caps);
+  check('the shard action also needs weapon gems', !sync?.caps.weaponshard);
   check('...and the next join is told it is off (the game keeps its old slot)', !!sync && sync.caps.weapongem === false, sync && sync.caps.weapongem);
   ws = ws2;
   delete room._liveFlags.weapongem;
@@ -538,6 +541,136 @@ const hit = async (m, extra) => {
   const w1 = state.writes.length;
   await ask({ slot: 'weapon', gem: 'frost' });
   check('...a refusal writes nothing', state.writes.slice(w1).filter((k) => k.indexOf(PID) >= 0).length === 0, state.writes.slice(w1));
+}
+
+// ── 14. v2.3.7431: a shard goes straight into the chosen empty weapon ──
+if (room._weaponShardOff()) {
+  /* An existing shard stays spent even with new applications switched off.
+     Existing gem setting must still work against the same worker. */
+  ps().weapon = weaponIdGive(copperSword({ element1: 'flame', shardLand: 'ember', tier: 'elemental' }));
+  setGems({ polished_flame: 1 });
+  ps().coins = 5000;
+  ps().inventory.shard_ember = 1;
+  await room.webSocketMessage(ws, JSON.stringify({ type: 'amulet_forge_request', payload: { op: 'extract', target: 'weapon' } }));
+  const r = await ask({ slot: 'weapon', shard: 'ember', gid: ps().weapon.gid });
+  check('switch off keeps old shards spent and rejects new ones', r?.reason === 'off' && !ps().weapon.shardLand
+    && !ps().weapon.element1 && ps().inventory.shard_ember === 1 && gems().polished_flame === 1, r);
+  const g = await ask({ slot: 'weapon', gem: 'flame' });
+  check('switch off still sets a polished gem', g?.ok && !ps().weapon.shardLand && !gems().polished_flame, g);
+} else {
+  const gid = 'g1.1.abcd';
+  const request = { slot: 'weapon', shard: 'ember', gid };
+  const extract = async () => {
+    NOW += 1000;
+    await room.webSocketMessage(ws, JSON.stringify({ type: 'amulet_forge_request', payload: { op: 'extract', target: 'weapon' } }));
+  };
+  ps().weapon = copperSword({ gid });
+  ps().staffWeapon = null;
+  setGems({ polished_flame: 1, raw_flame: 2, polished_storm: 1 });
+  ps().inventory.shard_ember = 2;
+  ps().lifeSkills.enchanting = { level: 20, xp: 0 };
+  const before = JSON.stringify([ps().weapon, ps().inventory, ps().lifeSkills]);
+  const start = state.writes.length;
+  for (const [args, reason] of [
+    [{ shard: '__proto__' }, 'bad_shard'], [{ shard: 'constructor' }, 'bad_shard'],
+    [{ shard: ['ember'] }, 'bad_shard'], [{ shard: null }, 'bad_shard'],
+    [{ gem: 'flame' }, 'bad_shard'], [{ slot: 'shield' }, 'bad_slot'],
+    [{ slot: 'staffWeapon' }, 'no_weapon'], [{ shard: 'frost' }, 'no_shard'],
+    [{ gid: undefined }, 'changed'], [{ gid: null }, 'changed'],
+  ]) {
+    const r = await ask({ ...request, ...args });
+    check('bad shard request ' + JSON.stringify(args) + ' refused with ' + reason, r?.ok === false && r.reason === reason, r);
+  }
+  const stale = await ask({ ...request, gid: 'g2.1.abcd' });
+  check('a different sword in the same slot refuses the shard and echoes only the requested id',
+    stale?.reason === 'changed' && stale.gid === 'g2.1.abcd', stale);
+  for (const bad of [[gid], 'invalid', {}]) {
+    const r = await ask({ ...request, gid: bad });
+    check('a malformed weapon id cannot be echoed or spend a shard', r?.reason === 'changed' && r.gid === null, r);
+  }
+  delete ps().weapon.gid;
+  const missing = await ask({ ...request, gid: null });
+  check('two missing ids never count as a match', missing?.reason === 'changed' && missing.gid === null, missing);
+  ps().weapon.gid = gid;
+  room._liveFlags = { ...room._liveFlags, weaponshard: false };
+  let r = await ask(request);
+  check('shard switch refuses with the resolved land and element', r?.reason === 'off' && r.shard === 'ember' && r.gem === 'flame', r);
+  delete room._liveFlags.weaponshard;
+  ps()._gearLockUntil = NOW + 60000;
+  r = await ask(request);
+  ps()._gearLockUntil = 0;
+  check('a guard holds shard application too', r?.reason === 'locked' && r.shard === 'ember' && r.gid === gid, r);
+  ps().dying = true;
+  r = await ask(request);
+  ps().dying = false;
+  check('cannot apply while down', r?.reason === 'down', r);
+  check('refusals spend, grant and save nothing', before === JSON.stringify([ps().weapon, ps().inventory, ps().lifeSkills])
+    && !state.writes.slice(start).includes('rpg:' + PID));
+  const xp = enchTotal();
+  r = await ask(request);
+  const echo = ws.sent.find((m) => m.type === 'player_state')?.payload;
+  check('one shard gives the requested equipped sword a permanent element', r?.ok && r.gid === gid && r.shard === 'ember' && r.gem === 'flame'
+    && r.name === 'Copper Flame Shard Great Sword' && ps().weapon.tierMult === 1.12 && ps().inventory.shard_ember === 1, r);
+  check('a single save and player_state include the changed sword and bag', state.writes.slice(start).filter((k) => k === 'rpg:' + PID).length === 1
+    && echo?.weapon?.shardLand === 'ember' && echo.weapon.gid === gid && echo.inventory.shard_ember === 1);
+  check('no XP, no rolled gem, no consumption of gem or its unpaid XP', r?.xp === 0 && enchTotal() === xp
+    && ps().lifeSkills.gemsUnpaid.flame === 1 && gems().polished_flame === 1 && gems().raw_flame === 2);
+  r = await ask(request);
+  check('a repeated tap cannot spend a second shard', r?.reason === 'full' && ps().inventory.shard_ember === 1, r);
+
+  ws = fakeWs();
+  await join(ws, PID);
+  check('the sword and its shard source survive relog', ps().weapon.gid === gid && ps().weapon.shardLand === 'ember'
+    && ps().weapon.element1 === 'flame' && ps().inventory.shard_ember === 1, ps().weapon);
+  const m = target(0);
+  ps().activeSlot = 'melee';
+  await hit(m, { element: 'water' });
+  check('a shard burns on impact and supplies the server mark', !!m.statuses?.burn && impact(m)?.el === 'flame', impact(m));
+  ps().coins = 0;
+  await extract();
+  check('an unpaid Take out leaves the applied shard intact', ps().weapon.shardLand === 'ember');
+  ps().coins = 5000;
+  await extract();
+  check('paid Take out clears the element and marker and never creates a gem or returns the shard',
+    ps().coins === 5000 - Math.ceil(GEM_EXTRACT_BASE_COST * 1.12) && !ps().weapon.shardLand && !ps().weapon.element1
+    && gems().polished_flame === 1 && ps().inventory.shard_ember === 1, ps().weapon);
+  r = await ask({ slot: 'weapon', gem: 'flame' });
+  check('a real polished gem still awards the existing XP', r?.ok && r.xp === 400 && !ps().weapon.shardLand, r);
+
+  ps().weapon = copperSword({ gid, gearBase: 'mythril' });
+  ps().inventory.shard_ember = 2;
+  await ask(request);
+  r = await ask(request);
+  check('a shard cannot fill the second slot', r?.reason === 'full' && !ps().weapon.element2 && ps().inventory.shard_ember === 1, r);
+  r = await ask({ slot: 'weapon', gem: 'storm' });
+  check('a polished second gem works alongside a shard', r?.ok && r.xp === 400 && ps().weapon.shardLand === 'ember'
+    && ps().weapon.element2 === 'storm' && WG.weaponHitElement(ps().weapon, true) === 'storm', r);
+  await extract();
+  check('only the polished slot comes back from a fusion', !ps().weapon.shardLand && !ps().weapon.element1 && !ps().weapon.element2
+    && !gems().polished_flame && gems().polished_storm === 1, gems());
+
+  ps().weapon = copperSword({ gid });
+  await ask(request);
+  ps().weaponStash = [room._sanitizeWeapon(ps().weapon)];
+  ps().weapon = null;
+  const listed = await room._mktPlaceOrder({ type: 'sell', category: 'weapon', subtype: 'greatsword', tierKey: 'copper', price: 120,
+    tierLabel: 'Copper', playerName: 'T', playerId: PID, stashIndex: 0, gid });
+  check('the Exchange cannot sell a spent shard as a recoverable gem', listed?.ok === false && listed.code === 'exchange.clearShard' && /shard/.test(listed.error)
+    && ps().weaponStash[0]?.shardLand === 'ember', listed);
+  ws.sent.length = 0;
+  NOW += 1000;
+  await room.webSocketMessage(ws, JSON.stringify({ type: 'smith_salvage', payload: { field: 'weaponStash', idx: 0, gid, sig: weaponSig(ps().weaponStash[0]) } }));
+  const sr = ws.sent.find((v) => v.type === 'smith_salvage_result')?.payload;
+  check('salvage gives bars but cannot turn a shard into a gem', sr?.ok && !sr.gems && !gems().polished_flame && !ps().inventory.shard_ember, sr);
+  const lands = { frost: 'frost', ember: 'flame', sky: 'wind', hollows: 'stone', thunder: 'storm', tidal: 'water', mist: 'venom', verdant: 'flora', meadow: 'flora' };
+  for (const [land, element] of Object.entries(lands)) {
+    const slot = land === 'sky' ? 'rangedWeapon' : 'staffWeapon';
+    ps()[slot] = weaponIdGive({ type: slot === 'rangedWeapon' ? 'bow' : 'staff', tierMult: 1, gearBase: 'ww_pine' });
+    ps().inventory['shard_' + land] = 1;
+    r = await ask({ slot, shard: land, gid: ps()[slot].gid });
+    check('one ' + land + ' shard goes on ' + slot + ' as ' + element, r?.ok && r.gid === ps()[slot].gid && r.gem === element && r.shard === land
+      && ps()[slot].element1 === element && !ps().inventory['shard_' + land], r);
+  }
 }
 
 check('weaponGemName: an unknown base names no metal ("Flame Sword", the old drop\'s own name)', weaponGemName({ type: 'sword', element1: 'flame' }) === 'Flame Sword', weaponGemName({ type: 'sword', element1: 'flame' }));

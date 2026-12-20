@@ -1,34 +1,29 @@
 /* ═══ v2.3.6641: THE CONTROLLER, ONE SHELL ON THE BAND (card PAD part 3; src/game/padSkin.js) ═══
  *
- * The owner, 2026-11-25, after trying part 1's two grips: "The controller is
- * too large and doesn't connect in a seamless way to the dashboard. The
- * shape also doesn't make much sense. ... Make the jump button turn into the
- * shield button while in combat."  What the controller's rules DO, over the
- * phones a player holds (upright 360 to 430 wide, sideways 667 to 932),
- * played on the module with the art's own measured numbers (padArt.js):
+ * Jump, Block and Attack each have a permanent action well. Test the
+ * positions and touch boxes against the measured art on phones, including
+ * the transition between the two- and three-weapon rail layouts.
  *
  *   1. THE SHELL: as wide as the column, 280/920 of the scale tall, the
  *      scale stopping at the owner's 430 px phone (131 px: never larger);
  *      the cuts leave the rail a width of its own; at 430 the card's sizes.
  *   2. CLEAR OF THE OUTLINE: every well's art inside the housing's measured
- *      dark inside (insideShell), at every screen; the top row's art never
- *      under 0.8 of its scale.
+ *      dark inside (insideShell), at every screen with full-size art.
  *   3. TOUCH BOXES: each at least 44 px, holding its art, inside the screen
  *      and over the band, and no two over each other.  v2.3.6642: Whirlwind and
  *      Shield Bash too, in the right lobe's tier while either shows (3c,
  *      3f-3p: inside its outline, clear of every socketed box, 44 px, only
  *      when shown, nothing moved by their coming).
- *   4. THE WELLS AND THE FIGHT: Jump the big well out of a fight and the
- *      middle one in it, Block the other way round; Skate and Charge the one
- *      mobility well, never two; a control's spot is the screen's and the
- *      fight's alone; a control with no well keeps today's place.
+ *   4. THE WELLS AND THE FIGHT: Block, Jump and Attack keep their own
+ *      positions both in and out of combat. Skate and Charge use the one
+ *      mobility well, never two. A control with no well keeps its place.
  *   5. FACES: Block wears the shield; unavailable dims; the cooldown's dark
  *      sector is what is left of it; ready glows, active rings; Attack wears
  *      the weapon in hand (and its CSS says the same); a weapon well lit on
  *      the weapon in hand, its icon when the slot holds one.
  *   6. THE SWITCH: on unless `?padskin=0` is thrown; every picture named.
  *   7. THE ART: exactly the pieces drawn on disk (part 1's gone), 256
- *      colours or fewer, 2 px a CSS px at their biggest, under 200 kB.
+ *      colours or fewer, at least 2 px a CSS px at their biggest, under 200 kB.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,9 +42,11 @@ function check(name, cond, detail) {
   else { failures++; console.log('FAIL ' + name + (detail === undefined ? '' : '  ' + JSON.stringify(detail).slice(0, 600))); }
 }
 const SCREENS = [
+  [false, 450], [false, 455], [false, 310], [false, 320], [false, 330], [false, 340],
   [false, 430], [false, 414], [false, 393], [false, 390], [false, 375], [false, 360],
   [true, 932], [true, 896], [true, 852], [true, 844], [true, 775], [true, 667],
 ];
+const railCentre = (L) => (L.shell.cutL + L.shell.w - L.shell.cutR) / 2;
 const near = (a, b, e) => Math.abs(a - b) <= e;
 
 /* ── 1. the shell ── */
@@ -65,10 +62,10 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
   }
   check('1a. the shell spans the column, 280/920 of the scale tall, the scale stopping at 430 px', bad.length === 0, bad);
   const U = padLayout(false, 430), W = U.wells;
-  const want = [['shell', U.shell.h, 131], ['attack', W.attack.d, 65], ['big', W.big.d, 65], ['mobility', W.mobility.d, 37],
+  const want = [['shell', U.shell.h, 131], ['attack', W.attack.d, 61], ['big', W.big.d, 61], ['block', W.block.d, 61], ['mobility', W.mobility.d, 37],
     ['mid', W.mid.d, 37], ['special', W.special.d, 37], ['w1', W.w1.d, 40], ['w2', W.w2.d, 40], ['w3', W.w3.d, 40], ['stick', W.stick.d, 83]];
   const off = want.filter((x) => !near(x[1], x[2], 1.5));
-  check('1b. at the owner\'s 430 px: the shell 131, Attack and the big button 65, the small wells 37, the weapon wells 40, the stick 83', off.length === 0, off);
+  check('1b. at the owner\'s 430 px: the shell 131, Block, Jump and Attack 61, the small wells 37, the weapon wells 40, the stick 83', off.length === 0, off);
   check('1c. a wider column (932 sideways) is no taller than 430 upright: the rail stretches', padLayout(true, 932).shell.h === U.shell.h && padLayout(true, 932).wells.attack.d === W.attack.d);
   check('1d. a narrower column draws smaller (375: under 430\'s)', padLayout(false, 375).shell.h < U.shell.h && padLayout(false, 375).wells.attack.d < W.attack.d);
   /* the right lobe hangs off the right edge, the stick off the left: the same
@@ -76,8 +73,8 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
   const S = padLayout(true, 932).wells;
   check('1e. the right lobe keeps to the right edge and the stick to the left as the column widens',
     near(430 - W.attack.x, 932 - S.attack.x, 0.01) && near(W.stick.x, S.stick.x, 0.01) && near(430 - W.big.x, 932 - S.big.x, 0.01));
-  check('1f. the weapon wells sit on the rail, between the stick and the big button, at every screen',
-    SCREENS.every(([l, vw]) => { const w = padLayout(l, vw).wells; return w.w1.x > w.stick.x && w.w3.x < w.big.x && w.w1.x < w.w2.x && w.w2.x < w.w3.x; }));
+  check('1f. the weapons stay between stick and Block with the rail in slot order',
+    SCREENS.every(([l, vw]) => { const w = padLayout(l, vw).wells; return w.w1.x > w.stick.x && w.w3.x < w.block.x && w.w1.x < w.w2.x && (w.w3.y > w.w2.y || w.w2.x < w.w3.x); }));
 }
 
 /* ── 2. clear of the outline ── */
@@ -89,19 +86,19 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
       const w = L.wells[n];
       if (!insideShell(L, w.x, w.y, w.d / 2, 0)) bad.push([vw, n]);
     }
-    for (const n of ['mobility', 'mid', 'special']) if (L.wells[n].d < 0.8 * 80 * L.s - 1e-6) small.push([vw, n, L.wells[n].d]);
+    for (const n of ['mobility', 'mid', 'special']) if (!near(L.wells[n].d, 80 * L.s, 1e-6)) small.push([vw, n, L.wells[n].d]);
   }
   check('2a. every well\'s art inside the shell\'s gold outline, at every screen', bad.length === 0, bad);
-  check('2b. the top row\'s art never under 0.8 of its scale (what gives on a narrow phone)', small.length === 0, small);
+  check('2b. upper action faces keep their full size at every scale', small.length === 0, small);
   const L = padLayout(false, 430);
   check('2c. insideShell refuses a well over the outline (the stick 20 px left, Special 20 px up, a well under the band)',
     !insideShell(L, L.wells.stick.x - 20, L.wells.stick.y, L.wells.stick.d / 2, 0)
     && !insideShell(L, L.wells.special.x, L.wells.special.y + 20, L.wells.special.d / 2, 0)
     && !insideShell(L, L.wells.w2.x, 0, L.wells.w2.d / 2, 0)
     && !insideShell(L, L.wells.attack.x + 30, L.wells.attack.y, L.wells.attack.d / 2, 0));
-  check('2d. at 430 the top row is the owner\'s, unspread (101 and 100 of the reference between centres)',
-    near(L.wells.mid.x - L.wells.mobility.x, 101 * L.s, 0.01) && near(L.wells.special.x - L.wells.mid.x, 100 * L.s, 0.01)
-    && near(L.wells.mobility.x, 430 - (920 - REF_SLOTS.mobility[0]) * L.s, 0.01));
+  check('2d. at 430 the upper wells line up with the three actions, with equal spacing',
+    near(L.wells.mid.x - L.wells.mobility.x, 148 * L.s, 0.01) && near(L.wells.special.x - L.wells.mid.x, 148 * L.s, 0.01)
+    && L.wells.mobility.x === L.wells.block.x && L.wells.mid.x === L.wells.big.x && L.wells.special.x === L.wells.attack.x);
   check('2e. no shell inside, no answer', insideShell(L, 10, 10, 1, 0, {}) === false && insideShell(null, 10, 10, 1, 0) === false);
 }
 
@@ -178,14 +175,14 @@ const ALL = (L) => {
   const before = JSON.stringify(padLayout(false, 390));
   const L2 = padLayout(false, 390); specialLayout(L2, { bash: true, whirl: true }); specialSpot('whirl', L2, { whirl: true });
   check('3k. the socketed controls never move for them (the layout untouched by the tier)', JSON.stringify(L2) === before);
-  check('3l. Whirlwind over Special and Shield Bash over the mobility well (the shield, the big well, under it), above the top row',
+  check('3l. Whirlwind over Special and Shield Bash over the mobility well (the shield below it), above the top row',
     SPECIAL_COLS.whirl === 'special' && SPECIAL_COLS.bash === 'mobility'
     && near(both.wells.whirl.x, L.wells.special.x, 1e-9) && near(both.wells.bash.x, L.wells.mobility.x, 1e-9)
     && both.wells.whirl.box.y - both.wells.whirl.box.size / 2 > L.wells.special.box.y + L.wells.special.box.size / 2);
   /* the tier is modest: one row of the top row's size (the owner: "too large") */
   const rises = SCREENS.map(([l, vw]) => { const P = padLayout(l, vw); return [vw, specialLayout(P, { whirl: true }).rise, P.shell.h]; });
-  check('3m. the tier is one row: the right lobe at most 45 px taller (a third of the shell), never shorter than needed',
-    rises.every(([vw, r, h]) => r > 0 && r <= 45 && r <= h / 2.5), rises);
+  check('3m. the tier adds at most 45 px and can use 41 px even on the shortest shell',
+    rises.every(([vw, r, h]) => r > 0 && r <= 45 && r <= Math.max(41, h / 2.5)), rises);
   const S0 = specialSpot('whirl', L, { whirl: true }), w0 = both.wells.whirl;
   check('3n. a spot is its well: the box\'s edge from the right, its bottom over the band, the face the well\'s size, drawn `dy` lower',
     !!S0 && S0.size === Math.round(w0.box.size) && S0.edge === Math.round(430 - w0.box.x - S0.size / 2) && S0.bottom === Math.round(w0.box.y - S0.size / 2)
@@ -197,12 +194,10 @@ const ALL = (L) => {
   check('3o. the tier\'s inside: the lobe\'s top lifted by the rise, no further; the left lobe and the rail unmoved',
     flat(24) === true && insideShell(R, x, (280 - 24) * L.s + 40 + 3, 2, 0) === false
     && insideShell(R, L.wells.stick.x, (280 - 52) * L.s + 3, 1, 0) === false
-    && insideShell(R, 200, (280 - 168) * L.s + 3, 2, 0) === false && TIER_BAND.top < TIER_BAND.bottom);
-  /* inside the band the shoulder is stretched, not lifted: at its column
-     (ref x 575, its top about row 97, in part 3's gold; v2.3.6645, the
-     steel's shoulder 20 further left: x 555, its top about row 93) the
-     inside reaches the stretched height, under the lifted one */
-  const xs = 430 - (920 - 555) * L.s;
+    && insideShell(R, railCentre(L), (280 - 168) * L.s + 3, 2, 0) === false && TIER_BAND.top < TIER_BAND.bottom);
+  /* The straight section expands to fit the actions. Sample the curved
+     shoulder 55 reference units into the right slice. */
+  const xs = L.shell.w - L.shell.cutR + 55 * L.s;
   check('3o2. in the stretched band the shoulder is stretched (under the lifted height), over it the rows lifted whole',
     insideShell(R, xs, 90, 0.5, 0) === true && insideShell(L, xs, 90, 0.5, 0) === false && insideShell(R, xs, 110, 0.5, 0) === false);
   /* the band is where the right lobe's left wall is steep, so stretched it
@@ -250,9 +245,9 @@ const ALL = (L) => {
 
 /* ── 4. the wells and the fight ── */
 {
-  check('4a. out of a fight: Jump the big well, Block the middle one', wellOf('jump', false) === 'big' && wellOf('block', false) === 'mid');
-  check('4b. in a fight: Block the big well, Jump the middle one (small: nothing lost)', wellOf('jump', true) === 'mid' && wellOf('block', true) === 'big');
-  check('4c. a fight is only `true` (a truthy stand-in is no fight)', wellOf('jump', 1) === 'big' && wellOf('block', 'yes') === 'mid');
+  check('4a. out of a fight: Jump and Block have dedicated wells', wellOf('jump', false) === 'big' && wellOf('block', false) === 'block');
+  check('4b. in a fight: Block, Jump and Attack stay put', wellOf('jump', true) === 'big' && wellOf('block', true) === 'block' && wellOf('attack', true) === 'attack');
+  check('4c. older callers cannot move either control with a truthy argument', wellOf('jump', 1) === 'big' && wellOf('block', 'yes') === 'block');
   check('4d. Skate and Charge share the mobility well; Attack and Special their own; the rest none',
     wellOf('skate') === 'mobility' && wellOf('charge') === 'mobility' && wellOf('attack') === 'attack' && wellOf('special') === 'special'
     && ['sprint', 'whirlwind', 'bash', 'quickeat', 'trap', 'burst', 'talk', '', null].every((n) => wellOf(n, true) === null && wellOf(n, false) === null));
@@ -261,16 +256,20 @@ const ALL = (L) => {
   const bad = [];
   for (const [land, vw] of SCREENS) {
     const L = padLayout(land, vw);
-    const jb = padSpot('jump', L, 64, false), bb = padSpot('block', L, 56, true);
-    const jm = padSpot('jump', L, 64, true), bm = padSpot('block', L, 56, false);
-    if (jb.edge !== bb.edge || jb.bottom !== bb.bottom || jb.size !== bb.size) bad.push([vw, 'big']);
-    if (jm.edge !== bm.edge || jm.bottom !== bm.bottom || jm.face !== bm.face) bad.push([vw, 'mid']);
-    const b = L.wells.big.box;
-    if (jb.edge !== Math.round(vw - b.x - Math.round(b.size) / 2) || jb.bottom !== Math.round(b.y - Math.round(b.size) / 2) || jb.face !== Math.round(L.wells.big.d)) bad.push([vw, 'place', jb]);
+    for (const [name, well] of [['block', 'block'], ['jump', 'big'], ['attack', 'attack']]) {
+      const spot = padSpot(name, L, 64, false);
+      const fight = padSpot(name, L, 64, true);
+      const w = L.wells[well], b = w.box, size = Math.round(b.size);
+      if (JSON.stringify(spot) !== JSON.stringify(fight)) bad.push([vw, name, 'moved']);
+      if (spot.well !== well || spot.side !== 'right' || spot.size !== size || spot.face !== Math.round(w.d)
+          || spot.edge !== Math.round(vw - b.x - size / 2) || spot.bottom !== Math.round(b.y - size / 2)) bad.push([vw, name, spot]);
+    }
+    const { block, big, attack } = L.wells;
+    if (!(block.x < big.x && big.x < attack.x && block.y === big.y && big.y === attack.y
+      && block.d === big.d && big.d === attack.d)) bad.push([vw, 'lower row']);
     if (padSpot('skate', L, 48).edge !== padSpot('charge', L, 52).edge) bad.push([vw, 'mobility']);
-    if (jb.well !== 'big' || jm.well !== 'mid' || jb.side !== 'right') bad.push([vw, 'named']);
   }
-  check('4f. the big well is the same box for Jump and for Block (so the swap moves nothing), and the middle well too', bad.length === 0, bad);
+  check('4f. from left to right, Block, Jump and Attack keep equal-sized wells and identical touch boxes through a fight', bad.length === 0, bad);
   const L = padLayout(false, 430);
   check('4g. a box is 44 at least, never today\'s bigger one (the owner\'s "too large")', padSpot('special', L, 90).size === 44 && padSpot('attack', L, 200).size === Math.round(L.wells.attack.d));
   check('4h. no well, no spot (it keeps today\'s place); no layout, no spot', padSpot('sprint', L, 50) === null && padSpot('attack', null, 50) === null);
@@ -346,11 +345,11 @@ check('6b. every picture is named for the loading screen', padPictures().length 
   const biggest = {
     housing: [L.shell.w, 'w'], 'stick-base': [W.stick.d], 'stick-thumb': [L.thumb], slot: [W.w1.d], 'slot-on': [W.w1.d],
     skate: [W.mobility.d], charge: [W.mobility.d], special: [W.special.d],
-    shield: [W.big.d], jump: [W.big.d], 'attack-sword': [W.attack.d], 'attack-bow': [W.attack.d], 'attack-staff': [W.attack.d],
+    shield: [W.block.d], jump: [W.big.d], 'attack-sword': [W.attack.d], 'attack-bow': [W.attack.d], 'attack-staff': [W.attack.d],
     'attack-off': [W.attack.d], socket: [W.attack.d],
   };
-  const off = Object.keys(biggest).filter((k) => Math.abs(PAD_ART[k].w - 2 * biggest[k][0]) > 6).map((k) => [k, PAD_ART[k].w, 2 * biggest[k][0]]);
-  check('7d. each piece 2 px a CSS px at its biggest (within 3 CSS px)', off.length === 0, off);
+  const off = Object.keys(biggest).filter((k) => PAD_ART[k].w < 2 * biggest[k][0] - 6).map((k) => [k, PAD_ART[k].w, 2 * biggest[k][0]]);
+  check('7d. each piece at least 2 px a CSS px at its biggest (within 3 CSS px)', off.length === 0, off);
   const ins = PAD_ART.housing.inside;
   check('7e. the housing\'s inside is measured: a top every 10 of the reference, the rail flat', ins && ins.step === 10 && ins.top.length === REF.W / 10 + 1
     && ins.top[30] === ins.top[40] && ins.left > 0 && ins.right > 0 && ins.bottom > 0);
@@ -363,54 +362,58 @@ check('6b. every picture is named for the loading screen', padPictures().length 
   const gaps = [], rail = [];
   for (const [land, vw] of SCREENS) {
     const L = padLayout(land, vw), w = L.wells, s = L.s;
-    if (!near(w.mid.x - w.mobility.x, Math.max(101 * s, PAD.GAP_PX), 1e-6) || !near(w.special.x - w.mid.x, Math.max(100 * s, PAD.GAP_PX), 1e-6)) gaps.push([vw, 'top']);
-    if (!near(w.w2.x - w.w1.x, Math.max(101 * s, PAD.GAP_PX), 1e-6) || !near(w.w3.x - w.w2.x, Math.max(95 * s, PAD.GAP_PX), 1e-6)) gaps.push([vw, 'rail']);
-    if (!near(w.w2.x, (L.shell.cutL + vw - L.shell.cutR) / 2 + 16 * s, 1e-6) || !near(w.w2.y, (280 - 211) * s, 1e-6)) rail.push(vw);
-    const bigTop = Math.max(w.big.y + w.big.box.size / 2, w.attack.y + w.attack.box.size / 2);
+    const compact = vw <= 450, gap = Math.max(100 * s, PAD.GAP_PX);
+    const rowEnd = compact ? w.w2 : w.w3;
+    const left = w.stick.x + w.stick.box.size / 2;
+    const right = w.block.x - w.block.box.size / 2;
+    if (!near(w.mid.x - w.mobility.x, 148 * s - Math.max(0, PAD.GAP_PX - 130 * s), 1e-6)) gaps.push([vw, 'top-left']);
+    if (!near(w.special.x - w.mid.x, 148 * s, 1e-6)) gaps.push([vw, 'top-right']);
+    if (!near(w.w2.x - w.w1.x, gap, 1e-6) || (!compact && !near(w.w3.x - w.w2.x, gap, 1e-6))) gaps.push([vw, 'rail']);
+    if (!near(w.w1.x - left, right - rowEnd.x, 1e-6) || !near(w.w2.y, (280 - 211) * s, 1e-6)
+        || w.w1.y !== w.w2.y || w.w3.y !== (compact ? w.mobility.y : w.w2.y)) rail.push(vw);
+    const bigTop = Math.max(...[w.block, w.big, w.attack].map((well) => well.y + well.box.size / 2));
     for (const n of ['mobility', 'mid', 'special']) {
       const b = w[n].box, low = b.y - b.size / 2;
       if (low < bigTop + 1 - 1e-6) gaps.push([vw, n, 'low']);
       if (b.y !== w[n].y && !near(low, bigTop + 1, 1e-6) && !near(b.y - b.size / 2, w[n].y + w[n].d / 2 - b.size, 1e-6)) gaps.push([vw, n, 'rose too far']);
     }
   }
-  check('8b. neighbours\' centres are the owner\'s apart, or 45 px where that is closer; a top-row box rises just off the big ones', gaps.length === 0, gaps);
-  check('8c. the weapon wells on the rail where the owner drew them (w2 16 right of its middle with CUT_R 420: v2.3.6645; 211 down)', rail.length === 0, rail);
-  const full = SCREENS.filter(([l, vw]) => vw >= 390).filter(([l, vw]) => { const L = padLayout(l, vw); return !near(L.wells.mid.d, 80 * L.s, 1e-9); });
-  check('8d. from 390 px up the top row\'s art is full size', full.length === 0, full);
-  /* v2.3.6645 (card PAD part 10): the owner's steel lobe is roomier (its
-     shoulder 10 of the reference further left), so the art gives from 340
-     (part 3's gold: from 375) */
+  check('8b. consistent action spacing and at least 45 px between weapon centres on the rail', gaps.length === 0, gaps);
+  check('8c. weapons centre between stick and Block, with the staff above the rail on narrow screens', rail.length === 0, rail);
+  const narrow = padLayout(false, 450), wide = padLayout(false, 455);
+  check('8d. the staff returns to the rail when space opens, without moving either action row relative to the right edge',
+    narrow.wells.w3.y > narrow.wells.w2.y && wide.wells.w3.y === wide.wells.w2.y
+    && ['block', 'big', 'attack', 'mobility', 'mid', 'special'].every(k => near(wide.wells[k].x - narrow.wells[k].x, 5, 1e-6)));
   const N = padLayout(false, 340), M = padLayout(false, 330);
-  check('8e. at 340 and 330 the top row\'s art gives (smaller, the boxes still 44), more at 330',
-    N.wells.mid.d < 80 * N.s - 1e-6 && M.wells.mid.d / M.s < N.wells.mid.d / N.s && N.wells.mid.box.size === 44 && M.wells.mid.box.size === 44);
-  check('8f. at 340 the row moved left no further than keeps Special inside (0.5 px less and Mobility is over the outline)',
-    !insideShell(N, N.wells.mobility.x - 0.5, N.wells.mobility.y, N.wells.mobility.d / 2 * 1.06, 0) || !insideShell(N, N.wells.special.x + 0.5, N.wells.special.y, N.wells.special.d / 2, 0) || N.wells.mobility.x === 375 - (920 - REF_SLOTS.mobility[0]) * N.s);
+  check('8e. at 340 and 330 the upper row keeps its full art and 44 px touch boxes',
+    [N, M].every(L => ['w3', 'mobility', 'mid', 'special'].every(k => L.wells[k].box.size === 44 && near(L.wells[k].d, REF_SLOTS[k][2] * L.s, 1e-6))));
+  check('8f. Block lines up with Mobility at 340, then shifts only enough to clear weapon two at 330',
+    N.wells.block.x === N.wells.mobility.x && M.wells.block.x > M.wells.mobility.x
+    && near(M.wells.block.x - M.wells.block.box.size / 2 - M.wells.w2.x - M.wells.w2.box.size / 2, 1, 1e-6));
   /* insideShell's edges: a well just inside the inside's left edge passes,
      a pixel past fails; the clearance is honoured; the rail's ceiling */
-  const ins = PAD_ART.housing.inside, s = U.s, r = 10, y = 40;
+  const ins = PAD_ART.housing.inside, s = U.s, r = 10, y = 40, railX = railCentre(U);
   check('8g. insideShell: the inside\'s left edge, to the pixel', insideShell(U, ins.left * s + r + 0.01, y, r, 0) && !insideShell(U, ins.left * s + r - 1, y, r, 0));
   check('8h. insideShell: the inside\'s right edge and bottom, to the pixel',
     insideShell(U, 430 - ins.right * s - r - 0.01, y, r, 0) && !insideShell(U, 430 - ins.right * s - r + 1, y, r, 0)
-    && insideShell(U, 200, ins.bottom * s + r + 0.01, r, 0) && !insideShell(U, 200, ins.bottom * s + r - 1, r, 0));
+    && insideShell(U, railX, ins.bottom * s + r + 0.01, r, 0) && !insideShell(U, railX, ins.bottom * s + r - 1, r, 0));
   const ceil = (280 - ins.top[30]) * s;
-  check('8i. insideShell: the rail\'s ceiling, to the pixel', insideShell(U, 200, ceil - r - 0.05, r, 0) && !insideShell(U, 200, ceil - r + 1, r, 0));
-  check('8j. insideShell: the clearance is kept on every side', insideShell(U, 200, 30, r, 2) && !insideShell(U, 200, ceil - r - 1, r, 2)
-    && !insideShell(U, ins.left * s + r + 1, y, r, 2) && !insideShell(U, 200, ins.bottom * s + r + 1, r, 2) && !insideShell(U, 430 - ins.right * s - r - 1, y, r, 2));
+  check('8i. insideShell: the rail\'s ceiling, to the pixel', insideShell(U, railX, ceil - r - 0.05, r, 0) && !insideShell(U, railX, ceil - r + 1, r, 0));
+  check('8j. insideShell: the clearance is kept on every side', insideShell(U, railX, 30, r, 2) && !insideShell(U, railX, ceil - r - 1, r, 2)
+    && !insideShell(U, ins.left * s + r + 1, y, r, 2) && !insideShell(U, railX, ins.bottom * s + r + 1, r, 2) && !insideShell(U, 430 - ins.right * s - r - 1, y, r, 2));
   const lobe = U.wells.stick;
-  /* v2.3.6645: the steel's corner is roomier: Special fails from 9 px right (the gold's from 8) */
-  check('8k. insideShell: the lobes\' curves are read (the stick at its place passes, 25 px up fails; Special 10 px right fails)',
+  check('8k. insideShell: the lobes\' curves are read (the stick at its place passes, 25 px up fails; Special 18 px right fails)',
     insideShell(U, lobe.x, lobe.y, lobe.d / 2, 0) && !insideShell(U, lobe.x, lobe.y + 25, lobe.d / 2, 0)
-    && !insideShell(U, U.wells.special.x + 10, U.wells.special.y, U.wells.special.d / 2, 0) && insideShell(U, U.wells.special.x, U.wells.special.y, U.wells.special.d / 2, 0));
+    && !insideShell(U, U.wells.special.x + 18, U.wells.special.y, U.wells.special.d / 2, 0) && insideShell(U, U.wells.special.x, U.wells.special.y, U.wells.special.d / 2, 0));
   const W2 = padLayout(true, 932);
   check('8l. insideShell reads the cuts on a stretched shell (sideways 932: the right lobe from its edge)',
     insideShell(W2, W2.wells.special.x, W2.wells.special.y, W2.wells.special.d / 2, 0) && !insideShell(W2, W2.wells.special.x, W2.wells.special.y + 12, W2.wells.special.d / 2, 0)
     && insideShell(W2, 466, 30, 10, 0) && !insideShell(W2, 466, 60, 10, 0));
   check('8m. insideShell: a well at the inside\'s left edge reads the lobe\'s first measured column (the corner)',
     !insideShell(U, ins.left * s + 1.01, 100, 1, 0) && insideShell(U, ins.left * s + 1.01, 30, 1, 0));
-  /* v2.3.6645: the steel lobe still fits the row at 0.8 at 320; none fits at 310 */
-  const T = padLayout(false, 310), ts = T.s, sp = Math.max(101 * ts, 45) + Math.max(100 * ts, 45) - 201 * ts;
-  check('8n. a column too narrow for any fit (310) draws the top row at 0.8, moved left half its spread',
-    near(T.wells.mid.d, 0.8 * 80 * ts, 1e-9) && near(T.wells.mobility.x, 310 - (920 - 634) * ts - sp / 2, 1e-6));
+  const T = padLayout(false, 310);
+  check('8n. at 310 Mobility clears the raised staff by one pixel and remains inside the housing',
+    near(T.wells.mobility.x - T.wells.w3.x, 45, 1e-6) && insideShell(T, T.wells.mobility.x, T.wells.mobility.y, T.wells.mobility.d / 2, 0));
 }
 
 /* ── 10 (v2.3.6641, card PAD part 4): a box risen off its art draws its art in the WELL ── */

@@ -83,7 +83,30 @@ import { WEAPON_GEMS, GEM_SET_XP, BLACKSMITH_TIERS, WOODWORKING_TIERS, BLACKSMIT
 import { ELEMENT_STATUS } from './elemental.js';
 import { GEM_ELEMENTS, gemCount, gemTake } from './gems.js'; /* v2.3.3516: gems live in the bag */
 
+import { bagCount, bagTake } from './bag.js';
+import { SHARD_CRACK } from './shardcrack.js';
+import { weaponIdOk } from './stash.js';
+
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/* v2.3.7431: both Floral Shards work on weapons. The legacy meadow
+   shard still has no crack recipe. Only the worker picks the element. */
+const SHARD_ELEMENTS = Object.freeze({ ...SHARD_CRACK.LANDS, meadow: 'flora' });
+
+/* The fight lock echoes the same bounded fields as an ordinary refusal.
+   A shard request omits gem so a pre-shard worker cannot spend a gem. */
+export function weaponGemRequest(payload) {
+  const p = payload && typeof payload === 'object' ? payload : Object.create(null);
+  const slot = typeof p.slot === 'string' && WEAPON_GEM.SLOTS.includes(p.slot) ? p.slot : null;
+  if (hasOwn(p, 'shard')) {
+    const shard = typeof p.shard === 'string' && hasOwn(SHARD_ELEMENTS, p.shard) ? p.shard : null;
+    /* v2.3.7433: echo the requested weapon on both success and refusal.
+       A delayed answer must not confirm a different weapon in this slot. */
+    const gid = weaponIdOk(p) ? p.gid : null;
+    return { slot, shard, gid, gem: shard ? SHARD_ELEMENTS[shard] : null };
+  }
+  return { slot, gem: typeof p.gem === 'string' && WEAPON_GEMS.has(p.gem) ? p.gem : null };
+}
 
 export const WEAPON_GEM = Object.freeze({
   XP: GEM_SET_XP,
@@ -145,7 +168,7 @@ export function weaponGemName(w) {
   const e1 = w && typeof w.element1 === 'string' ? w.element1 : '';
   const e2 = w && typeof w.element2 === 'string' ? w.element2 : '';
   const el = e1 ? cap(e1) + (e2 ? e2.toLowerCase() : '') : '';
-  return [metal, el, type].filter(Boolean).join(' ');
+  return [metal, el, w && w.shardLand && 'Shard', type].filter(Boolean).join(' ');
 }
 
 /* The element a hit with this weapon carries, from the worker's own copy: the
@@ -164,6 +187,11 @@ export const weaponGemMethods = {
   _weaponGemOff() {
     const f = this._liveFlags;
     return !!(f && typeof f === 'object' && hasOwn(f, 'weapongem') && !f.weapongem);
+  },
+
+  _weaponShardOff() {
+    const f = this._liveFlags;
+    return !!(f && typeof f === 'object' && hasOwn(f, 'weaponshard') && !f.weaponshard);
   },
 
   /* the hold rule's switch (elemental.js elementMoveMult) -- read once a tick */
@@ -233,7 +261,7 @@ export const weaponGemMethods = {
     return { xp: WEAPON_GEM.XP, leveled: !!(r && r.leveled), newLevel: r ? r.newLevel : null, fromLevel };
   },
 
-  /* weapon_gem { slot, gem }.  Returns the answer sent (the tests), or null
+  /* weapon_gem { slot, gem } or { slot, shard, gid }. Returns the answer sent (the tests), or null
      when dropped unanswered (no player). */
   _handleWeaponGem(session, payload) {
     if (!session || !session.id) return null;
@@ -241,25 +269,33 @@ export const weaponGemMethods = {
     const ps = this.playerState[pid];
     if (!ps) return null;
     const p = payload && typeof payload === 'object' ? payload : Object.create(null);
-    const slot = typeof p.slot === 'string' && WEAPON_GEM.SLOTS.indexOf(p.slot) >= 0 ? p.slot : null;
-    const gem = typeof p.gem === 'string' && WEAPON_GEMS.has(p.gem) ? p.gem : null;
+    /* v2.3.7433: build the reply from the validated scalar fields only.
+       An invalid shard is null, distinct from an absent shard on a gem. */
+    const { slot, gem, shard, gid } = weaponGemRequest(p);
+    const fromShard = shard !== undefined;
+    const receipt = fromShard ? { slot, shard, gid, gem } : { slot, gem };
     const refuse = (reason) => {
-      const r = { ok: false, slot, gem, reason };
+      const r = { ok: false, ...receipt, reason };
       this._weaponGemSend(pid, r, false);
       return r;
     };
-    if (this._weaponGemOff()) return refuse('off');
+    if (this._weaponGemOff() || (fromShard && this._weaponShardOff())) return refuse('off');
     if (ps.dying || ps.dead || ps.disconnected) return refuse('down');
     if (!slot) return refuse('bad_slot');
+    if (fromShard && (!shard || hasOwn(p, 'gem'))) return refuse('bad_shard');
     if (!gem) return refuse('bad_gem');
     /* the amulet's and the shield's gate: a gem changes gear, and a guard's
        lock holds gear (threat.js; it tells the game itself) */
     if (this._threatGearLocked(pid, ps)) return refuse('locked');
     const w = ps[slot];
     if (!w || typeof w !== 'object' || (typeof this._isGearNotWeapon === 'function' && this._isGearNotWeapon(w))) return refuse('no_weapon');
+    /* The player chose this particular equipped weapon. A swap while
+       the picker is open must never spend their shard on its replacement. */
+    if (fromShard && (!gid || gid !== w.gid)) return refuse('changed');
     const slots = weaponGemSlots(w);
     const e1 = typeof w.element1 === 'string' && w.element1 ? w.element1 : null;
     const e2 = typeof w.element2 === 'string' && w.element2 ? w.element2 : null;
+    if (fromShard && (e1 || e2)) return refuse('full');
     /* a full slot is not overwritten (decision 10): Take out first */
     if ((e1 ? 1 : 0) + (e2 ? 1 : 0) >= slots || (e1 && e2)) return refuse('full');
     if (e1) {
@@ -271,12 +307,17 @@ export const weaponGemMethods = {
       if (gem === e1) return refuse('same');
       if (isVolatilePair(e1, gem) && WEAPON_GEM.FUSION_BASES.indexOf(w.gearBase) < 0) return refuse('volatile');
     }
-    /* v2.3.3516: an elemental gem from the bag (gems.js: the bag, then any
-       the old pouch still holds) */
-    const have = gemCount(ps, gem, false);
-    if (have < 1) return refuse('no_gem');
-
-    gemTake(ps, gem, false, 1);
+    if (fromShard) {
+      const key = 'shard_' + shard;
+      if (bagCount(ps.inventory, key) < 1) return refuse('no_shard');
+      bagTake(ps.inventory, key, 1, 'weapon_shard');
+      /* Keep this on the weapon through stash, trade, fusion and relog.
+         Take out and salvage must never mint a polished gem for slot one. */
+      w.shardLand = shard;
+    } else {
+      if (gemCount(ps, gem, false) < 1) return refuse('no_gem');
+      gemTake(ps, gem, false, 1);
+    }
     if (!e1) {
       w.element1 = gem;
       w.tier = 'elemental';
@@ -286,10 +327,10 @@ export const weaponGemMethods = {
     }
     w.isVolatile = !!(w.element1 && w.element2 && isVolatilePair(w.element1, w.element2));
     w.name = weaponGemName(w);
-    const x = this._gemSetXp(ps, gem);
+    const x = fromShard ? { xp: 0, leveled: false, newLevel: null, fromLevel: null } : this._gemSetXp(ps, gem);
     this._saveRpg(pid, ps);
     const r = {
-      ok: true, slot, gem, name: w.name,
+      ok: true, ...receipt, name: w.name,
       element1: w.element1 || null, element2: w.element2 || null,
       xp: x.xp, leveled: x.leveled, newLevel: x.newLevel, fromLevel: x.fromLevel,
     };

@@ -36,7 +36,7 @@ import { shotStyleOf } from '@/data/monsterShots.js'; /* v2.3.3343: a monster's 
 import { attackBlockPoint } from '@/data/worldProps.js'; /* v2.3.2699: a snowball stops where the worker's own line meets a prop */
 import { isWearingArmor } from '@/rendering/gearCatalog.js'; /* v2.3.1598: armoured-hit SFX check */
 import { queueBlood } from '@/rendering/worldFx.js'; /* v2.3.2712: blood thrown away from the blow */
-import { applyElemHit, applyHitShove, elemLook, isBurnTick, tickKind } from '@/game/elemHits.js'; /* v2.3.2996: a monster's hit carries its element; v2.3.3014: + the poison's and the storm's ticks; v2.3.3264: + a player's blow's shove */
+import { applyElemHit, applyHitShove, elemLook, hitElementLook, isBurnTick, tickKind } from '@/game/elemHits.js'; /* v2.3.2996: a monster's hit carries its element; v2.3.3014: + the poison's and the storm's ticks; v2.3.3264: + a player's blow's shove */
 import { echoHitSfx, heroHitSfx, earVol, deathVol, shotHitMe } from '@/game/hitSounds.js'; /* v2.3.3001: hits nobody here played, heard; a ball's blow not a sword's; v2.3.3248: a far death, slam or blast heard and felt by distance; v2.3.3343: + was a blocked blow the ball */
 import { slimeBlastAftermath } from '@/game/slimeBlast.js'; /* v2.3.3679: a slime's blast breaks the trees near it and leaves soot */
 import { cue, cueAt, peerShare, cuePeer, cueLater } from '@/game/eventSounds.js'; /* v2.3.3343: the missing sounds, from recordings already in the game; v2.3.3523: + cueLater, a peer's shot */
@@ -92,6 +92,7 @@ import { markStakePlaced, dropRefusedStake } from '@/game/arenaStakes.js';   /* 
 import { noteWard } from '@/game/trapping.js';   /* v2.3.3123: a hit the pet out with you softened */
 import { sparkLine } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's spark, drawn */
 import { moveGeometry } from '@/game/monsterMoves.js';   /* v2.3.4011: the moves' warnings' shapes */
+import { markThrowLanding } from '../game/fieldWarnings.js';
 import { monsterMoveEvent, moveColor } from '@/networking/monsterMoveEvents.js';   /* v2.3.4011: an enrage, a volley's balls */
 
 /* ═══ v2.3.2232: THE DAMAGE NUMBER NAMES THE WEAPON THAT DEALT IT ═══
@@ -161,7 +162,9 @@ function takenFigure(payload, dmg) {
 }
 
 export function dmgIconForSlot(S, payload, isOwn) {
-  const fromWire = payload && SLOT_ICON[payload.slot];
+  const look = hitElementLook(payload);
+  if (look) return look.icon;
+  const fromWire = payload && Object.prototype.hasOwnProperty.call(SLOT_ICON, payload.slot) && SLOT_ICON[payload.slot];
   if (fromWire) return fromWire;
   if (!isOwn) return undefined;
   const R = S && S.rpg;
@@ -1438,9 +1441,8 @@ export function processGameEvent(type, payload, S, deps) {
                  kind of event: it fires roughly every 1.5s per engaged
                  monster, so it deliberately gets NO popup, NO screen shake
                  and NO beep — a label per jab would be noise, and the noise
-                 is what made the shipped kit telegraphs unreadable.  What it
-                 gets instead is the thing a player actually watches: the
-                 monster's own body.  Whitelisted like the kits (mirror-audit
+                 is what made the shipped kit telegraphs unreadable.  It lights the ground in
+                 monsterMoveEvent and animates the body here.  Whitelisted like the kits (mirror-audit
                  pins the pair) so a future server kind cannot render an
                  arbitrary wire string. */
               /* ═══ v2.3.2221: THE SNOW-PILE BURROW ═══
@@ -1474,13 +1476,6 @@ export function processGameEvent(type, payload, S, deps) {
                        in silence; SOUND-GAPS) */
                     cueAt(S, 'blueSwell', _sbM.x, _sbM.y);
                   }
-                  /* v2.3.2226: THE DRAWN RING IS GONE.  Owner: "remove code
-                     drawn impact areas for slime death" -- consistent with
-                     their standing call that procedural effects read as
-                     placeholder.  The SWELL is the telegraph now, on its own,
-                     which is why the fuse doubled in the same change: a
-                     slime tripling in size is the warning, and it needs the
-                     extra time to be a fair one. */
                 } else if (payload.phase === 'execute') {
                   if (_sbM) {
                     _sbM._burstUntil = 0; _sbM._burstFrom = 0;
@@ -2699,11 +2694,11 @@ export function processGameEvent(type, payload, S, deps) {
                    point the worker hit -- on the rock's face, which is where a
                    ball in the air would strike it.  life is in frames at ~60fps,
                    the same unit it was already derived in above. */
-                var _sbLife = _sbFrames;
                 var _sbStop = attackBlockPoint(S.currentZone,
                   Number(payload.x) || 0, Number(payload.y) || 0,
                   Number(payload.tx) || 0, Number(payload.ty) || 0);
-                if (_sbStop) _sbLife = Math.max(1, Math.round(_sbStop.t * _sbFrames));
+                var _sbLife = _sbStop ? Math.max(1, Math.round(_sbStop.t * _sbFrames)) : _sbFrames;
+                markThrowLanding(S, payload, _sbMs, _sbStop);
                 S.slimeProjectiles.push({
                   x: _sbX,
                   y: _sbY,
@@ -3016,7 +3011,7 @@ export function processGameEvent(type, payload, S, deps) {
                       pushDmgPopup(S, (hitM.x || hitM.renderX) + 8, monsterPopupY(hitM, -35),
                         (_colFresh ? _colMem.prefix : '') + '-' + _popDmg   /* v2.3.2481 */
                           + (_colFresh && _colMem.name ? ' ' + _colMem.name : ''),
-                        _colFresh ? _colMem.color : '#fffbb0');
+                        _colFresh ? _colMem.color : '#fffbb0', { iconKey: hitElementLook(payload)?.icon });
                     } else {
                       pushDmgPopup(S, hitM.x || hitM.renderX, monsterPopupY(hitM, -20),
                         '-' + _popDmg,
@@ -4305,17 +4300,16 @@ export function processGameEvent(type, payload, S, deps) {
                        ticking on them reads in its element's colour with its
                        icon, a collision with its name, a splash, a blast or
                        the burst in the monster_hit branch's colours
-                       (pvpDealtColor) -- the weapon's mark on a blow, the
-                       element's on a tick. */
+                       (pvpDealtColor). A plain blow uses the weapon icon. */
                     var _pvDtk = tickKind(payload);
-                    var _pvDlk = elemLook(payload.elem);
+                    var _pvDlk = (_pvDtk || payload.collision) && hitElementLook(payload);
                     var _pvDcn = payload.collision ? collisionNameOf(payload.collision) : null;
                     pushDmgPopup(S, _pvX, _pvTgt ? peerPopupY(_pvTgt) : _pvY,
                       '-' + takenFigure(payload, payload.dmgTaken) + (_pvDcn ? ' ' + _pvDcn : ''),
                       pvpDealtColor(payload),
-                      _pvDtk
+                      _pvDtk || payload.collision
                         ? { iconKey: _pvDlk ? _pvDlk.icon : undefined }
-                        : { crit: !!payload.isCrit && !payload.collision, iconKey: payload.collision ? undefined : dmgIconForSlot(S, payload, true),
+                        : { crit: !!payload.isCrit, iconKey: dmgIconForSlot(S, payload, true),
                           special: !payload.ability && !!S._ownSpecialRecent, pw: payload.pw /* v2.3.4520 */ });
                   }
                   /* Flash the opponent so a hit reads even off-centre, the same
@@ -4349,7 +4343,7 @@ export function processGameEvent(type, payload, S, deps) {
                          element on them is; a tick is no blow, so no flinch
                          and no blood (the monster_attack peer branch's rule) */
                       var _pvOtk = tickKind(payload);
-                      var _pvOlk = elemLook(payload.elem);
+                      var _pvOlk = hitElementLook(payload);
                       if (!_pvOtk) _pvOn._hitFlash = Date.now();
                       applyElemHit(S, payload, Date.now(), _pvOn);
                       var _pvOd = typeof payload.dmgTaken === 'number' ? payload.dmgTaken : 0;
@@ -4405,7 +4399,7 @@ export function processGameEvent(type, payload, S, deps) {
               if (_pvSt && payload.wd > 0) { try { noteWard(S, payload); } catch (e) { /* words only */ } }
               var _pvShoved = applyHitShove(S, payload, _pvNow);
               var _pvTk = tickKind(payload);
-              var _pvLk = elemLook(payload.elem);
+              var _pvLk = hitElementLook(payload);
               if (window.__btProbe && (payload.ability || _pvSt || payload.kb)) {   /* QA (mp-pvpextras), armed by the harness only */
                 try {
                   var _pxLog = window.__btPvpExtras || (window.__btPvpExtras = []);

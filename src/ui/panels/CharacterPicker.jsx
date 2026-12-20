@@ -1,4 +1,6 @@
 import React from 'react';
+import { BroStylePicker } from '../BroStylePicker.jsx';
+import { useBroStyle } from '../useBroStyle.js';
 import { checkAccountLogin, resetAccountCharacter } from '@/networking/index.js';
 import { readRoster, describeChar, forgetChar, relookChar, needsLookup, markLookAsked, ROSTER_MAX, isActive, CHAR_CACHE_KEYS } from '@/networking/charRoster.js';
 import { cancelRpgSave } from '@/game/rpgSave.js';   /* v2.3.3138: the restart's cache wipe, below */
@@ -155,6 +157,7 @@ const CARD = {
    "no picture yet" — which is the truth while the lookup is in flight, and on
    a worker too old to send a look at all. */
 function Portrait({ entry }) {
+  const broStyle = useBroStyle();
   const [url, setUrl] = React.useState('');
   const look = entry.look;
   React.useEffect(function () {
@@ -163,11 +166,12 @@ function Portrait({ entry }) {
     if (!look) return undefined;
     const cos = peerCosmeticsFromWire(look);
     if (!portraitHasSubject(cos)) return undefined;
-    portraitDataUrl(portraitOptsFromPeer(cos), true)
+    const portrait = portraitOptsFromPeer(cos);
+    portraitDataUrl({ ...portrait, broStyle }, true)
       .then(function (u) { if (alive && u) setUrl(u); })
       .catch(function () { /* the tile below is the fallback */ });
     return function () { alive = false; };
-  }, [look]);
+  }, [look, broStyle]);   /* v2.3.7429: redraw the same roster without a new account lookup. */
 
   const box = {
     flex: 'none', width: PORTRAIT_PX, height: PORTRAIT_PX,
@@ -369,6 +373,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
           <div className="bt-picker-count">
             {say(SAY, 'characterPicker.slotCount', { n: roster.length, max: ROSTER_MAX })}
           </div>
+          {roster.length > 0 && !keyOpen && <BroStylePicker />}
         </div>
 
         {/* ═══ THE CHARACTERS ═══

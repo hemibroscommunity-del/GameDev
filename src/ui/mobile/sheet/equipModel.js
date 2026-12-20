@@ -1,5 +1,6 @@
 import { calcDisplayDmgRange, calcDisplayDps, getArmorPieceDr, getArmorDrPct } from '../../../data/gameSystems.js';
 import { BLACKSMITH_TIERS, WOODWORKING_TIERS, WEAPON_TYPES, SWING_RANGE, bowRangeMult, meleeRangeMult, staffRangeMult } from '../../../data/gameSystems.js'; /* v2.3.1845: item naming; v2.3.1846: the stat rows; v2.3.2592: every lane's reach */
+import { gemElementName } from '../../../data/gems.js';
 import { TILE } from '../../../data/constants.js'; /* v2.3.1846: range, in tiles */
 import { displayWeapon } from './statPreview.js'; /* v2.3.1766: one weapon-for-display rule */
 import { gearIdIcon, armorIconFor } from '@/rendering/gearVariants.js'; /* v2.3.1758: one armour art table */
@@ -132,6 +133,11 @@ export function weaponDisplayName(w) {
     || (WEAPON_TYPES[w.type] && WEAPON_TYPES[w.type].label)
     || w.type || 'Weapon';
   const tier = weaponTierLabel(w);
+  // v2.3.7431. Preserve the worker's shard mark even on the composed name.
+  if (tier && w.shardLand && w.element1) {
+    const element = gemElementName(w.element1) + (w.element2 || '');
+    return `${tier} ${element} Shard ${word}`;
+  }
   return tier ? `${tier} ${word}` : (w.name || word);
 }
 

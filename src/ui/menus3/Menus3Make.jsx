@@ -191,14 +191,14 @@ function upgradeRows(S, R, lvl) {
     ];
     for (const s of slots) {
       if (!gemOf(s.item, s.slot)) continue;
-      const title = say(SAY_S, 'smithy.extractTitle', { name: s.item.name || s.slot });
+      const title = say(SAY_S, s.item.shardLand ? (s.item.element2 ? 'smithy.extractMixed' : 'smithy.extractShard') : 'smithy.extractTitle', { name: s.item.name || s.slot });
       rows.push({
         key: 'extract-' + s.slot, icon: (s.icon && s.icon.src) || GEM, fallback: s.icon && s.icon.fallback, badge: '◆', title, name: title,
         costs: [{ icon: COIN, have: coins, need: gemExtractCost(s.item) }], ok: true, lock: null, chips: [],
         multi: false, per: 1, verb: say(SAY_S, 'smithy.extractButton'),
         send: () => act('amulet_forge_request', { op: 'extract', target: s.slot }),
         sig: () => JSON.stringify([S.rpg && S.rpg[s.slot] && (S.rpg[s.slot].gem || S.rpg[s.slot].element1 || S.rpg[s.slot].element2), S.rpg && S.rpg.coins]),
-        kind: 'extract', workMs: () => SMITH_STRIKE_MS * 2, done: say(SAY_S, 'smithy.extractDone'), fail: say(SAY_S, 'smithy.extractFail'),
+        kind: 'extract', workMs: () => SMITH_STRIKE_MS * 2, done: say(SAY_S, s.item.shardLand ? 'smithy.extractShardDone' : 'smithy.extractDone'), fail: say(SAY_S, 'smithy.extractFail'),
       });
     }
   }

@@ -467,6 +467,8 @@ const PROGRAM_BUILDERS = {
   const found = new Set();
   for (const f of PAGE) for (const x of M(f).matchAll(/(?<![\w$])(?:GlProgram\.from|new GlProgram|compileHighShaderGlProgram|Filter\.from|new Filter)\(/g)) found.add(label(f, x.index));
   census('§259', 'functions that build a WebGL program or filter', found, PROGRAM_BUILDERS);
+  check('§259: Classic uses the original sprite sets without a conversion filter',
+    definers('syncClassicFilter').length === 0);
 }
 
 /* ── §266: a retry on the loading screen's road returns its promise ── */

@@ -1,0 +1,155 @@
+/* The Codex shares a fixed-height band with the controls. Only a very short
+   landscape band or enlarged text should need the vertical scroll area. */
+.bt-bestiary, .bt-be-door, .bt-bestiary * { box-sizing: border-box; }
+.bt-bestiary {
+  container: fieldbook / size;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  height: clamp(212px, 36vh, 350px);
+  gap: 4px;
+  padding: 4px;
+  background: #0b1924;
+  color: #ecf2f6;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.m3-cx > .bt-bestiary { flex: none; min-height: 255px; }
+.bt-be-door, .bt-bestiary :is(select, button) {
+  border-radius: 7px;
+  border: 1px solid #426078;
+  background: linear-gradient(#223c50, #132838);
+  color: #e4eff6;
+  font: inherit;
+  font-weight: 750;
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+  padding: 0 6px;
+  margin: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bt-be-door:active, .bt-bestiary button:active { background-color: #325675; border-color: #ffcf7a; }
+.bt-be-door:focus-visible, .bt-bestiary :focus-visible { outline: 2px solid #ffcf7a; outline-offset: -2px; }
+.bt-be-door {
+  display: flex;
+  grid-column: 1 / -1;
+  flex: none;
+  width: 100%;
+  align-items: center;
+  padding: 0 12px 0 6px;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: #ffdc8b;
+}
+.u2-coll.is-side .bt-be-door { grid-column: auto; }
+.bt-be-total { margin-left: auto; color: #c0d3e2; font-size: 12px; }
+.bt-be-art {
+  display: block;
+  aspect-ratio: 1;
+  background-size: 600% 600%;
+  background-repeat: no-repeat;
+  flex: none;
+  width: 40px;
+  pointer-events: none;
+}
+.bt-be-bar { flex: none; display: flex; align-items: center; gap: 4px; height: clamp(32px, 20cqh, 44px); }
+.bt-be-bar h3 {
+  flex: 1 1 0;
+  color: #ffe4a2;
+  font-size: clamp(12px, 4cqw, 17px);
+  font-weight: 800;
+  line-height: 1.07;
+  margin: 0;
+  text-align: center;
+}
+.bt-be-bar button, .bt-be-bar select { height: 100%; }
+.bt-be-bar select { flex: 1 1 0; text-align: left; color-scheme: dark; }
+.bt-be-bar button { flex: none; }
+.bt-be-bar .bt-be-arrow { width: 44px; font-size: 24px; line-height: 1; color: #ffcf7a; }
+.bt-be-bar button[disabled] { opacity: .4; cursor: default; }
+.bt-be-position { color: #c1d1dd; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+.bt-be-grid, .bt-be-page {
+  flex: 1 1 0;
+  min-height: 89px;
+  display: grid;
+  gap: 4px;
+}
+.bt-be-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.bt-be-grid button, .bt-be-specimen {
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--be-ink) 28%, #152739), transparent 79%), #142538;
+  border: 1px solid #40576b;
+  box-shadow: inset 0 1px 0 #ffffff0d;
+  border-radius: 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 1px 4px;
+  font-size: clamp(11px, 3cqw, 14px);
+  line-height: 1.06;
+}
+.bt-be-grid img { position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; }
+.bt-be-grid .bt-be-art { width: min(96px, 40cqh - 35px, 22cqw); }
+.bt-be-page { grid-template-columns: clamp(84px, 28%, 144px) minmax(0, 1fr); gap: 8px; }
+.bt-be-specimen .bt-be-art { width: min(116px, 25cqw, 46cqh); }
+.bt-be-specimen .bt-be-notes { min-height: clamp(28px, 20cqh, 44px); font-size: 12px; width: 100%; color: #ffe1a2; padding: 0; }
+.bt-be-copy {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 2cqh, 9px);
+  justify-content: safe center;
+  padding: 1px 0;
+  font-size: clamp(12px, 3.3cqw, 15px);
+  line-height: 1.2;
+}
+.bt-be-match { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #aeccdc; }
+.bt-be-element { display: inline-flex; align-items: center; gap: 2px; color: #e4f5ff; font-weight: 800; }
+.bt-be-element:first-child { margin-right: 4px; }
+.bt-be-element img { width: 18px; height: 18px; }
+.bt-be-copy h4, .bt-be-copy p { margin: 0; }
+.bt-be-copy h4 { font-size: 1.1em; color: #ffdb8d; }
+.bt-be-copy h4 span { font-size: .9em; color: #d1deed; }
+.bt-be-copy b { font-weight: 800; color: #a9cbe1; }
+.bt-be-combat, .bt-be-history { display: none; }
+[data-bestiary-copy="combat"] .bt-be-combat, [data-bestiary-copy="notes"] .bt-be-history { display: contents; }
+@container fieldbook (height >= 245px) and (width >= 390px) {
+  .bt-be-specimen .bt-be-notes { display: none; }
+  .bt-be-combat, .bt-be-history { display: contents; }
+  .bt-be-history h4 { padding-top: 6px; border-top: 1px solid #40576b; }
+}
+@container fieldbook (height < 196px) {
+  .bt-be-grid button { flex-direction: row; justify-content: flex-start; gap: 1px; padding: 0 2px; }
+  .bt-be-grid button > span + span { flex: 1 1 0; min-width: min-content; }
+  .bt-be-grid .bt-be-art { flex-shrink: 1; min-width: 0; width: min(35%, clamp(36px, 50cqh - 23px, 60px)); }
+  .bt-be-grid img { display: none; }
+  .bt-be-copy { font-size: 12px; line-height: 1.12; gap: 2px; }
+  .bt-be-specimen .bt-be-art { width: min(24cqw, max(48px, 40cqh)); }
+}
+@container fieldbook (height < 132px) {
+  .bt-be-copy { gap: 1px; padding: 0; }
+}
+@container fieldbook (width < 360px) {
+  .bt-be-bar { gap: 3px; }
+  .bt-be-bar button { padding: 0 4px; }
+  .bt-be-bar h3 { font-size: 12px; }
+  .bt-be-page { gap: 5px; }
+  .bt-be-match { font-size: 11px; gap: 3px; }
+  .bt-be-element img { width: 15px; height: 15px; }
+}

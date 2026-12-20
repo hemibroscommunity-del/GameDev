@@ -103,3 +103,19 @@ breaks the guard on the very tick the stamina regen runs is refilled before
 the flush (tick.js: regen, then flush), so the page reads 7, not 0, and keeps
 that one break's shield drawn (about one break in 30).
 
+
+## Aiming Block by touch (v2.3.7432)
+
+Tap Block to raise the shield and track threats as before. Drag from where
+your finger landed to aim it. The sword and shield use the same 10 CSS pixel
+dead zone. The pointer on the rim shows the direction held after lift. A
+second drag steers without lowering the shield or renewing the parry window.
+Drag out and back to the centre to resume automatic tracking. A tap on a
+raised shield lowers it on release.
+
+Only the finger that started on Block drives this gesture. Cancellation
+restores its previous aim. Every drop clears manual aim and the press,
+including a guard break or a fresh attack. The original sword finger cannot
+restart an attack through a newer guard. The shield still sends the current
+angle in the move packet, and the worker still decides a block at impact.
+See guard-page-door.test.mjs and the phone scenario mp-shielddrag.mjs.

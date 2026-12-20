@@ -61,7 +61,7 @@
  * here awaits, so a bundle's parts still finish in order (TRAPS §182).  One
  * Set lookup a message (FIGHT_GATED) is all the hot path pays. */
 import { FIGHT_LOCK_SW, FIGHT_OPEN as FIGHT_OPEN_MADE } from './wire/lists.js';   /* v2.3.5182: which types, from the wire table */
-import { WEAPON_GEM } from './weapongem.js';
+import { weaponGemRequest } from './weapongem.js';
 import { SHARD_CRACK } from './shardcrack.js';
 import { WEAPON_GEMS, AMULET_GEMS } from './data.js';
 import { GEM_ELEMENTS } from './gems.js';
@@ -116,12 +116,10 @@ const FIGHT_LOCK_HOW = Object.freeze({
   },
   /* a bag gem into the weapon or the shield you wear: the guard lock's word */
   weapon_gem: {
-    refuse: (room, pid, p) => room._weaponGemSend(pid, {
-      ok: false,
-      slot: p && typeof p.slot === 'string' && WEAPON_GEM.SLOTS.indexOf(p.slot) >= 0 ? p.slot : null,
-      gem: p && typeof p.gem === 'string' && WEAPON_GEMS.has(p.gem) ? p.gem : null,
-      reason: 'locked',
-    }, false),
+    refuse: (room, pid, p) => {
+      const request = weaponGemRequest(p);
+      return room._weaponGemSend(pid, { ok: false, ...request, reason: 'locked' }, false);
+    },
   },
   shield_gem: {
     refuse: (room, pid, p) => room._shieldGemSend(pid, {

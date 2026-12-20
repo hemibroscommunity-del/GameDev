@@ -28,7 +28,7 @@
  * his look (folkSkillReady), else he stands.  `?folkwork=0` stands him for
  * these too. */
 import { lookPose } from './lookPalette.js';
-import { isFolkSkill } from './folkSkill.js';
+import { isFolkSkill, hideFolkSkill } from './folkSkill.js';
 import { folkFacing } from '../game/townsfolkWalk.js';
 import { frameCount as playerFrameCount, cycleMs } from './playerSprites.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
@@ -76,6 +76,19 @@ export function folkStride(display, npc, now) {
     display._folkMovedAt = now;
   }
   return moving || (now - (display._folkMovedAt || -1e9)) < 120;
+}
+
+// v2.3.7429: beyond the posing margin we stop asking for this shirt.
+// The print cache can then evict it while the figure is still in the
+// scene. Keep the stride, but detach the print before Pixi can batch a
+// freed texture. _drawFolk dresses the figure again on the way back.
+export function parkFolk(display, npc, now, empty) {
+  folkStride(display, npc, now);
+  const folk = display._folk;
+  if (folk.visible) folk.visible = false;
+  const shirt = folk._gearShirt;
+  if (shirt && shirt.texture !== empty) shirt.texture = empty;
+  hideFolkSkill(display);
 }
 
 /** The way he faces standing: his day's (`_folkFace`, toward you when he

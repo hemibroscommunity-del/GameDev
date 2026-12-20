@@ -181,13 +181,30 @@ park();
   ps().weapon = sword({ element1: 'storm', tier: 'elemental' });
   ev = await hit(m, R);
   own = ev.find((e) => e.monsterId === m.id && !e.collision);
-  check('a storm gem on a frost monster (frost beats storm) lands as hard as no gem -- no penalty, no `up`',
-    !!own && own.dmg === c && own.up === undefined, { own, c });
+  const neutral = Math.max(c + 1, Math.round(c * 1.10));
+  check('a storm gem on a frost monster gets the ordinary elemental bonus, no weakness marker',
+    !!own && own.dmg === neutral && own.up === undefined && own.el === 'storm', { own, c });
   m = place(2, X0, Y0, null);
   ps().weapon = sword({ element1: 'flame', tier: 'elemental' });
   ev = await hit(m, R);
   own = ev.find((e) => e.monsterId === m.id && !e.collision);
-  check('a monster with no element: 1x, no `up`', !!own && own.dmg === c && own.up === undefined, { own, c });
+  check('an elemental weapon gets +10% against plain monsters without a weakness marker',
+    !!own && own.dmg === neutral && own.up === undefined && own.el === 'flame', { own, c });
+  ps().weapon.shardLand = 'ember';
+  m = place(2, X0, Y0, null);
+  ev = await hit(m, R);
+  own = ev.find((e) => e.monsterId === m.id && !e.collision);
+  check('a shard gets the same direct bonus and the same mark', own?.dmg === neutral && own?.el === 'flame', own);
+  flag('weaponshard', false);
+  m = place(2, X0, Y0, null);
+  ev = await hit(m, R);
+  own = ev.find((e) => e.monsterId === m.id && !e.collision);
+  check('weaponshard off restores neutral damage and keeps the element', own?.dmg === c && own?.el === 'flame', own);
+  m = place(2, X0, Y0, 'frost');
+  ev = await hit(m, R);
+  own = ev.find((e) => e.monsterId === m.id && !e.collision);
+  flag('weaponshard');
+  check('the existing weakness multiplier still applies', own?.dmg === Math.round(c * 1.25) && own?.up === 1, own);
   m = place(3, X0, Y0, 'frost');
   ps().weapon = sword();
   ev = await hit(m, R, { element: 'flame' });
@@ -241,7 +258,7 @@ park();
   try { room._handleElementBurst(session()); } finally { Math.random = real; }
   const ev = hitEvents();
   const eu = ev.find((e) => e.monsterId === up.id), ep = ev.find((e) => e.monsterId === plain.id);
-  check('the burst hit both (one frost, one with no element)', !!eu && !!ep && eu.burst && ep.burst, ev);
+  check('the burst hit both (one frost, one with no element)', !!eu && !!ep && eu.burst && ep.burst && eu.el === 'flame' && ep.el === 'flame', ev);
   check('...the frost one 1.25x the other: ' + (eu && eu.dmg) + ' against ' + (ep && ep.dmg),
     !!eu && !!ep && eu.dmg === Math.max(1, Math.round(ep.dmg * 1.25)) && eu.up === 1 && ep.up === undefined, { eu, ep });
   check('the burst\'s range is the one the test assumes', PROG3.BURST_RADIUS > 10, PROG3.BURST_RADIUS);
@@ -334,7 +351,7 @@ park();
   const sp = ev.find((e) => e.spark);
   const want = Math.max(1, Math.round(c * 0.25));
   check('a hit on a shocked monster sparks to the NEAREST other monster within 150 px, for a quarter of the hit (' + want + ' of ' + c + ')',
-    !!sp && sp.monsterId === nearer.id && sp.dmg === want && h0 - nearer.hp === want, { sp, want, c, hp: nearer.hp });
+    !!sp && sp.el === 'storm' && sp.monsterId === nearer.id && sp.dmg === want && h0 - nearer.hp === want, { sp, want, c, hp: nearer.hp });
   check('...one monster only: the farther one in reach and the one past it untouched', near.hp === 5000 && tooFar.hp === 5000, [near.hp, tooFar.hp]);
   check('...the hitter\'s damage, credited to them', (nearer.dmgByPlayer[PID] || 0) - c0 === want, nearer.dmgByPlayer);
   check('...its event names the monster it leapt from, after the hit\'s own', sp && sp.spark === m.id && ev.indexOf(sp) > ev.findIndex((e) => e.monsterId === m.id), ev);

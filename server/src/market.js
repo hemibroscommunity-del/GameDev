@@ -40,6 +40,11 @@ import { BLACKSMITH_TIER_LABELS, WOODWORKING_TIER_LABELS } from './data.js';   /
 import { stashGive, stashTake, stashSet } from './stash.js';   /* v2.3.5281: the stashes' door (card R PR 2) */
 import { xferMarketSale } from './xfer.js';   /* v2.3.5293: a sale's ledger row (card R PR 17; `xferescrow`, OFF by default) */
 
+// v2.3.7433: older clients read the English fallback on a refused order.
+const MARKET_REFUSALS = Object.freeze({
+  clearShard: 'Remove the shard at the Gem Works first',
+});
+
 /* v2.3.5725 (card K2 PR 6c): an order as the public reads show it: every
    field but the request id that made it */
 export function mktPublicOrders(orders) {
@@ -436,6 +441,9 @@ export const marketMethods = {
       }
       item = this._sanitizeWeapon(ps.weaponStash[idx]);
       if (!item) return { ok: false, error: 'Item not in stash' };
+      /* v2.3.7431: a blind match promises recoverable gems. A shard
+         can travel in a visible trade but cannot fill a polished order. */
+      if (item.shardLand) return { ok: false, code: 'exchange.clearShard', error: MARKET_REFUSALS.clearShard };
       /* ═══ v2.3.3513: A SELL ORDER SAYS THE GEMS ITS WEAPON HOLDS ═══
          A weapon's gem is the worker's now (weapongem.js), and real: the
          order's elements -- its place in the book, what a buyer's order is
