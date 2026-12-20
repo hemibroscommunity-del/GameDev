@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "de9dcfbc31409d94a16495dce755e71e049eaad6",
+  "tree": "35c7ae34ab6f26bf712a43a6c7e492c16751ee57",
+  "committedAt": "2026-12-20T09:21:01-08:00",
+  "subject": "Close Gear before testing landscape sprint and check both thumb targets (v2.3.7024) (#2701)",
+  "files": 11235,
+  "bytes": 1371464138,
+  "listingSha256": "4da4a6a5586ca1e945e588e12a20be159d240e9c66bd3b3fcdae768d1cfe5284",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
