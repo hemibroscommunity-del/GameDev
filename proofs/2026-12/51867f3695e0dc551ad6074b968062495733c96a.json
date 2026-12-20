@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "51867f3695e0dc551ad6074b968062495733c96a",
+  "tree": "c3152335a2efbae2b461dfc8c46f7c567fc6922e",
+  "committedAt": "2026-12-20T09:06:39-08:00",
+  "subject": "Keep the painted Bro’s hat, hair, goggles and cape visible through sword swings (v2.3.7423) (#2702)",
+  "files": 11235,
+  "bytes": 1371463541,
+  "listingSha256": "dccdd5755b5050e30378619c9c545789fe80f635c79e40154cbe36c8af8995f8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
