@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "80c66a24d3b08e7ee00941f2264ebe6270aa7e47",
+  "tree": "99be3b61b83f8c39a480fc0ed0782a221bb86955",
+  "committedAt": "2026-12-20T11:24:34-08:00",
+  "subject": "Keep painted shirt patterns on the torso while facing away and running (v2.3.7427) (#2706)",
+  "files": 11928,
+  "bytes": 1375608628,
+  "listingSha256": "ebcbe9508df0e96dc21fa7cbd6c841f9f1354cbc6d00f65e0911fbd3066e8a50",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
