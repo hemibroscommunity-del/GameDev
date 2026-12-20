@@ -15,6 +15,7 @@ import { NEWBRO, newBroPose, newBroUrl } from './newBro.js';
 import { getFrame, framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { newBroLookImage, newBroLookAsk, newBroLookHeld } from './newBroLook.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
+import { FACINGS as HIT_FACINGS } from './newBroHit.js';
 import { FACINGS as GEAR_FACINGS, RUN_FACINGS as GEAR_RUN_FACINGS } from './newBroGear.js';   /* v2.3.7165: his arms over his plate (standing; and running) */
 
 /* his drawn sheets: the poses and the five drawn facings (the rest mirrors) */
@@ -62,19 +63,21 @@ function _loadLook(key, skinT, pantsT, shoesT) {
       L.sheets['arms-' + dir] = [t];
     }).catch(() => {}));
   }
-  /* v2.3.7165: ...and over his plate on his run, a frame for each of his run's */
-  for (const dir of GEAR_RUN_FACINGS.arms || []) {
-    const path = `/sprites/newbro/gear/arms/run-${dir}.png`;
-    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, `gear/arms/run-${dir}`, skinT, pantsT, shoesT).then((img) => {
-      const out = img ? framesOf(img, 'jog', dir) : null;
+  /* Moving arms keep their own skin palette across every run and hit frame. */
+  const motions = [['run', 'jog', GEAR_RUN_FACINGS.arms || []], ['hit', 'hit', HIT_FACINGS]];
+  for (const [motion, pose, dirs] of motions) for (const dir of dirs) {
+    const id = motion + '-' + dir;
+    const path = `/sprites/newbro/gear/arms/${id}.png`;
+    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, `gear/arms/${id}`, skinT, pantsT, shoesT).then((img) => {
+      const out = img ? framesOf(img, pose, dir) : null;
       if (!out || !out.length) return;
       if (!newBroLookHeld(key, slot)) { releaseFrames(out); return; }   /* dropped while it loaded */
       out.forEach((t, i) => {
         delete t._btNewBro;
-        t._btNewBroGear = 'arms-run-' + dir + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
+        t._btNewBroGear = 'arms-' + id + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
         t._btNewBroLook = key;
       });
-      L.sheets['arms-run-' + dir] = out;
+      L.sheets['arms-' + id] = out;
     }).catch(() => {}));
   }
   L.done = Promise.all(tasks);

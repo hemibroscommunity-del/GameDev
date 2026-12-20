@@ -66,7 +66,8 @@ SHEETS = ([f'{p}-{d}' for p in ('stand', 'run', 'hit', 'swing') for d in DIRS]
           # too skinny"), worn in his look's skin as his body is: their skin entries only (gear_roles)
           + [f'gear/arms/{d}' for d in DIRS] + [f'gear/arms/hi/{d}' for d in DIRS]
           # ...and over it on his run (newbro-gear.py --run; the owner: "Run"), a facing once cut
-          + [f'gear/arms/run-{d}' for d in DIRS])
+          + [f'gear/arms/run-{d}' for d in DIRS]
+          + [f'gear/arms/hit-{d}' for d in DIRS])
 TODAY_REF = {1: 149, 2: 112, 3: 75}   # bodyRecolor.js SKIN_REF, PANTS_REF, SHOES_REF
 EYE_TOP = 0.9      # an eye's white this share up its brightness comes out as newBroLook.js EYE_WHITE (the rest shaded under it)
 DARK = 0.16        # a value under this is his outline: kept
