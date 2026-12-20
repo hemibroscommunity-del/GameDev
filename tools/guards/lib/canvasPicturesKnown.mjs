@@ -17,7 +17,6 @@ export const KNOWN = Object.freeze({
   'src/rendering/hitMaterialFx.js': 4,
   'src/rendering/landAuras.js': 1,
   'src/rendering/lookPaletteProbe.js': 2,
-  'src/rendering/lootIcons.js': 2,
   'src/rendering/monsterRecolor.js': 1,
   'src/rendering/nftAvatars.js': 2,
   'src/rendering/playerSkins.js': 1,

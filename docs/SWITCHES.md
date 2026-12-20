@@ -32,7 +32,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?bodyworker` | page | switch | v2.3.4930 | 2026-11-12 | =0 | logic |  | no | Bodies are baked on the page, not on the bake worker. |
 | `?figround` | page | switch | v2.3.2922 | 2026-09-24 | =1 | chip |  | no | The old per-sprite pixel snap comes back. |
 | `?garmentspecks` | page | switch | v2.3.3658 | 2026-10-27 | =0 | logic |  | no | A garment's specks are drawn the old way (and the body bake goes back to the page). |
-| `?newbro` | page | switch | v2.3.7165 | off | =1 | memory |  | no | Turns on the proof of the character remake (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5): the new bro's run, built in 3D from the owner's own views of the new mannequin and rendered in the five facings (tools/art/figure-render/), IN PLACE of today's run for every figure the page draws, today's run never loaded beside it (src/rendering/newBro.js).  No recolour, no armour or shirt over him while he runs; hair, hats and a weapon ride his frames.  Off by default until the owner has seen it. |
+| `?newbro` | page | switch | v2.3.7165 | off | =1 | memory |  | no | Preview only the painted character on the original map. The full painted world includes this figure by default. |
 | `?sharp` | page | switch | v2.3.2741 | 2026-09-24 | =0 | chip |  | no | Pictures are not routed to sharp pixels. |
 | `?sparelater` | page | switch | v2.3.6763 | 2026-11-27 | =0 | logic |  | no | The loading screen waits for the spare armour sets again (the sets one equip away bake behind it, as before). |
 | `?stripgentle` | page | switch | v2.3.4400 | 2026-11-10 | =0, off, false | logic |  | no | Strips are packed in one go, not a slice at a time. Since v2.3.7186 it also turns off the upload queue (uploadQueue.js): a picture goes to the graphics chip in the frame that first draws it, and the monsters that come into view are all made in that frame, not two a frame. |
@@ -390,6 +390,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `aggrogrid` | worker | switch | v2.3.3201 | 2026-10-13 | false | logic |  | no | Monsters look for targets with the full loop everywhere instead of the grid. |
 | `?crowd` | page | value | v2.3.3241 |  | a number (1 to 500), or 0, all or off for no cap | logic |  | no | Caps how many OTHER PLAYERS are drawn in full on this phone (the nearest 50 by default; your party, your target, whoever fights you and your duel always): another number, or none. Monsters are not counted (v2.3.5305: the row said monsters; the gatekeeper's low, sitting 15). |
 | `elemhits` | worker | switch | v2.3.2996 | 2026-10-03 | false | logic |  | no | Stops every new elemental status at once; a burn already burning finishes. |
+| `fieldmoves` | worker | switch | v2.3.7178 | 2026-12-20 | false | logic | `monstercombo` | no | Regional monsters use the ordinary family combo. |
 | `freezehit` | worker | switch | v2.3.3620 | 2026-10-27 | false | logic |  | no | A chill is the plain chill, not frozen a moment first. |
 | `goohold` | worker | switch | v2.3.3620 | 2026-10-27 | false | logic |  | no | The goo holds as the plain stuck hold, without its longer hold and sting. |
 | `?laddercrowd` | page | switch | v2.3.5226 | 2026-11-14 | =0, off, false | logic | `govern` | no | The crowd rungs are off: the owner's 50 other players drawn, whatever the rung (`?crowd=K` as before). |
@@ -922,6 +923,8 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?noswim` | page | switch | v2.3.3003 | 2026-10-03 | present | logic |  | no | All the water is a wall again: no swimming. |
 | `?onepic` | page | switch | v2.3.4885 | 2026-11-12 (v2.3.4990) | =0 | memory |  | no | Every calm player is drawn in layers, not as one picture. |
 | `?onepicnear` | page | lever | v2.3.4885 |  | a number (0 to 999) | none |  | no | QA: keeps only the nearest N players layered, the rest a picture. |
+| `?paintedwild` | page | lever | v2.3.7173 |  | present | none |  | no | Preview the regional creature paintings alone. |
+| `?paintedworld` | page | switch | v2.3.7173 | 2026-12-20 | =0 | memory |  | no | Return to the original buildings, Bro and creatures without changing room size, terrain or combat. Standalone art and map previews remain independent. |
 | `partydungeon` | worker | switch | v2.3.3573 | 2026-10-23 | false | logic |  | no | The Grotto of v2.3.3540 again, cap off. |
 | `?pinbar` | page | switch | v2.3.7400 | 2026-12-16 | =0 | logic |  | no | The world map's pin changes go back onto the map: "Remove blue" and "Remove red" at its top middle (sideways over the zoom buttons) and "Replace which pin?" as a card over it; not the header's chips, its Blue, Red and Cancel, and the zoom rail no pin control shares (game/mapPinBar.js; card PIN). |
 | `?placing` | page | lever | v2.3.2999 |  | =2 | none |  | no | A preview: the second placing of the world's objects, on the short world. |

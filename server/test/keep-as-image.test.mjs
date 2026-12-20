@@ -21,6 +21,7 @@
  *   7. the wiring: the trait loader keeps every piece it cuts, the six colour
  *      catalogs and the species builds every piece they recolour, and a piece
  *      given up on is tried again later while worn. */
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'fs';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';   /* v2.3.5345: a moved table found by its system (card M) */
 
@@ -68,11 +69,11 @@ globalThis.Image = class {
 /* Pixi's Cache, as far as keepAsImage uses it (the caller hands it in) */
 const Cache = {
   m: new Map(),
-  set(k, v) { this.m.set(k, v); }, has(k) { return this.m.has(k); }, remove(k) { this.m.delete(k); },
+  set(k, v) { this.m.set(k, v); }, has(k) { return this.m.has(k); }, get(k) { return this.m.get(k); }, remove(k) { this.m.delete(k); },
 };
 function fakeSource(cv) {
   const s = {
-    resource: cv, destroyed: false, updates: 0, _l: {},
+    resource: cv, options: { resource: cv }, destroyed: false, updates: 0, _l: {},
     update() { this.updates++; },
     once(ev, fn) { (this._l[ev] || (this._l[ev] = [])).push(fn); },
     destroy() { this.destroyed = true; for (const fn of (this._l.destroy || [])) fn(); this._l = {}; },
@@ -95,6 +96,8 @@ const K = await import('../../src/rendering/keepAsImage.js?on');
   check('1c: sent again from the image (update)', src.updates === 1, src.updates);
   check('1d: the canvas let go of: width 0, out of the Cache handed in', cv.width === 0 && cv.height === 0 && !Cache.has(cv), { w: cv.width, cached: Cache.has(cv) });
   check('1e: the image is the canvas\'s size', src.resource.naturalWidth === 32 && src.resource.naturalHeight === 24, { w: src.resource.naturalWidth, h: src.resource.naturalHeight });
+  check('1g: the completed encode releases the old canvas and both image handlers',
+    src.options.resource === null && src.resource.onload === null && src.resource.onerror === null);
   /* ── 5 ── */
   const url = src.resource.src;
   src.destroy();
@@ -129,7 +132,7 @@ const K = await import('../../src/rendering/keepAsImage.js?on');
   globalThis.__failImage = true;
   const ok3 = await K.keepAsImage(src, Cache);
   globalThis.__failImage = false;
-  check('3c: a failed load: the canvas is kept', ok3 === false && src.resource === cv, { ok3 });
+  check('3c: a failed load: the canvas is kept', ok3 === false && src.resource === cv && src.options.resource === cv, { ok3 });
 }
 
 /* ── 1f: no Cache handed in: kept all the same ── */
@@ -230,6 +233,24 @@ for (const f of ['hairColorCatalog', 'hatColorCatalog', 'facialHairColorCatalog'
   check('9a: keepPackedAsImage keeps quietly, handing in Pixi\'s Cache, never under ?gpucopies or __btTrimVerify',
     /keepAsImage\(src, Cache, \{ quiet: true \}\)/.test(fn) && /KEEP_GPU_COPIES/.test(fn) && /__btTrimVerify === true/.test(fn)
     && /^import \{ keepAsImage \} from '\.\/keepAsImage\.js'/m.test(G) && /^import \{[^}]*\bCache\b[^}]*\} from 'pixi\.js'/m.test(G), null);
+  const start = G.indexOf('function keepPackedAsImage(');
+  const keepStrip = runInNewContext('(' + G.slice(start, G.indexOf('\n}', start) + 2) + ')',
+    { Cache, keepAsImage: K.keepAsImage, KEEP_GPU_COPIES: false });
+  for (const fail of [true, false]) {
+    const cv = fakeCanvas(32, 16, 'frames');
+    cv.failEncode = fail;
+    const sheet = fakeSource(cv);
+    const base = { source: sheet, noFrame: true, destroyed: false, destroy(dropSource) {
+      this.destroyed = true;
+      if (dropSource) this.source.destroy();
+    } };
+    Cache.set(cv, base);
+    keepStrip(sheet);
+    await sheet.__btKeep;
+    check(fail ? '9e: failed strip keeps its full texture' : '9f: release only the unused full texture, preserve its source for the slices',
+      !sheet.destroyed && (fail ? !base.destroyed && Cache.has(cv) : base.destroyed && sheet.resource.pixels === 'frames'));
+    Cache.remove(cv);
+  }
   const strip = G.slice(G.indexOf('export function loadCroppedStrip('), G.indexOf('/* ═══ v2.3.2791: THE BODY SHEETS, CROPPED'));
   check('9b: loadCroppedStrip keeps the strip it packs (effects, townsfolk, head pieces)', /keepPackedAsImage\(src\);\s*\n\s*return frames;/.test(strip), null);
   const slice = G.slice(G.indexOf('export function sliceCropped('), G.indexOf('const _bodyTrimStats'));

@@ -281,6 +281,7 @@ const target = (i) => {
   m._wanderPausedUntil = NOW + 600000; m._holdUntil = 0; m._holdImmuneUntil = 0; m.element = null;
   return m;
 };
+const impact = (m) => room.eventBuffer.findLast(e => e.type === 'monster_hit' && e.payload.monsterId === m.id)?.payload;
 const hit = async (m, extra) => {
   NOW += 1000;
   if (ps()._monHitCad) ps()._monHitCad.clear();
@@ -293,21 +294,25 @@ const hit = async (m, extra) => {
   ps().activeSlot = 'melee';
   let m = target(0);
   await hit(m, { element: 'frost' });
+  check('peer impact carries the worker gem, never the claim', impact(m)?.el === 'flame', impact(m));
   check('a hit carries the WORKER\'S gem: a flame weapon burns, though the claim said frost', !!m.statuses && !!m.statuses.burn && !m.statuses.freeze, m.statuses && Object.keys(m.statuses));
   ps().weapon = copperSword();
   m = target(1);
   await hit(m, { element: 'flame' });
+  check('a claim alone never sets the peer impact art', !!impact(m) && !('el' in impact(m)), impact(m));
   check('...a weapon with no gem carries nothing, whatever the claim says', !m.statuses || Object.keys(m.statuses).length === 0, m.statuses && Object.keys(m.statuses));
   ps().weapon = copperSword({ element1: 'venom', tier: 'elemental' });
   m = target(2);
   ps()._pveSpec = undefined;
   if (typeof room._pveSpecialPaid === 'function') room._pveSpecialPaid(ps(), NOW + 1000);
   await hit(m, { special: true });
+  check('a one-gem special shows the same gem on other screens', impact(m)?.el === 'venom', impact(m));
   check('...a special with one gem carries that gem (the phone used to send none)', !!m.statuses && !!m.statuses.root, m.statuses && Object.keys(m.statuses));
   room._liveFlags = { ...(room._liveFlags || {}), weapongem: false };
   ps().weapon = copperSword();
   m = target(3);
   await hit(m, { element: 'flame' });
+  check('a claim alone never sets the peer impact art', !!impact(m) && !('el' in impact(m)), impact(m));
   check('weapongem:false puts the claim back: a gemless weapon\'s claimed flame burns, as before', !!m.statuses && !!m.statuses.burn, m.statuses && Object.keys(m.statuses));
   delete room._liveFlags.weapongem;
   check('the element helper: the first gem, the second on a special, an own key or none',

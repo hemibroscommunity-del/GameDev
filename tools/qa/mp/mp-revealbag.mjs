@@ -55,8 +55,15 @@ const tile = (P, sel) => P.page.evaluate((s) => {
   const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent);
   if (!el) return null;
   const img = el.querySelector('img');
+  const css = getComputedStyle(el);
+  // The kit paints its two-pixel rim with a border-box gradient behind
+  // a transparent border. Check the computed gradient's actual last stop.
+  const stops = css.backgroundImage.match(/rgba?\([^)]+\)/g);
+  const rim = css.borderTopColor === 'rgba(0, 0, 0, 0)' &&
+    css.backgroundClip.includes('border-box') && parseFloat(css.borderTopWidth) >= 2 &&
+    css.backgroundImage.includes('linear-gradient(') && stops?.length ? stops.at(-1) : css.borderTopColor;
   return { key: el.getAttribute('data-bag-key'), unrevealed: el.hasAttribute('data-unrevealed'),
-    mark: !!el.querySelector('[data-unrevealed-mark]'), border: getComputedStyle(el).borderTopColor,
+    mark: !!el.querySelector('[data-unrevealed-mark]'), border: rim,
     filter: img ? getComputedStyle(img).filter : null };
 }, sel);
 
@@ -75,6 +82,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const cap = await H.readState(P, (S) => !!(S._serverCaps && S._serverCaps.revealbag));
     rec.ok('the worker says it reveals in the bag (caps.revealbag)', cap === true, cap);
 
+    // Start after the fresh-account walkthrough is dismissed. It may
+    // otherwise intercept the first bag tap.
+    await P.page.locator('[data-skip-tutorial]').first().click({ timeout: 4500 }).catch(() => {});
     await H.devOp(wsPort, 'vitals', me, { god: true, godMinutes: 30 }).catch(() => {});
     await H.devOp(wsPort, 'quests', me, {}).catch(() => {});
     await H.devOp(wsPort, 'combat', me, { skill: 'all', level: 40 }).catch(() => {});   /* no equip gate in the way of the blade */
@@ -134,8 +144,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.locator('[data-dash-frame] [data-dash-ctl="back"]').first().tap().catch(() => {});
       await P.page.waitForTimeout(800);
     }
-    rec.ok('3. its card says "Rare or better" and offers Reveal and Equip (no Sell, no Drop)',
-      !!card && /Rare or better/.test(card.text) && (card.reveal || (card.page && card.page.reveal)) && card.mark && card.buttons.includes('Equip') && !card.buttons.includes('Sell') && !card.buttons.includes('Drop'), card);
+    rec.ok('3. its card says "Rare or better" and offers Identify and Equip (no Sell, no Drop)',
+      !!card && /Rare or better/.test(card.text) && /Identify/i.test(card.text) && !/Iron/i.test(card.text) && (card.reveal || (card.page && card.page.reveal)) && card.mark && card.buttons.includes('Equip') && !card.buttons.includes('Sell') && !card.buttons.includes('Drop'), card);
     await P.page.screenshot({ path: join(OUT, 'revealbag-2-card.png') }).catch(() => {});
 
     /* ── 4 ── Reveal: the overlay, the tile still a "?" while it spins.  Read
@@ -167,6 +177,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     await P.page.locator('[data-item-card] [data-reveal], [data-gear-pane="bro"] [data-reveal], [data-gear-summary] [data-reveal]').first().tap();
     const rv = await H.waitFor(P, () => (window.__qaReveal && window.__qaReveal.landed) || null, (v) => !!v, { timeout: 12000, label: 'the reveal lands' }).catch(() => null);
+    if (rv) await P.page.screenshot({ path: join(OUT, 'revealbag-landed.png') }).catch(() => {});
     const w4 = await P.page.evaluate(() => window.__qaReveal);
     rec.ok('4. Reveal closes the card and plays the reveal', !!w4 && w4.spin && w4.cardGone === true, w4);
     rec.ok('4. ...while it spins the tile is still a "?" (the grade never shows under the spin)', !!w4 && w4.spin && w4.markWhileSpinning, w4);

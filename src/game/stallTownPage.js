@@ -6,10 +6,11 @@
  * _spawnWheelNpcs asks stallMayorAt and folkSpotAt; townsfolkDay.js's
  * folkWalkWanted is false here (they stand still at their stalls).
  */
+import { PAINTED_WORLD } from './paintedWorld.js';
 import { swHas } from './switches.js';
 import { stallSpots, STALL_MAYOR_NAME, hasStall } from './stallTown.js';
 
-const ON = (() => { try { return swHas('stalltown'); } catch (e) { return false; } })();
+const ON = (() => { try { return swHas('stalltown') || PAINTED_WORLD; } catch (e) { return false; } })();
 
 /** This page is the stall town (`?stalltown`, read once). */
 export function stallTownOn() { return ON; }

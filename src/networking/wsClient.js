@@ -96,6 +96,7 @@ const TAB_ID_OFF = tabIdOff();
    snapshot, both self-heal placeholders and the 2s track relay below. */
 import { peerCosmeticsFromWire, peerPassthroughFromWire, applyPeerCosmetics } from '@/networking/peerCosmetics.js';
 import { nearJoinOn, parkFar, applyPeerLooks } from '@/game/nearJoin.js'; /* v2.3.3276: a join is told the players around it (server/src/nearjoin.js) */
+import { itemKind } from '../ui/reveal/identify.js';
 import { revealBus } from '@/ui/reveal/revealBus.js'; /* v2.3.1925 */
 import { applyCharacterRecord, hasStoredCharacter, publishCharRecord } from '@/game/characterRecord.js'; /* v2.3.1814: the stored name+look */
 import { toDisplayDamage } from '@/data/gameSystems.js'; /* v2.3.2520: the display damage scale */
@@ -2801,6 +2802,7 @@ export function setupWebSocket(ctx) {
               if (typeof msg.payload.goldBars === 'number') {
                 S.rpg.goldBars = msg.payload.goldBars;
               }
+              const beforeItems = S.rpg.inventory;
               if (msg.payload.inventory && typeof msg.payload.inventory === 'object') {
                 S.rpg.inventory = _objectSpread({}, msg.payload.inventory);
               }
@@ -3156,6 +3158,7 @@ export function setupWebSocket(ctx) {
                  also refreshes the amulet/shield bonus caches. */
               if (_armorChanged) recalcDerived(S.rpg);
               if (_shieldGemChanged && !_armorChanged) recalcDerived(S.rpg); /* v2.3.3187: the shield's bonus follows its gem */
+              const oldCount = S.rpg.weaponStash?.length || 0;
               if (Array.isArray(msg.payload.weaponStash)) S.rpg.weaponStash = msg.payload.weaponStash;
               /* v2.3.6801 (card SHOP-gearbag): the worker's copy of the other
                  four lists (armour, legs, cosmetic, amulet), read here AFTER
@@ -3163,7 +3166,9 @@ export function setupWebSocket(ctx) {
                  nowhere is added by id, never taken (src/game/gearAdopt.js).
                  A chest's or a forge's piece whose answer was lost is in the
                  bag on the next state.  `?gearadopt=0`: as before. */
-              adoptStateGear(S, msg.payload, getEquip, sw('gearadopt'));
+              const newPieces = adoptStateGear(S, msg.payload, getEquip, sw('gearadopt'));
+              if (newPieces || (S.rpg.weaponStash?.length || 0) !== oldCount ||
+                  revealBus.stacksChanged(beforeItems, S.rpg.inventory)) revealBus.bagChanged();
               /* Quest state mirror (slice 17).  Worker is authoritative
                  for chain progression + reward grants.  Quest completion
                  criteria (kill counts / item drops / NPC dialog) still
@@ -4392,9 +4397,10 @@ export function setupWebSocket(ctx) {
             if (!_pcIn) continue;
             _gotArmor++;
             /* v2.3.4012: a "?" says so, in the rare blue it promises */
-            pushDmgPopup(S, S.player.x, S.player.y - 46 - _ai * 14, 'BAG: ' + _pcName + (_pc.unrevealed ? ' ?' : ''), _pc.unrevealed ? '#5B99DE' : '#f5c542', { ts: Date.now() + 2 + _ai });
+            pushDmgPopup(S, S.player.x, S.player.y - 46 - _ai * 14, 'BAG: ' + (_pc.unrevealed ? itemKind(_pc.slot === 'legsArmor' ? 'legs' : 'armor') + ' ?' : _pcName), _pc.unrevealed ? '#5B99DE' : '#f5c542', { ts: Date.now() + 2 + _ai });
           }
           if (_gotArmor > 0) {
+            revealBus.bagChanged();
             saveRpgSoon();
             try { BT_AUDIO.collect && BT_AUDIO.collect(); } catch (e) {}
           }
@@ -4414,7 +4420,7 @@ export function setupWebSocket(ctx) {
           var _wHidden = !!payload.weapon.unrevealed;
           if (_wHidden) _wQualTag = ' ?';
           if (payload.weaponStashed) {
-            pushDmgPopup(S, S.player.x, S.player.y - 34, 'STASHED: ' + (payload.weapon.name || 'Weapon') + _wQualTag, _wHidden ? '#5B99DE' : (_wQual && _wQual !== 'normal') ? '#f5c542' : _wColor, { ts: Date.now() + 1 });
+            pushDmgPopup(S, S.player.x, S.player.y - 34, 'STASHED: ' + (_wHidden ? itemKind(payload.weapon.type) : payload.weapon.name || 'Weapon') + _wQualTag, _wHidden ? '#5B99DE' : (_wQual && _wQual !== 'normal') ? '#f5c542' : _wColor, { ts: Date.now() + 1 });
           } else if (payload.weaponSoldFor) {
             pushDmgPopup(S, S.player.x, S.player.y - 34, '+' + payload.weaponSoldFor + 'G (sold, stash full)', '#f5c542', { ts: Date.now() + 1 });
             /* ═══ v2.3.2606: ...AND THE AUTO-SALE RINGS TOO ═══

@@ -125,7 +125,7 @@ export const RELAY_FORMS = Object.freeze({
     tg: 'id', lp: 'ints2', gf: 'ints5' },
   player_respawned: {},
   player_shield: { up: 'bool' },
-  player_swing: { special: 'bool', bash: 'bool', whirl: 'bool', r: 'num', wpn: 'str32', ang: 'num' },
+  player_swing: { special: 'bool', bash: 'bool', whirl: 'bool', r: 'num', wpn: 'str32', ang: 'num', el: 'str16' },
   pvp_confirmed: { target: 'id', died: 'bool', dmg: 'num', srv: 'bool' },
   stunned: { target: 'id', duration: 'num' },
 });

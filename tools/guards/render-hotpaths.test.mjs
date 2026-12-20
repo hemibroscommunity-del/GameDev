@@ -20,19 +20,17 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 }
 
-test('wheelWater caustics shader uses squared distance instead of 9x distance()/sqrt()', () => {
-  const src = read('src/rendering/wheelWater.js');
-  assert.match(src, /float cellEdgeSq\(vec2 p,\s*float t\)/, 'cellEdgeSq helper present');
-  assert.doesNotMatch(stripComments(src), /float cellEdge\(vec2 p/, 'old sqrt-heavy cellEdge removed');
-  assert.match(src, /step\(0\.81,\s*q2\)\s*\+\s*0\.45\s*\*\s*step\(0\.64,\s*q2\)\s*\*\s*step\(q2,\s*0\.81\)/, 'exact squared step thresholds preserved');
-  const step = (edge, x) => (x >= edge ? 1 : 0);
-  for (let d = 0; d <= 1.5; d += 0.025) {
-    const q = d;
-    const q2 = d * d;
-    const oldWeb = step(0.90, q) + 0.45 * step(0.80, q) * step(q, 0.90);
-    const newWeb = step(0.81, q2) + 0.45 * step(0.64, q2) * step(q2, 0.81);
-    assert.equal(newWeb, oldWeb, `exact step parity at d=${d.toFixed(3)}`);
-  }
+test('wheelWater reuses the flow slope for caustics and skips the calculation when disabled', () => {
+  const src = stripComments(read('src/rendering/wheelWater.js'));
+  const block = src.match(/if \(brk > 0\.0\)\s*\{([^}]+)\}/)?.[1];
+  assert.ok(block, 'the moving light is gated by brightness');
+  assert.match(src, /float brk = uCaustics \* strength/);
+  assert.match(src, /vec2 slope = off \/ max\(amp, 0\.25\)/);
+  assert.match(block, /vec2 q = Pa [^;]*slope;/);
+  assert.match(block, /caustic \* brk/);
+  assert.equal(block.match(/\bsin\(/g)?.length, 2, 'two wave bands');
+  assert.doesNotMatch(block, /\b(?:for|while|texture|length|distance|sqrt|cellEdge\w*)\s*\(/);
+  assert.doesNotMatch(src, /\bcellEdge\w*\s*\(/, 'no per-fragment neighbourhood search');
 });
 
 test('formShade markStandIns handles Map containers via .values()', () => {

@@ -18,7 +18,8 @@
  *     sees it as well (server/test/monster-moves.test.mjs holds the two rules
  *     together).
  *
- * No imports, so node can test it. */
+ * Pure geometry only. */
+import { readBeats, readGuard } from './fieldWarnings.js';
 
 /* the worker's MONSTER_MOVES.ENRAGE (mirror-held) */
 export const MOVE_ENRAGE = Object.freeze({ TIER: 7, HP_FRAC: 0.3 });
@@ -86,6 +87,10 @@ const num = (v, lo, hi, d) => {
  *    follow a combo's ring, round the monster wherever it is shoved */
 export function moveGeometry(p) {
   if (!p || !movesCapOn() || MOVE_KINDS.indexOf(p.ability) < 0) return null;
+  if (p.ability === 'combo' && p.beats) {
+    const beats = readBeats(p);
+    if (beats) return { shape: 'field', beats, guard: readGuard(p) };
+  }
   if (p.shape === 'line') {
     if (typeof p.bx !== 'number' || typeof p.by !== 'number') return null;
     return { shape: 'line', bx: p.bx, by: p.by, w: num(p.w, 4, 120, 34) };

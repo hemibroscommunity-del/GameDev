@@ -1,3 +1,5 @@
+import { paintedTraitId } from '@/rendering/traits/paintedItems.js';
+import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { DMG_CRIT_COLOR, FIRE_FRAME_MS } from '@/rendering/systems/effectsRenderer.js'; /* v2.3.2213: the crit preview hook uses the real crit colour; v2.3.3666: + the fire-lighter's cadence */
 import { fireLightSpot } from '@/rendering/campfireFx.js';   /* v2.3.3666: where a light's fire burns, and its campfire */
@@ -2696,12 +2698,12 @@ export var BroTown = function BroTown(_ref0) {
    * a trait added without it should look old, not broken. */
   /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not BUILD_INFO.version (package.json's
      hand-kept 2.3.2324, which a redrawn thumbnail never moved: a phone kept the old one); /sprites/traits/ kept a year */
-  var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png'); };
+  var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb-sw.png'); };
   var _thumbFallback = function (e, cat, id) {
     var el = e && e.currentTarget;
     if (!el || el.dataset.fellBack) return;
     el.dataset.fellBack = '1';
-    el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');
+    el.src = assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb.png');
   };
   var _swatchTile = function (opt, selId, onSet, size, thumbCat, thumbItem) {
     /* The 'default' option = keep the item's original color (no recolor).
@@ -2903,7 +2905,7 @@ export var BroTown = function BroTown(_ref0) {
        still do is surprise a player whose saved build was Thin or Large. */
     var hr = rpick(HAIR_CATALOG); setHair(hr); setHairSel(hr);
     if (recolorEnabled('hair')) {
-      var hcCat = hr === 'long' ? HAIR_COLOR_CATALOG.filter(function (c) { return LONG_HAIR_COLORS.indexOf(c.id) >= 0; }) : HAIR_COLOR_CATALOG;
+      var hcCat = !paintedBroOn && hr === 'long' ? HAIR_COLOR_CATALOG.filter(function (c) { return LONG_HAIR_COLORS.indexOf(c.id) >= 0; }) : HAIR_COLOR_CATALOG;
       var hcc = rpick(hcCat); setHairColor(hcc); setHairColorSel(hcc);
     }
     var bd = rpick(FACIALHAIR_CATALOG); setFacialHair(bd); setFacialHairSel(bd);

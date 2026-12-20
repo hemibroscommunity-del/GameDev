@@ -94,6 +94,13 @@ export function forEachEmberPiece(x0, y0, x1, y1, max, fn) {
     }
   }
 }
+function setGroundDraw(rec, draw, water, key) {
+  rec.draw = draw;
+  if (rec.sprite) rec.sprite.renderable = draw;
+  const wet = water && water.meshes.get(key);
+  if (wet) wet.mesh.renderable = draw;
+}
+
 const MAX_IN_FLIGHT = 3;
 const MARGIN = 96;
 const KEEP_PX = 96;
@@ -479,7 +486,15 @@ export class WheelGround {
     let resident = 0, short = 0, heldDue = false;
     for (const [key, rec] of this.pieces) {
       if (rec.i < k0 || rec.i > k1 || rec.j < l0 || rec.j > l1) this._free(key, rec);
-      else if (rec.ready) { resident++; if (rec.lacking) short++; if (rec.due) heldDue = true; }
+      else if (rec.ready) {
+        // Keep the original warm margin and uploads. Only submit the view
+        // plus the same camera shake pad used to decide full coverage.
+        // Do not touch visible: open sea owns that flag. New or relaid
+        // pieces take this path before their first camera draw.
+        const draw = rec.i >= ui0 && rec.i <= ui1 && rec.j >= uj0 && rec.j <= uj1;
+        if (rec.draw !== draw) setGroundDraw(rec, draw, this.water, key);
+        resident++; if (rec.lacking) short++; if (rec.due) heldDue = true;
+      }
     }
     this._hasDue = heldDue;   /* v2.3.7191: a HELD piece is due, in the window or past it (the scan above) */
     wheelStats.resident = resident;
@@ -637,6 +652,7 @@ export class WheelGround {
       if (this.dead || this._orphaned() || this.pieces.get(key) !== rec) return;
       const old = rec.sprite;
       rec.sprite = this._sprite(m, info, rec.i, rec.j);
+      rec.draw = null;
       /* (the water moves the new picture before the old one goes) */
       if (this.water) this.water.set(key, rec.i, rec.j, m.wf, info, rec.sprite.texture, rec.sprite);
       if (old) {

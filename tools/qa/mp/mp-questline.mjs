@@ -256,6 +256,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1100);
       open = await H.npcDialogueOpen(P);
     }
+    if (!open) console.log('  missed quest conversation', id, await P.page.evaluate(() => {
+      const S = window._gameState?.current;
+      return { near: S?._nearNpc?.id, busy: !!S?._uiBusy, zone: S?.currentZone,
+        panel: document.querySelector('[data-building-panel]')?.getAttribute('data-building-panel'),
+        tap: window.__btNpcTap, prompt: document.querySelector('.bt-interact-prompt')?.textContent };
+    }));
     return open;
   };
 

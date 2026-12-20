@@ -1,116 +1,153 @@
-/* ═══ v2.3.7060: THE STALL TOWN'S STALL, BEHIND THE LOADING SCREEN (card STL) ═══
- *
- * The stall town (`?stalltown`, game/stallTown.js) stands every townsperson
- * in front of a market stall: the one picture the game has of one
- * (public/sprites/props/market-stall.png, the retired town's, 512 x 384),
- * the same for every stall (the owner's other option: a picture per trade,
- * theirs to supply).  PRELOADING IS LAW: loaded behind the loading screen
- * (preloadAnimations.js preloadWorldAnimations), in the stall town only --
- * the live game loads nothing new -- through loadSetLater (a time limit, and
- * asked for again later if it failed: TRAPS §257).  Kept for the page's
- * life: one picture, 0.75 MB on the chip, in a preview only.
- *
- * npcStall: a townsperson's stall (`npc.stall`, BroTown.jsx _spawnWheelNpcs),
- * a sprite of the entity layer as a prop is, its foot `back` px behind his,
- * so the depth sort draws it behind him (inside his display it covered him:
- * his figure is drawn apart from it).  It goes when his display does.
- *
- * ═══ v2.3.7096 (card ART, part 11): A KEEPER'S OWN STALL, AND ITS BANNER ═══
- * The owner's first stall picture, the open forge (docs/plan/census/
- * ART-forge-stall.md), behind Blacksmith Bro: a keeper listed in
- * stallTown.js STALL_ART has his own picture (`w` wide, its height from the
- * picture's shape) and, where it has one, a BANNER hung under its awning's
- * front beam.  The banner's matter is the materials table's cloth
- * (game/matterTable.js: cloth sways), read once when it is hung; it leans
- * from its rod as a hanging sign of the old town did (worldLife.js SWING: a
- * pendulum), pushed by the same gust fronts that sway the trees
- * (timeOfDay.js gustAt and windAt): a breeze's slow swing, and a
- * gust laying it over downwind.  Each frame only its rotation changes
- * (entityRenderer, with the stall's keeper); loaded with the plain stall,
- * behind the same screen, in the stall town only.
- *
- * v2.3.7147 (card MAT): the sway is the table's cloth rule now
- * (matterTable.js hungCloth, hangSway, HANG_SWAY: the interim BANNER_SWAY's
- * very numbers, moved there as agreed with ART part 7); `?materials=0` holds
- * it still (`?stallsway` is gone).
- *
- * v2.3.7164 (card ART, part 14): the four buildings and two tents at the
- * market's edge (stallTownRows.js STALL_EDGE) are keepers' own pictures too:
- * today's buildings, a page of the Wheel's object sheets each, read as colour
- * numbers (`stall=1`, paletteLoad.js: the memory law's 256 colours) at the
- * page's version (assetUrl: /world/objects/ is kept a year).  The QA probe
- * names each keeper's own picture by its key.
- */
-import { Assets, Sprite } from 'pixi.js';
+/* The optional market shares one indexed page across ten booths and
+ * two tents, plus four landmark pages. A Bro and his labels stay on
+ * the normal folk renderer. Booths sort independently at their feet.
+ * The forge banner uses the existing cloth material and wind. */
+import { MARKET_VIEWS } from '../data/marketViews.js';
+import { makeMarketLife, quietMarket } from './marketJay.js';
+import { Assets, Sprite, Rectangle, Texture } from 'pixi.js';
+import { shopBus } from '../ui/mobile/shopBus.js';
 import { stallTownOn } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
 import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
 import { loadSetLater } from './loadSetLater.js';
+import { whenPaletteDecided } from './p256.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.7164: a sheet page at its file's version (card KEEP) */
 
 const _got = Object.create(null);
 let _set = null;
 const _shown = Object.create(null);   /* QA: each keeper's own picture drawn, by its key, and its banner (__btStallArt); v2.3.7164: by key */
 
-/* every picture the stall town draws: the plain stall, and each keeper's own
-   and its banner (stallTown.js STALL_ART) */
+/* Only the preview loads the market. Four landmarks use their own pages. */
+const halls = {
+  'townhall-1': '/world/objects/market-17.png',
+  'saloon-1': '/world/objects/market-5.png',
+  'bank-1': '/world/objects/market-13.png',
+  'hotel-1': '/world/objects/market-7.png',
+};
+function page(path) {
+  const u = assetUrl(path);
+  return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'stall=1';
+}
 function stallFiles() {
-  const files = { stall: STALL_PICTURE.src };
-  for (const name of Object.keys(STALL_ART)) {
-    const a = STALL_ART[name];
-    /* v2.3.7164: a building's sheet page, as colour numbers at its version */
-    if (a.sheet) { const u = assetUrl(a.src); files[a.key] = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'stall=1'; } else files[a.key] = a.src;
-    if (a.banner) files[a.key + '-banner'] = a.banner.src;
+  const files = {
+    booths: page('/world/objects/market-stalls.png'),
+    courier: page('/world/objects/market-jay.png'),
+  };
+  for (const a of Object.values(STALL_ART)) {
+    if (halls[a.key]) files[a.key] = page(halls[a.key]);
+    if (a.banner) files[a.key + '-banner'] = assetUrl(a.banner.src);
   }
   return files;
+}
+
+/* Share the page and palette row. One texture view per counter. */
+const cuts = new WeakMap();
+function frame(tex, id, x, y, w, h) {
+  const source = tex.source;
+  let list = cuts.get(source);
+  if (!list) { list = []; cuts.set(source, list); }
+  if (!list[id]) list[id] = new Texture({ source, frame: new Rectangle(x, y, w, h) });
+  return list[id];
 }
 
 /** Load the stalls' pictures, in the stall town only (resolves when they have
  *  come or been given up on for now). */
 export function loadStallArt() {
   if (!stallTownOn()) return Promise.resolve(null);
-  if (!_set) _set = loadSetLater({ files: stallFiles(), into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
+  if (!_set) {
+    // Preload can run before WebGL is ready. Let Pixi choose its parser after
+    // the palette check, inside the same timeout as the rest of the load.
+    const ready = whenPaletteDecided();
+    _set = loadSetLater({ files: stallFiles(), into: _got,
+      load: (u) => ready.then(() => Assets.load(u)), unload: (u) => Assets.unload(u) });
+  }
   return _set.start();
+}
+
+/* Each entity renderer owns one small performance. Only a visible stall in
+ * the preview can start one. A late or failed atlas never hides a vendor. */
+export function updateMarket(life, displays, S, now, wind, cues) {
+  if (!stallTownOn() || !displays?.size || !S.npcs?.length) return life?.destroy();
+  if (!_got.courier) {
+    _set?.ensure();
+    return;
+  }
+  const quiet = quietMarket(S, now);
+  if (quiet && !life) return;
+  const cam = S.camera;
+  const cull = cam && S._viewW > 0 && S._viewH > 0;
+  for (const npc of S.npcs) {
+    if (!npc.alive || !npc.stall) continue;
+    // The longest departure travels 331 px across, above a 161 px counter.
+    if (cull && (npc.x < cam.x - 350 || npc.x > cam.x + S._viewW + 250 ||
+        npc.y < cam.y - 100 || npc.y > cam.y + S._viewH + 260)) continue;
+    const display = displays.get(npc.id);
+    if (!display?._stall) continue;
+    if (!life) life = makeMarketLife(_got.courier, MARKET_VIEWS);
+    if (!life) return;
+    life.observe(npc, display);
+  }
+  // WorldMapOverlay updates this flag on mount and on close.
+  const map = typeof window !== 'undefined' && !!window.__btWorldMap?.open;
+  life?.finish(now / 1000, S, quiet, S._uiBusy || shopBus.open || map, map, wind, cues, shopBus);
+  return life;
 }
 
 /** His stall behind him, once its picture is in (entityRenderer _updateNPCs);
  *  and his banner's sway, each frame after (its rotation only). */
 export function npcStall(layer, display, npc) {
-  if (display._stall) { if (display._stallBanner) swayBanner(display._stallBanner); return; }
+  if (display._stall) {
+    if (display._stallBanner) swayBanner(display._stallBanner);
+    else if (display._pendingBanner) hangBanner(display, npc, display._pendingBanner);
+    return;
+  }
   const own = stallArtFor(npc && npc.name);
-  const t = own ? _got[own.key] : _got.stall;
+  const art = MARKET_VIEWS[npc.name];
+  const t = art ? (_got.booths && frame(_got.booths, art.cell, ...art.frame))
+    : own && _got[own.key];
   if (!t) { if (_set) _set.ensure(); return; }
   const st = new Sprite(t);
   st.anchor.set(0.5, 1);
-  if (own) {
+  if (art) { st.width = art.width; st.height = art.height; } else if (own) {
     st.width = own.w;
     st.height = Math.round(own.w * (t.height / t.width));
   } else { st.width = STALL_PICTURE.w; st.height = STALL_PICTURE.h; }
   st.label = 'npc_stall';
   const back = own ? own.back : STALL_PICTURE.back;
-  st.x = npc.x; st.y = npc.y - back;
+  st.x = npc.x + (art ? art.dx : 0);
+  st.y = npc.y + (art ? art.dy : -back);
   display._stall = st;
   layer.addChild(st);
-  /* his banner, hung under the awning's front beam: a child of the stall, so
-     the depth pass moves them together */
-  const bt = own && own.banner ? _got[own.key + '-banner'] : null;
-  if (bt) {
-    const b = new Sprite(bt);
-    b.anchor.set(0.5, 0);   /* pinned at its rod's middle */
-    const sx = 1 / Math.abs(st.scale.x || 1), sy = 1 / Math.abs(st.scale.y || 1);
-    const bh = own.banner.h, bw = Math.round(bh * (bt.width / bt.height));
-    b.width = bw * sx; b.height = bh * sy;
-    /* the beam, in the stall's own texture px (its anchor is its foot) */
-    b.x = own.banner.beam[0] * t.width;
-    b.y = -t.height + own.banner.beam[1] * t.height;
-    b.label = 'npc_stall_banner';
-    /* its matter and its place, read once (game/matterTable.js hungCloth): cloth hung from a pin sways */
-    b._sway = hungCloth('banner', own.key, npc.x, npc.y - back);
-    st.addChild(b);
-    display._stallBanner = b;
-  }
-  if (own) _shown[own.key] = { key: own.key, stall: st, banner: display._stallBanner || null };
+  const key = own ? own.key : art.key;
+  _shown[key] = { key, stall: st, banner: null };
+  if (own?.banner) hangBanner(display, npc, own);
   display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
+}
+
+/* A slow banner or a retry can arrive after the stall is already drawn. */
+function hangBanner(display, npc, own) {
+  const bt = _got[own.key + '-banner'];
+  if (!bt) {
+    display._pendingBanner = own;
+    _set?.ensure();
+    return;
+  }
+  display._pendingBanner = null;
+  const st = display._stall, t = st.texture, art = MARKET_VIEWS[npc.name];
+  const b = new Sprite(bt);
+  b.anchor.set(0.5, 0);   /* pinned at its rod's middle */
+  const sx = 1 / Math.abs(st.scale.x || 1), sy = 1 / Math.abs(st.scale.y || 1);
+  const bh = own.banner.h, bw = Math.round(bh * (bt.width / bt.height));
+  b.width = bw * sx; b.height = bh * sy;
+  /* the beam, in the stall's own texture px (its anchor is its foot) */
+  b.x = (art ? 0.34 : own.banner.beam[0]) * t.width;
+  b.y = -t.height + (art ? 0.59 : own.banner.beam[1]) * t.height;
+  b.label = 'npc_stall_banner';
+  /* its matter and its place, read once (game/matterTable.js hungCloth): cloth hung from a pin sways */
+  b._sway = hungCloth('banner', own.key, npc.x, npc.y - own.back);
+  st.addChild(b);
+  display._stallBanner = b;
+  if (_shown[own.key]?.stall === st) _shown[own.key].banner = b;
 }
 
 /* ═══ THE BANNER'S SWAY: the table's cloth rule (v2.3.7147, matterTable.js hangSway) ═══ */

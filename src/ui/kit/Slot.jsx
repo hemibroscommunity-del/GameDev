@@ -13,7 +13,7 @@ import { say } from '@/game/say.js';
 import { UnrevealedMark } from '../reveal/UnrevealedMark.jsx';   /* v2.3.6688 (the mends): a "?" piece's mark, today's */
 
 /* v2.3.6688 (the mends, card UI2-gear): `hidden`, a "?" piece (game/revealBag.js): as today's card draws it, its
-   picture dimmed (ui2.css: no filter in the kit) and the "?" mark in the rare blue (reveal/UnrevealedMark.jsx), NO stars and no grade's word
+   picture masked (ui2.css) and the ivory question mark (reveal/UnrevealedMark.jsx), NO stars and no grade's word
    (they would give the reveal away), the plain outline. */
 export function Ui2Slot({ grade = 'normal', art, size = 52, empty, state, onClick, name, hidden }) {
   const hid = !!hidden && !empty;
@@ -23,7 +23,9 @@ export function Ui2Slot({ grade = 'normal', art, size = 52, empty, state, onClic
   const words = empty ? say(SAY, 'ui2Kit.empty') : (name ? name + ', ' : '') + (hid ? say(SAY, 'ui2Kit.hidden') : (QUALITY_LABEL[g] || QUALITY_LABEL.normal));
   const inner = (
     <>
-      {art && !empty ? <img className="u2-slot-art" src={art} alt="" draggable={false} /> : null}
+      {art && !empty && (hid
+        ? <span className="u2-slot-art" aria-hidden="true" style={{ '--sealed-art': 'url(' + JSON.stringify(art) + ')' }} />
+        : <img className="u2-slot-art" src={art} alt="" draggable={false} />)}
       {empty || hid ? null : <span className="u2-stars" aria-hidden="true">{'★'.repeat(R.stars)}</span>}
       {hid ? <UnrevealedMark size={Math.max(14, Math.round(size * 0.55))} /> : null}
     </>

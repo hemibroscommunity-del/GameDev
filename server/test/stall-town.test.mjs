@@ -2,7 +2,7 @@
  *
  * The owner, about 14:47 UTC 2026-12-02, "Yes" to a preview of a small
  * BroTown of vendor stalls on its own address (`?stalltown`), the live game
- * unchanged.  This suite plays the page's rule (no worker code: it imports
+ * unchanged.  This suite plays the page's rule and the service radii (it imports
  * src/game/stallTown.js, src/data/wheelBuildingDoors.js and the plan):
  *
  *   1. every townsperson of WHEEL_TOWNSFOLK and Mayor Bro has ONE place, and
@@ -46,6 +46,21 @@ function ok(name, cond, detail) {
 const ROOT = new URL('../../', import.meta.url);
 const src = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 
+// At the quest walk-up point Diego's torso and the store's Enter button
+// must be separate targets. Use the same 34px approach as the real clicks.
+{
+  const prompt = src('src/ui/doorPrompt.js');
+  const lift = new Function(prompt.slice(prompt.indexOf('function stallPromptLift'), prompt.indexOf('function placeOverHeadNow')) + '\nreturn stallPromptLift;')();
+  for (const scale of [0.474, 0.8, 1, 1.4]) {
+    const state = { _nearNpc: { stall: true, y: 100 }, player: { y: 134 }, _worldScaleY: scale };
+    const edge = 52 + lift(state);
+    ok('the stall prompt clears the talk point and torso at ' + scale,
+      prompt.includes('Math.min(stallPromptLift(S)') && edge >= 34 * scale + Math.max(26, 30 * scale) + 23.99);
+    state._nearNpc.stall = false;
+    ok('regular doors keep their placement at ' + scale, lift(state) === 0);
+  }
+}
+
 const ST = await import(new URL('src/game/stallTown.js', ROOT).href);
 const WD = await import(new URL('src/data/wheelBuildingDoors.js', ROOT).href);
 const PL = await import(new URL('public/tools/world/plan.js', ROOT).href);
@@ -54,6 +69,8 @@ const { mayorSpot } = await import(new URL('public/tools/world/core/placing.js',
 
 const C = { x: 5000, y: 7000 };
 const spots = ST.stallSpots(C);
+ok('the Mayor keeps his normal spawn point below the phone HUD',
+  spots.get('Mayor Bro')?.x === C.x && spots.get('Mayor Bro')?.y === C.y);
 const names = WD.WHEEL_TOWNSFOLK.map((f) => f.name).concat(['Mayor Bro']);
 
 /* ── 1 ── */
@@ -86,7 +103,8 @@ for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
   const d = Math.hypot(pts[i][1].x - pts[j][1].x, pts[i][1].y - pts[j][1].y);
   if (d < nearest) { nearest = d; pair = [pts[i][0], pts[j][0]]; }
 }
-const TAP_APART = 88 / 0.474;   /* two tap circles, game px, at the upright phone's measured scale */
+const PHONE_SCALE = 0.474;
+const TAP_APART = 88 / PHONE_SCALE;   /* two tap circles, game px, at the upright phone's measured scale */
 ok(`2. no two closer than two tap circles (${Math.round(TAP_APART)} game px): the nearest two ${Math.round(nearest)} apart (${pair})`, nearest >= TAP_APART, { nearest, pair });
 const wide = Math.max(...pts.filter(([n]) => !edgeKeepers.includes(n)).map(([, p]) => Math.abs(p.x - C.x)));
 ok(`2. the market (all but the five at its edge) inside an upright phone's 822 game px across with a figure to spare (the outermost ${wide} from the middle, under 411 - 60)`, wide <= 411 - 60, wide);
@@ -95,6 +113,25 @@ ok('2. the Mayor is in the square\'s open middle: nobody within two tap circles 
 
 /* ── 3 ── */
 const doors = ST.stallDoors(C);
+// When a Bro stands just south of a counter, his boots still belong
+// to that counter. The town board has no door prompt at the Mayor.
+const counters = doors.filter(d => d.id !== 'townhall');
+for (const d of counters) {
+  const clear = [0, 34, 52].every(down => {
+    const reach = 52 + down;
+    return reach < WD.WHEEL_DOOR_REACH && counters.every(other =>
+      other === d || Math.hypot(other.x - d.x, other.y - d.y - reach) > reach);
+  });
+  ok('3. a south approach keeps its own door at ' + d.id, clear);
+}
+// A door checks the boots, but talking checks the player centre. The
+// door prompt sits over the player's head and can intercept a click.
+for (const name of ST.STALL_FREE) {
+  const npc = spots.get(name);
+  const gap = Math.min(...doors.map(d => Math.hypot(d.x - npc.x, d.y - (npc.y + 52))));
+  ok('3. no door prompt within the 90px talk area around ' + name,
+    gap > WD.WHEEL_DOOR_REACH + 90, { gap });
+}
 const town = PL.PLAN.town;
 const plots = [];
 for (const arm of Object.keys(town.lots)) for (const side of Object.keys(town.lots[arm])) for (const l of town.lots[arm][side]) plots.push(l);
@@ -131,7 +168,7 @@ ok('4. ...and in the live town still beside the Town Hall\'s steps (east of its 
 ok('5. nothing without a centre', ST.stallSpots(null).size === 0 && ST.stallFeet(undefined).length === 0 && ST.stallDoors({ x: NaN, y: 0 }).length === 0);
 
 /* the page's side (src/game/stallTownPage.js): the stall town's places, or
-   the live town's door and offset, never both */
+   the original town's door and offset when paintedworld=0, never both */
 const SP = await import(new URL('src/game/stallTownPage.js', ROOT).href);
 const ace = WD.WHEEL_TOWNSFOLK.find((f) => f.name === 'Ace');
 const den = { id: ace.door, x: 100, y: 200 };
@@ -140,7 +177,13 @@ ok('6. the page: in the stall town a townsperson stands at his stall and the May
     && SP.folkSpotAt(ace, [den], C, false).x === 100 + ace.dx && SP.folkSpotAt(ace, [den], C, false).y === 200 + ace.dy
     && SP.folkSpotAt(ace, [], C, false) === null && SP.folkSpotAt(ace, [den], null, true) === null
     && SP.stallMayorAt(C, true).y === spots.get('Mayor Bro').y && SP.stallMayorAt(C, false) === C && SP.stallMayorAt(null, true) === null
-    && SP.stallTownOn() === false);
+    && SP.stallTownOn() === true && SP.folkSpotAt(ace, [den], C).x === spots.get('Ace').x);
+const { paintedWorldOn } = await import(new URL('src/game/paintedWorld.js', ROOT).href);
+const { readerFor } = await import(new URL('src/game/switches.js', ROOT).href);
+ok('6. the normal map opens the painted market, with an explicit way back to original doors',
+  paintedWorldOn(readerFor('')) && paintedWorldOn(readerFor('?trial=wheel&paintedworld'))
+    && !paintedWorldOn(readerFor('?paintedworld=0'))
+    && SP.folkSpotAt(ace, [den], C, paintedWorldOn(readerFor('?trial=wheel&paintedworld=0'))).x === 100 + ace.dx);
 ok('6. the page: a stall behind a keeper in the stall town only, never behind the five who keep no building (BroTown.jsx asks folkHasStall, for the townsfolk and the Mayor)',
   SP.folkHasStall('Ace', true) === true && SP.folkHasStall('Ace', false) === false && SP.folkHasStall('Bean', true) === false
     && SP.folkHasStall('Mayor Bro', true) === true
@@ -192,6 +235,78 @@ for (let i = 0; i < boxes.length; i++) {
   }
 }
 ok('7. no picture over another, over the market, or over a keeper in front of it', clash.length === 0, clash);
+
+// The server's harvestable trees are separate from the ground worker's
+// props. A tap can land anywhere on the drawn tree plus 44 CSS px. Keep
+// that whole target clear of every NPC's 44px circle centred 26 CSS px
+// above the feet (BroTown npcAtCss and _harvestNodeAtCss).
+const { treeGeom } = await import('../../src/game/tierTrees.js');
+const { oreGeom } = await import('../../src/game/tierOre.js');
+const { WHEEL_SIZES, wheelTable } = await import('../src/wheeltables.js');
+for (const size of WHEEL_SIZES) {
+  const { WHEEL_CENTRE: [x, y], WHEEL_NODES } = wheelTable(size);
+  const people = ST.stallSpots({ x, y });
+  const blocked = [];
+  for (const [id, [kind, nx, ny, gatherLvl]] of WHEEL_NODES.commons.entries()) {
+    const node = { x: nx, y: ny, gatherLvl };
+    const box = kind === 't' ? treeGeom(node) : kind === 'o' ? oreGeom(node)
+      : { left: nx - 53, right: nx + 53, top: ny - 66, bottom: ny + 66 }; // fishing spot
+    for (const [name, at] of people) {
+      const torso = at.y - 26 / PHONE_SCALE;
+      const dx = Math.max(box.left - at.x, at.x - box.right, 0);
+      const dy = Math.max(box.top - torso, torso - box.bottom, 0);
+      if (Math.hypot(dx, dy) < TAP_APART) blocked.push([name, 'wn-commons-' + id]);
+    }
+  }
+  ok('7. no resource overlaps an NPC tap target on the ' + size + 'x Wheel', !blocked.length, blocked);
+}
+
+// Opening a vault can succeed anywhere. Transfers and hotel rest check
+// the player's centre against fixed server coordinates. Check the entire
+// Enter circle in both rooms, including the offset from boots to centre.
+const { bankMethods } = await import('../src/bank.js');
+const { restMethods } = await import('../src/rest.js');
+for (const centre of [21504, 87168]) {
+  const room = { _wheelT: () => ({ WHEEL_CENTRE: [centre, centre] }) };
+  const entries = ST.stallDoors({ x: centre, y: centre });
+  for (const id of ['bank', 'hotel']) {
+    const at = entries.find(d => d.id === id);
+    const allowed = ps => id === 'bank' ? bankMethods._bankPlaceOk.call(room, ps)
+      : restMethods._restPlaceOk.call(room, ps, id);
+    let fits = !!at;
+    for (const lift of [0, 52, 96]) for (let i = 0; i < 360 && fits; i++) {
+      const a = i * Math.PI / 180;
+      fits = allowed({ z: 'wheel', x: at.x + Math.cos(a) * WD.WHEEL_DOOR_REACH,
+        y: at.y + Math.sin(a) * WD.WHEEL_DOOR_REACH - lift });
+    }
+    ok('8. ' + id + ' approach inside the server service radius on Wheel ' + centre, fits);
+    ok('8. ' + id + ' still refuses remote use', !allowed({ z: 'wheel', x: centre, y: centre }));
+  }
+}
+
+// The Worker accepts the start in a small disc, then judges each segment
+// against its ordered flags. Exercise the real handlers from Lil Bro's feet.
+const { raceMethods } = await import('../src/race.js');
+for (const centre of [21504, 87168]) {
+  const at = ST.stallSpots({ x: centre, y: centre }).get('Lil Bro');
+  const ps = { z: 'wheel', ...at, _quests: { race_1: 'active' } };
+  let credit = '';
+  const room = { ...raceMethods, _wheelT: () => ({ WHEEL_CENTRE: [centre, centre] }),
+    playerState: { runner: ps }, _raceSend() {},
+    _creditQuestObjective(_, task) { credit = task; } };
+  const state = room._handleRaceStart({ id: 'runner' });
+  ok('9. race starts at Lil Bro on Wheel ' + centre, !!state);
+  if (!state) continue;
+  ps._race.t0 = Date.now() - 1;
+  let result;
+  for (const [x, y] of state.flags) {
+    const { x: fromX, y: fromY } = ps;
+    ps.x = x;
+    ps.y = y;
+    result = room._raceOnMove('runner', ps, fromX, fromY);
+  }
+  ok('9. the ordered flags credit a completed lap', result?.won === true && credit === 'race');
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

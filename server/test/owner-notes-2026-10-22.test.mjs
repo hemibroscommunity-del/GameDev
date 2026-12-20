@@ -57,10 +57,11 @@ check('1: only a monster the catch names wears it, and only while the wind-up is
     && W.whirlCatchFlash(S, m, until + 51) === -1
     && W.whirlCatchFlash({ _whirlCatch: S._whirlCatch }, m, 1500) === -1   /* the ring gone */
     && W.whirlCatchFlash({}, m, 1500) === -1 && W.whirlCatchFlash(null, m, 1500) === -1);
-const ent = read('src/rendering/systems/entityRenderer.js') + read('src/rendering/leaves/entity-monsters.js') + read('src/rendering/leaves/entity-preload.js');   /* v2.3.6200: + its leaves (card EN) */
+const ent = read('src/rendering/systems/entityRenderer.js') + read('src/rendering/leaves/entity-monsters.js') + read('src/rendering/leaves/entity-preload.js') + read('src/rendering/leaves/entity-frost.js');   /* v2.3.6200: + its leaves (card EN) */
 check('1: entityRenderer draws it over every monster body, after every branch has posed it, its own tint untouched',
   /_whirlGlow\(display, whirlCatchFlash\(S, m, now\)\);/.test(ent)
     && /import \{ whirlCatchFlash, whirlTintAt, WHIRL_GLOW_ALPHA \} from '\.\.\/\.\.\/game\/whirlCatch\.js'/.test(ent)
+    && ent.includes('showFrostFrame(m, display, size, now, frameTex, mirror);')
     && (ent.match(/const wantTint[VSN] = _hf[VSN] \? 0xff8080 : _baseTint[VSN]/g) || []).length === 3);
 check('1: ...as a sprite of the body\'s own frame, drawn by the one-colour batcher, a hit flash showing through',
   /function _whirlGlow\(display, f\) \{[\s\S]{0,900}g\._btFill = true;[\s\S]{0,1600}if \(g\.texture !== sb\.texture\) g\.texture = sb\.texture;[\s\S]{0,1200}WHIRL_GLOW_ALPHA \* sb\.alpha \* \(sb\.tint === _HIT_FLASH \? 0\.35 : 1\)/.test(ent));

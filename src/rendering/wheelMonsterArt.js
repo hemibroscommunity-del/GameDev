@@ -271,7 +271,8 @@ export function wheelArtReset() {
 
 /* Called by the renderer once a frame, before it draws the monsters: which
    looks are wanted near the player, loaded and let go. */
-export function wheelArtTick(S, monsters, now) {
+export function wheelArtTick(S, monsters, now, fieldTick, displays) {
+  if (fieldTick) fieldTick(S, monsters, now, displays);
   const zone = S && S.currentZone;
   _curZone = zone || null;
   if (!wheelArtOn(zone)) { if (_zone != null) wheelArtReset(); return; }

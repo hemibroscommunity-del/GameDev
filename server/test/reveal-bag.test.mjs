@@ -384,5 +384,19 @@ const ps = room.playerState[PID];
   check('11. ...a blade too', rw.ok && rw.unrevealed && isUnrevealed(room.playerState[id].weaponStash[rw.idx]), rw);
 }
 
+// Gear stays open during bank transfers. Only changed stacks should wake it.
+{
+  const { revealBus } = await import('../../src/ui/reveal/revealBus.js');
+  const a = { oak: 10 }, b = { oak: 6 }, c = { oak: 8 };
+  let events = 0;
+  const off = revealBus.onBagChange(() => { events++; });
+  for (const [before, after] of [[a, b], [b, c], [c, { ...c }], [c, {}], [{}, a]]) {
+    if (revealBus.stacksChanged(before, after)) revealBus.bagChanged();
+  }
+  off();
+  check('12. open Gear updates on deposits, withdrawals, last-item removal and first addition, never on duplicate echoes', events === 4);
+  check('12. closed Gear stays asleep', !revealBus.stacksChanged(a, b));
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

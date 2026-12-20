@@ -12,8 +12,10 @@
 function _img(url) {
   return new Promise((res, rej) => {
     const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = rej;
+    /* These images often live as long as the player. Release the promise
+       callbacks as soon as the browser settles this load. */
+    im.onload = () => { im.onload = im.onerror = null; res(im); };
+    im.onerror = (err) => { im.onload = im.onerror = null; rej(err); };
     im.src = url;
   });
 }

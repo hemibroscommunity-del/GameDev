@@ -34,6 +34,7 @@ import { landLook, hexRgb } from '../data/wheelLands.js';   /* v2.3.3024: each l
 import { wheelLong, noteWheelBuilt } from './wheelSize.js';   /* v2.3.3315: which Wheel the room plays */
 import { clientOffAtLoad } from './clientOff.js';   /* v2.3.3755: the Test panel's Memory savers */
 import { fillOrder } from './zoneGate.js';   /* v2.3.4400: the gate's pieces, nearest the arrival first */
+import { PAINTED_WORLD } from './paintedWorld.js';
 import { sw, swHas, pageAddress } from './switches.js';   /* v2.3.5310: the page's one reader (card T); v2.3.5311 its address */
 import { hereCells, hereFor } from './hereCells.js';   /* v2.3.6720: the last few cells' answers (card PRT) */
 import { assetUrl } from './assetUrl.js';   /* v2.3.6744: the objects' manifest at its file's version (card KEEP) */
@@ -370,7 +371,7 @@ export function wheelStart() {
          order); a worker that does not know it ignores it and asks at a
          fresh address, as before, as it does with no version (npm run dev) */
       w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });
-      w.postMessage({ type: 'init', search, moving: _waterMoves, palette: _palette, size });
+      w.postMessage({ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
     });
   }
   _initP.catch((e) => { wheelStats.error = String((e && e.message) || e); });
@@ -397,7 +398,7 @@ function onMessage(m, resolveInit, rejectInit) {
     _info = m;
     /* v2.3.7060: in the stall town (`?stalltown`, game/stallTown.js) each
        building's door is the stall of the one who keeps it */
-    if (swHas('stalltown') && m.objects && m.objects.mayor) m.objects.doors = stallDoors(m.objects.mayor);
+    if ((swHas('stalltown') || PAINTED_WORLD) && m.objects && m.objects.mayor) m.objects.doors = stallDoors(m.objects.mayor);
     _grid = lazyGrid(m.walk.cols, m.walk.rows, m.walk.block, wheelSwimOn(), m.rises || null);
     _overview = overviewCanvas(m.overview);
     _overviewLands = landsCanvas(m.overview, m.overviewLands);

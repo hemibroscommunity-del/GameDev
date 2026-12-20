@@ -1,5 +1,5 @@
 /* Minimal dependency-free PNG codec (Node built-in zlib only).
- * Decodes 8-bit non-interlaced RGB (colorType 2) and RGBA (colorType 6);
+ * Decodes 8-bit non-interlaced RGB, indexed (PLTE/tRNS), and RGBA;
  * encodes 8-bit RGBA.  Enough to key/assemble the player attack sheets in
  * environments without Pillow / sharp.  Not a general PNG library. */
 import zlib from 'node:zlib';
@@ -35,6 +35,7 @@ export function decode(buf) {
   let off = 8;
   let width = 0, height = 0, bitDepth = 0, colorType = 0;
   const idat = [];
+  let palette, alpha;
   while (off < buf.length) {
     const len = buf.readUInt32BE(off);
     const type = buf.toString('ascii', off + 4, off + 8);
@@ -46,6 +47,10 @@ export function decode(buf) {
       colorType = data[9];
       if (bitDepth !== 8) throw new Error('only 8-bit supported, got ' + bitDepth);
       if (data[12] !== 0) throw new Error('interlaced PNG not supported');
+    } else if (type === 'PLTE') {
+      palette = data;
+    } else if (type === 'tRNS') {
+      alpha = data;
     } else if (type === 'IDAT') {
       idat.push(Buffer.from(data));
     } else if (type === 'IEND') {
@@ -53,8 +58,11 @@ export function decode(buf) {
     }
     off += 12 + len;
   }
-  const srcCh = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+  const srcCh = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 3 ? 1 : 0;
   if (!srcCh) throw new Error('unsupported colorType ' + colorType);
+  if (colorType === 3 && (!palette?.length || palette.length % 3 || palette.length > 768 || alpha?.length > palette.length / 3)) {
+    throw new Error('invalid PNG palette');
+  }
   const raw = zlib.inflateSync(Buffer.concat(idat));
   const stride = width * srcCh;
   const out = new Uint8Array(width * height * 4);
@@ -81,6 +89,15 @@ export function decode(buf) {
     }
     for (let x = 0; x < width; x++) {
       const si = x * srcCh, di = (y * width + x) * 4;
+      if (colorType === 3) {
+        const index = cur[si], rgb = index * 3;
+        if (rgb >= palette.length) throw new Error('PNG palette index out of range');
+        out[di] = palette[rgb];
+        out[di + 1] = palette[rgb + 1];
+        out[di + 2] = palette[rgb + 2];
+        out[di + 3] = alpha?.[index] ?? 255;
+        continue;
+      }
       out[di] = cur[si];
       out[di + 1] = cur[si + 1];
       out[di + 2] = cur[si + 2];

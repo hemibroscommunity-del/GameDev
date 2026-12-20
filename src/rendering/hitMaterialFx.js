@@ -716,6 +716,7 @@ export class HitMaterialFx {
     this.T = atlas();
     /* v2.3.2929: monster id -> the sprite it is drawn with (entityRenderer's
        monsterBodySprite), for the own-art chips */
+    this._matter = opts?.matter;
     this._artOf = (opts && typeof opts.artOf === 'function') ? opts.artOf : null;
     this._layer = frontLayer;
     this.front = new Side(frontLayer);
@@ -1256,6 +1257,7 @@ export class HitMaterialFx {
       rec.ey = gy - Math.sin(dir) * R * 0.35 * DEPTH;
       rec.ez = h;
     }
+    this._matter?.impact(rec);
     rec.u = PIX;
     /* v2.3.2929: the monster's own art, when it is on screen */
     rec.chips = null; rec.cs = 1; rec.chipTint = 0xffffff; rec.soft = false;

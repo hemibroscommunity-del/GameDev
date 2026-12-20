@@ -181,7 +181,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     console.log('    the forge stall: ' + JSON.stringify(f1) + ' -> banner ' + JSON.stringify(f2 && f2.own && f2.own.banner));
     const o1 = f1 && f1.own, o2 = f2 && f2.own;
     rec.ok(`2b. Blacksmith Bro's own stall, the forge, ${o1 && o1.w} game px wide, with its banner hung (${o1 && o1.banner && o1.banner.h} game px), moving in the wind`,
-      !!o1 && o1.key === 'forge' && o1.w === 160 && !!o1.banner && o1.banner.h >= 38 && o1.banner.h <= 42 && !!o2 && !!o2.banner && o2.banner.rot !== o1.banner.rot, { f1, f2 });
+      !!o1 && o1.key === 'forge' && o1.w === 87 && o1.h === 143 && !!o1.banner && o1.banner.h >= 38 && o1.banner.h <= 42 && !!o2 && !!o2.banner && o2.banner.rot !== o1.banner.rot, { f1, f2 });
 
     /* ── 2c. v2.3.7164 (card ART, part 14): the four buildings and two tents,
        today's pictures as stand-ins, loaded behind the loading screen as
@@ -192,7 +192,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const a = window.__btStallArt ? window.__btStallArt('townhall-1') : null;
       const pl = window.__btPaletteLoad ? window.__btPaletteLoad() : null;
       return { loaded: a && a.loaded, drawn: a && a.drawn, hall: a && a.own, pages: pl && pl.pages, asPictures: pl && pl.asPictures,
-        missing: keys.filter((k) => !(a && a.loaded.includes(k))) };
+        missing: keys.filter((k) => !(a && a.loaded.includes(k === 'guildhall-1' || k === 'gambling-1' ? 'booths' : k))) };
     }, EDGE);
     console.log('    the market\'s edge: ' + JSON.stringify(edge));
     rec.ok(`2c. the four buildings and two tents loaded behind the loading screen (${EDGE.length - (edge.missing ? edge.missing.length : EDGE.length)} of 6), the Town Hall drawn ${edge.hall && edge.hall.w} game px wide behind the Mayor`,

@@ -3606,11 +3606,8 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    rotated/scaled so different stars carry each phase, opacity-oscillating
    in opposition.  Replaces the night.mp4 clip whose decode path tinted
    the black backdrop cyan on device. */
-.bt-cc-stars{position:absolute;inset:0;background:url('/ui/welcome/stars.webp') center/cover no-repeat;pointer-events:none;animation:bt-cc-tw 1.7s ease-in-out infinite alternate}
-.bt-cc-stars--b{transform:scale(1.4) rotate(180deg);animation-delay:-.85s}
 /* v2.3.737: deep 0.05..1 swing — the original .25..1 over 2.6s read as a
    static field (the opposed layers kept total brightness ~constant). */
-@keyframes bt-cc-tw{from{opacity:.05}to{opacity:1}}
 
 /* v2.3.1235: parchment scroll (scroll2.webp border-image + ink text)
    retired — the name field is a standard Lantern Slate recessed well
@@ -6253,6 +6250,10 @@ body:has([data-levelup-kind]) .bt-kb-hints{display:none}
    is up; the lesson is untouched (its hit-test skips [data-coach]) and comes
    back when the window goes.  None of its controls is inside a window.
    TRAPS §220; mp-questcoach, mp-deskreach 4. */
+/* The offer can open between coach updates. Hide the previous guide
+   on the same frame so it cannot flash over the new quest card. */
+body:has(.bt-qoffer) [data-coach],
+body:has(.bt-qoffer) [data-guide-arrow],
 body:has(.bt-inspect) [data-coach],
 body:has([data-daily-rewards]) [data-coach],
 body:has([data-shop-panel]) [data-coach],

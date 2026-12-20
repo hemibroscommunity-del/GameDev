@@ -5,25 +5,16 @@
  * name to WHEEL_TOWNSFOLK and every plot to the plan).
  */
 
-/* The market, north to south, west to east: each row's names, `null` for the
-   square's open middle.  Grouped by trade, as the live town's districts are:
-   the civic and the makers north, the money and the gems, the square's four
-   locals beside it, the strip (the saloon, the cards, the hotel, the law),
-   and the farm road's cook, farmer, store and deeds south. */
+/* The four sides open onto the square. The two central counters sit
+   on the north-south axis. Free townspeople keep clear of
+   the southern awnings. See marketViews.js for the actual picture anchors. */
 export const STALL_ROWS = Object.freeze([
-  /* v2.3.7096 (card ART, part 11): Blacksmith Bro and Gavel Greg change
-     places, so the forge stall (the owner's first stall picture: stallTown.js
-     STALL_ART) stands in a row an upright phone shows clear of the top bar
-     (the top row is under it: docs/plan/census/STL-stalltown.md) */
-  /* v2.3.7164 (card ART, part 14): the keepers of the four buildings and two
-     tents leave the rows for their own places at the market's edge
-     (STALL_EDGE, below): `null` where they stood */
-  Object.freeze([null, 'Postmaster Pete', 'Gavel Greg', 'Woodworker Bro']),
-  Object.freeze(['Beastmaster Bro', null, 'Glint', 'Blacksmith Bro']),
-  Object.freeze(['Lil Bro', null, null, 'Bean']),
-  Object.freeze(['Tourist Terry', null, null, 'Old Man Reel']),
-  Object.freeze([null, null, null, 'Sheriff Buck']),
-  Object.freeze(['Chef Blaze', 'Farmer Bro', 'Diego', 'Deed Dave']),
+  Object.freeze(['Postmaster Pete', 'Gavel Greg', null, 'Woodworker Bro']),
+  Object.freeze(['Tourist Terry', 'Beastmaster Bro', null, null]),
+  Object.freeze(['Glint', null, null, 'Blacksmith Bro']),
+  Object.freeze(['Chef Blaze', null, null, 'Sheriff Buck']),
+  Object.freeze(['Lil Bro', 'Old Man Reel', 'Bean', null]),
+  Object.freeze(['Farmer Bro', 'Diego', null, 'Deed Dave']),
 ]);
 
 /* ═══ v2.3.7163 (card ART, part 13): THE FIVE WHO KEEP NO BUILDING STAND FREE ═══
@@ -53,20 +44,22 @@ export const STALL_FREE = Object.freeze(['Beastmaster Bro', 'Lil Bro', 'Bean', '
    square's middle; its keeper stands at its door, STALL_EDGE_DOOR px in front
    of it.  The Town Hall's keeper is the Mayor, who stays in the square's
    middle (his first quest): the hall stands north of the market behind him
-   (`at` straight north of his spot).  The Guild Hall and the Bank west of the
-   market, the Tavern, the Gambling Den and the Hotel east of it (the live
-   town's ends: the guild west, money east, the saloon end's strip).
+   (`at` straight north of his spot). The Bank occupies its original door
+   east of the square. The Hotel stays southeast, with the entire approach
+   inside the server's rest radius. Keepers stand 14 px below these feet.
    `w`: game px wide (the frame's width over the sheet's scale).  The suite
    (server/test/stall-town.test.mjs §7) holds every sheet's frame and size,
    and no two pictures over each other or over the market. */
 export const STALL_EDGE_DOOR = 14;
 export const STALL_EDGE = Object.freeze([
-  Object.freeze({ door: 'townhall', kind: 'building', keeper: 'Mayor Bro', src: '/world/objects/buildings-17.png', frame: 'townhall-1', w: 406, at: Object.freeze([0, -700]) }),
-  Object.freeze({ door: 'guildhall', kind: 'tent', keeper: 'Guildmaster Gary', src: '/world/objects/buildings-12.png', frame: 'guildhall-1', w: 386, at: Object.freeze([-600, -300]) }),
-  Object.freeze({ door: 'bank', kind: 'building', keeper: 'Sterling', src: '/world/objects/buildings-13.png', frame: 'bank-1', w: 386, at: Object.freeze([-600, 180]) }),
-  Object.freeze({ door: 'saloon', kind: 'building', keeper: 'Slim', src: '/world/objects/buildings-5.png', frame: 'saloon-1', w: 386, at: Object.freeze([600, -300]) }),
-  Object.freeze({ door: 'gambling', kind: 'tent', keeper: 'Ace', src: '/world/objects/buildings-6.png', frame: 'gambling-1', w: 386, at: Object.freeze([600, 180]) }),
-  Object.freeze({ door: 'hotel', kind: 'building', keeper: 'Benny', src: '/world/objects/buildings-7.png', frame: 'hotel-1', w: 386, at: Object.freeze([600, 720]) }),
+  Object.freeze({ door: 'townhall', kind: 'building', keeper: 'Mayor Bro', src: '/world/objects/buildings-17.png', frame: 'townhall-1', w: 406, at: Object.freeze([0, -810]) }),
+  Object.freeze({ door: 'guildhall', kind: 'tent', keeper: 'Guildmaster Gary', src: '/world/objects/buildings-12.png', frame: 'guildhall-1', w: 386, at: Object.freeze([-940, -300]) }),
+  Object.freeze({ door: 'bank', kind: 'building', keeper: 'Sterling', src: '/world/objects/buildings-13.png', frame: 'bank-1', w: 386, at: Object.freeze([1120, -131]) }),
+  // Face the road beside Chef and Sheriff. Farther south the server's
+  // harvestable pine crowns take taps intended for Slim and Ace.
+  Object.freeze({ door: 'saloon', kind: 'building', keeper: 'Slim', src: '/world/objects/buildings-5.png', frame: 'saloon-1', w: 386, at: Object.freeze([-680, 91]) }),
+  Object.freeze({ door: 'gambling', kind: 'tent', keeper: 'Ace', src: '/world/objects/buildings-6.png', frame: 'gambling-1', w: 386, at: Object.freeze([680, 91]) }),
+  Object.freeze({ door: 'hotel', kind: 'building', keeper: 'Benny', src: '/world/objects/buildings-7.png', frame: 'hotel-1', w: 386, at: Object.freeze([530, 946]) }),
 ]);
 
 /* the one who stands in the square's middle, at no stall */

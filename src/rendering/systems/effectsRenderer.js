@@ -102,12 +102,12 @@ function _sliceStandIn(cv, fw, fh, n, statKey, keepCanvas) {
   const packed = packTrimmed(cv, fw, fh, n);
   const src = Texture.from(packed ? packed.canvas : cv).source;
   src.scaleMode = 'linear';
-  const arr = [];
+  const arr = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
     if (packed) {
       const c = packed.cells[i];
       arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-        orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+        orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
     } else {
       arr.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
     }
@@ -206,7 +206,7 @@ import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402:
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
 import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
-import { shirtWorkerOff } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
+import { shirtWorkerOff, workerSheetSource } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1535 generalised */
@@ -231,7 +231,7 @@ import { onArtChange, artHasInk, artHash, sanitizeShirtArt, sideForDir, getShirt
 import { onPatternChange, getPattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.3146: + the shirt's pattern, yours and a peer's */
 import { STANDIN_GARB_K, localGarb, onGarbChange } from '../standInGarb.js';   /* v2.3.4037: the trouser and shoe patterns and the trouser print on every stand-in */
 import { dressShirtStrip } from '../gearBake.js';   /* v2.3.3146: the walking shirt's own dressing (composeShirt), on the stand-ins' strips; v2.3.5014: through gearBake.js, which the body bake's worker runs too */   /* v2.3.2429; v2.3.2431 the symmetry gate */
-import { getGearFrame, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
+import { getGearFrame, sliceCropped, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
 import { peerEntSprites } from '../artHolds.js';   /* v2.3.4416: every sprite of a peer who left, the gear too */
 import { laterRounds } from '../retryLooks.js';   /* v2.3.4452: a stand-in's gear strip that failed is asked for again */
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074: a canvas-made texture let go of for good (TRAPS §139) */
@@ -252,6 +252,7 @@ import { getWeaponHandle } from '../playerAnchors.js';             /* v2.3.1864 
 import { StaffCastFx } from '../staffCastFx.js';                  /* v2.3.2841: the staff cast's charge, release, trail and crash */
 import { STAFF_BIG_BOLT_SCALE } from '@/data/gameSystems.js';     /* v2.3.2842: the one-bolt special's drawn size */
 import { HotArrowFx, HOT_LEN, buildHotArrowArt, hotArrowReady, hotArrowArt, smoulderHeat, smoulderLook } from '../hotArrowFx.js';   /* v2.3.2847: the bow special, white-hot */
+import { ElementAttackFx } from '../elementAttackFx.js';
 import { HitMaterialFx } from '../hitMaterialFx.js';              /* v2.3.2843: what a monster is made of, when it is hit */
 import { burnT0, burnLifeMs } from '@/game/bowVolley.js';           /* v2.3.2848: a volley's arrows smoulder on its clock; v2.3.2849: for its own length */
 
@@ -399,7 +400,8 @@ import { GEARLAYER_VER } from '../gearVersion.js';   // shared cache-bust string
 import { recolorToolKeyCanvas, recolorToolKey, toolKeyMask, TOOL_SPECS } from '../toolRecolor.js'; /* v2.3.3684: + isLitToolKey, the log's end in the fire's glow */ /* v2.3.2761: the magenta tool key becomes copper / pine / bark; v2.3.2855: + the file's key mask; v2.3.3660: + recolorToolKey, the fire-lighter's log band */
 import { setStandInMaker, ensureStandIn, standInStarted, standInReady, standInMaking, setPeerStandInCheck, forgetStandIn, farmFigureReady } from '../standIns.js';   /* v2.3.3077: the gathering poses, made when first wanted; v2.3.3314: + a peer's, in their colours */
 import { CHOP_INK_REGIONS, CHOP_MIN_BLOB, FIRE_INK_REGIONS, FIRE_KEEP_BOXES } from '../standInInk.js'; /* v2.3.2855: where the drawings go on the lumberjack; v2.3.2856: and on the cook; v2.3.2858: and on the fire-lighter */
-import { LOOT_ICONS, weaponIconKey, armorIconKey, lootBeamTexture } from '../lootIcons.js'; /* v2.3.2771: the rare drop's icon and its shine */
+import { itemKind } from '../../ui/reveal/identify.js';
+import { MYSTERY_ICONS, LOOT_ICONS, weaponIconKey, armorIconKey, lootBeamTexture } from '../lootIcons.js'; /* v2.3.2771: the rare drop's icon and its shine */
 import { ICON_PX as DROP_ICON_PX, acquireDropIcon, releaseDropIcon, dropIconTexture, dropIconStats } from '../dropIcons.js';   /* v2.3.3473: a dropped item, drawn as itself */
 import { dropThumb } from '@/game/dropLook.js';   /* v2.3.3473: ...from its bag picture */
 import { dropAlpha, dropFlashing } from '@/game/itemDrop.js';   /* v2.3.3473: ...flashing at its end */
@@ -2772,7 +2774,8 @@ export class EffectsRenderer {
        particles layer (over the entities, under the player, v2.3.2636); behind
        it = the telegraphs layer, under the entities, so a piece thrown behind
        a monster goes behind its body. */
-    this._hitFx = new HitMaterialFx(this.particleLayer, layers.telegraphs || this.particleLayer, { artOf: (id) => monsterBodySprite(id) });   /* v2.3.2929: + the monster's own art, for its remnants */
+    this._weaponMatter = new ElementAttackFx(this.projectileLayer);
+    this._hitFx = new HitMaterialFx(this.particleLayer, layers.telegraphs || this.particleLayer, { matter: this._weaponMatter, artOf: (id) => monsterBodySprite(id) });   /* v2.3.2929: + the monster's own art, for its remnants */
     /* v2.3.2847: the white-hot bow special -- its arrow, heat, aura and sparks
        in one container on top of the projectile layer. */
     this._hotArrow = new HotArrowFx(this.projectileLayer);
@@ -3905,12 +3908,15 @@ export class EffectsRenderer {
     this.blockOffHandHi.visible = false;
     this.nodeLayer.addChild(this.blockOffHandHi);
     const _loadBowStrip = (target, dir, url, cfg) => {
-      target[dir] = [];
-      return _fxLoad(url + '?v=' + BOW_ART_VERSION).then((tex) => {   /* v2.3.5002: returned, as the sword's */
-        const n = Math.max(1, Math.round(tex.width / cfg.fw));
-        for (let i = 0; i < n; i++) target[dir].push(new Texture({ source: tex.source, frame: new Rectangle(i * cfg.fw, 0, cfg.fw, cfg.fh) }));
-        litDeskTagKit(target[dir], url);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
+      // As for the sword, store only the bow's painted bounds. Preserve
+      // its original frame and lit shape for all grips and mirrored poses.
+      const load = _loadImg(url + '?v=' + BOW_ART_VERSION).then((img) => {
+        if (this._destroyed) return;
+        const n = Math.max(1, Math.round(img.width / cfg.fw));
+        target[dir] = litDeskTagKit(this._own(sliceCropped(img, cfg.fw, cfg.fh, n)), url);
       }).catch((err) => console.warn('[bow ' + dir + '] load failed', err));
+      _fxPreload.push(load);
+      return load;
     };
     for (const dir of Object.keys(this._bowCfg)) {
       const cfg = this._bowCfg[dir];
@@ -5233,6 +5239,7 @@ export class EffectsRenderer {
     this._updateFootprints(S, now);   /* v2.3.2654: prints in the snow */
     this._updateGatherNodes(S, now);
     this._updateMonsterImpacts(S, now);
+    this._weaponMatter.begin(S.currentZone, now);
     this._updateDebrisBursts(S, now);   /* v2.3.2200: material hit debris */
     this._updatePropMarks(S, now);      /* v2.3.2730: slashes and arrows standing in props */
     this._updateArrowSnaps(S, now);     /* v2.3.2731: one arrow in eight breaks on what it hits */
@@ -5260,6 +5267,7 @@ export class EffectsRenderer {
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
     this._updateProjectiles(S, now);
+    this._weaponMatter.end();
     /* v2.3.2841: after the projectiles, so a bolt fired this frame has
        already been drawn leaving the crystal when its release flash lands. */
     /* Cosmetic, so it must never take the frame down -- but a throw is still
@@ -6406,6 +6414,7 @@ export class EffectsRenderer {
             drawnLenPx: +(ARROW_PINE.lenPx).toFixed(2) };
         }
       }
+      this._weaponMatter.shot(a, _angB, fadeA);
     }
 
     /* Stuck arrows — embedded in monster bodies after a hit.  Drawn
@@ -6550,6 +6559,7 @@ export class EffectsRenderer {
         if (_shotLook && !rp.isSpecial) _shotLook.push({ who: rp.ownerId != null ? String(rp.ownerId) : '?', kind: 'arrow', color: _rElemColor, alpha: +_rFade.toFixed(3), life: rp.life });   /* v2.3.2919 */
         if (rp.isSpecial) { gfx.circle(rp._renderX, rp._renderY, 9); gfx.stroke({ color: 0xfff2a8, width: 2, alpha: 0.55 }); }
       }
+      this._weaponMatter.shot(rp, rp.ang + bend, _rFade);
     }
 
     this._reapPropArrows();   /* v2.3.2730 */
@@ -9608,10 +9618,10 @@ export class EffectsRenderer {
      of an old pile) calls "RARE DROP!" above itself, once. */
   _renderRareItems(l, age, bob, alpha, now) {
     const items = [];
-    if (l.hasWeapon && !l.weaponClaimed) items.push({ kind: 'weapon', key: 'weapon', tex: LOOT_ICONS[weaponIconKey(l.weaponType, l.weaponName)] });
+    if (l.hasWeapon && !l.weaponClaimed) items.push({ kind: 'weapon', key: 'weapon', tex: l.weaponMystery ? MYSTERY_ICONS[weaponIconKey(l.weaponType, '')] : LOOT_ICONS[weaponIconKey(l.weaponType, l.weaponName)] });
     if (l.gem && !l.inventoryClaimed) items.push({ kind: 'gem', key: 'gem', tex: LOOT_ICONS.gem });
     if (Array.isArray(l.armor) && !l.armorClaimed) {
-      l.armor.forEach((a, ai) => { if (a) items.push({ kind: 'armor', key: 'armor' + ai, tex: LOOT_ICONS[armorIconKey(a)] }); });
+      l.armor.forEach((a, ai) => { if (a) items.push({ kind: 'armor', key: 'armor' + ai, tex: (a.mystery ? MYSTERY_ICONS : LOOT_ICONS)[armorIconKey(a)] }); });
     }
     const n = items.length;
     const pool = l._pixiRare || (n ? (l._pixiRare = []) : null);
@@ -9675,7 +9685,7 @@ export class EffectsRenderer {
         l._pixiRareDrop = null;
       } else {
         if (!l._pixiRareDrop || l._pixiRareDrop.destroyed) {
-          l._pixiRareDrop = new Text({ text: 'RARE DROP!', style: {
+          l._pixiRareDrop = new Text({ text: l.weaponMystery || l.armor?.some(a => a?.mystery) ? 'MYSTERY!' : 'RARE DROP!', style: {
             fontFamily: 'Source Sans 3, sans-serif', fontSize: 13, fontWeight: '900',
             fill: '#FFE27A', stroke: { color: '#1A1206', width: 3 }, letterSpacing: 1, align: 'center' } });
           l._pixiRareDrop.anchor.set(0.5, 1);
@@ -10057,9 +10067,9 @@ export class EffectsRenderer {
            whether anything was withheld worth having — so ~90% of the question
            marks in the game were asking about a Normal.  weaponMystery is the
            bit that was missing. */
-        const wStr = (l.weaponName || 'Weapon') + (l.weaponMystery ? ' ?' : '');
+        const wStr = l.weaponMystery ? itemKind(l.weaponType) + ' ?' : (l.weaponName || 'Weapon');
         if (l._pixiWpnLabel.text !== wStr) l._pixiWpnLabel.text = wStr;
-        setTextFill(l._pixiWpnLabel, l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
+        setTextFill(l._pixiWpnLabel, l.weaponMystery ? '#fff0be' : l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
         l._pixiWpnLabel.x = l.x;
         l._pixiWpnLabel.y = l.y + 38 + bob;
         l._pixiWpnLabel.alpha = alpha;
@@ -10069,29 +10079,12 @@ export class EffectsRenderer {
         l._pixiWpnLabel.visible = false;
       }
 
-      /* ═══ v2.3.1924: THE RARE PILE SAYS WHAT IS ON IT ═══
-         An iron piece is a 1-in-500 event and the gem 1-in-200, and a pile
-         that looks like every other pile of coins is one a player walks past.
-         Built on the weapon label above rather than beside it — same layer,
-         same anchor, same alpha, one row LOWER so a corpse carrying both
-         reads as two lines instead of one on top of the other.
-
-         No "?" here, unlike the weapon: an armour drop has nothing hidden to
-         reveal at pickup (its fields are fixed in MONSTER_ARMOR_DROPS), so
-         the pile can name it outright — see _serializePile's note. */
-      /* ═══ v2.3.1925: A MYSTERY PILE SAYS "?" AND NOTHING ELSE ═══
-         GDD §4.6b.ii: a rare-or-better drop shows the item KIND and nothing
-         about the grade, so a Rare and a Godly are indistinguishable on the
-         ground.  The pulse is what makes it worth walking to; the question
-         mark is what makes it worth walking to NOW.
-
-         Note the label still names the piece — "Iron Greaves ?" — because
-         the spec hides the GRADE, not the item.  What the player does not
-         know is whether that breastplate is a 1-in-11 or a 1-in-400,000. */
+      /* Conceal each mystery separately. A shared pile can also hold
+         an ordinary blade or an already identified piece. */
       const _mysteryHere = !!l.mystery
         || (l.armor && l.armor.some((a) => a && a.mystery));
       const _rareStr = l.armor && l.armor.length
-        ? l.armor.map((a) => ((a && a.name) || 'Armor') + (a && a.mystery ? ' ?' : '')).join(' + ')
+        ? l.armor.map(a => a?.mystery ? itemKind(armorIconKey(a) === 'legsIron' ? 'legs' : 'armor') + ' ?' : a?.name || 'Armor').join(' + ')
         : (l.gem ? 'Rare Gem' : null);
       if (_rareStr) {
         /* A mystery pulses faster and harder than a plain rare drop — the
@@ -10112,7 +10105,7 @@ export class EffectsRenderer {
           this.lootLayer.addChild(l._pixiRareLabel);
         }
         if (l._pixiRareLabel.text !== _rareStr) l._pixiRareLabel.text = _rareStr;
-        setTextFill(l._pixiRareLabel, '#F5C542');
+        setTextFill(l._pixiRareLabel, _mysteryHere ? '#fff0be' : '#F5C542');
         l._pixiRareLabel.x = l.x;
         l._pixiRareLabel.y = l.y + (l.hasWeapon ? 48 : 38) + bob;
         l._pixiRareLabel.alpha = alpha;
@@ -14217,12 +14210,12 @@ export class EffectsRenderer {
            walking layers (v2.3.2750) -- the packed canvas has no URL of its
            own.  mp-sheenall finds the metal on screen by it.  QA-only. */
         try { src.label = _url; } catch (e) { /* label is QA-only */ }
-        const arr = [];
+        const arr = [], orig = packed ? new Rectangle(0, 0, w, H) : null;
         for (let i = 0; i < n; i++) {
           if (packed) {
             const c = packed.cells[i];
             arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-              orig: new Rectangle(0, 0, w, H), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+              orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
           } else {
             arr.push(new Texture({ source: src, frame: new Rectangle(i * w, 0, w, H) }));
           }
@@ -14355,12 +14348,12 @@ export class EffectsRenderer {
       this._bakes.add(src);
       src.scaleMode = 'linear';
       try { src.label = 'dressed:' + _url; } catch (er) { /* QA-only */ }
-      const arr = [];
+      const arr = [], orig = packed ? new Rectangle(0, 0, w, H) : null;
       for (let i = 0; i < n; i++) {
         if (packed) {
           const c = packed.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, w, H), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * w, 0, w, H) }));
         }
@@ -14855,6 +14848,7 @@ export class EffectsRenderer {
       const elapsed = now - (o._swingTs || 0);
       if (!isMelee || elapsed < 0 || elapsed >= SWORD_SWING_MS) continue;
       const ang = (typeof o._swingAng === 'number') ? o._swingAng : 0;
+      this._weaponMatter.swing(o._swingElem, o.renderX ?? o.x, o.renderY ?? o.y, ang, elapsed, SWORD_SWING_MS, o._swingSpecial);
       /* v2.3.1396: painted crescent for a remote SPECIAL swing — placed
          before the facing gates below so it shows on every aim angle
          (same rule as the local slash in _updateSwordSwing). */
@@ -15512,6 +15506,8 @@ export class EffectsRenderer {
     if (this.slashSprite) this.slashSprite.visible = false;
     if (!S || !S._swordSwinging || !S.player || !this.swordSprite) return;
     if (this._selfCorpse) return;   /* v2.3.2281: no swing on a corpse */
+    const _cutDir = swordCutDir(S);
+    this._weaponMatter.localSwing(S, now - (S.swingTimer || now), SWORD_SWING_MS, _cutDir);
     /* v2.3.1396: painted crescent over the special swing — placed before
        the facing gate below, so the slash shows on EVERY aim direction
        (the stand-in body only exists for its authored facings, but the
@@ -15549,7 +15545,6 @@ export class EffectsRenderer {
        first.  No new pose: each is a pair of facing and frames the game
        already draws.  Your own swing only (the others' relay carries no
        turn); the look before this with the feel off. */
-    const _cutDir = swordCutDir(S);
     let _cutBack = false;
     if (_cutDir && _cutDir !== (fmap[1] ? 1 : -1)) {
       if (fmap[0] === 'east') _cutBack = true;
@@ -17068,15 +17063,13 @@ export class EffectsRenderer {
       if (!w) { this._peerWorker.set(key, 'page'); return; }   /* the next ask bakes here, as before */
       this._peerWorker.delete(key);
       const t0 = performance.now();
-      const src = Texture.from(w.img).source;
-      src.scaleMode = 'linear';   /* as _sliceStandIn */
-      try { src.once('destroy', () => { try { URL.revokeObjectURL(w.url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
-      const arr = [];
+      const src = workerSheetSource(w.img, w.url);
+      const arr = [], orig = w.cells ? new Rectangle(0, 0, job.fw, job.fh) : null;
       for (let i = 0; i < w.frames; i++) {
         if (w.cells) {
           const c = w.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, job.fw, job.fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * job.fw, 0, job.fw, job.fh) }));
         }
@@ -17109,17 +17102,15 @@ export class EffectsRenderer {
       if (this._destroyed || D.get(key) !== e || (w && w.dropped)) { if (w && w.url) { try { URL.revokeObjectURL(w.url); } catch (er) { /* gone */ } } return; }
       if (!w) { this._dressedPage.add(key); D.delete(key); return; }   /* the next ask dresses it here, as before (a job dropped unwanted never gets here: D had let go of it) */
       const t0 = performance.now();
-      const src = Texture.from(w.img).source;
+      const src = workerSheetSource(w.img, w.url);
       this._bakes.add(src);
-      src.scaleMode = 'linear';
       try { src.label = 'dressed:' + url; } catch (er) { /* QA-only */ }
-      try { src.once('destroy', () => { try { URL.revokeObjectURL(w.url); } catch (er) { /* gone */ } }); } catch (er) { /* kept */ }
-      const arr = [];
+      const arr = [], orig = w.cells ? new Rectangle(0, 0, w.fw, w.fh) : null;
       for (let i = 0; i < w.frames; i++) {
         if (w.cells) {
           const c = w.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, w.fw, w.fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * w.fw, 0, w.fw, w.fh) }));
         }
@@ -18086,6 +18077,7 @@ export class EffectsRenderer {
     if (this._splatPool) this._splatPool = destroySpritePool(this._splatPool, null);
     /* v2.3.2843: the material hit reaction's pieces (pooled; since v2.3.3152
        the pools' sprites are destroyed here too, not only hidden) */
+    this._weaponMatter.clear();
     if (this._hitFx) this._hitFx.clear();
     /* v2.3.2760: and the cook's smoke puffs. */
     if (this._cookSmoke) this._cookSmoke = destroySpritePool(this._cookSmoke, 'sp');

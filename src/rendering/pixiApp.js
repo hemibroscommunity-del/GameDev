@@ -12,7 +12,7 @@ import { installTexturePoolTrim } from './texturePoolTrim.js'; /* v2.3.3152: Pix
 import { installHeldRefill } from './heldNumbers.js'; /* v2.3.3699: a picture held as colour numbers is put back on its canvas for an upload */
 import { installTextRelease } from './textRelease.js'; /* v2.3.3633: a destroyed Text lets go of its style (the long-session heap creep) */
 import { installQuietClear } from './quietClear.js'; /* v2.3.3449: wiping an empty shape is not a change (no draw-list rebuild) */
-import { setDrawListRoot } from './drawLists.js'; /* v2.3.3449: a live switch's flip rebuilds every draw list */
+import { retireBatchSource, setDrawListRoot } from './drawLists.js'; /* v2.3.3449: a live switch's flip rebuilds every draw list */
 import { installLayerUniforms } from './layerUniforms.js'; /* v2.3.3449: a layer draws with the world's own camera numbers */
 import { SHADE } from './formShade.js';
 import { installP256Upload, startP256Pack } from './p256.js'; /* v2.3.3728: the effects' colour numbers packed once on the chip */
@@ -41,6 +41,7 @@ import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's on
 if (TextureSource && TextureSource.prototype && !TextureSource.prototype.__btLetsGo) {
   const destroy = TextureSource.prototype.destroy;
   TextureSource.prototype.destroy = function () {
+    retireBatchSource(this);
     const r = destroy.apply(this, arguments);
     try { if (this.options) this.options.resource = null; } catch (e) { /* frozen options: nothing held there */ }
     return r;

@@ -38,6 +38,16 @@ export function placeOverHead(stateRef) {
     });
   };
 }
+/* v2.3.7179: a stall keeper stands on the door. Leave the centre of
+   their talk target (npcAtCss) and the visible torso clear of Enter,
+   including at desktop zoom. The button still sits over the player. */
+function stallPromptLift(S) {
+  const n = S._nearNpc;
+  if (!n?.stall || !S.player) return 0;
+  const scale = S._worldScaleY || 1;
+  const rise = (S.player.y - n.y) * scale + Math.max(26, 30 * scale);
+  return Math.max(0, rise + 24 - 52); // head at 46, gap of 6
+}
 function placeOverHeadNow(el, stateRef) {
     try {
       var S = stateRef && stateRef.current;
@@ -52,6 +62,7 @@ function placeOverHeadNow(el, stateRef) {
       var half = el.offsetWidth / 2, vw = window.innerWidth || 0;
       var cx = vw > 2 * (half + 8) ? Math.max(8 + half, Math.min(vw - 8 - half, p.x)) : p.x;
       var top = p.y - r0.top - 6 - el.offsetHeight;
+      top -= Math.min(stallPromptLift(S), Math.max(0, r0.top + top - 56));
       el.style.left = Math.round(cx - ox) + 'px';
       el.style.top = Math.round(top) + 'px';
       /* ... and never over another button (the skateboard's, the weapon pill, the bell): raised

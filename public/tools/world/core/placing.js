@@ -518,6 +518,16 @@ const DOOR_PROPS = {
   auction: [['crate', 110, 18, 3]],
 };
 
+/* Number of leading rows emitted by the building and porch loop. */
+export function porchRows(objects) {
+  let n = 0;
+  for (let j = 0; j < objects.buildings && n < objects.town; j++) {
+    const id = objects.kinds[objects.kind[n]];
+    n += 1 + (DOOR_PROPS[id]?.length || 0);
+  }
+  return n;
+}
+
 /* Two sweeps of a city-block distance over a field `A` (a blueprint cell each, BW wide) whose zero
    cells are the seeds and whose others start at their cap, within the cells of `b` ({x0, x1, y0,
    y1}: the town and what is round it, so the work is not all 3.2 million cells of the Wheel). */

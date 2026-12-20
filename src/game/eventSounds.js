@@ -36,7 +36,7 @@ const QUIET = 0.02;
 
 export const cueStats = {
   played: Object.create(null),   /* name -> times asked (CLAUDE.md rule 4) */
-  gapped: 0, quiet: 0, peerCapped: 0, peer: 0,
+  gapped: 0, quiet: 0, peerCapped: 0, peer: 0, acceptedBids: 0,
   last: null, log: [],
 };
 
@@ -50,6 +50,12 @@ function note(name, k, played) {
   cueStats.last = { name, k, played, at: Date.now() };
   cueStats.log.push(cueStats.last);
   if (cueStats.log.length > 40) cueStats.log.shift();
+}
+
+/* The exchange and inbox share the sale sound. Only a successful acceptance
+   at the auction counter should move Greg's bell, even if sound is muted. */
+export function noteAcceptedBid() {
+  cueStats.acceptedBids++;
 }
 
 /** Play cue `name` at share `k` (default 1) of its level, its pitch times
@@ -191,7 +197,7 @@ if (typeof window !== 'undefined') {
     /* every sample a cue plays (they decode on the loading screen) */
     keys: () => [...new Set(Object.keys(EVENT_SOUNDS).flatMap((n) => EVENT_SOUNDS[n].map((L) => L[0])))],
     play: (name, k) => cue(name, k),
-    reset: () => { cueStats.played = Object.create(null); cueStats.log = []; cueStats.last = null; _lastAt.clear(); _peerAt = []; _stepAt = []; },
+    reset: () => { cueStats.acceptedBids = 0; cueStats.played = Object.create(null); cueStats.log = []; cueStats.last = null; _lastAt.clear(); _peerAt = []; _stepAt = []; },
     consts: { PEER_K, PEER_BURST, PEER_WINDOW_MS, PEER_STEP_K, PEER_STEP_BURST },
   };
 }

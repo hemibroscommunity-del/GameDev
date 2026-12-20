@@ -583,6 +583,34 @@ export function secondVersionPixels(d, w, h, sx = SECOND_SHIFT[0], sy = SECOND_S
   return out;
 }
 
+/* The game worker already has A as one byte per pixel. Reconstruct a B
+   explicitly marked fromA without decoding another PNG. Preserve the order
+   coloursOf() would encounter its colours in B: the height and water passes
+   use palette order to break ties. Index 255 stays reserved for transparency. */
+export function secondVersionIndexed(a) {
+  if (!a || !a.idx || !a.pal || a.pal.length > 255 * 3) return null;
+  const { w, h } = a;
+  if (!w || !h || a.idx.length !== w * h) return null;
+  const dx = Math.round(w * SECOND_SHIFT[0]) % w, dy = Math.round(h * SECOND_SHIFT[1]) % h;
+  const idx = new Uint8Array(w * h), pal = new Uint8Array(a.pal.length);
+  const seen = new Uint8Array(256).fill(255);
+  let count = 0, p = 0;
+  for (let y = 0; y < h; y++) {
+    const row = ((y + dy) % h) * w;
+    let x = w - 1 - dx;
+    for (let i = 0; i < w; i++) {
+      const q = a.idx[row + x];
+      if (--x < 0) x = w - 1;
+      if (seen[q] === 255 && q !== 255) {
+        seen[q] = count;
+        pal.set(a.pal.subarray(3 * q, 3 * q + 3), 3 * count++);
+      }
+      idx[p++] = seen[q];
+    }
+  }
+  return { w, h, idx, pal: pal.subarray(0, 3 * count) };
+}
+
 /* v2.3.3566: ONE AXIS ONLY -- a strip that repeats along x and nothing else:
    a dungeon's wall (tools/world/add-dungeon-art.mjs), whose top and bottom are
    its own edges, never to be joined to each other.  The same overlap cut,

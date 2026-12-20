@@ -33,9 +33,77 @@ function edge(gfx, col, a, w) {
 function line(gfx, col, a, w) {
   gfx.stroke({ color: col, width: w || 2.5, alpha: a });
 }
+// All beats are visible at once. The next one fills to impact. A spent
+// lane disappears so a player can cross it between two strikes.
+function drawBeats(gfx, tz, age, col) {
+  const time = age * tz.duration;
+  let last = 0, next = true;
+  for (const beat of tz.geo.beats) {
+    if (beat[0] <= time) { last = beat[0]; continue; }
+    const phase = Math.max(0, (time - last) / (beat[0] - last));
+    const strokeA = next ? 0.7 + phase * 0.3 : 0.42;
+    const fillA = next ? 0.14 + phase * 0.3 : 0.065;
+    for (let i = 1; i < beat.length; i++) {
+      const part = beat[i], x = tz.x + part[0], y = tz.y + part[1], r = part[2];
+      if (part.length === 5) {
+        const bx = tz.x + part[3], by = tz.y + part[4];
+        const len = Math.hypot(bx - x, by - y);
+        const nx = (y - by) * r / len, ny = (bx - x) * r / len;
+        const band = [x + nx, y + ny, bx + nx, by + ny, bx - nx, by - ny, x - nx, y - ny];
+        gfx.poly(band);
+        gfx.fill({ color: col, alpha: fillA });
+        gfx.poly(band);
+        edge(gfx, col, strokeA);
+        gfx.poly(band);
+        line(gfx, col, strokeA);
+        if (next) {
+          const px = x + (bx - x) * phase, py = y + (by - y) * phase;
+          gfx.moveTo(px - nx, py - ny);
+          gfx.lineTo(px + nx, py + ny);
+          line(gfx, 0xfffadc, 0.9);
+        }
+      } else {
+        const hole = part[3] || 0;
+        if (hole) {
+          gfx.circle(x, y, (r + hole) / 2);
+          gfx.stroke({ color: col, width: r - hole, alpha: fillA });
+          gfx.circle(x, y, hole);
+          edge(gfx, col, strokeA);
+          gfx.circle(x, y, hole);
+          line(gfx, col, strokeA);
+        } else {
+          gfx.circle(x, y, r);
+          gfx.fill({ color: col, alpha: fillA });
+        }
+        gfx.circle(x, y, r);
+        edge(gfx, col, strokeA);
+        gfx.circle(x, y, r);
+        line(gfx, col, strokeA);
+        if (next && phase > 0) {
+          gfx.circle(x, y, hole + (r - hole) * phase);
+          line(gfx, 0xfffadc, 0.9);
+        }
+      }
+    }
+    next = false;
+  }
+  // Ice-blue double rim on the defended side, only while braced.
+  if (tz.geo.guard && time < tz.geo.beats[0][0]) {
+    for (const [middle, half] of tz.geo.guard) {
+      const from = (middle - half) / 1000, to = (middle + half) / 1000;
+      for (const [width, color] of [[8, EDGE], [5, 0x49bff1], [2, 0xeaffff]]) {
+        if (half >= 3142) gfx.circle(tz.x, tz.y, 45);
+        else gfx.arc(tz.x, tz.y, 45, from, to);
+        gfx.stroke({ color, width, alpha: 0.92 });
+      }
+    }
+  }
+  return true;
+}
 export function drawTelegraphShape(gfx, tz, age, col, S) {
   const g = tz && tz.geo;
   if (!g) return false;
+  if (g.shape === 'field') return drawBeats(gfx, tz, age, col);
   const fillA = 0.14 + age * 0.24, lineA = 0.6 + age * 0.4;
   if (g.shape === 'line') {
     const dx = g.bx - tz.x, dy = g.by - tz.y, L = Math.hypot(dx, dy) || 1;

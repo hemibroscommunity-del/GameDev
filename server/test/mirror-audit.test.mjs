@@ -1599,7 +1599,9 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('burrow mirror: the pile sets the existing _invulnerable flag',
     /_invulnerable = payload\.phase === 'pile'/.test(src), {});
   check('burrow mirror: ...and the renderer draws the phase sheets',
-    /getSnowmanPhaseFrame/.test(rend), {});
+    rend.includes('const burTex = burrowFrame(m, now);') && rend.includes('frameTex = burTex;')
+      && readFileSync(new URL('../../src/rendering/leaves/entity-frost.js', import.meta.url), 'utf8')
+        .includes('burTex = getSnowmanPhaseFrame(_sheet, _idx, _looping);'), {});
 
   /* v2.3.2224: the pile is INTANGIBLE, not merely invulnerable.  Owner:
      attacking it should send no combat messages and projectiles should pass

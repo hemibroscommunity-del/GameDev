@@ -102,6 +102,7 @@ Run from the repo root:
 v2.3.1532: a hat that does not COVER the crown is REFUSED -- see bald_px().
 """
 import argparse
+from functools import lru_cache
 import json
 import os
 import numpy as np
@@ -228,32 +229,61 @@ def _inset_runs(cols, inset):
 BODY_GROW = 2
 
 
+@lru_cache(maxsize=1)
+def _painted_stand():
+    """Read the two JSON tables exported by newbro-stand.py."""
+    with open('src/rendering/newBroStand.js') as source:
+        tables = source.read()
+
+    def table(name):
+        data = tables.split(f'export const {name} = ', 1)[1]
+        return json.JSONDecoder().raw_decode(data)[0]
+
+    return table('BODY_TOPS'), table('HEAD_FIT')
+
+
+def _standing(meta, d):
+    """Body sheet, crown row and transform from the trait's 256-space."""
+    a = meta.get('anchors', {}).get(d)
+    if not a:
+        return None
+    n = meta.get('crownNudge', {}).get(d, [0, 0])
+    sc = meta.get('scale', {}).get(d, 1)
+    key = f'stand-{d}-0'
+    if meta.get('painted'):
+        tops, fit = _painted_stand()
+        bx, by = tops['new' + key]
+        sc *= fit[d]
+        # As in characterPortrait.placeTrait, nudge is in body pixels.
+        return (f'public/sprites/newbro/stand-{d}.png', by, sc,
+                bx + n[0] - a[0] * sc, by + n[1] - a[1] * sc)
+    path = BODY.format(dir=d)
+    if not os.path.isfile(BODY_TOPS) or not os.path.isfile(path):
+        return None
+    with open(BODY_TOPS) as source:
+        tops = json.load(source)
+    if key not in tops:
+        return None
+    bx, by = tops[key]
+    return path, by, sc, bx - (a[0] - n[0]) * sc, by - (a[1] - n[1]) * sc
+
+
 def body_cols(meta, d, h, w):
     """For each row of THIS hat's art frame, which of its columns have BODY behind them.
 
     v2.3.1993.  The mask is built in the hat's own frame, and `_place` is the
     map from that frame onto the standing figure:
 
-        y_body = y_art256 * sc + by - (a1 - n1) * sc
-        x_body = x_art256 * sc + bx - (a0 - n0) * sc
+        y_body = y_art256 * sc + dy
+        x_body = x_art256 * sc + dx
 
-    so inverting it per pixel says, for any pixel of the mask, whether the
-    character is standing behind it.  Returns a (h, w) bool array in the art's
-    OWN pixels, or None when the crown table, the stand sheet or this facing's
-    anchor is missing -- the caller then keeps the old rule rather than guessing.
+    The transform uses the same standing measurements as the scalp check.
     """
-    a = (meta.get('anchors') or {}).get(d)
-    if not a or not os.path.isfile(BODY_TOPS) or not os.path.isfile(BODY.format(dir=d)):
+    frame = _standing(meta, d)
+    if frame is None:
         return None
-    tops = json.load(open(BODY_TOPS))
-    key = f'stand-{d}-0'
-    if key not in tops:
-        return None
-    body = _load256(BODY.format(dir=d))[:, :, 3] > ALPHA_T
-    n = meta.get('crownNudge', {}).get(d, [0, 0])
-    sc = meta.get('scale', {}).get(d, 1)
-    bx, by = tops[key]
-    dx, dy = bx - (a[0] - n[0]) * sc, by - (a[1] - n[1]) * sc
+    path, _, sc, dx, dy = frame
+    body = _load256(path)[:, :, 3] > ALPHA_T
     k = FRAME / float(w)                       # art pixel -> the meta's 256-space
     # floor(x + .5), NOT np.rint: rint rounds halves to even and JS's
     # Math.round rounds them up, and tools/dev/precheck.mjs re-implements this
@@ -279,17 +309,12 @@ def _load256(p):
     return np.array(im)
 
 
-def _place(art, meta, d, tops):
+def _place(art, frame):
     """Where _placeTrait puts this frame on the standing body, in the 256 frame."""
-    a = meta['anchors'][d]
-    n = meta.get('crownNudge', {}).get(d, [0, 0])
-    sc = meta.get('scale', {}).get(d, 1)
+    _, _, sc, x, y = frame
     if sc != 1:
         art = np.array(Image.fromarray(art).resize((max(1, round(FRAME * sc)),) * 2, Image.NEAREST))
-        a = [a[0] * sc, a[1] * sc]
-        n = [n[0] * sc, n[1] * sc]
-    bx, by = tops[f'stand-{d}-0']
-    dx, dy = round(bx - (a[0] - n[0])), round(by - (a[1] - n[1]))
+    dx, dy = round(x), round(y)
     out = np.zeros((FRAME, FRAME, 4), np.uint8)
     hh, hw = art.shape[:2]
     ys, xs = slice(max(0, dy), min(FRAME, hh + dy)), slice(max(0, dx), min(FRAME, hw + dx))
@@ -309,22 +334,20 @@ def bald_px(hid, meta, masks):
     on for that shape rather than trust "it has a mask folder, so it must
     cover the skull".
     """
-    if not os.path.isfile(BODY_TOPS):
-        return 0, ''       # can't judge without the crown table; don't block
-    tops = json.load(open(BODY_TOPS))
     worst, worst_d = 0, ''
     for d, mask in masks.items():
-        if d not in meta.get('anchors', {}):
+        frame = _standing(meta, d)
+        if frame is None:
             continue
-        hat = _place(_load256(f'{HEADWEAR}/{hid}/{d}.png'), meta, d, tops)
+        path, by = frame[:2]
+        hat = _place(_load256(f'{HEADWEAR}/{hid}/{d}.png'), frame)
         # the mask is built at the ART's native size (128 since v2.3.1526); the
         # hat and body here are in the 256 frame the meta is expressed in, so it
         # has to come up to 256 too or it lands at half size and reads as bald
         if mask.shape[0] != FRAME:
             mask = np.array(Image.fromarray(mask).resize((FRAME, FRAME), Image.NEAREST))
-        msk = _place(mask, meta, d, tops)
-        body = _load256(BODY.format(dir=d))
-        by = tops[f'stand-{d}-0'][1]
+        msk = _place(mask, frame)
+        body = _load256(path)
         skull = body[:, :, 3] > ALPHA_T
         skull[:by, :] = False
         skull[by + SKULL_ROWS:, :] = False

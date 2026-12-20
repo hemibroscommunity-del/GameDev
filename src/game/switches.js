@@ -295,6 +295,8 @@ const FORMS = {
   'padgold': '1',
   'padskin': '0',
   'pagebases': '0|off|false',
+  'paintedwild': '',
+  'paintedworld': '0',
   'partydoor': '0',
   'perf': '1',
   'petsheet': '0',

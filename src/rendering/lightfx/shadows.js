@@ -114,6 +114,7 @@
  */
 import { BatcherPipe, BufferImageSource, Container, Filter, GlProgram, Matrix, Mesh, MeshGeometry, MeshSimple, RenderTexture, Shader, Sprite, Texture, UniformGroup } from 'pixi.js';
 import { selfDraw, selfQueue, selfSkip, selfTestOn, selfShadeRgba, selfShadeWant, SELF_SHADE, SELF_SIZE } from '../selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
+import { trackDrawPass } from '../drawLists.js';
 import { profileAtU } from '../propGround.js';
 import { healAfterRenderThrow } from '../renderHeal.js';   /* v2.3.3458: a pre-pass that throws leaves nothing open */
 import { sw, pageAddress } from '../../game/switches.js';   /* v2.3.5232 (card O PR 12): the passes' switch through the page's one reader */
@@ -458,6 +459,7 @@ export class ShadowSystem {
        (`_homeIsCast` says which; _rehome moves them) */
     this.cast = new Container();
     this.cast.label = 'shadowCast';
+    trackDrawPass(this.cast);
     /* the pieces' parent inside it, moved back by the lock's fraction as the
        layer is for the filter (lockToWorldGrid), so each piece's corners come
        out of the same arithmetic the filter's did: the fraction taken off in

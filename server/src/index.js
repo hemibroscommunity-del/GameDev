@@ -2259,7 +2259,8 @@ export class GameRoom {
           /* v2.3.4011: START a move of its tier (monstermoves.js), ABOVE the
              kits for the reason the kits sit above the swing: one special at
              a time, never two on one tick.  Tier 1 has none. */
-          if (ccMoveMult > 0 && this._maybeStartMove(zoneId, m, nearest, now)) {
+          if (ccMoveMult > 0 && (this._maybeStartFieldCombo(zoneId, m, nearest, now) ||
+              this._maybeStartMove(zoneId, m, nearest, now))) {
             continue;
           }
 

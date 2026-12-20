@@ -13,7 +13,21 @@
 const _queue = [];
 let _notify = null;
 
+// The gear panel may already be open when an answer arrives. The stash
+// arrays are mutable, so they do not by themselves wake a resting panel.
+const bagViews = new Set();
 export const revealBus = {
+  onBagChange(fn) { bagViews.add(fn); return () => bagViews.delete(fn); },
+  // The vault receipt can arrive before player_state. Refresh from the
+  // authoritative stack counts, and skip identical echoes while Gear is open.
+  stacksChanged(before, after) {
+    if (!bagViews.size || before === after) return false;
+    const a = before || {}, b = after || {};
+    for (const key in b) if (Object.hasOwn(b, key) && b[key] !== a[key]) return true;
+    for (const key in a) if (Object.hasOwn(a, key) && !Object.hasOwn(b, key)) return true;
+    return false;
+  },
+  bagChanged() { for (const fn of bagViews) fn(); },
   /* Called from the socket handler.  Accepts the server's array verbatim. */
   push(list) {
     if (!Array.isArray(list) || !list.length) return;

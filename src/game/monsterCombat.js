@@ -1878,6 +1878,7 @@ export function updateMonsterCombat(S, deps) {
                   ang: arrAngle,
                   _sn: accShot(S, isStaff ? 'staff' : 'ranged') || undefined,   /* v2.3.4545: this basic shot's number (accuracy.js) */
                   _shotTs: _shotTs,
+                  _releaseElem: _activeWpn.element1 || null,   /* v2.3.7176: keep the art through a weapon swap */
                   _lp: _shotLp || undefined,   /* v2.3.3206 */
                   _gf: _shotGf || undefined,   /* v2.3.3501: boots to its target's feet */
                   /* v2.3.937: bow shots nock at the teal grip and launch at the
@@ -1930,7 +1931,7 @@ export function updateMonsterCombat(S, deps) {
                      had no element to use, so they drew every peer's arrow tan
                      and every bolt the no-element lavender.  Additive: an older
                      client ignores it. */
-                  el: ((getActiveWeapon(S.rpg) || {}).element1) || undefined,
+                  el: _activeWpn.element1 || undefined,
                   /* v2.3.4802: a drawn bow's DRAW, whole ms (game/bowFeel.js; the worker bounds it and
                      counts its share: drawgather.js).  Only against caps.bowDraw; absent, today's arrow */
                   dr: bowFeelWire(S, isStaff),
@@ -2056,7 +2057,7 @@ export function updateMonsterCombat(S, deps) {
                 var _bcWpn = getActiveWeapon(S.rpg);
                 /* v2.3.5187: through the action door (actions.js) */
                 try { act('player_swing', {
-                  id: S.myId, ts: Date.now(), wpn: (_bcWpn && _bcWpn.type) || 'sword', ang: baseAngle
+                  id: S.myId, ts: Date.now(), wpn: (_bcWpn && _bcWpn.type) || 'sword', ang: baseAngle, el: _bcWpn?.element1 || undefined
                 }); } catch (e) {}
               }
             }
@@ -2471,7 +2472,7 @@ export function updateMonsterCombat(S, deps) {
                   mine: true,   /* v2.3.3985: your blow, written down for its death (deathBlow.js) */
                   weapon: 'sword', crit: !!isCrit || !!(_sfk && _sfk.tier === 'perfect'), big: !!S._specialAttack,   /* v2.3.4800: a perfect cut throws the crit's bigger sheet */
                   heavy: (_activeWpn && _activeWpn.type) === 'greatsword',
-                  elem: (_activeWpn && _activeWpn.element1) || null,
+                  elem: hitElement || null,
                 });
 
                 /* Report attack INTENT to server for authoritative

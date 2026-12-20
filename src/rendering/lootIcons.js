@@ -19,7 +19,10 @@
  *
  * Also minted here: the shine, a soft vertical beam (canvas, nothing to load).
  */
-import { Texture } from 'pixi.js';
+import { shadeIcon } from '../ui/reveal/identify.js';
+import { Texture, Cache } from 'pixi.js';
+import { keepAsImage } from './keepAsImage.js';
+import { witnessCanvas } from './canvasWitness.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 const SRC = {
@@ -37,14 +40,48 @@ const SRC = {
 const SIZE = 64;
 export const LOOT_ICONS = Object.create(null);
 
-function shrink(img) {
+export const MYSTERY_ICONS = Object.create(null);
+const sealed = new Set(['sword', 'greatsword', 'bow', 'staff', 'armorIron', 'legsIron']);
+
+// A sealed drop can wait offscreen while the app is in the background.
+// Witness a solid pixel in case Safari empties a canvas before PNG encoding.
+function keepLootIcon(cv) {
+  const pixels = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] < 240) continue;
+    witnessCanvas(cv, (i >> 2) % cv.width, Math.floor((i >> 2) / cv.width));
+    break;
+  }
+  const tex = Texture.from(cv);
+  keepAsImage(tex.source, Cache, { quiet: true });
+  return tex;
+}
+
+function shrink(img, key) {
   const cv = document.createElement('canvas');
   cv.width = SIZE; cv.height = SIZE;
   const c = cv.getContext('2d');
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   c.drawImage(img, 0, 0, SIZE, SIZE);
-  return Texture.from(cv);
+  if (sealed.has(key)) {
+    const tag = document.createElement('canvas');
+    tag.width = tag.height = SIZE;
+    const ink = tag.getContext('2d');
+    ink.shadowColor = '#ffe8b4';
+    ink.shadowBlur = 4;
+    shadeIcon(ink, cv, SIZE);
+    ink.shadowBlur = 0;
+    ink.font = '900 51px sans-serif';
+    ink.textAlign = 'center';
+    ink.strokeStyle = '#111823';
+    ink.lineWidth = 7;
+    ink.strokeText('?', 32, 50);
+    ink.fillStyle = '#fff0be';
+    ink.fillText('?', 32, 50);
+    MYSTERY_ICONS[key] = keepLootIcon(tag);
+  }
+  return keepLootIcon(cv);
 }
 
 function load(key, url) {
@@ -53,7 +90,7 @@ function load(key, url) {
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
-      const done = () => { try { LOOT_ICONS[key] = shrink(img); } catch (e) { /* ring + label still show */ } resolve(); };
+      const done = () => { try { LOOT_ICONS[key] = shrink(img, key); } catch (e) { /* ring + label still show */ } resolve(); };
       if (typeof img.decode === 'function') img.decode().then(done, done); else done();
     };
     /* a failed icon must never fail the loading gate: the pile keeps its
@@ -106,6 +143,6 @@ export function lootBeamTexture() {
     }
   }
   c.putImageData(img, 0, 0);
-  _beam = Texture.from(cv);
+  _beam = keepLootIcon(cv);
   return _beam;
 }

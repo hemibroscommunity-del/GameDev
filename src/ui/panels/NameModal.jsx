@@ -1,3 +1,4 @@
+import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 import React from 'react';
 import { SAY } from '@/data/say/nameModal.js';   /* v2.3.6331: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';   /* v2.3.6331: a plain row's "tap" reads "click" on a computer (was deskWords here, v2.3.3615) */
@@ -230,7 +231,7 @@ export function NameModal(props) {
   /* The long-hair sprite is ~88% pure black — light colors over-process
      into a black band (see characterPortrait recolor note), so that one
      style is dark-only.  Mirrors the clamp effect in BroTown.jsx. */
-  var _hairColCat = hairSel === 'long' ? HAIR_COLOR_CATALOG.filter(function (c) { return LONG_HAIR_COLORS.indexOf(c.id) >= 0; }) : HAIR_COLOR_CATALOG;
+  var _hairColCat = !paintedBroOn && hairSel === 'long' ? HAIR_COLOR_CATALOG.filter(function (c) { return LONG_HAIR_COLORS.indexOf(c.id) >= 0; }) : HAIR_COLOR_CATALOG;
   /* v2.3.1251: per-TYPE defs — catalog, tile kind, current pick + setter,
      and the color step (null for the body categories whose swatch row IS
      the picker: their catalog 'default' entries carry the sprite's native
@@ -1800,7 +1801,7 @@ export function NameModal(props) {
   }, _TABS.map(function (x) {
     var on = x.t === _activeType;
     return /*#__PURE__*/React.createElement("button", {
-      key: x.t, type: 'button', role: 'tab', "aria-selected": on ? 'true' : 'false',
+      key: x.t, 'data-appearance': x.t, type: 'button', role: 'tab', "aria-selected": on ? 'true' : 'false',
       className: 'bt-cc-tab' + (on ? ' bt-cc-tab--on' : '') + (x.wide ? ' bt-cc-tab--wide' : '')   /* v2.3.3589 */
         + (x.trio ? ' bt-cc-tab--trio' : ''),   /* v2.3.3777: the three heads over the words (game.css) */
       onClick: function () { setActiveCat(x.t); }

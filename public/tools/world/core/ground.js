@@ -391,10 +391,16 @@ export function edgeRecipe(a, b) {
     const w = EDGE_SAME[ka] || 0;
     return w ? { up: a.id < b.id ? a.id : b.id, lo: a.id < b.id ? b.id : a.id, even: true, reach: 0, ragged: w } : null;
   }
+  // Loose material scatters across the natural seam. Keep the layer order,
+  // walk grid and the same maximum sampling radius. No new swatch or colour.
   const [U, L, ku] = LAYER[ka] > LAYER[kb] ? [a, b, ka] : [b, a, kb];
   const sp = EDGE_SPREAD[ku];
   if (!sp) return null;
-  return { up: U.id, lo: L.id, even: false, reach: sp[0], ragged: sp[1] };
+  const natural = (id) => id === 'commons' || id.startsWith('border-') || /-[1-4]$/.test(id);
+  const feather = natural(U.id) && natural(L.id)
+    ? (ku === 'snow' || ku === 'moss' || ku === 'grass' ? 25 : ku === 'sand' || ku === 'ash' ? 23 : 14)
+    : 0;
+  return { up: U.id, lo: L.id, even: false, reach: sp[0], ragged: Math.max(sp[1], feather) };
 }
 /* the water the preview draws: deep, mid, shallow and foam -- the game's own
    reserved effect colours (public/tools/style/scene.js, EFFECT_PALETTE) */
@@ -605,7 +611,7 @@ export function materialMap(plan, bp) {
    where a river meets the sea, or round every shore, is the thing every
    other edge here avoids.
    Called only when a water picture has been made (composeGround). */
-function waterLook(bp, mm, ax, ay, shore, seed) {
+function waterLook(bp, mm, ax, ay, shore, seed, shelf) {
   const S = bp.scale;
   /* (valueNoise is -1..1) */
   const jx = valueNoise(ax * 0.021, ay * 0.021, seed + 41) * S * 0.8;
@@ -631,7 +637,11 @@ function waterLook(bp, mm, ax, ay, shore, seed) {
   /* the shallows' outer line: a broad sweep (~140 art px) and a finer fray,
      so it reads as a sandbank's edge, not a line drawn round the coast */
   const n = valueNoise(ax * 0.0045, ay * 0.0045, seed + 47) * 0.7 + valueNoise(ax * 0.03, ay * 0.03, seed + 53) * 0.3;
-  return shore + SHALLOW_WANDER * n < SHALLOW_CELLS ? 'shallows' : 'sea';
+  const depth = shore + SHALLOW_WANDER * n - SHALLOW_CELLS;
+  // Optional optical depth for the moving-water shader. Keep shore, swimming,
+  // water type counts and current vectors exactly as before.
+  if (shelf) shelf.band = shore >= SHORE_CAP ? 1 : Math.min(1, Math.max(0, 0.5 + depth / 2.75));
+  return depth < 0 ? 'shallows' : 'sea';
 }
 /* the water's pictures by look, a look not made yet taking its stand-in
    (WATER_STANDIN); or null when none is made (the plan's blues then,
@@ -1832,6 +1842,9 @@ function waterFieldOf(bp, mm, seed, omat, OEW, OEH, FW, K, X0, Y0, RW, RH, shore
      below is the same whichever piece it is worked out in */
   const sh = shoreAt || shoreSampler(bp, mm, X0, Y0, RW, RH);
   const XE = WF_SPREAD + 1, EWd = RW + 2 * XE, EHd = RH + 2 * XE, nE = EWd * EHd;
+  // On the visual field only, use the intervening G levels for the shelf.
+  // Fresh water retains its exact byte. A full ocean stays a uniform field.
+  const shelf = wf.shelf ? { band: 0 } : null;
   const kindE = new Uint8Array(nE);
   const counts = { sea: 0, shallows: 0, fresh: 0 };
   for (let ey = 0; ey < EHd; ey++) {
@@ -1840,8 +1853,10 @@ function waterFieldOf(bp, mm, seed, omat, OEW, OEH, FW, K, X0, Y0, RW, RH, shore
       const fx = ex - XE;
       if (omat[row + fx * K] !== water) continue;
       const ax = X0 + fx, ay = Y0 + fy;
-      const k = waterLook(bp, mm, ax, ay, sh(ax, ay), seed);
-      kindE[ey * EWd + ex] = WF_KIND[k];
+      const k = waterLook(bp, mm, ax, ay, sh(ax, ay), seed, shelf);
+      kindE[ey * EWd + ex] = shelf && k !== 'fresh'
+        ? WF_KIND.shallows + Math.round((WF_KIND.sea - WF_KIND.shallows) * shelf.band)
+        : WF_KIND[k];
       if (fx >= 0 && fy >= 0 && fx < RW && fy < RH) counts[k]++;
     }
   }

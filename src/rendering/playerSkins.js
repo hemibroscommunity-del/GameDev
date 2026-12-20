@@ -24,7 +24,7 @@ import { Rectangle, Texture } from 'pixi.js';
 import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */
 import { bakeDisplayCanvas, DISPLAY_DS } from './spriteScale.js'; /* v2.3.1108: normalize downscaled sheets to the 256px frame before recolour; v2.3.1120: downscale the final DISPLAY texture for VRAM; v2.3.1237: bakeDisplayCanvas smooths nearest-upscaled sheets at DISPLAY_DS=1 (jog-shimmer fix) */
 import { loadWebpOrPng, spriteUrls } from './webpImage.js'; /* v2.3.1122: prefer lossless WebP, fall back to PNG */
-import { packTrimmed, sliceCropped } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
+import { packTrimmed, sliceCropped, workerSheetSource } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
 import { releaseCanvasSource } from './releaseCanvasTexture.js';   /* v2.3.3074: a canvas-made texture let go of for good (TRAPS §139) */
 import { recolorEnabled } from './traits/recolorOptions.js';
 import EYE_MASK from './eyeMask.json';                      /* v2.3.1928 */
@@ -412,17 +412,15 @@ function buildBodySheet(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT, eyeT
    (gearSheets.js): one texture of the image, a frame a cell, `orig` the whole
    frame; the image's address let go of with the texture */
 function _sheetFromImage(r, fw, fh) {
-  const src = Texture.from(r.img).source;
-  src.scaleMode = 'linear';
+  const src = workerSheetSource(r.img, r.url);
   src.autoGenerateMipmaps = true;   /* v2.3.1121, as the page's bake */
-  try { src.once('destroy', () => { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
-  const out = [];
+  const out = [], orig = r.cells ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < r.frames; i++) {
     let t;
     if (r.cells) {
       const c = r.cells[i];
       t = new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-        orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
+        orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
     } else {
       t = new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) });
     }
@@ -707,18 +705,30 @@ function eyeBlankForSheet(sheet, eyeStyleId) {
    local player: a call site that has not been updated then loses the effect,
    which is invisible, instead of putting your eyes on a stranger's face, which
    is a bug someone would have to reproduce to understand. */
+export function paintedLook(skinT, pantsT, shoesT, eyeId, styleId, art) {
+  const base = newBroLookKey(skinT, pantsT, shoesT);
+  const style = !!styleId && styleId !== 'none', iris = style ? null : eyeColorTarget(eyeId);
+  const ink = bodyArtSeg(art);
+  if (!ink && !style && !iris) return { key: base };
+  return {
+    key: (base || '-') + '/' + (style ? 'blank' : iris || '-') + ink,
+    detail: { style, iris, forDir: (dir) => ink ? artForFacing(art, dir) : null },
+  };
+}
+
 export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId, folk) {
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
   /* ═══ v2.3.7165: ?newbro=1, his run, standing and getting hit in a
      player's look (./newBroLook.js: his palette's skin, trousers and boots
      changed; the owner: "this is the mannequin that can be recolored ...
      right?"): the skin's own target, not poseSkinTarget's (his hit is
-     drawn in his walking skin), and no eyes or drawings (placed by today's
-     frames).  `folk` (a townsperson: entityRenderer's two calls): his own
+     drawn in his walking skin), plus the chosen eyes and body art. A
+     townsperson (`folk`, entityRenderer's two calls) keeps his own
      colours, as their twenty-odd looks would hold 40 MB (newBroLook.js). */
   if (newBroPose(pose)) {
-    const sT = skinTarget(skinId), key = !folk && newBroLookKey(sT, pantsT, shoesT);
-    return key ? getNewBroLookFrame(key, sT, pantsT, shoesT, pose, dir, frameIdx) : getFrame(pose, dir, frameIdx);
+    if (folk) return getFrame(pose, dir, frameIdx);
+    const sT = skinTarget(skinId), look = paintedLook(sT, pantsT, shoesT, eyeId, eyeStyleId, art);
+    return look.key ? getNewBroLookFrame(look.key, sT, pantsT, shoesT, pose, dir, frameIdx, look.detail) : getFrame(pose, dir, frameIdx);
   }
   const eye = eyeFor(pose, dir, eyeId);
   /* v2.3.2643: LAST in the list, so the two dev harnesses that call this
@@ -1390,16 +1400,14 @@ function _buildPickupHeadSheet(key, pose, dir, skinT, pantsT, shoesT, eyeBlank, 
     if (r === false) return new Promise((res) => setTimeout(res, 2000)).then(() => _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBlank, art, 1, round));
     if (!r) return _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBlank, art, 0, round);
     const t0 = performance.now();
-    const src = Texture.from(r.img).source;
-    src.scaleMode = 'linear';
+    const src = workerSheetSource(r.img, r.url);
     src.autoGenerateMipmaps = false;    // as the page's: a single render scale
-    try { src.once('destroy', () => { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
-    const out = [];
+    const out = [], orig = r.cells ? new Rectangle(0, 0, fw, fh) : null;
     for (let i = 0; i < r.frames; i++) {
       if (r.cells) {
         const c = r.cells[i];
         out.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+          orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
       } else {
         out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
       }
@@ -1495,12 +1503,12 @@ function _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBla
     const src = Texture.from(packed ? packed.canvas : cv).source;
     src.scaleMode = 'linear';
     src.autoGenerateMipmaps = false;    // single render scale -> mipmaps are wasted VRAM
-    const out = [];
+    const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
     for (let i = 0; i < frames; i++) {
       if (packed) {
         const c = packed.cells[i];
         out.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+          orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
       } else {
         out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
       }
@@ -1632,7 +1640,10 @@ export function preloadBodyAll() {
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
   /* v2.3.7165: ?newbro=1 -- your look's sheets of his, behind the loading screen (none for his own colours) */
-  if (NEWBRO) tasks.push(loadNewBroLook(newBroLookKey(skinT, pantsT, shoesT), skinT, pantsT, shoesT));
+  if (NEWBRO) {
+    const look = paintedLook(skinT, pantsT, shoesT, getEyeColor(), styleId, art);
+    tasks.push(loadNewBroLook(look.key, skinT, pantsT, shoesT, look.detail));
+  }
   const marksAsk = [];   /* v2.3.6966 */
   const spareAsk = [];   /* v2.3.7120 */
   const bake = (pose, dir, a) => {

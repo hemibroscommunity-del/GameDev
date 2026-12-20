@@ -706,6 +706,12 @@ export function recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, targetH,
   const d = imgData.data;
   const w = cv.width, h = cv.height;
   const frames = Math.max(1, Math.floor(w / FW));
+  // A painted sheet carries exact palette roles instead of legacy RGB thresholds.
+  if (art && art.paint) {
+    cv.__btGrids = art.paint(d, w, h);
+    ctx.putImageData(imgData, 0, 0);
+    return cv;
+  }
   /* ═══ v2.3.3671: THE PICKAXE KEEPS ITS WOOD ═══
      The mining sheets draw the pickaxe in its own wood and steel, not in the
      magenta key the axe and the rod are coloured from (toolRecolor.js), and its

@@ -34,6 +34,7 @@ import React from 'react';
 import { Ui2TwoPanel, Ui2ItemGrid, Ui2ItemCell, Ui2Slot, Ui2Action, Ui2Stat, Ui2Comparison, ui2RootClass } from '@/ui/kit/index.js';
 import { v17GearOn, GEAR_INTENT, itemActIntent, sumLayout } from '@/game/v17Gear.js';
 import { topGoldOn } from '@/game/topGold.js';   /* v2.3.6845: the purse's other place (the top bar) */   /* v2.3.6845 (card UI4 PR 6): `?v17gear` */
+import { revealBus } from '../../reveal/revealBus.js';
 import { getBagEntries } from './bagModel.js';
 import { groupSpare } from './gearBag.js';
 import { BagTile } from './InventoryPanel.jsx';
@@ -352,6 +353,7 @@ export function GearPanels({ R: Rin }) {
   const [rootRef, box] = useBox();
   const [, tick] = React.useReducer((n) => (n + 1) % 1000000, 0);
   React.useEffect(() => gearTabBus.subscribe(() => tick()), []);
+  React.useEffect(() => revealBus.onBagChange(tick), []);
   React.useEffect(() => shopBus.subscribe(() => tick()), []);
   React.useEffect(() => itemDetailBus.subscribe(() => tick()), []);
   /* back from the one item page (the frame popped it): the same look, the same pick */

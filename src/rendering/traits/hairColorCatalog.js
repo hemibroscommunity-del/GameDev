@@ -10,10 +10,11 @@
  * native color (no recolor).
  */
 
+import { isPaintedItem } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
-import { recolorHairToCanvas } from '../characterPortrait.js';
+import { recolorHairToCanvas, shadePaintedItem } from '../characterPortrait.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
@@ -160,7 +161,7 @@ function build(hairId, colorId) {
   _building[key] = Promise.all(DIRS.map(async dir => {
     try {
       const img = await loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`);
-      const cv = recolorHairToCanvas(img, target);
+      const cv = isPaintedItem(hairId) ? shadePaintedItem(img, hairId, target) : recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = litDeskTagFacing(t, 'hair', hairId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

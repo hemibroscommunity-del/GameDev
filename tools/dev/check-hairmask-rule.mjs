@@ -55,6 +55,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode } from '../png.mjs';
+import { BODY_TOPS, HEAD_FIT } from '../../src/rendering/newBroStand.js';
+import { paintedItems } from '../../src/rendering/traits/paintedItems.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HW = path.join(REPO, 'public/sprites/traits/headwear');
@@ -188,19 +190,24 @@ function insetRuns(cols, w) {
    opposite directions and that is a one-pixel disagreement per facing. */
 const BODY_GROW = 2;
 const _bodyCache = new Map();
-const bodyBits = (d) => {
-  if (!_bodyCache.has(d)) _bodyCache.set(d, bits(load256(path.join(REPO, `public/sprites/player/stand-${d}.png`))));
-  return _bodyCache.get(d);
-};
+// Painted traits use the painted body's crown and head size. Its crown
+// nudge is already expressed in body pixels (characterPortrait.placeTrait).
+function standing(meta, d) {
+  const name = meta.painted ? 'newbro' : 'player';
+  const key = name + '/stand-' + d;
+  if (!_bodyCache.has(key)) _bodyCache.set(key, bits(load256(path.join(REPO, 'public/sprites/' + key + '.png'))));
+  const top = 'stand-' + d + '-0';
+  const [bx, by] = meta.painted ? BODY_TOPS['new' + top] : tops[top];
+  const a = meta.anchors[d], n = meta.crownNudge?.[d] || [0, 0];
+  const sc = (meta.scale?.[d] || 1) * (meta.painted ? HEAD_FIT[d] : 1);
+  const dx = meta.painted ? bx + n[0] - a[0] * sc : bx - (a[0] - n[0]) * sc;
+  const dy = meta.painted ? by + n[1] - a[1] * sc : by - (a[1] - n[1]) * sc;
+  return { body: _bodyCache.get(key), by, sc, dx, dy };
+}
 function bodyCols(meta, d, w, h) {
-  if (!meta.anchors || !meta.anchors[d] || !tops[`stand-${d}-0`]) return null;
-  const a = meta.anchors[d];
-  const n = (meta.crownNudge && meta.crownNudge[d]) || [0, 0];
-  const sc = (meta.scale && meta.scale[d]) || 1;
-  const [bx, by] = tops[`stand-${d}-0`];
-  const dx = bx - (a[0] - n[0]) * sc, dy = by - (a[1] - n[1]) * sc;
+  if (!meta.anchors?.[d]) return null;
+  const { body, sc, dx, dy } = standing(meta, d);
   const k = FRAME / w;
-  const body = bodyBits(d);
   const out = new Uint8Array(w * h);
   const ys = new Int32Array(h), xs = new Int32Array(w);
   for (let y = 0; y < h; y++) ys[y] = Math.floor(y * k * sc + dy + 0.5);
@@ -326,15 +333,10 @@ function ruleMask(hatBits, openTop, enclosed, meta, dir) {
    only be asked of the mask ON the body, not of the PNG on its own. */
 const tops = JSON.parse(fs.readFileSync(path.join(REPO, 'public/sprites/player/body-tops.json'), 'utf8'));
 function place(art, meta, d) {
-  let a = meta.anchors[d].slice();
-  let n = ((meta.crownNudge && meta.crownNudge[d]) || [0, 0]).slice();
-  const sc = (meta.scale && meta.scale[d]) || 1;
-  if (sc !== 1) {
-    const s = Math.max(1, Math.round(FRAME * sc));
-    art = nearest(art, s, s); a = [a[0] * sc, a[1] * sc]; n = [n[0] * sc, n[1] * sc];
-  }
-  const [bx, by] = tops[`stand-${d}-0`];
-  const dx = Math.round(bx - (a[0] - n[0])), dy = Math.round(by - (a[1] - n[1]));
+  const frame = standing(meta, d);
+  const s = Math.max(1, Math.round(FRAME * frame.sc));
+  if (s !== FRAME) art = nearest(art, s, s);
+  const dx = Math.round(frame.dx), dy = Math.round(frame.dy);
   const out = new Uint8Array(FRAME * FRAME);
   for (let y = 0; y < art.height; y++) {
     const ty = y + dy; if (ty < 0 || ty >= FRAME) continue;
@@ -375,8 +377,7 @@ function baldPx(hid, meta, masks, mode = 'dome') {
        lands at half size and every hat reads as bald */
     if (mk.width !== FRAME) mk = nearest(mk, FRAME, FRAME);
     const msk = place(mk, meta, d);
-    const body = bits(load256(path.join(REPO, `public/sprites/player/stand-${d}.png`)));
-    const by = tops[`stand-${d}-0`][1];
+    const { body, by } = standing(meta, d);
     let lo = FRAME, hi = -1, hatTop = FRAME;
     for (let i = 0; i < hat.length; i++) {
       if (!hat[i]) continue;
@@ -430,6 +431,20 @@ function baldPx(hid, meta, masks, mode = 'dome') {
 const hats = fs.readdirSync(HW).sort().filter((h) => fs.existsSync(path.join(HW, h, 'hairmask')));
 ok('there are hats with hairmasks to check at all (guard: an empty sweep passes everything)',
   hats.length >= 30, { hats: hats.length });
+
+// The renderer can use either the plain mask or its indexed twin.
+for (const id of paintedItems.headwear) {
+  const hid = 'painted-' + id;
+  const meta = JSON.parse(fs.readFileSync(path.join(HW, hid, 'meta.json'), 'utf8'));
+  ok(hid + ' has five painted frames with exact indexed hair masks', meta.painted && meta.clipsHair && hats.includes(hid)
+    && DIRS.every((d) => {
+      const root = path.join(HW, hid);
+      const mask = img(path.join(root, 'hairmask', d + '.png'));
+      const twin = img(path.join(root, 'hairmask', d + '.p256.png'));
+      return fs.existsSync(path.join(root, d + '.png')) && mask.width === twin.width && mask.height === twin.height
+        && mask.data.every((v, i) => v === twin.data[i]);
+    }));
+}
 
 let frames = 0;
 const drifted = [];

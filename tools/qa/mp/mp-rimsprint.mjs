@@ -81,11 +81,22 @@ async function frames(P, n) {
 }
 /* v2.3.7022: the worker's sprint time billed (its tally's ms, paid from the pool) */
 const srvBill = async (wsPort, id) => { const v = await H.serverPlayer(wsPort, id).catch(() => null); return v && v.sprint && typeof v.sprint.ms === 'number' ? v.sprint.ms : (v ? 0 : null); };
-const tourMove = (P) => P.page.evaluate(() => {
-  const t = window.__btTourWords ? window.__btTourWords() : [];
-  const m = t.find((x) => x.key === 'move');
-  return m ? m.body : null;
-});
+/* v2.3.7023: the controls tour loads on first open. Check the actual
+   Move card as well as its words, then give the stick back to the player. */
+async function tourMove(P) {
+  await P.page.evaluate(() => window.__btCtlTut.open());
+  const card = P.page.locator('[data-ctltut-card]');
+  try {
+    await card.waitFor({ state: 'visible', timeout: 20000 });
+    return await card.evaluate(el => {
+      const move = window.__btTourWords().find(x => x.key === 'move');
+      return move && el.textContent.includes(move.body) ? move.body : null;
+    });
+  } finally {
+    await P.page.evaluate(() => window.__btCtlTut.close());
+    await card.waitFor({ state: 'detached', timeout: 20000 });
+  }
+}
 /* the refusal's words counted as they are said (the popup list is kept, never replaced) */
 const COUNT_TIRED = (P) => H.readState(P, (S) => {
   if (window.__rimTiredOn) return true;
@@ -168,7 +179,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       rec.ok(`${label}: in the Wheel (guard)`, !!inW, inW);
       if (!inW) continue;
       await P.page.waitForTimeout(2000);
-      await P.page.waitForFunction(() => !!(window.__btSprintBtn && window.__btTourWords), null, { timeout: 20000 }).catch(() => null);
+      await P.page.waitForFunction(() => !!(window.__btSprintBtn && window.__btCtlTut), null, { timeout: 20000 });
       const cdp = await P.ctx.newCDPSession(P.page);
       const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
       const me = await H.readState(P, (S) => S.myId);
@@ -298,13 +309,16 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         for (const [sw, step] of [['rimsprint', 'r9'], ['fullpush', 'r10']]) {
           const u = new URL(P.page.url());
           u.searchParams.delete('rimsprint'); u.searchParams.delete('fullpush');
+          // An explicit sprint=push overrides rimsprint=0. Restore it for r10.
+          if (sw === 'rimsprint') u.searchParams.delete('sprint');
+          else u.searchParams.set('sprint', 'push');
           u.searchParams.set(sw, '0');
           await P.page.goto(u.toString()).catch(() => null);
           await H.enterWorld(P);
           const inH = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 150000, label: 'in the Wheel, ?' + sw + '=0' }).catch(() => null);
           let h0 = null, h1 = null, h2 = null, h3 = null, w = null;
           if (inH) {
-            await P.page.waitForFunction(() => !!(window.__btSprintBtn && window.__btTourWords), null, { timeout: 20000 }).catch(() => null);
+            await P.page.waitForFunction(() => !!(window.__btSprintBtn && window.__btCtlTut), null, { timeout: 20000 });
             await frames(P, 3);
             await H.devOp(wsPort, 'vitals', me, { heal: true });
             const ch = await P.ctx.newCDPSession(P.page);

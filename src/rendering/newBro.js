@@ -24,9 +24,7 @@
  * (you, other players, townsfolk walking: they all walk on the bro's run),
  * and today's run is NEVER loaded beside it (the memory law): its sheets,
  * its colour-number sheets, its armour and head overlays are not asked for.
- * What the proof leaves out, on purpose (the owner judges the motion and the
- * look, not the dressing): no shirt or armour over him while he runs, no
- * drawings or eye styles on him.  (v2.3.7165: standing, his own armour and
+ * His own sheets carry ink, patterns and eye colour (newBroDetails.js).  (v2.3.7165: standing, his own armour and
  * tee, Gemini's edits of his standing picture: ./newBroGearSheets.js; the
  * owner: "I don't want it looking like a badly drawn cartoon".)  (v2.3.7165: and his colours were his own
  * until the owner asked "this is the mannequin that can be recolored ...
@@ -36,16 +34,17 @@
  * standing, his getting hit and his sword swing are what the proof remakes,
  * on the same terms (HIS STANDING, HIS GETTING HIT, HIS SWORD SWING, below).
  *
- * Off (the default), nothing here changes anything: every gate asks NEWBRO.
+ * Use ?paintedworld=0 to return to the original figure.
  */
 import { sw } from '../game/switches.js';
+import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import * as RUN from './newBroRun.js';
 import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
 import { FACINGS as BEARD_FACINGS } from './newBroBeard.js';   /* v2.3.7165: his beard (tools/art/figure-render/newbro-beard.py) */
 import * as HIT from './newBroHit.js';   /* v2.3.7165: his getting hit (tools/art/figure-render/newbro-hit.py) */
 import * as SWING from './newBroSwing.js';   /* v2.3.7165: his sword swing (tools/art/figure-render/newbro-swing.py) */
 
-export const NEWBRO = (() => { try { return sw('newbro'); } catch (e) { return false; } })();
+export const NEWBRO = (() => { try { return sw('newbro') || PAINTED_WORLD; } catch (e) { return false; } })();
 
 /** Is this pose the new run? (the jog, while the switch is on) */
 export const newBroRun = (pose) => NEWBRO && pose === 'jog';
@@ -60,8 +59,8 @@ export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
    and ./newBroStand.js (his rows, neck, head box, crown, fists, head fit).
    With the switch on his standing REPLACES today's as his run replaced
    today's run, and with the same terms: today's standing never loaded
-   beside it, nothing fitted to today's standing frame drawn over him (no
-   recolour, shirt, armour, drawings, eye styles), hair, hats, beards and a
+   beside it, with clothing and drawings fitted to his own pose, hair,
+   hats, beards and a
    weapon in his fist riding his frame's own measures. */
 /** Is this pose his standing? (the stand, while the switch is on) */
 export const newBroStand = (pose) => NEWBRO && pose === 'stand';
@@ -126,6 +125,15 @@ export function newBroHitHead(pose, dir, f, display) {
   const t = newBroDrawn(pose, display) && pose === 'hit' ? HIT.HEAD[dir] : null;
   const r = t && t.frames[f | 0];
   return r ? { x: r[0], y: r[1], turn: r[2], sx: t.stand[0], sy: t.stand[1] } : null;
+}
+// A hood turns with the head while the two loose panels hang from the
+// shoulders. The hood mask uses this same transform to clip long hair.
+export function newBroSeatHood(s, sb, turn, mirror, nowTop, standTop, ds) {
+  const m = mirror ? -1 : 1;
+  s.anchor.set(standTop[0] / 256, standTop[1] / 256);
+  s.x = sb.x + (nowTop[0] - 128) * Math.abs(sb.scale.x) * m / ds;
+  s.y = sb.y + (nowTop[1] - 128) * Math.abs(sb.scale.y) / ds;
+  s.rotation = turn.turn * m;
 }
 /* ═══ v2.3.7165: A FACING'S OWN FRAME TIMES ═══
    The owner, of running right: "Can you slow down east jog a bit just the
@@ -313,14 +321,11 @@ export function newBroLookManifest(setName, m) {
    the Bro window, the Equipment screen, the stat explainer, the codex) is
    his standing as the world draws it: his own picture, his crown and his
    fist, the head pieces sized by his head (newBroHeadFit, his standing's
-   key), and nothing fitted to today's standing frame on him (no recolour,
-   shirt, armour, cape, drawings, eye style, species).  From the menus'
+   key), with tattoos, prints and species fitted to his own body. From the menus'
    copy, portrait/stand-<dir>.png (./newbro-stand.py): the same picture
    made at the 256 frame's own size, as the menus draw today's traits from
-   their `hi/` art (a canvas: nothing on the graphics chip).  Not on the two
-   drawing screens (PlayerPaint, BodyInk pass `todaysBody`): they paint on
-   today's body, and the drawings are not worn over his. */
-/** Does this menus' figure draw him? (the switch on, and not a drawing screen) */
+   their `hi/` art. The drawing screens use this same copy and its hit grids. */
+/** Allow a caller to explicitly request the original body. */
 export const newBroPortrait = (opts) => NEWBRO && !(opts && opts.todaysBody);
 /** The menus' copy of his standing for a facing (the mirrors as today's). */
 export const newBroPortraitUrl = (dir) => `/sprites/newbro/portrait/stand-${srcDir(dir)}.png`;
@@ -393,7 +398,7 @@ export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length
    other players this page draws, on the same terms as his run, standing and
    getting hit: today's swing never loaded beside it (its body, torso and
    blade strips). His own armour and shirt (v2.3.7169), look and beard
-   travel with him, with no jogging legs, cape or eye style. In all
+   travel with him, along with his cape and eye style. In all
    eight directions: the five drawn and three mirrors (west running right's,
    north-west north-east's, south-east south-west's), by the swing's own
    8-way facing, where today's chose one of three sheets by the aim's main

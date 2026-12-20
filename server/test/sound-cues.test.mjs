@@ -231,8 +231,13 @@ for (const p of files) {
   }
 }
 {
-  /* the two names passed through a variable, each read where it is set */
+  const { finishCue } = await import('../../src/ui/reveal/identify.js');
+  const finishSounds = ['rare', 'elite', 'godly'].map(finishCue);
+  check('5: each identification grade lands on its own sound',
+    finishSounds.join('/') === 'revealRare/revealElite/revealGodly', finishSounds);
+  /* Resolve dynamic cue names where the game selects them. */
   const KNOWN = {
+    'src/ui/reveal/RevealOverlay.jsx finishCue(item.quality)': () => finishSounds,
     'src/networking/wsClient.js _pickCue': () => {
       const t = src('src/networking/wsClient.js');
       const a = t.indexOf('var _pickCue = ');

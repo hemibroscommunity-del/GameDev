@@ -930,6 +930,11 @@ export function hurtPlayerLocal(S, R, amount) {
 export function spawnHitDebris(S, m, angle, opts) {
   if (!S || !m) return;
   var o = opts || {};
+  if (m._paintedLook) {
+    m._paintedHit = m._hitAnimStart;
+    m._paintedWeapon = o.weapon;
+    m._paintedCrit = !!o.crit;
+  }
   /* v2.3.2844: `arch` -- what the monster WAS when the hit landed on it.  A shot
      now flies on into the body before its burst (projectiles.js), and a mummy's
      first hit turns it into a skeleton in between: the wrappings that hit tore

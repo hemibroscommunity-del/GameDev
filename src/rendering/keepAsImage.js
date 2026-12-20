@@ -45,6 +45,12 @@ try { if (typeof location !== 'undefined' && /[?&]keepimage=0\b/.test(location.s
 
 const _stats = { asked: 0, kept: 0, failed: 0, pending: 0 };
 
+/* This listener outlives the encode. Capture only the URL, so neither
+   the canvas nor the load handlers have to live as long as the sheet. */
+function revokeOnDestroy(source, url) {
+  try { source.once('destroy', () => { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
+}
+
 /** Keep `source`'s canvas as an image of itself (the header).  `cache` is
  *  Pixi's Cache (the caller's import), or nothing.  Returns a promise of true
  *  once the source draws from the image, false when it keeps its canvas.
@@ -88,6 +94,7 @@ export function keepAsImage(source, cache, opts) {
         try { url = URL.createObjectURL(blob); } catch (e) { end(false); return; }
         const img = new Image();
         img.onload = () => {
+          img.onload = img.onerror = null;
           if (source.destroyed || source.resource !== cv || img.naturalWidth !== cv.width || img.naturalHeight !== cv.height) {
             try { URL.revokeObjectURL(url); } catch (e) { /* gone */ }
             end(false);
@@ -98,12 +105,18 @@ export function keepAsImage(source, cache, opts) {
              not yet: it goes up from the image the first time it is drawn */
           if (!(opts && opts.quiet)) { try { source.update(); } catch (e) { /* drawn from the image next time */ } }
           /* the bytes behind the image live as long as the picture does */
-          try { source.once('destroy', () => { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
+          revokeOnDestroy(source, url);
+          /* Pixi keeps its constructor options after resource changes. */
+          try { if (source.options && source.options.resource === cv) source.options.resource = null; } catch (e) { /* frozen */ }
           try { if (cache && cache.has(cv)) cache.remove(cv); } catch (e) { /* older pixi */ }
           try { cv.width = 0; cv.height = 0; } catch (e) { /* not ours to zero */ }
           end(true);
         };
-        img.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } end(false); };
+        img.onerror = () => {
+          img.onload = img.onerror = null;
+          try { URL.revokeObjectURL(url); } catch (e) { /* gone */ }
+          end(false);
+        };
         img.src = url;
       }, 'image/png');
     } catch (e) { end(false); }

@@ -5,6 +5,8 @@
  * via new Image() while the welcome modal is showing, so the tiles are instant.
  * Only the thumb categories (the rest are color swatches). */
 
+import { NEWBRO } from './newBro.js';
+import { paintedTraitId } from './traits/paintedItems.js';
 import { HEADWEAR_CATALOG } from './traits/headwearCatalog.js';
 import { HAIR_CATALOG } from './traits/hairCatalog.js';
 import { FACIALHAIR_CATALOG } from './traits/facialHairCatalog.js';
@@ -40,7 +42,7 @@ export function preloadTraitThumbs() {
         const idx = _imgs.length;
         _imgs.push(img);
         img.onload = img.onerror = () => { _imgs[idx] = null; };
-        img.src = assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png');   /* v2.3.6745: at its file's version, not package.json's number (card KEEP part 6) */
+        img.src = assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, opt.id, NEWBRO) + '/thumb-sw.png');   /* v2.3.6745: at its file's version, not package.json's number (card KEEP part 6) */
       }
     }
   } catch (e) { /* warm-only; ignore */ }

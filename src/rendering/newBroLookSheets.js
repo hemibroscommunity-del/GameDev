@@ -11,6 +11,7 @@
  * Its own file, not playerSprites.js: the player's own sheets there are kept
  * for the page's life (TRAPS §49's census), these are let go.
  */
+import { detailBody } from './newBroDetails.js';
 import { NEWBRO, newBroPose, newBroUrl } from './newBro.js';
 import { getFrame, framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { newBroLookImage, newBroLookAsk, newBroLookHeld } from './newBroLook.js';
@@ -23,8 +24,8 @@ const POSES = Object.freeze(['stand', 'jog', 'hit']);
 const DIRS = Object.freeze(['east', 'north', 'northeast', 'south', 'southwest']);
 const _looks = new Map();   /* look key -> { sheets: { 'pose-dir': frames | null }, done: promise } */
 
-function _loadLook(key, skinT, pantsT, shoesT) {
-  const slot = newBroLookAsk(key, skinT, pantsT, shoesT);
+function _loadLook(key, skinT, pantsT, shoesT, detail) {
+  const slot = newBroLookAsk(key, skinT, pantsT, shoesT, undefined, detail);
   if (!slot) return null;
   let L = _looks.get(key);
   if (L) return L;
@@ -40,8 +41,12 @@ function _loadLook(key, skinT, pantsT, shoesT) {
     if (!newBroPose(pose)) continue;
     for (const dir of DIRS) {
       const path = newBroUrl(pose, dir), sheet = path.replace(/^.*\/newbro\//, '').replace(/\.png$/, '');
-      tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, sheet, skinT, pantsT, shoesT).then((img) => {
-        const out = img ? framesOf(img, pose, dir) : null;
+      const roles = detail ? new Map() : null;
+      tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, sheet, skinT, pantsT, shoesT, roles).then((img) => {
+        if (!img || !newBroLookHeld(key, slot)) return;
+        const body = detail ? detailBody(img, roles, pose, dir, { ...detail, art: detail.forDir(dir) }) : img;
+        const out = framesOf(body, pose, dir);
+        if (body !== img) body.width = 0;
         if (out && !newBroLookHeld(key, slot)) { releaseFrames(out); return; }   /* dropped while it loaded */
         if (out) for (const t of out) t._btNewBroLook = key;   /* QA: the look on the body (mp-newbrolook) */
         L.sheets[pose + '-' + dir] = out;
@@ -95,15 +100,15 @@ export function getNewBroLookArms(key, dir, i = 0) {
 /** Load his drawn sheets in a look (targets [r, g, b] or null; `key`
  *  newBroLookKey's): the promise ends when every sheet is in or given up
  *  (his own colours drawn for it), at once for his own colours or no room. */
-export function loadNewBroLook(key, skinT, pantsT, shoesT) {
-  const L = NEWBRO && key ? _loadLook(key, skinT, pantsT, shoesT) : null;
+export function loadNewBroLook(key, skinT, pantsT, shoesT, detail) {
+  const L = NEWBRO && key ? _loadLook(key, skinT, pantsT, shoesT, detail) : null;
   return L ? L.done : Promise.resolve();
 }
 
 /** His frame in a look (playerSkins getBodyFrame, a player's): the look's
  *  when in, else his own colours (getFrame). */
-export function getNewBroLookFrame(key, skinT, pantsT, shoesT, pose, dir, frameIdx) {
-  const L = _loadLook(key, skinT, pantsT, shoesT), set = L && L.sheets[pose + '-' + dir];
+export function getNewBroLookFrame(key, skinT, pantsT, shoesT, pose, dir, frameIdx, detail) {
+  const L = _loadLook(key, skinT, pantsT, shoesT, detail), set = L && L.sheets[pose + '-' + dir];
   if (!set || !set.length) return getFrame(pose, dir, frameIdx);
   return set[((frameIdx % set.length) + set.length) % set.length];
 }
