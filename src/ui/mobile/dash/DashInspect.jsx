@@ -89,7 +89,7 @@ function lookKey(o) {
   const c = o || {};
   const rd = c.rpgData && typeof c.rpgData === 'object' ? c.rpgData : {};
   const eq = c.equip && typeof c.equip === 'object' ? c.equip : {};
-  return [c.skin, c.hair, c.hairColor, c.facialhair, c.headwear, c.hatColor, c.eyewear, c.shirt, c.shirtColor, c.pants, c.shoes,
+  return [c.skin, c.hair, c.hairColor, c.facialhair, c.headwear, c.hatColor, c.eyewear, c.eyewearColor, c.eyeStyle, c.eyeColor, c.shirt, c.shirtColor, c.pants, c.shoes,
     c.cape, c.species, eq.chest, eq.legs, eq.shoulders, eq.shirt, c.wpnType, c.wpnMat, rd.weapon, rd.shield].join('|');
 }
 

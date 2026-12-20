@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, frontOnly } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -184,7 +184,7 @@ function traitUrlHi(cat, id, dir) {
 function loadTraitBest(cat, id, dir) {
   // The original beard ends at the cheek. Only the painted Bro has
   // rear beard pictures. Omit both the hi-res request and its fallback.
-  if (cat === 'facialhair' && id === 'beard' && (dir === 'north' || dir === 'northeast')) return Promise.resolve(null);
+  if ((frontOnly(cat, id) || (cat === 'facialhair' && id === 'beard')) && (dir === 'north' || dir === 'northeast')) return Promise.resolve(null);
   if (isPaintedItem(id)) return loadImage(traitUrl(cat, id, dir)).catch(() => null);
   return loadImage(traitUrlHi(cat, id, dir)).catch(() => loadImage(traitUrl(cat, id, dir))).catch(() => null);
 }
@@ -643,6 +643,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      eyeStyleColorCatalog.js: one control, not two).  Still read again at its
      old site for the body bake; one `const` either way. */
   const _eyeColorId = (opts && opts.eyeColor) || null;
+  const _esId = paintedTraitId('eyestyle', eyeStyle, _nb);
   const _esColor = wantEs ? eyeStyleColorTarget(_eyeColorId, eyeStyle) : null;   /* v2.3.2645 */
   /* ═══ v2.3.1815: WORN ARMOUR ═══
      Owner: "Should show armor worn etc if player is wearing it."
@@ -719,9 +720,9 @@ export async function drawCharacterPortrait(canvas, opts) {
        exactly as the hat's and the glasses' are (v2.3.1109, v2.3.2424) -- keyed
        per facing the swatch lands on a different tone and the eyes would change
        shade as the preview rotates. */
-    wantEs ? loadTraitBest('eyestyle', eyeStyle, DIR) : null,
-    wantEs ? loadMeta('eyestyle', eyeStyle) : null,
-    _esColor ? getEyeStyleRef(eyeStyle).catch(() => 0) : 0,
+    wantEs ? loadTraitBest('eyestyle', _esId, DIR) : null,
+    wantEs ? loadMeta('eyestyle', _esId) : null,
+    _esColor && !isPaintedItem(_esId) ? getEyeStyleRef(eyeStyle).catch(() => 0) : 0,
     /* v2.3.2682: the species, in the same batch for the eye style's reason --
        a sequential await would show the portrait as a human for a frame.  Its
        fur patches come back recoloured with THIS portrait's skin, exactly as
@@ -1350,7 +1351,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      per-frame overlays, so the portrait is always the crown-anchored piece. */
   if (!(await _turn())) return;   /* v2.3.5042 */
   if (spArt && spArt.canvases[DIR]) placeTrait(ctx, spArt.canvases[DIR], spArt.meta, crown, DIR, 0, 1, _hf);
-  if (esImg && esMeta) placeTrait(ctx, _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR, 0, 1, _hf);
+  if (esImg && esMeta) placeTrait(ctx, isPaintedItem(_esId) ? shadePaintedItem(esImg, _esId, _esColor) : _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR, 0, 1, _hf);
   /* v2.3.2361: eyewear -- after the hair (frames sit in front of a fringe) and
      before the hat (a brim crosses the top of the frames), the same order the
      world renderer builds its sprites in.  Plain placeTrait: no recolour, no
@@ -1465,7 +1466,7 @@ export function prewarmPortraitDirs(opts) {
     if (hair && hair !== 'none') loadTraitBest('hair', hair, DIR);
     if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', newBroBeard(facialHair, _nb), DIR);   /* v2.3.7165: his beard, on him */
     if (eyewear && eyewear !== 'none') loadTraitBest('eyewear', eyewear, DIR);   /* v2.3.2361 */
-    if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
+    if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', paintedTraitId('eyestyle', eyeStyle, _nb), DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
       loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});

@@ -1,3 +1,4 @@
+import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '../../rendering/traits/eyewearColorCatalog.js';
 import React, { useEffect, useRef, useState, startTransition } from 'react';   /* v2.3.4470: + startTransition (the band's beat) */
 /* v2.3.1236: owner feedback r4 §2 — WEAPON_TYPES / calcDisplayDmgRange /
    calcDisplayDps return to this import (r3 §1 had dropped them with the
@@ -1214,7 +1215,8 @@ export const BottomDashboard = () => {
         facialHair: getFacialHair(), facialHairColor: facialHairColorTarget(getFacialHairColor()),
         headwear: getHeadwear(), hatColor: hatColorTarget(getHatColor(), getHeadwear()), /* v2.3.1927 */
         eyeColor: getEyeColor(),
-        eyewear: getEyewear(),   /* v2.3.2361 */
+        eyewear: getEyewear(),
+        eyewearColor: eyewearColorTarget(getEyewearColor(), getEyewear()),
         eyeStyle: getEyeStyle(),   /* v2.3.2643 */
         species: getSpecies(),   /* v2.3.2682 */
         shirt: getShirt(), shirtColor: shirtColorTarget(getShirtColor()),
@@ -1226,7 +1228,7 @@ export const BottomDashboard = () => {
       onHeadwearChange(regen), onHatColorChange(regen),
       onFacialHairChange(regen), onFacialHairColorChange(regen),
       onShirtChange(regen), onShirtColorChange(regen), onEyeColorChange(regen), /* v2.3.1928 */
-      onEyewearChange(regen), /* v2.3.2361: subscribed in the same change that added the read -- the v2.3.1835 lesson */
+      onEyewearChange(regen), onEyewearColorChange(regen), /* v2.3.2361: subscribed in the same change that added the read -- the v2.3.1835 lesson */
       onEyeStyleChange(regen), /* v2.3.2643: same rule, same change */
       onSpeciesChange(regen), /* v2.3.2682: same rule, same change */
       onPantsChange(regen), onShoesChange(regen)];

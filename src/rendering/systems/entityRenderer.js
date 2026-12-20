@@ -2,7 +2,7 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
-import { isPaintedItem, paintedTraitId } from '../traits/paintedItems.js';
+import { isPaintedItem, paintedTraitId, frontOnly } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -916,9 +916,10 @@ function _traitGaveUp(e) {
    guaranteed 404 requests); if meta.json later declares an anchor for any
    unstarted dir, _fetchTraitMeta kicks it then. */
 function _traitShippedDirs(category, id) {
+  if (frontOnly(category, id)) return ['east', 'south', 'southwest'];
   if (isPaintedItem(id) || id === NEWBRO_BEARD) return ['east', 'north', 'northeast', 'south', 'southwest'];
-  if (category === 'eyestyle' || category === 'facialhair') return ['east', 'south', 'southwest'];
-  if (category === 'eyewear') return id === 'golden-monocle' ? ['east', 'south', 'southwest'] : ['east', 'northeast', 'south', 'southwest'];
+  if (category === 'facialhair') return ['east', 'south', 'southwest'];
+  if (category === 'eyewear') return ['east', 'northeast', 'south', 'southwest'];
   return ['east', 'north', 'northeast', 'south', 'southwest'];
 }
 function _ensureTraitLoaded(category, id) {
@@ -1123,7 +1124,7 @@ function _watchOwnHead(display, pose, dir, mirror) {
     ['hair', paintedTraitId('hair', getHair(), newBroDrawn(pose, display)), display._hairSprite],
     ['facialhair', newBroBeard(getFacialHair(), newBroDrawn(pose, display)), display._facialHairSprite],   /* v2.3.7165: the beard drawn (newBro.js) */
     ['eyewear', paintedTraitId('eyewear', getEyewear(), newBroDrawn(pose, display)), display._eyewearSprite],
-    ['eyestyle', getEyeStyle(), display._eyeStyleSprite],
+    ['eyestyle', paintedTraitId('eyestyle', getEyeStyle(), newBroDrawn(pose, display)), display._eyeStyleSprite],
   ];
   for (const [cat, id, sp] of worn) {
     const why = (!id || id === 'none' || !sp || sp.visible) ? null : sp._btHide;
@@ -1611,6 +1612,7 @@ function _placeEyewear(display, ewId, ewColorId, pose, dir, mirror, frameIdx, bo
    art on screen while the bake is in flight, so a colour change never blanks
    the face. */
 function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, bodyScale) {
+  esId = paintedTraitId('eyestyle', esId, newBroDrawn(pose, display));
   const baseEntry = _ensureEyeStyleLoaded(esId);
   let entry = baseEntry;
   const colored = getColoredEyeStyleTextures(esId, esColorId);
@@ -5141,6 +5143,8 @@ export function preloadTraits() {
     const hat = paintedTraitId('headwear', getHeadwear(), NEWBRO);
     const hair = paintedTraitId('hair', getHair(), NEWBRO);
     const glasses = paintedTraitId('eyewear', getEyewear(), NEWBRO);
+    const eyes = paintedTraitId('eyestyle', getEyeStyle(), NEWBRO);
+    if (eyes !== getEyeStyle()) own.push(coloredEyeStyleReady(eyes, getEyeColor()));
     if (hat !== getHeadwear()) {
       own.push(coloredHatReady(hat, getHatColor()));
       const clip = _ensureHairMaskLoaded(hat);

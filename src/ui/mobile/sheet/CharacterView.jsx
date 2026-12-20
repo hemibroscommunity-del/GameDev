@@ -1,3 +1,4 @@
+import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '@/rendering/traits/eyewearColorCatalog.js';
 import React from 'react';
 import { drawCharacterPortrait } from '@/rendering/characterPortrait.js';
 import { getSkin, getPants, getShoes, onSkinChange, onPantsChange, onShoesChange } from '@/rendering/playerSkins.js';
@@ -101,7 +102,7 @@ export function useWardrobeRev() {
       onFacialHairChange, onFacialHairColorChange,
       onHeadwearChange, onHatColorChange,
       onShirtColorChange, onEyeColorChange,   /* v2.3.1928 */
-      onEyewearChange,   /* v2.3.2361 */
+      onEyewearColorChange, onEyewearChange,   /* v2.3.2361 */
       onEyeStyleChange,   /* v2.3.2643: subscribed in the same change that added the read (the v2.3.1835 lesson) */
       onSpeciesChange,   /* v2.3.2682: same lesson */
     ].map((sub) => { try { return sub(bump); } catch (e) { return null; } });
@@ -128,8 +129,9 @@ export function localPortraitOpts(dir, weapon, shield, extra) {
     hairColor: hair === 'long' ? null : hairColorTarget(getHairColor()),
     facialHair: getFacialHair(), facialHairColor: facialHairColorTarget(getFacialHairColor()),
     headwear: getHeadwear(), hatColor: hatColorTarget(getHatColor(), getHeadwear()), /* v2.3.1927 */
-      eyeColor: getEyeColor(),
-    eyewear: getEyewear(),   /* v2.3.2361 */
+    eyeColor: getEyeColor(),
+    eyewear: getEyewear(),
+    eyewearColor: eyewearColorTarget(getEyewearColor(), getEyewear()),
     eyeStyle: getEyeStyle(),   /* v2.3.2643 */
     species: getSpecies(),   /* v2.3.2682 */
     /* The shirt is a GEAR SLOT, not a trait — getShirt() is a different

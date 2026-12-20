@@ -1,10 +1,16 @@
+// v2.3.7424: Painted eyewear and eyes on the new Bro.
 // Saved appearance IDs always refer to the original catalog. Only a draw call
 // on the painted character substitutes an image and its matching fit metadata.
 export const paintedItems = {
   hair: ['wavy','long','split-hair','dirty-blonde','slick-back-hair','afro','blonde-hair','flat-top'],
   headwear: ['beanie','red-cap','crown','wizard-hat','cowboy-hat'],
-  eyewear: ['goggles']
+  eyewear: ['goggles', '3d-glasses', 'laser-glasses', 'thug-life', 'white-glass', 'golden-monocle', 'golden-glasses', 'eye-patch'],
+  eyestyle: ['sleepy', 'one-eye', 'demon', 'wtf', 'alien']
 };
+export function frontOnly(group, id) {
+  return group === 'eyestyle' || (group === 'eyewear'
+    && (id === 'golden-monocle' || (isPaintedItem(id) && id !== 'painted-goggles')));
+}
 export function paintedTraitId(group, id, drawn) {
   return drawn && paintedItems[group]?.includes(id) ? 'painted-' + id : id;
 }
@@ -22,7 +28,12 @@ const ramps = {
   'blonde-hair':[34,186,232], 'flat-top':[10,37,81],
   beanie:[14,81,140], 'red-cap':[19,82,146], crown:[28,194,241],
   'wizard-hat':[18,142,210], 'cowboy-hat':[22,84,155], goggles:[50,164,238],
-  'newbro-beard':[10,62,108]
+  'newbro-beard':[10,62,108],
+  sleepy:[42,146,216], 'one-eye':[14,88,193], demon:[33,151,246], wtf:[7,49,120],
+  alien:[4,29,104],
+  '3d-glasses':[54,185,238], 'white-glass':[65,186,248], 'thug-life':[8,55,141],
+  'golden-monocle':[29,158,231], 'golden-glasses':[21,158,237],
+  'eye-patch':[9,62,121], 'laser-glasses':[27,87,180],
 };
 // Called once when baking a colour, never in the per-pixel draw loop.
 // Input is the item by itself. Alpha and the body below are never painted.
@@ -43,6 +54,18 @@ export function shadeItemPixels(data, id, target) {
     const r=data[i], g=data[i+1], b=data[i+2];
     const y=Math.round(.299*r+.587*g+.114*b);
     if (y<=black) continue;
+    // Keep whites, pupils, specular highlights and metal fittings independent.
+    if (id==='one-eye' && (b < r+22 || b < g+8)) continue;
+    if (id==='sleepy' && (b < g+6 || r < g+6 || y < 52)) continue;
+    if (id==='wtf' && y > 92) continue;
+    if (id==='alien' && y>126) continue;
+    if (id==='demon' && y>237) continue;
+    if (id==='white-glass' && (y<99 || y>233 || b<r)) continue;
+    if (id==='3d-glasses' && (b>r+16 || r>g+72)) continue;
+    if (id==='laser-glasses' && (r<g+65 || r<b+50)) continue;
+    if (id==='thug-life' && (b>r+5 || y>155)) continue;
+    if (id==='golden-monocle' && (b>g*.55 || g<53)) continue;
+    if (id==='eye-patch' && (r>130 || y>105)) continue;
     if (id==='goggles' && (g<86 || b<g+6 || b<r+30 || y>224)) continue;
     if (id==='crown' && r>g*1.7 && (g<42 || b>g*.78)) continue;
     if (id==='cowboy-hat' && r>133 && g>r*.50 && b<g*.30) continue;

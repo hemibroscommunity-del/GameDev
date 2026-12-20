@@ -7,15 +7,10 @@ import { BODY_ANCHORS as idle } from './newBroStand.js';
 import { BODY_ANCHORS as jog } from './newBroRun.js';
 import { HEAD as flinch } from './newBroHit.js';
 import { HEAD as cut, SHEET as swords } from './newBroSwing.js';
+import { sockets, isIrisPixel } from './newBroEyes.js';
 import { recolorBodyToCanvas } from './bodyRecolor.js';
 
 // Head centre, dimensions and rotation, in the sheet's own pixels.
-// Eye offsets are in the measured 256px standing frame.
-const sockets = {
-  south: [[-7, 1, 4.5, 5], [8, 1, 4.5, 5]],
-  southwest: [[-12, 2, 3.5, 5], [1, 2, 4, 5]],
-  east: [[11.5, 1, 4, 5]],
-};
 function headAt(pose, dir, f, scale) {
   const move = pose === 'swing' ? cut : pose === 'hit' ? flinch : null;
   const rec = (pose === 'jog' ? jog['jog-' + dir + '-' + f] : idle['newstand-' + dir + '-0']).head;
@@ -42,7 +37,7 @@ function paintEyes(d, roles, w, h, fw, heads, dir, style, iris) {
           const dx = i + 0.5 - u, dy = j + 0.5 - v;
           const lx = (dx * a + dy * b) / kx, ly = (dy * a - dx * b) / ky;
           if (Math.abs(lx) <= rx && Math.abs(ly) <= ry) {
-            if (style || (Math.abs(lx) <= 2 && Math.abs(ly) <= 3 && roles[p] === 0)) points.push(q);
+            if (style || isIrisPixel(lx, ly, roles[p])) points.push(q);
           } else if (roles[p] === 1) {
             red += d[q]; green += d[q + 1]; blue += d[q + 2]; count++;
           }
