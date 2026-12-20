@@ -2237,11 +2237,9 @@ export function setupWebSocket(ctx) {
             }
           case 'weapon_gem_result':
             {
-              /* v2.3.3513: the worker put a gem into a weapon, or says why not
-                 (weapongem.js).  The weapon itself, the gem count and the
-                 Enchanting XP ride the player_state that follows; this says
-                 what happened and celebrates a level. */
-              applyWeaponGemResult(S, msg.payload);
+              /* v2.3.7431: only the worker confirms a gem or shard. The
+                 weapon and updated bag arrive in the next player_state. */
+              if (!msg.from) applyWeaponGemResult(S, msg.payload);
               break;
             }
           case 'shard_crack_result':

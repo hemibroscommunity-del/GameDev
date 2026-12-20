@@ -172,5 +172,60 @@ const setSearch = (s) => { globalThis.location = { search: s }; };
   setActionTransport(null);
 }
 
+/* v2.3.7432: a manual guard survives a change of target and a thumb lift.
+   Drive the same finger handlers that the button uses, including a second
+   thumb, a lost touch and an attack already under the other finger. */
+{
+  const sword = await import(new URL('game/swordStick.js', SRC).href);
+  const sent = [];
+  setActionTransport({ send: m => { sent.push(m); return true; } });
+  setSearch('?manual=default');
+  const S = { myId: 'bp_me', rpg: { shield: { key: 'wood' }, hp: 100, activeSlot: 'melee' },
+    player: { x: 50, y: 50 }, dmgNumbers: [], currentZone: 'wheel',
+    lockedTarget: { ref: { x: 100, y: 50 } } };
+  const t = (dx = 0, dy = 0, identifier = 0) => ({ identifier, clientX: 20 + dx, clientY: 100 + dy });
+  const steering = (angle) => S._shieldUp && S._shieldAngle === angle && T.shieldAimAngle(S) === angle;
+  const words = () => sent.filter(m => m.type === 'player_shield' || m.event === 'player_shield').map(m => (m.payload || m).up).join();
+  check('5. a directed sword stroke is in progress', sword.swordDown(S, clock) && sword.swordMove(S, 16, 0) && S.autoAttack);
+  check('5. guard raises on contact and ignores the same 10 px of jitter as a sword',
+    T.shieldDown(S, t()) && !T.shieldMove(S, t(0, -10)) && S._shieldManualAngle == null && steering(0));
+  sword.swordFrame(S, ++clock, false);
+  sword.swordLift(S, ++clock, false);
+  check('5. the old sword finger cannot restart the attack or queue a swing on lift', !S.autoAttack && !S._tapAtk && S._shieldUp);
+  check('5. a second finger cannot toggle, move or lift the first',
+    !T.shieldDown(S, t(0, 0, 1)) && !T.shieldMove(S, t(-15, 0, 1)) && !T.shieldLift(S, t(0, 0, 1), false) && steering(0));
+  T.shieldMove(S, t(11, 0));
+  S.lockedTarget.ref = { x: 0, y: 50 };
+  check('5. the lock moves to the rear while a zero-radian drag holds the front',
+    T.shieldTargetAngle(S) === Math.PI && steering(0) && T.shieldLift(S, t(11), false) && steering(0));
+  const raised = S.shieldActive;
+  T.shieldDown(S, t());
+  check('5. re-aim a raised shield without lowering or renewing its parry',
+    T.shieldMove(S, t(0, -14)) && steering(-Math.PI / 2) && S.shieldActive === raised && words() === 'true');
+  check('5. losing the touch restores the previous direction', T.shieldLift(S, null, true) && steering(0));
+  T.shieldDown(S, t());
+  check('5. a quick diagonal flick works even without a move event',
+    T.shieldLift(S, t(22, 22), false) && steering(Math.PI / 4));
+  T.shieldDown(S, t());
+  T.shieldMove(S, t(0, 24));
+  check('5. drag home to resume tracking, without toggling off',
+    T.shieldLift(S, t(1, -3), false) && S._shieldManualAngle == null && steering(Math.PI));
+  T.shieldDown(S, t());
+  check('5. tap to lower', T.shieldLift(S, t(), false) && !S._shieldUp && words() === 'true,false');
+  for (const slot of ['melee', 'ranged', 'staff']) {
+    S.rpg.activeSlot = slot;
+    T.shieldDown(S, t());
+    T.shieldMove(S, t(15, 0));
+    const manual = steering(0);
+    T.dropShield(S, 'stamina');
+    check('5. ' + slot + ': a broken guard forgets its finger and direction',
+      manual && !T.shieldMove(S, t(22)) && !T.shieldLift(S, t(22), false) && !S._shieldUp &&
+      S._shieldManualAngle == null && T.raiseShieldToggle(S) && steering(Math.PI));
+    T.dropShield(S, 'tap');
+  }
+  setActionTransport(null);
+  setSearch('');
+}
+
 console.log(`\nguard-page-door: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

@@ -1,4 +1,4 @@
-// v2.3.7426: Painted headwear with hair masks and directional band fitting.
+// v2.3.7428: Fit the Short Box beard and Arabian Robe.
 import { eyeStyles, beardStyles } from '../../data/paintedStyles.js';
 // Saved appearance IDs always refer to the original catalog. Only a draw call
 // on the painted character substitutes an image and its matching fit metadata.
@@ -7,7 +7,7 @@ export const paintedItems = {
   headwear: ['beanie','red-cap','crown','wizard-hat','cowboy-hat',
     'russian-hat', 'old-school-helmet', 'top-hat', 'purple-hat', 'shark-hat', 'bandana',
     'sombrero', 'bucket-hat', 'fedora', 'mickey-ears', 'evil-crown', 'barbarian-helmet',
-    'army-helmet', 'axe-head', 'golden-bucket', 'headphones', 'devil-horns', 'cat-ears',
+    'army-helmet', 'axe-head', 'golden-bucket', 'arabian-robe', 'headphones', 'devil-horns', 'cat-ears',
     'new-idea', 'bucket-hat-2', 'bandana-2', 'asian-hat', 'fez-hat', 'folded-brim',
     'gray-hat', 'safety-helmet', 'naruto-headband', 'cowboy-hat-2', 'chinese-hat', 'bandana-blue',
     'kermit-hat', 'spartan-helmet', 'halo'],
@@ -55,7 +55,7 @@ const ramps = {
   'golden-monocle':[29,158,231], 'golden-glasses':[21,158,237],
   'eye-patch':[9,62,121], 'laser-glasses':[27,87,180],
   'russian-hat':[15,76,161], 'evil-crown':[18,91,161], 'top-hat':[12,53,106],
-  'purple-hat':[14,73,140], 'bucket-hat-2':[16,60,105], bandana:[19,88,146],
+  'purple-hat':[14,73,140], 'arabian-robe':[43,173,240], 'bucket-hat-2':[16,60,105], bandana:[19,88,146],
   'bandana-blue':[12,67,128], 'old-school-helmet':[25,139,218], 'cat-ears':[11,42,99],
   'mickey-ears':[9,45,107], 'chinese-hat':[9,58,132]
 };

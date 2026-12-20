@@ -1,3 +1,5 @@
+import { getBroStyle } from '../game/broStyle.js';
+import { drawClassicPortrait } from './classicPortrait.js';
 /* Character portrait compositor.
  *
  * Builds a south-facing standing portrait of the player from the current
@@ -1153,13 +1155,14 @@ export async function drawCharacterPortrait(canvas, opts) {
      re-deriving them would drift the first time one is tuned.  In the OUTPUT
      canvas's backing pixels (FRAME * S); stamped with the blit below, so a
      superseded draw cannot leave a stale one. */
-  let _figure = null;
+  let _figure = null, classicFace = null;
   let _artPx = 2 * S;   /* v2.3.6967: canvas px a figure's ART px (a stand sheet's display texel: two of the body sheet's), for the light's grid */
   try {
     const _m = ctx.getTransform();
     _artPx = 2 * Math.hypot(_m.a, _m.b);
     const _fr = _footRow;   /* v2.3.7165 */
     const _at = (x, y) => [_m.a * x + _m.c * y + _m.e, _m.b * x + _m.d * y + _m.f];
+    if (_nb && DIR !== 'north' && DIR !== 'northeast') classicFace = _at(127, DIR === 'southwest' ? 60 : 59);
     _figure = { feet: _at(FRAME / 2, _fr), bodyPx: Math.abs(_m.d) * (_fr - crown[1] + 1), px: FRAME * S, dir: DIR, mirror: !!_mirror };
   } catch (e) { _figure = null; }
   /* Stamped on the OUTPUT canvas, beside __btDir, because that is where the
@@ -1432,7 +1435,8 @@ export async function drawCharacterPortrait(canvas, opts) {
      further resample.  At S=1 (every caller except the login preview) the
      canvas is still exactly 256 and this line is unchanged. */
   canvas.width = FRAME * S; canvas.height = FRAME * S;
-  canvas.getContext('2d').drawImage(work, 0, 0);
+  if ((opts?.broStyle ?? getBroStyle()) === 'classic') drawClassicPortrait(canvas, work, _figure, opts, classicFace);
+  else canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
   _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
     gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), arms: !!(armsImg && chestImg), his: !!_nb } };   /* v2.3.7165: + his arms */   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
@@ -1529,7 +1533,7 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
      falls through to the game's own headshot below, as before. */
   if (headshot) {
     // Keep the entire painted look when a chosen style has no portrait layer.
-    const painted = paintedFaces.eyestyle.includes(opts?.eyeStyle)
+    const painted = (opts?.broStyle ?? getBroStyle()) === 'classic' || paintedFaces.eyestyle.includes(opts?.eyeStyle)
       || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt);
     const hemi = painted ? '' : await hemiBustUrl(opts);
     if (hemi) return hemi;
@@ -1592,6 +1596,7 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
 export function portraitOptsFromPeer(o) {
   const c = o || {};
   return {
+    broStyle: 'default',   /* a local display choice never changes a peer */
     skin: c.skin,
     pants: c.pants,
     shoes: c.shoes,

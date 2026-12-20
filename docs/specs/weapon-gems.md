@@ -24,6 +24,37 @@ browser's own copy of the weapon and told the worker nothing. As a result:
 
 ## What the worker does now (`server/src/weapongem.js`)
 
+### Direct use of a shard (v2.3.7431)
+
+Select one shard in the bag and choose an equipped melee weapon, bow or
+staff with no element. The worker accepts `weapon_gem {slot, shard, gid}`
+when both `caps.weapongem` and `caps.weaponshard` are present. The chosen
+weapon must still occupy that slot and have the same ID. A shard works
+every time. The optional Gem Works crack still rolls for a raw gem at
+10%, 12%, 15% or 20% depending on Gem Cutting level.
+
+- The worker derives the element from the land in `SHARD_CRACK.LANDS`.
+  Both `meadow` and `verdant` give Flora when applied directly.
+- One shard leaves the bag. The weapon keeps `shardLand` and `element1`
+  through a save, trade or fusion. The name includes “Shard”. The effect
+  lasts until removed. Applying a shard leaves all gems and Enchanting XP
+  unchanged. A polished second gem still follows the usual fusion rules.
+- Take out charges the usual fee and clears both slots. Take out and
+  salvage return only actual polished gems. A shard weapon can trade
+  directly or at auction. The Exchange requires removing the shard first
+  because a buy order for a socketed gem promises a recoverable gem.
+- The usual locks and refusals apply. A shard also gets `changed` for
+  a stale or missing weapon ID, `bad_shard` for an unknown land or a request
+  that includes `gem`, and `no_shard` for insufficient inventory.
+- As of v2.3.7433 the reply echoes the requested `gid` on success and
+  refusal. The picker matches slot, shard and weapon ID so a delayed reply
+  for an earlier selection cannot confirm a different weapon.
+- To disable new applications and the ordinary PvE bonus, set
+  `weaponshard: false`. Keep the current extraction and salvage code when
+  disabling this feature. Earlier workers treat every slot as a polished gem.
+
+### Polished gems
+
 **The request and the answer:**
 
 ```
@@ -38,19 +69,18 @@ Then a `player_state` follows with the weapon, the gem count and the XP.
 
 **What happens on a set:**
 
-- **The gem:** one polished gem comes off the worker's own count
-  (`lifeSkills.gems`) and goes into the weapon's first open slot. That is
-  `element1`, or `element2` on a weapon with two slots.
-- **Damage is unchanged (decision 9):** `tierMult` is never touched. The old
-  browser-only slot wrote 1.5, which the worker's damage roll never read.
+- One polished gem leaves the bag or legacy pouch and goes into the first
+  open slot, `element1` or `element2` on a weapon with two slots.
+- The weapon keeps its metal's `tierMult`. The worker adds the elemental
+  bonus to the direct PvE hit after the roll. See `gem-weight.md`.
 - **Colour:** `tier` becomes `'elemental'`, or `'fusion'` with two gems. This
   only sets the colour the weapon is drawn in.
 - **Name:** the weapon is renamed `"<metal> <Element> <type>"`, for example
   "Copper Flame Great Sword". This is the shield's rule. A weapon with no metal
   is named like the old drops ("Flame Sword"). Take out gives back the plain
   name (`amulet.js _stripGems`).
-- **XP and saving:** the set pays 400 Enchanting XP, then saves before it
-  answers (handoff rule 10).
+- Setting a polished gem pays 400 Enchanting XP if the player has unpaid
+  credit for making a gem of that element. The worker saves before replying.
 
 **Slot rules:**
 

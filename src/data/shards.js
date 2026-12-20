@@ -99,6 +99,14 @@ export const SHARD_GEM_ELEMENT = Object.freeze({
   thunder: 'storm', tidal: 'water', mist: 'venom', verdant: 'flora',
 });
 
+/* v2.3.7431: both green leaf drops bind Flora. Only Verdant cracks for
+   gems, so keep that route and its chance table independent. */
+export function shardWeaponElement(land) {
+  if (land === 'meadow') return 'flora';
+  return typeof land === 'string' && Object.prototype.hasOwnProperty.call(SHARD_GEM_ELEMENT, land)
+    ? SHARD_GEM_ELEMENT[land] : null;
+}
+
 /* the chance a shard holds its raw gem, in percent, by Gem Cutting level
    (SHARD_CRACK.CHANCE: the cut's own four steps, GEM_CUT_TIERS) */
 export const SHARD_CRACK_CHANCE = Object.freeze([

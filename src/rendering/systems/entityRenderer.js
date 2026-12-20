@@ -1,3 +1,4 @@
+import { syncClassicPlayer } from '../classicFilter.js';
 /**
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
@@ -81,7 +82,7 @@ import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the te
 import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, peekFishFrame, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
-import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
+import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride, parkFolk } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
 import { isFolkSkill, drawFolkSkill, hideFolkSkill, dropFolkSkill, folkSkillProbe, folkSkillPrepare, folkSkillFallback } from '../folkSkill.js';   /* v2.3.5462: ...at their own trades (card TF) */
 import { folkBeatOf } from '../../game/townsfolkWalk.js';   /* v2.3.5462: his beat */
 import { exBodyPose, hideHeld, ownToolPose, poseHidesHeld } from '../../game/poseHides.js';   /* v2.3.6208: what a body's pose hides, asked by my bro and a peer alike */
@@ -7836,6 +7837,7 @@ export class EntityRenderer {
     this._updatePet(S, now);
     this._updatePeerPets(S, now);   /* v2.3.3123: the others' pets */
     this._updatePlayerHud(S, now);
+    syncClassicPlayer(this.playerDisplay, S);   /* v2.3.7429 */
     /* v2.3.2635: the depth pass moved OUT of here and into the frame loop.
        effectsRenderer runs after this and places the trees and ore, so
        sorting here graded them on last frame's positions. */
@@ -16064,7 +16066,7 @@ export class EntityRenderer {
                still followed (folkStride: a few numbers), or the frame he
                came back would read all the way he walked meanwhile as one
                step: a jog and a facing he never had (mp-folkwalk 4) */
-            folkStride(display, npc, now);
+            parkFolk(display, npc, now, Texture.EMPTY);
             _folkLive = true;
           } else _folkLive = this._drawFolk(S, now, npc, display);
         }

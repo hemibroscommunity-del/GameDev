@@ -5403,6 +5403,49 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
     inset 0 14px 26px rgba(4,10,18,.34),
     0 4px 16px rgba(3,8,12,.46);
   box-sizing:border-box;overflow:hidden}
+/* v2.3.7429: share the title row with the style switch. The heading can
+   wrap on a phone. Neither a new row of tabs nor the hero's column pays
+   for the switch on the shortest screens. */
+.bt-cc-panel-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  grid-area:title;flex:none;min-width:0
+}
+.bt-cc-panel-heading>.bt-cc-panel-title{
+  flex:0 1 auto;white-space:normal;line-height:1.1;padding:0;text-wrap:balance
+}
+.bt-bro-style{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:2px;min-width:0;background:#081628;box-shadow:inset 0 1px 3px #010915;
+  border-radius:9px;padding:2px
+}
+.bt-cc-panel-heading>.bt-bro-style{flex:1 0 63%;max-width:240px}
+.bt-bro-style>button{
+  min-width:0;min-height:36px;border:1px solid transparent;border-radius:7px;
+  background:transparent;color:#becfdf;padding:0 1px;touch-action:manipulation;
+  cursor:pointer;font:700 clamp(11px,3vw,13px)/1.1 'Source Sans 3',sans-serif
+}
+.bt-bro-style>button[aria-pressed=true]{
+  border-color:#e8c477;color:#ffe5aa;background:linear-gradient(#34475c,#213448);
+  box-shadow:inset 0 1px 0 #ffffff22,inset 0 -2px 0 #b88f54
+}
+.bt-bro-style>button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .bt-cc-panel-heading .bt-bro-style>button{min-height:32px;font-size:12px}
+}
+@media (pointer:coarse) and (min-height:600px) and (min-width:600px){
+  .bt-bro-style>button{min-height:44px}
+}
+@media (pointer:fine){
+  .bt-cc-panel-heading .bt-bro-style>button{min-height:28px;font-size:12px}
+}
+/* v2.3.7429: the Shirt tab also needs room for a colour row and the
+   drawing card. On short laptops keep the full-size tiles and swatches
+   by tightening the tabs, which still measure 57px with desktop zoom. */
+@media (pointer:fine) and (max-height:800px){
+  .bt-cc-panel{row-gap:4px}
+  .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:44px;gap:2px;padding-block:2px}
+  .bt-cc-panel .bt-cc-tab-icon{width:23px;height:23px}
+}
 /* v2.3.2358: the title is gold leaf -- the gradient clipped to the glyphs
    (-webkit-background-clip:text, which is what iOS Safari supports);
    deliberately NO filter: drop-shadow -- the creator stage is a live canvas
@@ -5658,7 +5701,6 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
     grid-template-areas:"title title" "tabs items" "tabs colors" "tabs card";
     column-gap:8px;row-gap:7px;
   }
-  .bt-cc-panel>.bt-cc-panel-title{grid-area:title}
   .bt-cc-panel>.bt-cc-tabs{grid-area:tabs;align-self:start;grid-template-columns:repeat(2,52px)}
   .bt-cc-panel>.bt-cc-scroll{grid-area:items}
   .bt-cc-panel>.bt-cc-colors{grid-area:colors}
@@ -6718,6 +6760,12 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 
 }
 
+/* v2.3.7429: the shortest desktop windows need the picker a step down
+   from 1.3x to fit the shirt dyes above the drawing card at 1280x650. */
+@media (pointer:fine) and (min-width:1000px) and (max-height:719px) {
+  html.bt-desk-wide .bt-cc-cols>.bt-cc-panel{zoom:1.15}
+}
+
 /* ═══ v2.3.3407: THE CREATOR SIZES ITSELF FROM THE COLUMN, NOT THE WINDOW ═══
    Owner: "Make sure all actions/buttons can be completed ... on the
    computer."  On a 1366x768 laptop a new player could not make a character:
@@ -7128,9 +7176,11 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   box-shadow:0 0 0 3px #0c111c,0 14px 38px #010715aa,inset 0 2px 0 #ffffff25
 }
 .bt-picker-top{
-  display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;flex:none;
   font-size:clamp(15px,4.4vw,18px);font-weight:800;letter-spacing:.055em
 }
+.bt-picker-top>.bt-bro-style{flex:1 0 100%}
+.bt-picker-top>.bt-bro-style>button{font-size:14px;min-height:44px}
 .bt-picker-count{
   border:1px solid #63778a;color:#ffdf99;border-radius:8px;padding:4px 9px;
   background:#102034;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.01em
@@ -7172,6 +7222,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 }
 @media (min-aspect-ratio:6/5) and (max-height:500px) and (min-width:560px){
   .bt-picker-sheet{width:min(100%,710px)}
+  .bt-picker-top>.bt-bro-style{flex-basis:210px;max-width:280px}
   .bt-picker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .bt-picker-row + .bt-picker-row{margin:0}
   .bt-picker-list > :only-child{grid-column:1/-1}

@@ -92,7 +92,7 @@ for (const [group, ids] of [...Object.entries(paintedItems), ...Object.entries(p
     traits++;
   }
 }
-assert.equal(traits, 72);
+assert.equal(traits, 74);
 const booths = Object.values(MARKET_VIEWS);
 assert.equal(new Set(booths.map(e => e.face)).size, 8);
 assert.equal(new Set(booths.map(e => e.cell)).size, 12);

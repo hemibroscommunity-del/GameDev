@@ -74,7 +74,7 @@ const REQ_WEAPON = Object.freeze({ sword: 1, bow: 1, staff: 1 });
     (routine), so it is gold, not red. */
 export const ACTION_FACE = Object.freeze({
   equip: 'gold', unequip: 'gold', capeOn: 'gold', capeOff: 'gold', reveal: 'gold',
-  eat: 'gold', drink: 'gold', light: 'gold', sell: 'gold',
+  applyShard: 'gold', eat: 'gold', drink: 'gold', light: 'gold', sell: 'gold',
   open: 'green', openChest: 'green',
   inspect: 'silver', lock: 'silver',
   drop: 'red',
@@ -167,7 +167,7 @@ export function inspectItem(input) {
       if (r && r.k != null && r.v != null && r.v !== '' && r.v !== '—') facts.push({ k: factLabel(r.k), v: String(r.v) });
     }
     if (Number.isFinite(i.hardness) && i.hardness != null) facts.push({ k: say(SAY, 'itemInspect.hardness'), v: Math.max(0, Math.min(5, Math.floor(i.hardness))) + '/5' });
-    if (Array.isArray(i.gems) && i.gems.length) facts.push({ k: say(SAY, 'itemInspect.gems'), v: i.gems.join(', ') });
+    if (Array.isArray(i.gems) && i.gems.length) facts.push({ k: say(SAY, i.hasShard ? 'itemInspect.elements' : 'itemInspect.gems'), v: i.gems.join(', ') });
     if (req.asks) facts.push({ k: say(SAY, 'itemInspect.requires'), v: req.asks });
   }
   if (Number(i.count) > 1) facts.push({ k: say(SAY, 'itemInspect.youHold'), v: String(Math.floor(Number(i.count))) });

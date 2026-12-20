@@ -426,13 +426,13 @@ function UpgradeTab({ S, R, coins, lvl, caps, ask, busy }) {
       const cost = gemExtractCost(s.item);
       rows.push(
         <Row key={'gem-' + s.slot} data-extract-row={s.slot} icon={(s.icon && s.icon.src) || GEM} iconFallback={s.icon && s.icon.fallback}
-          badge="◆" title={say(SAY, 'smithy.extractTitle', { name: s.item.name || s.slot })}
+          badge="◆" title={say(SAY, s.item.shardLand ? (s.item.element2 ? 'smithy.extractMixed' : 'smithy.extractShard') : 'smithy.extractTitle', { name: s.item.name || s.slot })}
           action={<Btn on={coins >= cost && !busy} onClick={() => ask('extract-' + s.slot, {
             type: 'amulet_forge_request', payload: { op: 'extract', target: s.slot },
           }, {
             kind: 'extract', workMs: SMITH_STRIKE_MS * 2,
             sig: () => JSON.stringify([S.rpg && S.rpg[s.slot] && (S.rpg[s.slot].gem || S.rpg[s.slot].element1 || S.rpg[s.slot].element2), S.rpg && S.rpg.coins]),
-            done: say(SAY, 'smithy.extractDone'), fail: say(SAY, 'smithy.extractFail'),
+            done: say(SAY, s.item.shardLand ? 'smithy.extractShardDone' : 'smithy.extractDone'), fail: say(SAY, 'smithy.extractFail'),
           })}>{say(SAY, 'smithy.extractButton')}</Btn>}>
           <Cost icon={COIN} have={coins} need={cost} />
         </Row>,
@@ -533,7 +533,7 @@ function carriedPieces(R) {
     const metal = weaponMetal(w);
     if (!metal) return;
     const ic = weaponIcon(w.type, w.gearBase);
-    out.push({ key: 'weaponStash:' + i + ':' + weaponSig(w), field: 'weaponStash', idx: i, sig: weaponSig(w), metal, grade: w.quality || 'normal',
+    out.push({ key: 'weaponStash:' + i + ':' + weaponSig(w), field: 'weaponStash', idx: i, sig: weaponSig(w), shardLand: w.shardLand, metal, grade: w.quality || 'normal',
       name: say(SAY, 'smithy.weaponName', { metal: SALVAGE.METALS[metal].name, type: TYPE_LABEL[w.type] || say(SAY, 'smithy.typeSword'), hard: w.hardness ? say(SAY, 'smithy.weaponHardTail', { h: w.hardness }) : '' }), icon: ic.src, fallback: ic.fallback });
   });
   return out;
@@ -606,6 +606,7 @@ export function SalvageTab({ S, R, inv }) {
               onClick={() => press(p.key, 'smith_salvage', refOf(p))}>{btnLabel(p.key, say(SAY, 'smithy.salvageButton'))}</Btn>}>
             <GradeChip grade={p.grade} />
             {legacy ? <Lock>{say(SAY, 'smithy.salvageTooOld')}</Lock> : <Chip icon={BAR_THUMBS[SALVAGE.METALS[p.metal].bar]} color={C.good}>+{SALVAGE.BARS}</Chip>}
+            {p.shardLand && <Lock>{say(SAY, 'smithy.shardSpent')}</Lock>}
             {!legacy && ess && <Chip icon={essenceIcon(ess)} color={C.good}>+1</Chip>}
           </Row>
         );

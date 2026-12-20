@@ -27,6 +27,13 @@ export const SAY = Object.freeze({
   'enchant.noSlot': 'No open gem slot',
   'enchant.takingOut': 'Taking out…',
   'enchant.takeOut': 'Take out',
+  'enchant.badShard': 'That shard cannot be applied',
+  'enchant.noShard': 'No shards of that kind left',
+  'enchant.weaponChanged': 'Weapon changed. Choose it again',
+  'enchant.shardApplied': '{element} applied!',
+  'enchant.shardWeapon': '{element} Shard {type}',
+  'enchant.shardOut': '{cost} gold · Shard lost',
+  'enchant.mixedOut': '{cost} gold · Only the gem returns',
   'enchant.outCost': '{cost} gold · the gem comes back',
   /* the amulet */
   'enchant.amulet': 'Amulet',

@@ -38,9 +38,12 @@ function marketShelf({
   }, (rpgState.weaponStash || []).map(function (sw, i) {
     var _WEAPON_TYPES$sw$type;
     if (sw && sw.unrevealed) return null; /* v2.3.4012: a "?" is revealed before it is sold (game/revealBag.js) */
-    var sel = mktSellItem === i;
+    /* v2.3.7433: the Exchange promises a recoverable gem. A shard
+       weapon can still go to auction, but cannot fill that order. */
+    var blocked = !!sw.shardLand;
+    var sel = !blocked && mktSellItem === i;
     return /*#__PURE__*/React.createElement("button", {
-      key: i, 'data-market-stock': i, 'aria-pressed': sel,
+      key: i, 'data-market-stock': i, 'aria-pressed': sel, disabled: blocked,
       onClick: function onClick() {
         setMktSellItem(i);
         setMktCategory('weapon');
@@ -61,10 +64,11 @@ function marketShelf({
         border: '1px solid ' + (sel ? '#D8AA58' : 'rgba(229,237,233,.20)'),
         background: sel ? 'rgba(216,170,88,.15)' : 'transparent',
         color: sel ? '#D8AA58' : '#B6C1BE',
-        cursor: 'pointer',
+        cursor: blocked ? 'default' : 'pointer',
         fontFamily: 'inherit'
       }
-    }, ((_WEAPON_TYPES$sw$type = WEAPON_TYPES[sw.type]) === null || _WEAPON_TYPES$sw$type === void 0 ? void 0 : _WEAPON_TYPES$sw$type.emoji) || '⚔️', " ", sw.name);
+    }, ((_WEAPON_TYPES$sw$type = WEAPON_TYPES[sw.type]) === null || _WEAPON_TYPES$sw$type === void 0 ? void 0 : _WEAPON_TYPES$sw$type.emoji) || '⚔️', " ", sw.name,
+      blocked && React.createElement("span", { style: { display: 'block', color: '#F0C878' } }, say(SAY, 'exchange.clearShard')));
   }), (!rpgState.weaponStash || rpgState.weaponStash.length === 0) && /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
@@ -716,6 +720,10 @@ export function ExchangePanel(props) {
             return _context0.a(2);
           case 4:
             sellItem = mktMode === 'sell' ? R.weaponStash[mktSellItem] : null;
+            if (sellItem && sellItem.shardLand) {
+              pushDmgPopup(S, S.player.x, S.player.y - 30, say(SAY, 'exchange.clearShard'), '#D95C54');
+              return _context0.a(2);
+            }
             /* Call server API */
             _context0.p = 5;
             tierLabel = ((_BLACKSMITH_TIERS$mkt = BLACKSMITH_TIERS[mktTier]) === null || _BLACKSMITH_TIERS$mkt === void 0 ? void 0 : _BLACKSMITH_TIERS$mkt.label) || ((_WOODWORKING_TIERS$mk = WOODWORKING_TIERS[mktTier === null || mktTier === void 0 ? void 0 : mktTier.replace('ww_', '')]) === null || _WOODWORKING_TIERS$mk === void 0 ? void 0 : _WOODWORKING_TIERS$mk.label) || mktTier;
@@ -747,7 +755,7 @@ export function ExchangePanel(props) {
               _context0.n = 8;
               break;
             }
-            pushDmgPopup(S, S.player.x, S.player.y - 30, data.error || say(SAY, 'exchange.failed'), '#D95C54');
+            pushDmgPopup(S, S.player.x, S.player.y - 30, data.code === 'exchange.clearShard' ? say(SAY, 'exchange.clearShard') : data.error || say(SAY, 'exchange.failed'), '#D95C54');
             return _context0.a(2);
           case 8:
             /* ═══ v2.3.2476: THE LEGACY SELF-CREDIT PATH IS GONE ═══

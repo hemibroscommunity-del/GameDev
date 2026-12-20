@@ -8,6 +8,32 @@ of that sounds good"*, every recommended answer. This is the plan's
 **Phase 2**. Phase 1 (v2.3.3513) put a weapon's gem on the worker:
 `docs/specs/weapon-gems.md`.
 
+## Apply a shard directly to a weapon (v2.3.7431)
+
+In the bag, choose a shard and **Apply to weapon**. Pick the equipped sword,
+bow or staff, then confirm. The weapon can be in any of the three slots, even
+if another slot is active. A weapon that already has an element must be
+cleared first. Cancel spends nothing.
+
+One shard always gives its element in the first socket. Both Meadow and Verdant
+Floral Shards give Flora. The effect lasts until removed. Direct monster hits
+deal 10% more damage, or 25% more in total against the element they beat.
+Player combat is unchanged. Applying a shard gives no Enchanting XP. A polished
+gem can still fill the second socket under the usual rules. Take out costs
+the usual fee and returns only polished gems. Salvage also consumes the shard.
+
+The button requires a connected worker with `weapongem` and `weaponshard`.
+The picker sends the land, weapon slot and weapon ID and waits for the worker.
+Only the worker's state update changes the weapon and inventory. See
+[weapon gems](weapon-gems.md) for the request and rules. The existing Gem
+Works recipes and crack chances below are unchanged.
+
+As of v2.3.7433, small bag cards show **Apply**. For shards that can be
+cracked, the picker also shows the current Gem Cutting chance before spending.
+The picker waits for a weapon ID and only confirms the matching weapon's reply.
+The Exchange asks you to clear a shard first because buyers can recover
+a polished gem from a listed weapon. Shard weapons can still go to auction.
+
 ## What a player sees
 
 - **The Gem Works' first tab cracks shards.** Its line under the tab name says

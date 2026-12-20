@@ -10,7 +10,16 @@ import { weaponRows, shieldRows, armourRows } from './gearStats.js';
 import { getEquipContribs, wpnIconSrc, weaponDisplayName } from '../sheet/equipModel.js';
 import { getEquip } from '../../../rendering/gearCatalog.js';
 import { gemElementName } from '@/data/gems.js';
+import { shardForZone } from '@/data/shards.js';
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
+
+// v2.3.7431: never advertise a refundable gem for the shard in slot one.
+export function weaponElements(w) {
+  if (!w) return [];
+  const first = w.shardLand ? (shardForZone(w.shardLand)?.label || gemElementName(w.element1) + ' Shard')
+    : gemElementName(w.element1) + ' Gem';
+  return [w.element1 && first, w.element2 && gemElementName(w.element2) + ' Gem'].filter(Boolean);
+}
 
 export const HAND_FIELD = { melee: 'weapon', ranged: 'rangedWeapon', staff: 'staffWeapon' };
 
@@ -68,5 +77,5 @@ export function cellContent(R, id, slots) {
   const hand = R[HAND_FIELD[R.activeSlot || 'melee']] || null;
   const els = hand ? [hand.element1, hand.element2].filter(Boolean) : [];
   return { item: els.length ? { els, hand } : null, icon: null, els, hand, quality: null,
-    name: els.length ? els.map((e) => gemElementName(e) + ' Gem').join(' + ') : 'Gem', unequip: null, rows: [] };
+    name: els.length ? weaponElements(hand).join(' + ') : 'Gem', unequip: null, rows: [] };
 }

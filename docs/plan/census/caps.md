@@ -6,14 +6,14 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **188**
+- caps in `CAP_GATES`: **189**
 - whose old page way settles value (they go first, as 4.2's): **12**
 - unclear whether they settle value (`?`, never guessed): **6**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **12**
-- **whose old page way is still there (old way `yes`): 173** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- **whose old page way is still there (old way `yes`): 174** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
-- reads on the page, all caps: **388**
+- reads on the page, all caps: **390**
 - births git could not find: **0**
 
 ## The caps
@@ -139,7 +139,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `hitladder` | no | false: the skills page shows the even 1..level odds | `hitladder` | 3229 (e379bb380) | 1 | ui/mobile/sheet/SkillHow.jsx | yes |
 | `itemdrop` | no | false: hides the Drop button | `itemdrop` | 3473 (44ebd02bf) | 1 | game/itemDrop.js | yes |
 | `killroll` | no | false: the codex shows each drop rolled on its own | `killroll` | 3209 (3a73c13cf) | 1 | game/killRoll.js | yes |
-| `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 4 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx | yes |
+| `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 5 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx ×2 | yes |
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 2 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx | yes |
@@ -205,6 +205,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `trade2` | no | false: opens the old one-way gift panel, which only sends requests | `trade2` | 1132 (a51740d85) | 3 | game/nmlAsk.js, ui/mobile/NmlAskCard.jsx, ui/panels/InspectPlayerPanel.jsx | yes |
 | `trapcraft` | no | false: hides the Traps tab | `trapcraft` | 3120 (d74ef9fa0) | 2 | game/trapping.js, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `trapping` | no | false: hides the trap pop-up and marks | `trapping` | 3120 (d74ef9fa0) | 1 | game/trapping.js | yes |
+| `weaponshard` | no | false: hides the direct application of a shard to a weapon | `weaponshard` | 7431 (4441d52c4) | 1 | game/weaponGem.js | yes |
 | `wheeldungeons` | no | false: hides dungeon mouths and sends no dungeon start | `wheeldungeons` | 3013 (0a67585ec) | 1 | game/wheelDungeons.js | yes |
 | `wheelmonsters` | no | false: the trial rides the worldview zone instead of wheel | `wheelmonsters` | 2990 (fa4f31993) | 1 | game/worldTrial.js | yes |
 | `wheelnodes` | no | false: skips the node resync request | `wheelnodes` | 3012 (6a4b796cf) | 1 | networking/nodeSync.js | yes |

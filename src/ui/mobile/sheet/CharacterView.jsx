@@ -1,3 +1,4 @@
+import { onBroStyleChange } from '../../../game/broStyle.js';
 import { getShirt, onShirtChange } from '@/rendering/traits/shirtCatalog.js';
 import { wornShirt } from '@/rendering/traits/shirtStyles.js';
 import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
@@ -100,7 +101,7 @@ export function useWardrobeRev() {
        because the screen you change your gear on would keep showing the old
        gear and look like the change did not take. */
     const offs = [
-      onSkinChange, onPantsChange, onShoesChange,
+      onBroStyleChange, onSkinChange, onPantsChange, onShoesChange,
       onHairChange, onHairColorChange,
       onFacialHairChange, onFacialHairColorChange,
       onHeadwearChange, onHatColorChange,

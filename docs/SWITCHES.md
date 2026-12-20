@@ -131,6 +131,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?swordfeel` | page | switch | v2.3.4800 | 2026-11-11 | =0 (remembered; =1 forgets) | logic |  | no | The sword's look before its feel (no dimming, glint, arc or weight), on this device. |
 | `swordswing` | worker | switch | v2.3.5548 | 2026-11-17 | false | logic |  | no | ON since v2.3.5551 (the owner, 2026-11-17: "Go recommended"); thrown (`swordswing: false`), a sword is judged as before: a claim from 400 px, on each monster every 210 ms, its `noKb` believed. |
 | `weapongem` | worker | switch | v2.3.3513 | 2026-10-20 | false | logic |  | no | Un-advertises the weapon gem, refuses every ask, and the fight goes back on the claimed element. |
+| `weaponshard` | worker | switch | v2.3.7431 | 2026-12-20 | false | logic |  | no | Hides and refuses direct shard application and removes the neutral PvE bonus. Existing elements and weakness hits still work. |
 | `whirlWindup` | worker | switch | v2.3.2820 | 2026-09-24 | false | logic |  | no | The whirlwind is instant again, with no wind-up. |
 | `xp_mult` | worker | value | v2.3.1150 |  | a number, 1 to 4 | logic |  | no | Multiplies kill XP (the 2x weekend lever), 1 to 4. |
 | `?xpfly` | page | switch | v2.3.3893 | 2026-10-30 | =0 | logic |  | no | A kill's XP does not fly to the bar. |

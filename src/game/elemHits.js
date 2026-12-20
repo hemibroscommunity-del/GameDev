@@ -94,6 +94,8 @@ export const ELEM_LOOK = {
   storm: { icon: 'elem-storm', color: '#f5e663' },
   water: { icon: 'elem-water', color: '#5fb8ff' },
   venom: { icon: 'elem-venom', color: '#a6e24a' },
+  dark: { icon: 'elem-dark', color: '#bd9bf9' },
+  light: { icon: 'elem-light', color: '#fff5a8' },
 };
 
 /* Where each icon is, for effectsRenderer's popup icons and the status chips.
@@ -108,6 +110,8 @@ export const ELEM_ICON_SRC = {
   'elem-storm': '/icons/ui/elem-storm.webp',
   'elem-water': '/icons/ui/elem-water.webp',
   'elem-venom': '/icons/ui/elem-venom.webp',
+  'elem-dark': '/icons/ui/elem-dark.webp',
+  'elem-light': '/icons/ui/elem-light.webp',
 };
 
 /* The statuses this client carries out.  MIRROR: the values of
@@ -145,6 +149,20 @@ const own = (o, k) => !!o && typeof k === 'string' && Object.prototype.hasOwnPro
 /** The look for element `elem` ({ icon, color }), or null. */
 export function elemLook(elem) {
   return own(ELEM_LOOK, elem) ? ELEM_LOOK[elem] : null;
+}
+
+/** v2.3.7431. Use the worker's element for this hit, even if the player
+ *  changed weapons before the number arrived. PvP statuses use `elem`. */
+export function hitElementLook(payload) {
+  if (!payload) return null;
+  const look = elemLook(payload.el) || elemLook(payload.elem);
+  if (look) return look;
+  // Monster ticks carry the original status, independent of what the
+  // player has equipped now. Smoulder is skill damage without an element.
+  if (payload.status === 'burn') return ELEM_LOOK.flame;
+  if (payload.status === 'root') return ELEM_LOOK.venom;
+  if (payload.status === 'thorn') return ELEM_LOOK.flora;
+  return payload.spark ? ELEM_LOOK.storm : null;
 }
 
 /** Is this monster_attack a burn's tick (or the fire trail's), not a blow? */

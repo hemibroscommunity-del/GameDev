@@ -248,7 +248,9 @@ export const amuletMethods = {
       // does it cost?  Only mutate after the coin gate passes (no
       // partial spend on a rejected extract).
       const gained = this._extractableGems(item, kind);
-      if (!gained.length) return refuse(); // nothing socketed -> nothing to extract
+      /* v2.3.7431: removing a shard costs the same, but returns nothing
+         for that slot. A real second gem still comes back. */
+      if (!gained.length && !(kind === 'weapon' && item.shardLand && item.element1)) return refuse();
       const cost = this._gemExtractCost(item);
       if ((ps.coins || 0) < cost) return refuse();
       this._goldTake(ps, cost, 'gem_extract'); /* v2.3.4670: the gold door */
@@ -310,7 +312,7 @@ export const amuletMethods = {
     } else {
       /* v2.3.3516: any gem element (gems.js GEM_ELEMENTS) -- a weapon's Flora
          gem (the gem plan's decision 7) is not an amulet's, and comes back too */
-      if (item.element1 && GEM_ELEMENTS.has(item.element1)) out.push('polished_' + item.element1);
+      if (!item.shardLand && item.element1 && GEM_ELEMENTS.has(item.element1)) out.push('polished_' + item.element1);
       if (item.element2 && GEM_ELEMENTS.has(item.element2)) out.push('polished_' + item.element2);
     }
     return out;
@@ -339,6 +341,7 @@ export const amuletMethods = {
       item.gem = null;
       item.name = (BLACKSMITH_TIER_LABELS[item.gearBase] || 'Basic') + ' Shield';
     } else {
+      delete item.shardLand;
       item.element1 = null;
       item.element2 = null;
       item.isVolatile = false;

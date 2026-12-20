@@ -35,7 +35,7 @@ import { WEAPON_GEMS, SECOND_SLOT_LVL, FUSION_BASES, isVolatilePair, isWeaponGem
 import { GEM_ELEMENTS, gemCount, gemColor, gemElementName, gemIcon, gemRawKey, gemCutKey, gemXpOwedTotal } from '@/data/gems.js';
 import { thumbFor } from '@/ui/mobile/dash/InventoryPanel.jsx';
 import { askShardCrack, askGemCombine, shardCrackBus, shardCrackReasonText, shardCrackOnServer } from '@/game/shardCrack.js';
-import { askWeaponGem, askWeaponGemOut, weaponGemBus, weaponGemOnServer, weaponGemReasonText, monsterHoldOn } from '@/game/weaponGem.js';
+import { canUseWeaponShard, askWeaponGem, askWeaponGemOut, weaponGemBus, weaponGemOnServer, weaponGemReasonText, monsterHoldOn } from '@/game/weaponGem.js';
 import { askShieldGem, shieldGemBus, shieldGemOnServer, shieldGemReasonText } from '@/game/shieldGem.js';
 import { amuletGemSettable } from '@/game/amuletGem.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
@@ -90,6 +90,7 @@ function cutRows(S, R, crack) {
   const on = shardCrackOnServer(S);
   const rows = [note('cut-intro', (
     <span className="m3-make-sub">
+      {canUseWeaponShard(S) && <b>{say(SAY_X, 'shardCrack.weaponShortcut')} </b>}
       {say(SAY_G, 'gemWorks.cutShards')} · {say(SAY_X, 'shardCrack.intro', { per: RAW_PER_GEM })}{' '}
       {say(SAY_X, 'shardCrack.eachShard', { chance, next: next ? say(SAY_X, 'shardCrack.nextStep', { pct: next.pct, lvl: next.minLvl }) : '' })}
     </span>
@@ -229,12 +230,12 @@ function weaponRows(S, R, slot, label) {
   });
   const no = recentNo(weaponGemBus, (l) => l.slot === slot);
   if (no) rows.push(note('set-no-' + slot, <span className="m3-make-no" data-weapon-gem-refused={no.reason || 'bad'}>{weaponGemReasonText(no.reason)}</span>));
-  /* Take out, here too: the Blacksmith's own ask, its price; the gem comes back */
+  /* Take out returns polished gems. A shard is spent once. */
   if (on && caps.gemExtract && wpn && (wpn.element1 || wpn.element2)) {
     const cost = gemExtractCost(wpn);
     rows.push({
       key: 'out-' + slot, icon: SET_ICON, title: say(SAY_E, 'enchant.takeOut') + ' · ' + wpn.name, name: say(SAY_E, 'enchant.takeOut'),
-      sub: say(SAY_E, 'enchant.outCost', { cost }),
+      sub: say(SAY_E, wpn.shardLand ? (wpn.element2 ? 'enchant.mixedOut' : 'enchant.shardOut') : 'enchant.outCost', { cost }),
       costs: [{ icon: COIN, have: R.coins || 0, need: cost }], ok: true, lock: null, chips: null,
       multi: false, per: 1, verb: say(SAY_E, 'enchant.takeOut'),
       send: () => { mark(); sent(askWeaponGemOut(S, slot)); },

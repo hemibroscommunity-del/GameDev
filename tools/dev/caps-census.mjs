@@ -513,6 +513,7 @@ export const SETTLES = Object.freeze({
   trapping: ['no', 'false: hides the trap pop-up and marks'],
   weaponDrops: ['value', 'false: the page rolls and mints its own weapon drops'],
   weapongem: ['value', 'false: the Enchanter slots the gem locally, taking it and granting XP'],
+  weaponshard: ['no', 'false: hides the direct application of a shard to a weapon'],
   wheeldungeons: ['no', 'false: hides dungeon mouths and sends no dungeon start'],
   wheelmonsters: ['no', 'false: the trial rides the worldview zone instead of wheel'],
   wheelnodes: ['no', 'false: skips the node resync request'],

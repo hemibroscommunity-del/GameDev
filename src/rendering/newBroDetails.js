@@ -11,7 +11,7 @@ import { sockets, isIrisPixel } from './newBroEyes.js';
 import { recolorBodyToCanvas } from './bodyRecolor.js';
 
 // Head centre, dimensions and rotation, in the sheet's own pixels.
-function headAt(pose, dir, f, scale) {
+export function headAt(pose, dir, f, scale) {
   const move = pose === 'swing' ? cut : pose === 'hit' ? flinch : null;
   const rec = (pose === 'jog' ? jog['jog-' + dir + '-' + f] : idle['newstand-' + dir + '-0']).head;
   const [x, y, t = 0] = move ? move[dir].frames[f] : rec.center;

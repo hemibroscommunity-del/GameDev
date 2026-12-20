@@ -3,6 +3,7 @@ import { ZONE_SHARDS, SHARD_GEM_ELEMENT, RAW_PER_GEM, SHARD_CRACK_MAX, shardCrac
 import { WEAPON_GEMS } from '@/data/weaponGems.js';
 import { GEM_ELEMENTS, gemCount, gemColor, gemElementName, gemIcon, gemRawKey, gemCutKey } from '@/data/gems.js';
 import { thumbFor } from '@/ui/mobile/dash/InventoryPanel.jsx';
+import { canUseWeaponShard } from '@/game/weaponGem.js';
 import { askShardCrack, askGemCombine, shardCrackBus, shardCrackReasonText, SHARD_CRACK_WAIT_MS } from '@/game/shardCrack.js';
 import { cue } from '@/game/eventSounds.js';
 import { SAY } from '@/data/say/shardCrack.js';   /* v2.3.6347: its words, in the one table (docs/specs/player-words.md, W1) */
@@ -170,6 +171,7 @@ export function ShardCrackPanel({ rpgState, stateRef, craftShell }) {
         <Header lvl={lvl} chance={chance} />
         <div style={{ padding: '12px 14px 0' }}>
           <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.5 }}>
+            {canUseWeaponShard(S) && <b>{say(SAY, 'shardCrack.weaponShortcut')} </b>}
             {say(SAY, craftShell ? 'shardCrack.shortIntro' : 'shardCrack.intro', { per: RAW_PER_GEM })}
           </div>
           <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>

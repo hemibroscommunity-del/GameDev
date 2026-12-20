@@ -27,6 +27,7 @@ export const SAY = Object.freeze({
   'exchange.estimate': 'Est. value: ~{gold}G',
   /* selling from the stash */
   'exchange.selectItem': 'Select Item from Stash',
+  'exchange.clearShard': 'Remove the shard at the Gem Works first',
   'exchange.stashEmpty': 'No items in stash to sell',
   /* the place button, and its answers */
   'exchange.placeBuy': 'Place Buy Order ({price}G)',

@@ -150,7 +150,7 @@ import { traceHitShadow } from './playtrace.js';   /* v2.3.6482: a test-mode hit
 import {
   ELEMENT_STATUS, applyElementStatus, resolveElementCollision, fractureDmgMult,
   applySmoulder, // v2.3.6984: the smoulder (the `elem` resolver is read through the room's _elemPower, ptsnumbers.js)
-  elementUpMult, soakHitMult, SHOCK_SPARK, // v2.3.3518: every gem pulls its weight
+  elementUpMult, soakHitMult, SHOCK_SPARK, ELEM_UP, // v2.3.3518: every gem pulls its weight
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
 import { PROV_MINTED } from './gearprov.js'; /* v2.3.2664: godly armour needs a ledger row */ // v2.3.1451: t2Accel/T2_UNITS reads replaced by the ps.t2Flat accumulator
@@ -266,7 +266,7 @@ export const combatMethods = {
     best._aggroOverrideTarget = attackerId;
     best._aggroOverrideUntil = Date.now() + 10000;
     const spark = Math.max(1, Math.round(dmg * SHOCK_SPARK.PCT * this._fractureDmgMult(best)));
-    const got = this._applyMonsterDot(zone, best, spark, attackerId, null, { spark: m.id, slot });
+    const got = this._applyMonsterDot(zone, best, spark, attackerId, null, { spark: m.id, slot, el: 'storm' });
     if (got > 0 && attackerPs && attackerPs.prog3) {
       const cat = slot === 'ranged' ? 'bow' : slot === 'staff' ? 'staff' : 'sword';
       this._prog3AwardXp(attackerId, attackerPs, cat, got * this._combatXpDecay(attackerPs, cat, best.level));
@@ -1580,16 +1580,27 @@ export const combatMethods = {
     /* v2.3.3518: UP (elemental.js): a gem that beats the monster's element
        lands ELEM_UP.MULT harder -- beside fracture, after the ceiling, for
        the same reason: the worker's own fact about the target (its own gem
-       against the monster's own element), nothing a claim can raise.  1 for
-       every other hit, so nothing else moves.  The worker's gem ONLY, never
+       against the monster's own element), nothing a claim can raise.
+       The worker's gem ONLY, never
        _hitElement's fallback to the claim under `weapongem: false`: there a
        modified phone could claim the winning element on every hit. */
     const _up = this._elemUpMult(m, _gemEl ? _gemEl.element : null);
+    /* v2.3.7431: one bonus per direct impact. UP replaces the normal
+       bonus. A lodged arrow's chip or follow-up volley arrow (noKb) gets
+       no extra neutral bonus. Keep the original roll for staff splash.
+       Round before sharing a free swing so the +1 minimum cannot be earned
+       again on each fraction. Never change the roll shared with PvP. */
+    const _base = _cappedDmg * this._fractureDmgMult(m);
+    const _direct = _gemEl && !this._weaponShardOff() && !this._gemWeightOff('elemup')
+      && !(_effSlot !== 'melee' && payload.noKb === true);
+    const _fullDmg = _direct
+      ? Math.max(Math.round(_base) + 1, Math.round(_base * (_up > 1 ? _up : ELEM_UP.DIRECT)))
+      : Math.max(1, Math.round(_base * _up));
     /* v2.3.4520: a free swing's share of the full hit, the fraction carried
        (freeswing.js); a full one with no bonus is this line as it was */
     const rawDmg = (_fsK !== null && _fsK !== 1)
-      ? this._fsTake(_fsOn ? attackerPs._fs : _dg ? attackerPs._dg /* v2.3.4801 */ : attackerPs._pfb /* v2.3.4615: an arrow's own carry */, 'c', Math.max(1, Math.round(_cappedDmg * this._fractureDmgMult(m) * _up)), _fsK)
-      : Math.max(1, Math.round(_cappedDmg * this._fractureDmgMult(m) * _up));
+      ? this._fsTake(_fsOn ? attackerPs._fs : _dg ? attackerPs._dg /* v2.3.4801 */ : attackerPs._pfb /* v2.3.4615: an arrow's own carry */, 'c', _fullDmg, _fsK)
+      : _fullDmg;
     /* v2.3.3558: ...and never past a splitting boss's next mark: it splits
        there (_monsterHpFloor, above; 0 for every other monster) */
     const actualDmg = Math.min(rawDmg, Math.max(0, m.hp - this._monsterHpFloor(m)));
@@ -1681,6 +1692,7 @@ export const combatMethods = {
                elemental collision that finishes a monster printed the sliver
                it was allowed to credit, not the detonation it rolled. */
             ...(col.dmg > colDmg ? { rawDmg: col.dmg } : null),
+            ...(_gemEl ? { el: _gemEl.element } : null),
             attackerId: session.id, collision: col.id, slot: _effSlot,   /* v2.3.2232 */
             hpPct: Math.max(0, m.hp / m.maxHp),
           },
@@ -2755,6 +2767,10 @@ export const combatMethods = {
       // Build hit event — server-authoritative hp now mirrors via
       // player_state below, but dmgTaken in the payload drives the
       // damage popup so it doesn't have to wait a round-trip.
+      /* v2.3.7431: a fatal hit can carry a weapon mark without applying
+         a status. Only the worker's own weapon can supply that mark. */
+      const _mark = dmgTaken > 0 && !dmgResult.dodged && typeof this._weaponHitElement === 'function'
+        ? this._weaponHitElement(attackerPs, kind, _special) : null;
       const hitEvent = {
         type: 'pvp_hit',
         payload: {
@@ -2765,6 +2781,7 @@ export const combatMethods = {
              (`slot`): the attacker's popup wears that weapon's mark, as a hit
              on a monster does */
           slot: kind === 'ranged' ? 'ranged' : kind === 'staff' ? 'staff' : 'melee',
+          ...(_mark ? { el: _mark.element } : null),
           /* v2.3.3263: what the block cost, as monster_attack says it */
           staminaDrain: _blockDrain > 0 ? _blockDrain : undefined,
           /* v2.3.3264: a parried blow (pvpextras.js) */

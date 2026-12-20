@@ -19,6 +19,8 @@
  * what the server's block arc is measured against.  A toggle is a different
  * INPUT to the same contract, not a new contract.
  */
+import { dragAimAngle } from './dragAim.js';
+import { tapAttackDone } from './tapJump.js';
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: the shield heard going up and down */
 import { blockRingBus } from '@/ui/mobile/blockRingBus.js';
 import { lockAimPoint, swimRefused /* v2.3.3003 */, dazeRefused /* v2.3.3014 */, airRefused /* v2.3.3017 */ } from '@/game/combatHelpers.js';
@@ -116,6 +118,8 @@ export function shieldTargetAngle(S) {
 
 export function shieldAimAngle(S) {
   if (!S || !S.player) return 0;
+  // v2.3.7432: a dying slime drops out of targeting before it explodes.
+  if (S._shieldUp && S._shieldManualAngle != null) return S._shieldManualAngle;
   const at = shieldTargetAngle(S);
   if (at != null) return at;
   if (typeof S._shieldAngle === 'number') return S._shieldAngle;
@@ -152,6 +156,14 @@ export function raiseShieldToggle(S) {
   S._swingSfxPending = false;
   S._aiming = false;
   if (!guardTo(S, 'raise', now)) return false;   /* v2.3.5521: the guard's page door; never refused here (the checks above are its rules) */
+  // A sword already under another finger must not restart autoAttack on
+  // the next frame. The original press still owns its own lift and cleanup.
+  if (S._swordPress) {
+    S._swordPress.interrupted = true;
+    S._swordPress.angle = null;
+  }
+  tapAttackDone(S, now, 'cancel');
+  S._shieldManualAngle = null;
   S._shieldAngle = shieldAimAngle(S);
   S.shieldActive = now;
   S._shieldAutoReleased = false;
@@ -171,6 +183,8 @@ export function raiseShieldToggle(S) {
 export function dropShield(S, why) {
   if (!S || !S._shieldUp) return false;
   guardTo(S, 'drop');   /* v2.3.5521: through the guard's page door */
+  S._shieldPress = null;
+  S._shieldManualAngle = null;
   S._shieldKb = false;   /* v2.3.1726's desktop mouse-steer stops with it */
   S._shieldMouse = false;   /* v2.3.3847: ...and the right button's toggle: its next press raises it again */
   S.shieldEnd = 0;
@@ -186,6 +200,49 @@ export function toggleShield(S) {
   if (!S) return false;
   if (S._shieldUp) { dropShield(S, 'tap'); return false; }
   return raiseShieldToggle(S);
+}
+
+// v2.3.7432: raise on contact for the parry window. If already guarding,
+// leave the shield up until a lift distinguishes a tap from a new direction.
+// A re-aim never starts another block or renews a parry.
+export function shieldDown(S, finger) {
+  if (!S || !finger || S._shieldPress) return false;
+  const wasUp = !!S._shieldUp;
+  if (!raiseShieldToggle(S)) return false;
+  S._shieldPress = {
+    id: finger.identifier, x: finger.clientX, y: finger.clientY, wasUp,
+    before: S._shieldManualAngle, facing: S._shieldAngle, dragged: false,
+  };
+  return true;
+}
+
+export function shieldMove(S, finger) {
+  const p = S && S._shieldPress;
+  if (!p || !S._shieldUp || !finger || finger.identifier !== p.id) return false;
+  const angle = dragAimAngle(finger.clientX - p.x, finger.clientY - p.y);
+  if (angle == null && !p.dragged) return false;
+  p.dragged = true;
+  S._shieldManualAngle = angle;
+  // The next move packet can leave before the loop's next aiming pass.
+  // Returning to the centre hands the arc back to normal tracking.
+  S._shieldAngle = shieldAimAngle(S);
+  return true;
+}
+
+export function shieldLift(S, finger, cancel) {
+  const p = S && S._shieldPress;
+  if (!p || (finger ? finger.identifier !== p.id : !cancel)) return false;
+  if (cancel) {
+    S._shieldManualAngle = p.before;
+    S._shieldAngle = p.facing;
+    S._shieldAngle = shieldAimAngle(S);
+  } else {
+    // A short flick can begin and end between touchmove events.
+    shieldMove(S, finger);
+    if (p.wasUp && !p.dragged) dropShield(S, 'tap');
+  }
+  S._shieldPress = null;
+  return true;
 }
 
 /* "Appears below the right button DURING COMBAT."  The renderer's own

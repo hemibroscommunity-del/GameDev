@@ -15,6 +15,7 @@ const styles = {
 };
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
+    import { getBroStyle, setBroStyle } from './src/game/broStyle.js';
     import { drawCharacterPortrait, portraitOptsFromPeer } from './src/rendering/characterPortrait.js';
     import { portraitLook } from './src/game/characterCreatorEffects.js';
     import { peerCosmeticsFromWire } from './src/networking/peerCosmetics.js';
@@ -31,6 +32,7 @@ const bundle = await build({
     import { SHIRT_CATALOG, getShirt, setShirt } from './src/rendering/traits/shirtCatalog.js';
     import { getShirtColor, setShirtColor } from './src/rendering/traits/shirtColorCatalog.js';
     window.qa = {
+      getBroStyle, setBroStyle,
       drawCharacterPortrait, portraitLook, peerCosmeticsFromWire, portraitOptsFromPeer,
       composeShirt, newBroShirtFrame, newBroGearUrl, framesOf, drawGearFrame, sliceCropped, SHEET,
       catalog: {
@@ -103,6 +105,14 @@ async function portraits(styles) {
           previous.set(id, native);
           const tinted = await pixels({ ...choice, ...swatches[group] });
           if (!diff(native, tinted)) throw Error('Swatch had no effect ' + key);
+          // The dye changes the linen but leaves the scarf, bolt, denim and other trim intact.
+          if (group === 'shirt') {
+            let kept = 0;
+            for (let i = 0; i < native.length; i++) {
+              if (native[i] !== plain[i] && native[i] === tinted[i]) kept++;
+            }
+            if (kept < 4) throw Error('Swatch erased the trim ' + key);
+          }
           recolored++;
         }
       }
@@ -217,8 +227,8 @@ try {
   await page.evaluate(fabricFit);
   const counts = await page.evaluate(portraits, styles);
   const total = Object.values(styles).flat().length;
-  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 7, 8]);
-  assert.equal(total, 80);
+  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 8, 11]);
+  assert.equal(total, 85);
   assert.equal(counts.visible + counts.hidden, total * 8);
   assert.equal(counts.recolored, total);
   console.log('Portraits passed', counts);
@@ -237,6 +247,26 @@ try {
     if (local.toDataURL() !== peer.toDataURL()) throw Error('Restored and peer portraits differ');
   });
   console.log('Local selection and peer portrait passed after reload');
+  // v2.3.7429: the same picker choices must remain distinct and dyeable
+  // after conversion, including the small eye patterns. Toggle, reload,
+  // reverse the switch and compare the original output byte for byte.
+  const portrait = () => page.evaluate(async () => (await window.qa.draw({
+    dir: 'southwest', headwear: 'arabian-robe', facialHair: 'boxed', shirt: 'runic',
+  })).toDataURL());
+  const initial = await portrait();
+  await page.evaluate(() => window.qa.setBroStyle('classic'));
+  const retro = await portrait();
+  assert.notEqual(retro, initial);
+  await start();
+  assert.equal(await page.evaluate(() => window.qa.getBroStyle()), 'classic');
+  assert.equal(await portrait(), retro);
+  assert.deepEqual(await page.evaluate(() => window.qa.read()), outfit);
+  const classic = await page.evaluate(portraits, styles);
+  assert.deepEqual(classic, counts);
+  console.log('Classic passed', classic);
+  await page.evaluate(() => window.qa.setBroStyle('default'));
+  assert.equal(await portrait(), initial);
+  await start();   // Release the portrait cache before loading the animation sheets.
   const frames = await page.evaluate(shirts, styles.shirt);
   assert.equal(frames, 119 * styles.shirt.length);
   assert.deepEqual(errors, []);

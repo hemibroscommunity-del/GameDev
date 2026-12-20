@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS } from '../../BroStylePicker.jsx';
+import { useBroStyle, setBroStyle } from '../../useBroStyle.js';
 import { SAY } from '@/data/say/settingsPanel.js';   /* v2.3.6344: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';   /* v2.3.6344: a plain row goes through deskWords (v2.3.3615: "tap" reads "click" on a computer) */
 import { notificationsMuted, setNotificationsMuted } from '../modalGuardBus.js'; /* v2.3.2147 */
@@ -108,6 +110,7 @@ export const SettingsPanel = () => {
      value and the storage; this row only names it, the same way the audio
      toggle owns nothing but the label. */
   const [trail, setTrail] = useState(() => getTrailStyle());
+  const broStyle = useBroStyle();
   const [dashSide, setDashSide] = useState(() => getDashSidePref());
   const [sprint, setSprint] = useState(() => sprintStored());   /* v2.3.7021 */
   const restart = useRestart();
@@ -123,6 +126,8 @@ export const SettingsPanel = () => {
       <VolumeRow label={say(SAY, 'settingsPanel.effects')} hook="sfx" value={sfxVol} disabled={!audio} onChange={(v) => setVol('sfx', v)} />
       </div>
       {DEV_MODE && <Toggle label="Debug overlay (D)" value={debug} onChange={toggleDebug} />}
+      <ChoiceRow label={BRO_STYLE_LABEL} options={BRO_STYLE_OPTIONS}
+        hook="bro-style" value={broStyle} onChange={setBroStyle} />
       {/* ═══ v2.3.2141: THE QUEST PATH ═══
           Owner: "Add an option to turn off the path guide for the quest.
           Also explore different options than the bead snake."
@@ -292,6 +297,7 @@ const ChoiceRow = ({ label, options, value, onChange, hook = 'trailstyle', minW 
               {...{ [`data-${hook}`]: o.id }}
               aria-pressed={on}
               onPointerUp={(e) => { e.stopPropagation(); onChange(o.id); }}
+              onClick={(e) => { if (e.detail === 0) onChange(o.id); }} /* v2.3.7429: keyboard activation has no pointer-up. */
               style={{
                 flex: '1 1 0',
                 minWidth: minW,

@@ -21,6 +21,8 @@
  * Its own script (lazyPanels.js Menus3SettingsLazy): loaded the first time
  * the gear opens it, with today's Settings page's shared part. */
 import { useEffect, useState } from 'react';
+import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS } from '../BroStylePicker.jsx';
+import { useBroStyle, setBroStyle } from '../useBroStyle.js';
 import { menus3Bus, menus3Away, menus3Close } from './menus3Wire.js';
 import { SETTINGS_RAIL, settingsRailId, settingsRows, SETTINGS_PAGES } from '@/game/menus3Settings.js';
 import { SAY } from '@/data/say/menus3Settings.js';
@@ -127,11 +129,13 @@ function Sound() {
 }
 
 function Screen({ rows }) {
+  const broStyle = useBroStyle();
   const [side, setSide] = useState(() => getDashSidePref());
   const [trail, setTrail] = useState(() => getTrailStyle());
   const [sprint, setSprint] = useState(() => sprintStored());   /* v2.3.7021 */
   const dbg = useDebugSetting();
   return rows.map((r) => {
+    if (r === 'broStyle') return <Chips key={r} name={BRO_STYLE_LABEL} hook="bro-style" options={BRO_STYLE_OPTIONS} value={broStyle} onPick={setBroStyle} />;
     if (r === 'menuSide') return <Chips key={r} name={say(SAY, 'menus3Settings.menuSide')} hook="dashside" options={DASH_SIDES} value={side} onPick={(id) => setSide(setDashSidePref(id))} />;
     /* v2.3.7021 (card SPR part 2): how the left stick asks for a sprint; the address wins for its visit */
     if (r === 'sprint') {

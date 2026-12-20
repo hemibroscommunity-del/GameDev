@@ -1,6 +1,6 @@
 import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
-import { toggleShield, shieldButtonLive } from '@/game/shieldToggle.js';
+import { toggleShield, shieldButtonLive, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
 import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
@@ -846,9 +846,37 @@ export function blockLive(S) {
 
 /* v2.3.6641: when a finger last pressed Block (the mouse press after it is the same press: press, below) */
 let _shieldTouchAt = 0;
+function ownTouch(list, press) {
+  if (press && list) for (let i = 0; i < list.length; i++) {
+    if (list[i].identifier === press.id) return list[i];
+  }
+  return null;
+}
+
+function aimTransform(S) {
+  return S && S._shieldUp && S._shieldManualAngle != null
+    ? 'rotate(' + S._shieldManualAngle + 'rad)' : 'scale(0)';
+}
+
 export const ShieldButton = React.memo(function ShieldButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef;
+  const arrow = React.useRef(null);
+  // Keep the pointer on the rim in sync without redrawing React on every move.
+  const showAim = () => {
+    if (arrow.current) arrow.current.style.transform = aimTransform(stateRef.current);
+  };
+  React.useEffect(() => {
+    const cancel = () => {
+      const s = stateRef && stateRef.current;
+      if (shieldLift(s, null, true) && arrow.current) {
+        arrow.current.style.transform = aimTransform(s);
+        arrow.current.parentNode?.removeAttribute('data-pressed');
+      }
+    };
+    window.addEventListener('blur', cancel);
+    return () => { window.removeEventListener('blur', cancel); cancel(); };
+  }, [stateRef]);
   var isLandscape = props.isLandscape;
   var _tick = React.useState(0);
   var setTick = _tick[1];
@@ -916,22 +944,47 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   anchor = padAnchor('block', isLandscape, anchor, live);   /* v2.3.6640: its socket in the controller (card PAD); v2.3.6641: the big well in a fight, the middle one while a raised guard outlives it (padSkin.js wellOf) */
   var size = anchor.size;
   var right = anchor.right;
-  var press = function (e) {
-    e.preventDefault(); e.stopPropagation();
-    /* v2.3.6641 (card PAD part 4): the browser's mouse press after a touch is
-       the same press, never a second toggle.  touchend's preventDefault (below)
-       stops it only while touchend is cancelable, and Chrome sends it
-       uncancelable once the page has held the touch past its wait (seen on the
-       test box: mp-padskin 6d sideways read the guard lowered by 'tap' where
-       Attack was meant to lower it).  The weapon pill's rule (800 ms). */
-    /* v2.3.6641 (the gatekeeper's sitting 67): and touchend stamps too (below;
-       padSkin.js pressGate): the mouse press comes after it */
-    var g = pressGate(e.type, Date.now(), _shieldTouchAt);
+  const press = (e) => {
+    e.stopPropagation();
+    // React touchstart is passive. touch-action:none and cancelling the lift
+    // handle the browser gesture. Suppress its emulated mouse press as well.
+    const g = pressGate(e.type, Date.now(), _shieldTouchAt);
     _shieldTouchAt = g.at;
     if (!g.go) return;
-    pressOn(e);   /* v2.3.3018: the sheet's Pressed */
-    try { toggleShield(stateRef.current); } catch (err) { /* refusal is silent-safe */ }
-    setTick(function (v) { return v + 1; });
+    const s = stateRef.current;
+    if (e.type === 'touchstart') {
+      const t = e.changedTouches[0];
+      if (!t || !s) return;
+      const old = s._shieldPress;
+      if (old) {
+        if (old.id !== t.identifier && ownTouch(e.touches, old)) return;
+        shieldLift(s, null, true); // the OS lost a lift
+      }
+      if (!shieldDown(s, t)) return;
+    } else {
+      e.preventDefault();
+      if (s && s._shieldPress) return;
+      toggleShield(s);
+    }
+    pressOn(e);
+    setTick(v => v + 1);
+  };
+  const move = (e) => {
+    const s = stateRef.current;
+    if (shieldMove(s, ownTouch(e.changedTouches, s && s._shieldPress))) showAim();
+  };
+  const lift = (e) => {
+    if (e.cancelable) e.preventDefault();
+    _shieldTouchAt = pressGate('touchend', Date.now(), _shieldTouchAt).at;
+    const s = stateRef.current;
+    const p = s && s._shieldPress;
+    const t = ownTouch(e.changedTouches, p);
+    if (!t && ownTouch(e.touches, p)) return; // another finger lifted
+    if (shieldLift(s, t, !t || e.type === 'touchcancel')) {
+      showAim();
+      setTick(v => v + 1);
+    }
+    pressOff(e);
   };
 
   /* ═══ v2.3.3018: THE MOCKUP'S LOOK, THE SHIELD'S OWN PICTURE ═══
@@ -960,21 +1013,9 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
     onMouseDown: press,
-    /* ═══ v2.3.3018: A REAL TAP TOGGLED THE SHIELD TWICE ═══
-       React registers touchstart PASSIVE at its root (react-dom 18:
-       touchstart, touchmove and wheel), so press()'s preventDefault above is
-       ignored -- and a tap that nothing cancels is followed by the browser's
-       emulated mousedown, which runs press() again: up, then straight back
-       down.  Found by mp-btnskin, the first scenario to tap this button with
-       a REAL finger (CDP); every other one dispatches a bare TouchEvent,
-       which no browser follows with mouse events.  touchend is not passive,
-       so cancelling it here stops the emulated mouse events -- the guard
-       Special, Whirl/Bash, Element Burst, Sprint and the weapon button
-       already carry.  Not stopped from bubbling: nothing on this side needs
-       to stop hearing a release, and lE/rE/bE ignore a touch that is not
-       theirs. */
-    onTouchEnd: function (e) { e.preventDefault(); _shieldTouchAt = pressGate('touchend', Date.now(), _shieldTouchAt).at; pressOff(e); },   /* v2.3.6641: the stamp at the finger's lift too (pressGate) */
-    onTouchCancel: pressOff,
+    onTouchMove: move,
+    onTouchEnd: lift,
+    onTouchCancel: lift,
     onMouseUp: pressOff,
     onMouseLeave: pressOff,
     onContextMenu: function (e) { e.preventDefault(); },
@@ -1001,7 +1042,15 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      gold shield fills the face inside the ring (controlSkin BlockFace, the
      specials' way), grey while the stamina's cooldown runs; the ring, its
      arc, the glow and the sparkles still say down / UP / cooling. */
-  React.createElement(BlockFace, { size: size, grey: onCd })));
+  React.createElement(BlockFace, { size: size, grey: onCd })),
+  React.createElement('svg', {
+    ref: arrow, 'aria-hidden': true, viewBox: '0 0 64 64',
+    style: { position: 'absolute', pointerEvents: 'none', zIndex: 4,
+      width: anchor.face || size, height: anchor.face || size,
+      left: (size - (anchor.face || size)) / 2, top: (size - (anchor.face || size)) / 2 + (anchor.dy || 0),
+      transform: aimTransform(S) },
+  }, React.createElement('path', { d: 'M49 23 L63 32 L49 41 L52 32 Z',
+    fill: '#fff3bd', stroke: '#182938', strokeWidth: 2, strokeLinejoin: 'round' })));
 });
 
 /* v2.3.2246's note on the icon, kept with the button it was written for:

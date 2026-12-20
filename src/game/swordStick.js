@@ -6,9 +6,9 @@ import { fineInput } from './deviceProfile.js';
 import { latchHolds, twoButtonsLive } from './latch.js';
 import { twoButtonPress, twoButtonRelease } from './freeAttack.js';
 import { requestTapAttack, tapAttackWaiting, tagSwordTap, tapSwingAim } from './tapJump.js';
+import { dragAimAngle } from './dragAim.js';
 
 const HOLD_MS = 110;
-const DEAD_PX = 10;
 export function swordTouchMode() {
   return !fineInput() && !manualOn() && !tapLockOn();
 }
@@ -24,7 +24,7 @@ export function swordDown(S, now) {
 }
 
 function blocked(S, p) {
-  return p.canceled || !melee(S) || S._zoneLoading || S._dying || S.rpg.hp <= 0 || S.currentZone !== p.zone;
+  return p.canceled || p.interrupted || !melee(S) || S._zoneLoading || S._dying || S.rpg.hp <= 0 || S.currentZone !== p.zone;
 }
 
 function reset(S, el) {
@@ -72,7 +72,8 @@ function steer(S, angle) {
 export function swordMove(S, dx, dy, el) {
   const p = S._swordPress;
   if (!p || blocked(S, p)) return false;
-  if (dx * dx + dy * dy <= DEAD_PX * DEAD_PX) {
+  const angle = dragAimAngle(dx, dy);
+  if (angle == null) {
     if (p.angle != null) {
       p.angle = null;
       reset(S, el);
@@ -87,7 +88,7 @@ export function swordMove(S, dx, dy, el) {
     if (twoButtonsLive()) twoButtonRelease(S, el);
     if (el) el.setAttribute('data-sword-aim', '1');
   }
-  p.angle = Math.atan2(dy, dx);
+  p.angle = angle;
   p.aimed = true;
   steer(S, p.angle);
   S.autoAttack = true;

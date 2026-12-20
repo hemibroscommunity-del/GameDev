@@ -286,7 +286,9 @@ function ItemPage3({ R, arg }) {
   const acts = m.actions.filter((a) => a.id !== 'sell');   /* selling is a counter's: below, greyed with where */
   const lead = acts.find((a) => a.lead) || null;
   const rest = acts.filter((a) => a !== lead);
-  const counters = entry ? counterActions(entry.gcat, got.card && got.card.actions, entry.kind) : [];
+  const shard = !!got.card?.actions?.applyShard;
+  const counters = entry ? counterActions(entry.gcat, got.card && got.card.actions, entry.kind)
+    .filter(c => !(shard && c.id === 'setGem' && entry.key === 'shard_meadow')) : [];
   const btn = (a, wide) => (
     <Ui2Action key={a.id} intent={itemActIntent(a.id) || undefined} c={a.face} label={a.label} disabled={a.off}
       data-m3-act={a.id} data-item-act={a.id} aria-description={a.off ? a.why : undefined}
@@ -329,7 +331,7 @@ function ItemPage3({ R, arg }) {
           {counters.map((c) => (
             /* not pressable here, so no raised face (ui3-weights): a line, greyed */
             <span key={c.id} className="m3-counter" aria-disabled="true" data-m3-counter={c.id}>
-              {COUNTER_WORD[c.id]()}
+              {shard && c.id === 'setGem' ? say(SAY, 'menus3.counterCrack') : COUNTER_WORD[c.id]()}
             </span>
           ))}
         </div>

@@ -105,6 +105,7 @@ const EXPECT = {
   trap_legacy_in:    (b, k, n) => { b[k] = trapsIn(b, k) + n; },
   gem_take:          haveGt((b, k) => (has(b, k) ? num(b[k]) : 0)),               // gems.js: have = num(bag[k]); if (have - t > 0) .. else delete
   gem_give:          (b, k, n) => { b[k] = (has(b, k) ? num(b[k]) : 0) + n; },
+  weapon_shard:      haveGt(ownWholeFloor),
   shard_crack:       haveGt(ownWholeFloor),
   rare_gem_combine:  haveGt(ownWholeFloor),
   harvest:           orZeroAdd,
@@ -469,7 +470,7 @@ setBagOneSum(true);
   const counts = {};
   for (const r of Object.values(BAG_ROADS)) counts[r.class] = (counts[r.class] || 0) + 1;
   /* v2.3.5285: + the restore's two (restore, restore_vault: mints judged by their difference) */
-  check('8. at v2.3.5285: 34 mints, 25 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 34 && counts.burn === 25 && counts.escrow === 10 && counts.move === 2, counts);
+  check('8. at v2.3.7431: 34 mints, 26 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 34 && counts.burn === 26 && counts.escrow === 10 && counts.move === 2, counts);
   const moves = Object.entries(BAG_ROADS).filter(([, r]) => r.class === 'move');
   check('8. every goods move lands by mail_item, the mail paid on (an escrow of inbox:)',
     moves.every(([, r]) => r.other === 'mail_item') && BAG_ROADS.mail_item.class === 'escrow' && BAG_ROADS.mail_item.other === 'inbox:', moves.map(([n, r]) => n + '>' + r.other));

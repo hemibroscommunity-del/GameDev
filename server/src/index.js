@@ -3103,6 +3103,9 @@ export class GameRoom {
         /* v2.3.3518: a shock's spark names the monster it leapt from (the
            phone's arc), and an Element Burst that beat the monster's element
            says so (its "UP"); display only (combat.js _shockSpark, burst.js) */
+        /* v2.3.7431: the worker names a burst or spark's element for
+           its damage number. Ordinary splash and blasts stay physical. */
+        ...(opts && opts.el ? { el: opts.el } : null),
         ...(opts && opts.spark ? { spark: opts.spark } : null),
         ...(opts && opts.up ? { up: 1 } : null),
         hpPct: Math.max(0, m.hp / m.maxHp),

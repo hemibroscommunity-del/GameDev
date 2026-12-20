@@ -18,6 +18,7 @@
  *   7. opening the window clears an old pick;
  *   8. closing and reopening while the answer is out does not open a second door;
  *   9. a buy's answer leaves a sell pick alone.
+ *  10. a shard weapon cannot fill a gem listing, even if the pick changes.
  * Interim patches (review R2) until the worker names a sold weapon by its id.
  */
 import { readFileSync } from 'node:fs';
@@ -100,7 +101,7 @@ function open(S, mode, pick, log) {
   });
   const ranEffects = effects.slice(); ranEffects.forEach((fn) => fn());
   const btn = findButton(tree, mode === 'buy' ? /Place Buy Order/ : /List for Sale/);
-  return { btn, tap: () => btn.props.onClick({}) };
+  return { tree, btn, tap: () => btn.props.onClick({}) };
 }
 const reset = () => { posts = []; answers = []; popups.length = 0; };
 
@@ -189,6 +190,23 @@ reset();
   w.tap(); await settle();
   answer(0, { ok: false, error: 'no' }); await settle();
   check('9 a buy order\'s answer does not touch the sell pick', log.length === 0, log);
+}
+
+/* 10. v2.3.7433: a shard is spent on removal, so can't stand in for a gem. */
+reset();
+{
+  const S = world(), log = [];
+  const [first, second] = S.rpg.weaponStash;
+  first.element1 = second.element1 = 'flame';
+  first.shardLand = 'ember';
+  const w = open(S, 'sell', 1, log);
+  check('10a a shard weapon is disabled beside a sellable gem weapon',
+    findButton(w.tree, /Fine Sword/)?.props.disabled === true && findButton(w.tree, /Rusty Sword/)?.props.disabled === false);
+  log.length = 0;
+  S.rpg.weaponStash.reverse();
+  w.tap(); await settle();
+  check('10b a shard weapon in the selected place clears the pick without posting',
+    posts.length === 0 && log.includes(null) && popups.some(text => text.includes('Gem Works')), { log, popups, posts });
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

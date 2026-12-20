@@ -326,7 +326,7 @@ function monster(id, x, y, level) {
     P.A.weapon.element1 === 'flame' && !!st && !!st.burn && Object.keys(st).length === 1, st && Object.keys(st));
   resetAll();
   const hNone = claim('melee', { element: 'flame' })[0];
-  check('...and a claimed element with no gem in the weapon is no element at all', !!hNone && !hNone.st && !hNone.elem && !P.B._wst, hNone);
+  check('...and a claimed element with no gem in the weapon is no element at all', !!hNone && !hNone.st && !hNone.elem && !hNone.el && !P.B._wst, hNone);
   room._liveFlags = { weapongem: false };
   const hWire = claim('melee', { element: 'flame' })[0];
   room._liveFlags = {};
@@ -336,6 +336,11 @@ function monster(id, x, y, level) {
     const hb0 = claim('melee', { element: bad })[0];
     check(`...a claimed element the status table does not have is no element (${String(bad)})`, !!hb0 && !hb0.st && !hb0.elem && !P.B._wst, hb0);
   }
+  resetAll(); reset('A', 0, { element: 'flame' });
+  P.A.weapon.shardLand = 'ember';
+  P.B.hp = 1;
+  const fatal = claim('melee', { element: 'frost' })[0];
+  check('a killing blow still names the weapon element when no status can land', fatal?.died && fatal.el === 'flame', fatal);
   resetAll(); reset('A', 0, { element: 'flame' });
   const hOld = claim('melee')[0];
   check('...and a claim with none (an older page) takes the worker\'s copy of the weapon', !!hOld && hOld.elem === 'flame' && hOld.st === 'burn', hOld);

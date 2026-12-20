@@ -39,6 +39,7 @@ import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { WHEEL_CENTRE, WHEEL_LONG } from '../src/wheelspawns.js';
 import { RELAY } from '../src/relay.js';
 import { SHARD_CRACK } from '../src/shardcrack.js';
+import { weaponIdGive } from '../src/stash.js';
 import { EVENT_CAPES } from '../src/eventcapes.js';
 import { gemGive } from '../src/gems.js';
 import { shieldSig } from '../src/shieldwear.js';
@@ -207,6 +208,10 @@ const CASES = {
   weapon_gem: { payload: { slot: 'weapon', gem: 'flame' },
     refused: (w) => msgs(w, 'weapon_gem_result').some((m) => m.payload.ok === false && m.payload.reason === 'locked' && m.payload.slot === 'weapon' && m.payload.gem === 'flame'),
     worked: () => msgs(ws.v, 'weapon_gem_result').some((m) => m.payload.ok === true) },
+  'weapon_gem shard': { type: 'weapon_gem', setup: () => weaponIdGive(V.weapon),
+    payload: () => ({ slot: 'weapon', shard: LAND, gid: V.weapon.gid }),
+    refused: (w) => msgs(w, 'weapon_gem_result').some(({ payload: p }) => !p.ok && p.reason === 'locked' && p.shard === LAND && p.gid === V.weapon.gid),
+    worked: () => V.inventory['shard_' + LAND] === 4 && V.weapon.shardLand === LAND },
   shield_gem: { payload: { gid: SHIELD_A.gid, gem: 'flame' },
     refused: (w) => msgs(w, 'shield_gem_result').some((m) => m.payload.ok === false && m.payload.reason === 'locked'),
     worked: () => msgs(ws.v, 'shield_gem_result').some((m) => m.payload.ok === true) && V.shield.gem === 'flame' },

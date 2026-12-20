@@ -14,7 +14,7 @@ export const SAY = Object.freeze({
   'controlsTutorial.targetBodyNoLock': 'You always aim at the closest enemy: hold the right stick toward it and keep fighting.',
   'controlsTutorial.targetLabelManual': 'Aiming and specials',
   'controlsTutorial.shieldLabel': 'Shield',
-  'controlsTutorial.shieldBody': 'Tap to raise your shield. It stays up until you attack, tap again, or run out of stamina.',
+  'controlsTutorial.shieldBody': 'Tap to block. Drag to hold a direction. Tap again to lower your shield.',
   'controlsTutorial.bagLabel': 'Bag',
   'controlsTutorial.bagBody': 'Your items and gear live here. Tap one to equip it.',
   'controlsTutorial.toolbarLabel': 'Toolbar',
@@ -32,7 +32,7 @@ export const SAY = Object.freeze({
   'controlsTutorial.targetBodyHold': 'The line finds the monster you face once it is in reach (a bow or a staff reaches further than a sword). While one is in sight, Block and your specials come up around Attack. When your target falls the fight stops: tap or hold again for the next.',
   'controlsTutorial.targetLabelTwo': 'Your sight line',
   'controlsTutorial.targetBodyTwo': 'The line finds the monster you face once it is in reach (a bow or a staff reaches further than a sword). While one is in sight, Block and your specials come up around Attack. When your target falls, the next one in sight is yours.',
-  'controlsTutorial.shieldBodyTwo': 'It comes up beside Attack while a monster is in sight. Tap to raise your shield. It stays up until you attack, tap again, or run out of stamina.',
+  'controlsTutorial.shieldBodyTwo': 'Tap Block to face an enemy. Drag it to hold a direction, even after you let go. Tap again to lower your shield.',
   /* the card */
   'controlsTutorial.close': 'Close tutorial',
   'controlsTutorial.stepOf': 'Step {step} of {total}',

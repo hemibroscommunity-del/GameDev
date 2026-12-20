@@ -47,6 +47,7 @@
 import { readFileSync } from 'node:fs';
 import { SRC_DIR, srcFiles } from './src-walk.mjs';
 import { STASH_ROADS, STASH_FIELDS, STASH_SELF, stashGive, stashTake, stashSet, stashCap } from '../src/stash.js';
+import { amuletMethods } from '../src/amulet.js';
 import { GEAR_STASH_FIELDS, gearStashCap } from '../src/gearstash.js';
 import { classFaults, CLASSES, ESCROW_PLACES } from '../src/gold.js';
 import { makeStorage, openRoom, settle, playTour, roomGuard } from './testroom.mjs';
@@ -120,7 +121,7 @@ const NOT_A_STASH = [];   /* none today: a worn slot (`ps[f] = null` over WORN_W
    None adds or takes an item: what the stash holds is the door's. */
 const GEAR = 'armorStash|legsStash|shieldStash|gearStash|amuletStash';
 const IN_PLACE = [
-  { file: 'amulet.js', fn: '_stripGems', field: 'weaponStash', n: 7, why: 'the forge\'s gem extraction: the gems taken off an item and its name rebuilt (what the phone predicted), the item kept where it is' },
+  { file: 'amulet.js', fn: '_stripGems', field: 'weaponStash', n: 8, why: 'gem extraction clears the sockets and shard origin (v2.3.7431), resets the tier and rebuilds the name in place' },
   { file: 'gearprov.js', fn: 'visit', field: GEAR, n: 2, why: 'the provenance sweep: a piece whose id was claimed twice loses its id and is marked legacy' },
   { file: 'gscopper.js', fn: 'oldGreatswordToMetal', field: 'weaponStash', n: 6, why: 'a stored old greatsword given its metal (a migration on a blob, and the mail\'s landing), never weaker' },
   { file: 'migrations.js', fn: 'fix', field: 'weaponStash', n: 1, why: 'the migrations: a renamed weapon\'s name' },
@@ -172,6 +173,11 @@ const HANDED_OUT = [
   const r = doorWrites(raw, { skip: ['stash.js'], ...SCAN_OUT, listed: [...NOT_A_STASH, ...IN_PLACE, ...HANDED_OUT] });
   check('2. no stash is written in server/src but through the door (stash.js): by its name, by a field in a name, or through a name that holds one', r.found.length === 0, r.found.map(where));
   check('2. ...every NOT_A_STASH and IN_PLACE entry still holds its count of writes (a stale one is deleted, a second spelling is one too many)', r.stale.length === 0, r.stale);
+  const weapon = { type: 'greatsword', element1: 'flame', shardLand: 'ember', element2: 'water', isVolatile: true, tier: 'fusion', gearBase: 'worldbreaker', gid: 'same-weapon' };
+  amuletMethods._stripGems(weapon, 'weapon');
+  check('2. extraction also removes the shard marker and keeps the same weapon',
+    !Object.hasOwn(weapon, 'shardLand') && weapon.element1 === null && weapon.element2 === null &&
+    weapon.tier === 'common' && weapon.isVolatile === false && weapon.gearBase === 'worldbreaker' && weapon.gid === 'same-weapon', weapon);
   const plant = (txt) => writesOf(txt, SCAN).length;
   const mustFind = [
     'export const x = {\n  _a(ps, w) {\n    ps.weaponStash.push(w);\n  },\n};',

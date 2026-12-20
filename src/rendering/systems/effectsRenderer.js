@@ -20,6 +20,7 @@ import { keepOnGpuOnly, emptyOnceDrawn } from '../gpuOnly.js';   /* v2.3.3088: p
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.6223: the effects' small minted pictures, kept as images (card FX PR 4) */
 import { emptyHeldOnceDrawn } from '../heldNumbers.js';   /* v2.3.3699: the monsters' strips, held as colour numbers once drawn; v2.3.5250: and a popup kept as numbers, read for its cut */
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's photographs, one readback */
+import { syncClassicPose, releaseClassicPose } from '../classicPoses.js';   /* v2.3.7429: local action figures */
 import { setTextFill, cloneTextStyle, syncVisibleGatherNodes } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded Text.style.fill, TextStyle.clone, reused gather-node Sets */
 
 /* v2.3.1358 (owner directive: ALL animations ready before first use —
@@ -5264,6 +5265,7 @@ export class EffectsRenderer {
     try { this._updateFarmWork(S, now); }
     catch (e) { if (!this._farmWorkErr) { this._farmWorkErr = true; console.error('[effects] farm work threw', e && e.message); } }
     if (!this._skillTraitsPlaced) hideSkillTraits(this.skillTraits);
+    syncClassicPose(this, S);
     /* v2.3.1092: full-character harvest stand-ins for OTHER players
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
@@ -17211,6 +17213,7 @@ export class EffectsRenderer {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
+    releaseClassicPose(this);
     if (this._lockReticle) { this._lockReticle.destroy(); this._lockReticle = null; }   /* v2.3.3876 */
     if (this._aimFrame) { this._aimFrame.destroy(); this._aimFrame = null; }   /* v2.3.6555 */
     if (this._aimCaret) { this._aimCaret.destroy(); this._aimCaret = null; }   /* v2.3.6555 */

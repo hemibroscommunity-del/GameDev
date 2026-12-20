@@ -1,5 +1,7 @@
 import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 import React from 'react';
+import { BroStylePicker } from '../BroStylePicker.jsx';
+import { useBroStyle } from '../useBroStyle.js';
 import { SAY } from '@/data/say/nameModal.js';   /* v2.3.6331: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';   /* v2.3.6331: a plain row's "tap" reads "click" on a computer (was deskWords here, v2.3.3615) */
 import { PlayerPaint, WornPreview, PatternSwatch } from './PlayerPaint.jsx';   /* v2.3.1938; v2.3.1940 pants + tattoos; v2.3.2414 WornPreview + PatternSwatch for the inline tools */
@@ -169,6 +171,9 @@ var _INK_SOURCES = {
 var _CARD_FOCUS = { shoes: { cy: 0.82, h: 0.38 } };
 
 export function NameModal(props) {
+  /* v2.3.7429: refresh both canvases in place, leaving the name, the
+     category, each scroll position and the stage's camera alone. */
+  const broStyle = useBroStyle();
   /* v2.3.4323, the owner: "no music played during character selection".  The session track starts on
      the first gesture on the login screen (BT_AUDIO.unlock) and the watchdog keeps it; this makes sure
      the creator -- reached with or without that splash -- asks for it too (idempotent: a track already
@@ -704,7 +709,7 @@ export function NameModal(props) {
     });
   }, [skinSel, pantsSel, shoesSel, hairSel, hairColorSel, facialHairSel, beardColorSel,
     headwearSel, hatColorSel, eyeColorSel, eyeStyleSel /* v2.3.2643 */, speciesSel /* v2.3.2682 */, eyewearSel, eyewearColorSel /* v2.3.2424 */,
-    shirtSel, shirtColorSel, heightSel, frameSel, inkRev]);
+    shirtSel, shirtColorSel, heightSel, frameSel, inkRev, broStyle]);
   var _stripRef = React.useRef(null);
   var _colorRowRef = React.useRef(null);
   /* v2.3.1254: scroll affordance — per-strip "more content waiting"
@@ -802,7 +807,7 @@ export function NameModal(props) {
          and the tap-zoom overrides it with the whole figure. */
       activeCat: activeCat, zoomedOut: previewZoom,
     });
-  }, [previewDir, skinSel, pantsSel, shoesSel, hairSel, hairColorSel, facialHairSel, beardColorSel, headwearSel, hatColorSel, shirtSel, shirtColorSel, eyeColorSel, eyeStyleSel /* v2.3.2643 */, speciesSel /* v2.3.2682 */, eyewearSel, eyewearColorSel /* v2.3.2424 */, heightSel, frameSel, activeCat, previewZoom]);
+  }, [previewDir, skinSel, pantsSel, shoesSel, hairSel, hairColorSel, facialHairSel, beardColorSel, headwearSel, hatColorSel, shirtSel, shirtColorSel, eyeColorSel, eyeStyleSel /* v2.3.2643 */, speciesSel /* v2.3.2682 */, eyewearSel, eyewearColorSel /* v2.3.2424 */, heightSel, frameSel, activeCat, previewZoom, broStyle]);
   React.useEffect(() => releaseCreatorPortrait, []);
 
   /* v2.3.2393: the spin cue's resting opacity, named because two places care
@@ -1793,11 +1798,10 @@ export function NameModal(props) {
        to the bottom of the screen. The tap-to-close scrim and the Done button
        go with the drawer — there is nothing left to dismiss. */
     className: "bt-cc-panel"
-  }, /*#__PURE__*/React.createElement("h2", {
-    /* v2.3.1527: the pane says what it is (owner). It used to be introduced by
-       a "Customize Appearance" button; without that button it arrived unlabelled. */
-    className: "bt-cc-panel-title"
-  }, say(SAY, 'nameModal.panelTitle')), /*#__PURE__*/React.createElement("nav", {
+  }, <div className="bt-cc-panel-heading">
+    <h2 className="bt-cc-panel-title">{say(SAY, 'nameModal.panelTitle')}</h2>
+    <BroStylePicker compact />
+  </div>, /*#__PURE__*/React.createElement("nav", {
     className: "bt-cc-tabs", role: 'tablist', "aria-label": say(SAY, 'nameModal.tabsLabel')
   }, _TABS.map(function (x) {
     var on = x.t === _activeType;

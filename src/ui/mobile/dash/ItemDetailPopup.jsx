@@ -7,7 +7,9 @@ import { dishFor } from '@/data/dishes.js';   /* v2.3.3130: the Cookhouse's meal
 import { farmCropHeal } from '@/data/farmCrops.js';   /* v2.3.3537: every crop is food */
 import { parseGemKey, gemElementName } from '@/data/gems.js';   /* v2.3.3516: gems are bag items */
 import { isBlockByHitOn, shieldSavingPct } from '@/data/blockByHit.js';   /* v2.3.6987: a block priced by the hit (card PTS, part 9) */
-import { SHARD_GEM_ELEMENT, RAW_PER_GEM, shardCrackChance } from '@/data/shards.js';   /* v2.3.3516: a shard may hold its land's raw gem */
+import { ShardWeaponPicker } from './ShardWeaponPicker.jsx';
+import { canUseWeaponShard } from '@/game/weaponGem.js';
+import { SHARD_GEM_ELEMENT, RAW_PER_GEM, shardByKey, shardCrackChance, shardWeaponElement } from '@/data/shards.js';   /* v2.3.3516: a shard may hold its land's raw gem */
 import { isWeaponGem, weaponGemEffect, weaponGemEdge } from '@/data/weaponGems.js';   /* v2.3.3516: what a gem does on a weapon; v2.3.3518: + what it beats */
 /* v2.3.4151: fightFood's one-bite rule, the firemaking, eat and chest buses
    went with Light / Eat / Drink / Claim to itemActions.js */
@@ -87,6 +89,9 @@ function gemCardInfo(key, SR) {
     const edge = isWeaponGem(g.element) ? weaponGemEdge(g.element, weight) : '';
     return say(SAY, 'itemDetail.gemSet') + (does ? say(SAY, 'itemDetail.gemOnWeapon', { does: does.charAt(0).toLowerCase() + does.slice(1) }) : '')
       + (edge ? ' · ' + edge : '');
+  }
+  if (canUseWeaponShard(SR) && key?.startsWith('shard_') && shardWeaponElement(key.slice(6))) {
+    return say(SAY, 'itemDetail.directShard', { element: gemElementName(shardWeaponElement(key.slice(6))) });
   }
   if (crack && typeof key === 'string' && key.indexOf('shard_') === 0 && Object.prototype.hasOwnProperty.call(SHARD_GEM_ELEMENT, key.slice(6))) {
     const ls = SR && SR.rpg && SR.rpg.lifeSkills && SR.rpg.lifeSkills.gemCutting;
@@ -332,6 +337,7 @@ function resolveTarget(target) {
          caps.eventCapes flag the older panel uses, read DIRECTLY rather than
          through an alias so the caps-audit can see the gate. */
       actions: {
+        applyShard: count > 0 && key.startsWith('shard_') && !!shardWeaponElement(key.slice(6)) && canUseWeaponShard(SR),
         light: isLog && count > 0,
         eat: (isCookedFish && count > 0) || (!!dish && (dish.slot === 'meal' || dish.slot === 'now') && count > 0 && dishesKnown)
           || (cropHeal > 0 && count > 0),   /* v2.3.3537: a crop, raw */
@@ -663,6 +669,8 @@ function gearThumb(gearId) {
 
 function prettyName(key) {
   if (!key) return '';
+  const shard = shardByKey(key);
+  if (shard?.label) return shard.label;
   /* v2.3.2054: an explicit label wins over the key-derived one. */
   if (ITEM_NAMES[key]) return ITEM_NAMES[key];
   /* v2.3.2103: the prize of a public contest read as "Goldticket Crimson"
@@ -718,7 +726,7 @@ const stepStyle = {
 
 /* v2.3.7340: the three pickers (the loadout, the chest's layers, the legs)
    keep their own small card; the item's card is the one in the window shell */
-const PICKER_KINDS = new Set(['loadout', 'chestLayers', 'legsArmor']);
+const PICKER_KINDS = new Set(['loadout', 'chestLayers', 'legsArmor', 'shardWeapon']);
 
 /* Compute an anchored position for the tooltip.
    Prefer right-of-anchor; flip to left if no room.  Clamp the whole
@@ -781,7 +789,7 @@ function positionFor(rawAnchor, popupW, popupH, box) {
   return { left, top };
 }
 
-export const ItemDetailPopup = () => {
+export const ItemDetailPopup = ({ stateRef }) => {
   const [, force] = useState(0);
   const cardRef = useRef(null);
   const [pos, setPos] = useState(null);
@@ -921,6 +929,9 @@ export const ItemDetailPopup = () => {
 
   if (!itemDetailBus.state.open) return null;
   const target = itemDetailBus.state.target;
+  if (target?.kind === 'shardWeapon') {
+    return <ShardWeaponPicker key={target.key} itemKey={target.key} stateRef={stateRef} onClose={itemDetailBus.close} />;
+  }
 
   /* v2.3.1024: unified LOADOUT picker for every equip slot (weapon / shield /
      chest / legs).  Lists the items you own for that slot as equip/unequip

@@ -38,6 +38,7 @@ import { SidePanels } from './SidePanels.jsx';   /* v2.3.7117: a phone on its si
 import { useSidePanels } from '../useSidePanels.js';
 import { sidePanelsBus, SIDE_PANELS } from '@/game/sidePanels.js';
 import { SAY as SIDE_SAY } from '@/data/say/sidePanels.js';
+import { SAY as ITEM_SAY } from '@/data/say/itemDetail.js';
 import { say } from '@/game/say.js';
 /* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
 const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
@@ -848,11 +849,12 @@ const GearTab = ({ R: Rin, desk }) => {
      sat top-right and ate the name's room) -- the card's other actions (Drop, Pin,
      Inspect...), never Sell (the owner: "Just remove the 'sell' option for
      now. I don't think this is a good feature to have next to equip button") */
+  let compactShard = false;
   const moreBtn = (has) => (has ? (
     <button type="button" data-gear-act="more" aria-label="More actions" aria-expanded={st.more}
       onClick={(e) => { e.stopPropagation(); gearTabBus.setMore(!st.more); }}
       style={{
-        flex: 'none', width: short ? 36 : 44, minHeight: short ? 36 : 40, marginLeft: 6, padding: 0, borderRadius: 9,
+        flex: 'none', width: short ? 36 : 44, minHeight: short ? 36 : 40, marginLeft: compactShard ? 0 : 6, padding: 0, borderRadius: 9,
         border: `1px solid ${COL.borderStrong}`, background: st.more ? COL.raised : COL.wellSoft, color: COL.text,
         fontFamily: 'inherit', fontSize: 16, fontWeight: 900, lineHeight: 1, cursor: 'pointer', touchAction: 'manipulation',
       }}>{'⋯'}</button>
@@ -896,14 +898,15 @@ const GearTab = ({ R: Rin, desk }) => {
   const hardOf = (w) => (w && typeof w === 'object' ? Math.max(0, Math.min(HARDNESS_MAX, Math.floor(Number(w.hardness) || 0))) : null);
   /* the ONE main button, gold, at the card's foot */
   const goldBtn = (id, label, onClick, attrs) => (
-    <button type="button" data-gear-act={id} {...(attrs || {})}
+    <button type="button" data-gear-act={id} aria-label={compactShard ? label : undefined} {...(attrs || {})}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       style={{
         flex: 1, minWidth: 0, minHeight: short ? 22 : 32, boxSizing: 'border-box', padding: short ? '0 6px' : '3px 6px', borderRadius: 9,
         border: `1px solid ${COL.focus}`, background: `linear-gradient(180deg, ${COL.focus}, ${COL.accent})`, color: COL.onAccent,
         fontFamily: 'inherit', fontSize: short ? 12 : 13.5, fontWeight: 900, letterSpacing: '.02em', cursor: 'pointer',
         touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', boxShadow: '0 2px 6px rgba(0,0,0,.25)',
-      }}>{label}</button>
+        ...(compactShard ? { padding: '0 1px', fontSize: 12, minHeight: short ? 36 : 44 } : null),
+      }}>{compactShard ? say(ITEM_SAY, 'itemDetail.applyShort') : label}</button>
   );
 
   /* v2.3.7117: the overview (your bro) as a function of its box: the band's card as before, or `side`, the left
@@ -1129,6 +1132,9 @@ const GearTab = ({ R: Rin, desk }) => {
        sits behind it beside the gold Reveal */
     const wearable = /^stash(Weapon|Shield|Armor|Legs|Gear)$/.test(selEntry.kind) && !hidden;
     if (wearable) moreList = [];
+    /* v2.3.7433: short label beside More on a narrow card or side bar.
+       Keep the full action name for assistive readers. */
+    compactShard = lead?.id === 'applyShard' && (barOn || iw < 180);
     if (lead || moreList.length) footer = (<>{lead ? goldBtn(lead.id, lead.label, () => press(lead), lead.attrs) : <span style={{ flex: 1 }} />}{moreBtn(moreList.length > 0)}</>);
     const q = !hidden && o ? o.quality : null;
     body = (

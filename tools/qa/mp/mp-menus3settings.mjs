@@ -106,6 +106,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* Screen */
       let pr = await rail(P, 'screen', true);
       rec.ok('upright: Screen holds the menu side and the controls lesson', !!pr && pr.rail === 'screen' && pr.rows.includes('menuSide') && pr.rows.includes('controls'), pr);
+      for (const style of ['classic', 'default']) {
+        const chip = `[data-m3-set-ctl="bro-style"][data-m3-set-val="${style}"]`;
+        await tap(P, chip, true);
+        rec.ok('upright: Screen selects and remembers ' + style,
+          await pressed(P, chip) === 'true' && await store(P, 'bt_bro_style') === style);
+      }
       await tap(P, '[data-m3-set-ctl="dashside"][data-m3-set-val="left"]', true);
       const sideL = await pressed(P, '[data-m3-set-ctl="dashside"][data-m3-set-val="left"]');
       await tap(P, '[data-m3-set-ctl="dashside"][data-m3-set-val="auto"]', true);

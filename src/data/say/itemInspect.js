@@ -19,6 +19,7 @@ export const SAY = Object.freeze({
   'itemInspect.youHold': 'You hold',
   'itemInspect.hardness': 'Hardness',
   'itemInspect.gems': 'Gems',
+  'itemInspect.elements': 'Elements',
   'itemInspect.requires': 'Requires',
   'itemInspect.reqWeapon': '{weapon} level {req}',
   'itemInspect.reqLevel': 'Level {req}',

@@ -11,6 +11,7 @@ export const beardStyles = [
   { id: 'handlebar', name: 'Handlebar' },
   { id: 'walrus', name: 'Walrus' },
   { id: 'van-dyke', name: 'Van Dyke' },
+  { id: 'boxed', name: 'Short Box' },
   { id: 'chops', name: 'Mutton Chops' },
   { id: 'forked', name: 'Forked' },
   { id: 'sage', name: 'Sage' },
@@ -25,4 +26,8 @@ export const shirtStyles = [
   { id: 'arena', name: 'Arena' },
   { id: 'outlaw', name: 'Outlaw' },
   { id: 'runic', name: 'Runic' },
+  // v2.3.7430: These three fabrics share the tee's directional fits and dyes.
+  { id: 'chef', name: 'Chef' },
+  { id: 'bolt', name: 'Bolt' },
+  { id: 'overalls', name: 'Overalls' },
 ];

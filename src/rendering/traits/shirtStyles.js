@@ -1,6 +1,6 @@
 import { shirtStyles } from '../../data/paintedStyles.js';
 export { shirtStyles };
-// All outfits share the tee's pose-specific silhouette. Only these eight
+// All outfits share the tee's pose-specific silhouette. Only these
 // creator IDs have a fabric map. No remote appearance string becomes a URL.
 const names = new Set(shirtStyles.map(s => s.id));
 export const shirtStyle = id => names.has(id) ? id : null;
