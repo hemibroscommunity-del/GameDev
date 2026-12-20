@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "e9a6a867ae90861fecd95e0e9a79c0b2806ffaca",
+  "tree": "53a5bc4ae928f3694012f1662317955503ba14ad",
+  "committedAt": "2026-12-20T08:33:23-08:00",
+  "subject": "Bring the painted Bro, traits, market and creature combat to BroTown (v2.3.7179) (#2699)",
+  "files": 11235,
+  "bytes": 1371463373,
+  "listingSha256": "45f271c0418ba3ecc9445cd6b9d6e35aa536bc35906cdd2aec6568b23e27b44f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
