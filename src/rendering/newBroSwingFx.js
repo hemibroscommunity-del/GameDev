@@ -280,6 +280,9 @@ export function drawNewBroSwing(r, S, p) {
     facialHairColor: getFacialHairColor(), eyeColor: getEyeColor(), eyeStyle: getEyeStyle(),
     cape: getCape(), species: getSpecies(), skin: getSkin(), headwear: getHeadwear(), hatColor: getHatColor(),
   }), r.skillTraits);
+  // v2.3.7423: the local swing borrows the shared trait sprites. Keep them
+  // through the effects pass that hides unused sprites at the end of the frame.
+  r._skillTraitsPlaced = true;
   const front = newBroSwingFront(at.src, at.fi);
   const head = swordOverHead(wsp, r.swordShirtSprite, r.skillTraits, front);
   if (typeof window !== 'undefined') {
@@ -287,7 +290,8 @@ export function drawNewBroSwing(r, S, p) {
       facing: swingFacing(S) || null, sheet: at.src, mirror: at.mirror, back: at.back, frame: at.fi, scale: s,
       chest: !!set.chest?.visible, legs: !!set.legs?.visible, shirt: !!set.shirt?.visible,
       body: !!(sp && sp.visible), sword: !!(wsp && wsp.visible), x: sp ? sp.x : null, footY,
-      hat: !!(r.skillTraits && r.skillTraits.hat && r.skillTraits.hat.visible), beard: !!(r.skillTraits && r.skillTraits.beard && r.skillTraits.beard.visible),
+      hat: !!(r._skillTraitsPlaced && r.skillTraits?.hat?.visible),
+      beard: !!(r._skillTraitsPlaced && r.skillTraits?.beard?.visible),
       swordAbove: !!(wsp && sp && wsp.parent && wsp.parent === sp.parent && wsp.parent.getChildIndex(wsp) > wsp.parent.getChildIndex(sp)),
       front, head, look: !!(look && look.body[at.src] && sp && sp.texture === look.body[at.src][at.fi]),   /* v2.3.7165: drawn in your look */
     };
