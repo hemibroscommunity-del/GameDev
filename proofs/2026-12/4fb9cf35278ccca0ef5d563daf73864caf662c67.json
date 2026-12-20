@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4fb9cf35278ccca0ef5d563daf73864caf662c67",
+  "tree": "fef606310a09d7c5e83618d1e3c2ef9a4cccb24d",
+  "committedAt": "2026-12-19T21:30:39-08:00",
+  "subject": "Organize the art tool around bow armor, widen hit sheets and put bow before roll (v2.3.7170) (#2693)",
+  "files": 10769,
+  "bytes": 1317389083,
+  "listingSha256": "89741da547bf19ffd87decaa4df8b20a61be7d5d273224e0cc1ffe35e7d4c3d1",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
