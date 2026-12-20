@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "8fc7f7cfb9c9b31dde101e94bc48c29e0ae3436f",
+  "tree": "ec59a0f5cd69696673a47d886f093f659c76f864",
+  "committedAt": "2026-12-20T10:57:54-08:00",
+  "subject": "Fit 33 more painted hats and refresh the creator artwork (v2.3.7426) (#2705)",
+  "files": 11928,
+  "bytes": 1375606760,
+  "listingSha256": "adcbf9b3bc728ed448e962feecee6a0b5802de866e406b080aaa72080cf528dc",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
