@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels, frontOnly } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -31,6 +31,8 @@ import {
   sanitizeShirtArt, inkedArt,
 } from './traits/playerArt.js';   /* v2.3.1938; v2.3.1940 + pants/tattoo */
 import { getPattern, parsePattern, sanitizePattern } from './traits/patternCatalog.js';   /* v2.3.1941 */
+import { shirtFabric } from './shirtFabric.js';
+import { shirtStyle } from './traits/shirtStyles.js';
 import { composeShirt } from './playerDecal.js';   /* v2.3.1938; v2.3.1941 one compositor for colour + pattern + print */
 import { SPRITE_VERSION } from './playerSprites.js';
 import { getHatRef } from './traits/hatColorCatalog.js';
@@ -184,8 +186,8 @@ function traitUrlHi(cat, id, dir) {
 function loadTraitBest(cat, id, dir) {
   // The original beard ends at the cheek. Only the painted Bro has
   // rear beard pictures. Omit both the hi-res request and its fallback.
-  if ((frontOnly(cat, id) || (cat === 'facialhair' && id === 'beard')) && (dir === 'north' || dir === 'northeast')) return Promise.resolve(null);
-  if (isPaintedItem(id)) return loadImage(traitUrl(cat, id, dir)).catch(() => null);
+  if (frontOnly(cat, id) && (dir === 'north' || dir === 'northeast')) return Promise.resolve(null);
+  if (paintedFace(cat, id)) return loadImage(traitUrl(cat, id, dir)).catch(() => null);
   return loadImage(traitUrlHi(cat, id, dir)).catch(() => loadImage(traitUrl(cat, id, dir))).catch(() => null);
 }
 
@@ -666,7 +668,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   const _wornChest = (_g.chest && _g.chest !== 'none' && _his('chest', _g.chest)) ? _g.chest : null;
   const _wornLegs = (_g.legs && _g.legs !== 'none' && _his('legs', _g.legs)) ? _g.legs : null;
   const _wornShoulders = (!_nb && _g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
-  const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirt);
+  const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirtStyle(shirt) ? 'tshirt' : shirt);
   /* v2.3.7165: his arms over his plate (the owner: "Arms look too skinny"), in his
      look's skin as his body is, never the metal's multiply; asked beside the batch */
   const _armsUrl = _nb && _wornChest && newBroArmsHas(DIR) ? newBroGearUrl('arms', DIR, true) : null;
@@ -679,7 +681,8 @@ export async function drawCharacterPortrait(canvas, opts) {
      stages (body-tops -> body sprite -> traits), so on a cold load the preview
      sat blank-white for ~3 network round-trips; now it's one.  All loads are
      cached after the first draw, so later redraws/rotations are instant. */
-  const [bodyTops, bodyImg, shirtImg, legsImg, chestImg, shouldersImg, hairImg, hairMeta, fhImg, fhMeta, hwImg, hwMeta, maskImg, hatRef, ewImg, ewMeta, ewRef, esImg, esMeta, esRef, spArt] = await Promise.all([
+  const [fabric, bodyTops, bodyImg, shirtImg, legsImg, chestImg, shouldersImg, hairImg, hairMeta, fhImg, fhMeta, hwImg, hwMeta, maskImg, hatRef, ewImg, ewMeta, ewRef, esImg, esMeta, esRef, spArt] = await Promise.all([
+    wantShirt && shirtStyle(shirt) ? shirtFabric(shirt).catch(() => null) : null,
     loadBodyTops(),
     _nb ? _newBroBody(DIR, skin, pants, shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),   /* v2.3.7165: his, never today's beside it; in your look */
     /* v2.3.757: the LAYERED shirt sheet (white-base, tinted below) -- the
@@ -722,7 +725,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        shade as the preview rotates. */
     wantEs ? loadTraitBest('eyestyle', _esId, DIR) : null,
     wantEs ? loadMeta('eyestyle', _esId) : null,
-    _esColor && !isPaintedItem(_esId) ? getEyeStyleRef(eyeStyle).catch(() => 0) : 0,
+    _esColor && !paintedFace('eyestyle', _esId) ? getEyeStyleRef(eyeStyle).catch(() => 0) : 0,
     /* v2.3.2682: the species, in the same batch for the eye style's reason --
        a sequential await would show the portrait as a human for a frame.  Its
        fur patches come back recoloured with THIS portrait's skin, exactly as
@@ -1210,6 +1213,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        touched -- the same arrangement the body regions have. */
     const _shirtRep = (opts && opts.reportGrids) ? [] : null;
     const layer = composeShirt(shirtUp, FRAME, {
+      fabric, dir: DIR,
       tint: shirtColor || null, pattern: parsePattern(_shirtPat, 'shirt'),
       art: _art, mirror: _nb && !!_mirror, report: _shirtRep,
     });
@@ -1285,7 +1289,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (!(await _turn())) return;   /* v2.3.5042 */
   const _beardOverHat = wantHw && headwearBehindBeard(headwear);
   const drawBeard = () => {
-    if (fhImg && fhMeta) placeTrait(ctx, facialHair !== _fhWorn ? shadePaintedItem(fhImg, facialHair, facialHairColor) : facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
+    if (fhImg && fhMeta) placeTrait(ctx, facialHair !== _fhWorn || paintedFace('facialhair', facialHair) ? shadePaintedItem(fhImg, facialHair, facialHairColor) : facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
   if (!_beardOverHat) drawBeard();
   /* v2.3.1959: the hat's hair-dependent adjustments — the float lift and the
@@ -1351,7 +1355,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      per-frame overlays, so the portrait is always the crown-anchored piece. */
   if (!(await _turn())) return;   /* v2.3.5042 */
   if (spArt && spArt.canvases[DIR]) placeTrait(ctx, spArt.canvases[DIR], spArt.meta, crown, DIR, 0, 1, _hf);
-  if (esImg && esMeta) placeTrait(ctx, isPaintedItem(_esId) ? shadePaintedItem(esImg, _esId, _esColor) : _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR, 0, 1, _hf);
+  if (esImg && esMeta) placeTrait(ctx, paintedFace('eyestyle', _esId) ? shadePaintedItem(esImg, _esId, _esColor) : _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR, 0, 1, _hf);
   /* v2.3.2361: eyewear -- after the hair (frames sit in front of a fringe) and
      before the hat (a brim crosses the top of the frames), the same order the
      world renderer builds its sprites in.  Plain placeTrait: no recolour, no
@@ -1523,7 +1527,10 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
      docs/specs/hemi-portrait.md).  '' (`?hemiface=0`, the monkey, a failure)
      falls through to the game's own headshot below, as before. */
   if (headshot) {
-    const hemi = await hemiBustUrl(opts);
+    // Keep the entire painted look when a chosen style has no portrait layer.
+    const painted = paintedFaces.eyestyle.includes(opts?.eyeStyle)
+      || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt);
+    const hemi = painted ? '' : await hemiBustUrl(opts);
     if (hemi) return hemi;
   }
   let cv = null, out = null;

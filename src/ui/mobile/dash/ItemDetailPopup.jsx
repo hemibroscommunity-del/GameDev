@@ -42,7 +42,7 @@ import { cardAnswer, STORE_UNSURE_WORDS, sellLockKey, claimSell, releaseSell } f
 import { deskWords } from '@/game/deskWords.js';
 import { revealCardFor } from '@/game/revealBag.js'; /* v2.3.4012: a mystery piece's card */
 import { UnrevealedMark } from '@/ui/reveal/UnrevealedMark.jsx'; /* v2.3.4012: its "?" */
-import { setShirt } from '../../../rendering/traits/shirtCatalog.js';
+import { setShirtWorn } from '../../../rendering/traits/shirtCatalog.js';
 import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker learns which shield is on the arm */
 import { playVw } from '../playViewport.js';
 import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the card layer's box -- a computer's is the game's column (TRAPS §232) */
@@ -1191,7 +1191,7 @@ export const ItemDetailPopup = () => {
           /* v2.3.1070: drive the MASTER shirt store (setShirt) so the swing
              renderer -- which reads getShirt() -- sees the change; setEquip
              keeps the gear mirror in lockstep even when setShirt dedupes. */
-          toggle: () => { const nv = shirtOn ? 'none' : 'tshirt'; setShirt(nv); setEquip('shirt', nv); persist(R2); refresh(); },
+          toggle: () => { setShirtWorn(!shirtOn); setEquip('shirt', shirtOn ? 'none' : 'tshirt'); persist(R2); refresh(); },
         });
       }
     }
@@ -1338,7 +1338,7 @@ export const ItemDetailPopup = () => {
       /* v2.3.1070: see note above -- master setShirt() drives the renderer,
          setEquip() mirrors into the gear store. */
       const nv = shirtId !== 'none' ? 'none' : 'tshirt';
-      setShirt(nv);
+      setShirtWorn(nv !== 'none');
       setEquip('shirt', nv);
       force((v) => v + 1);
     };

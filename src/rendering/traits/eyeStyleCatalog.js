@@ -1,3 +1,4 @@
+import { eyeStyles } from '../../data/paintedStyles.js';
 /* ═══ v2.3.2643: EYE STYLES — THE FIFTH HEAD TRAIT ═══
  *
  * Owner, with four mannequin sheets: "I want these as 'eyes' choices —
@@ -143,6 +144,7 @@ export const EYE_STYLE_CATALOG = [
      1.136x vs horizontal 1.100x); placed by the head, so that is a note in the
      import log rather than a problem. */
   { id: 'wtf', name: 'WTF Eyes' },
+  ...eyeStyles,
   /* ═══ v2.3.3589: THE ALIEN'S EYES ═══
      The Alien species' eyes (speciesCatalog.js `eyes`, put on when the Alien
      is picked with the bro's own eyes), made by tools/species_alien.py.

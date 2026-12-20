@@ -1,4 +1,5 @@
-// v2.3.7424: Painted eyewear and eyes on the new Bro.
+// v2.3.7425: Painted expressions, facial hair and garment designs.
+import { eyeStyles, beardStyles } from '../../data/paintedStyles.js';
 // Saved appearance IDs always refer to the original catalog. Only a draw call
 // on the painted character substitutes an image and its matching fit metadata.
 export const paintedItems = {
@@ -7,9 +8,17 @@ export const paintedItems = {
   eyewear: ['goggles', '3d-glasses', 'laser-glasses', 'thug-life', 'white-glass', 'golden-monocle', 'golden-glasses', 'eye-patch'],
   eyestyle: ['sleepy', 'one-eye', 'demon', 'wtf', 'alien']
 };
+// New styles already have one painted source, including on the older poses.
+export const paintedFaces = {
+  eyestyle: eyeStyles.map(style => style.id),
+  facialhair: beardStyles.map(style => style.id),
+};
+export function paintedFace(group, id) {
+  return isPaintedItem(id) || !!paintedFaces[group]?.includes(id);
+}
 export function frontOnly(group, id) {
-  return group === 'eyestyle' || (group === 'eyewear'
-    && (id === 'golden-monocle' || (isPaintedItem(id) && id !== 'painted-goggles')));
+  return group === 'eyestyle' || (group === 'facialhair' && id !== 'newbro-beard')
+    || (group === 'eyewear' && (id === 'golden-monocle' || (isPaintedItem(id) && id !== 'painted-goggles')));
 }
 export function paintedTraitId(group, id, drawn) {
   return drawn && paintedItems[group]?.includes(id) ? 'painted-' + id : id;
@@ -30,7 +39,8 @@ const ramps = {
   'wizard-hat':[18,142,210], 'cowboy-hat':[22,84,155], goggles:[50,164,238],
   'newbro-beard':[10,62,108],
   sleepy:[42,146,216], 'one-eye':[14,88,193], demon:[33,151,246], wtf:[7,49,120],
-  alien:[4,29,104],
+  alien:[4,29,104], fierce:[13,86,184], happy:[12,54,112], wink:[14,115,197],
+  feline:[28,144,239], storm:[20,114,230], starlit:[13,66,146],
   '3d-glasses':[54,185,238], 'white-glass':[65,186,248], 'thug-life':[8,55,141],
   'golden-monocle':[29,158,231], 'golden-glasses':[21,158,237],
   'eye-patch':[9,62,121], 'laser-glasses':[27,87,180],
@@ -39,8 +49,11 @@ const ramps = {
 // Input is the item by itself. Alpha and the body below are never painted.
 export function shadeItemPixels(data, id, target) {
   id = originalItemId(id);
-  if (!target || !Object.prototype.hasOwnProperty.call(ramps, id)) return;
-  const [black, lit, spec] = ramps[id];
+  if (!target) return;
+  const beard = paintedFaces.facialhair.includes(id);
+  const curve = Object.hasOwn(ramps, id) ? ramps[id] : beard ? ramps['newbro-beard'] : null;
+  if (!curve) return;
+  const [black, lit, spec] = curve;
   const ramp = new Uint8ClampedArray(256*3);
   for (let y=0; y<256; ++y) {
     const t = Math.max(0, Math.min(1, (y-black)/(lit-black)));
@@ -55,9 +68,13 @@ export function shadeItemPixels(data, id, target) {
     const y=Math.round(.299*r+.587*g+.114*b);
     if (y<=black) continue;
     // Keep whites, pupils, specular highlights and metal fittings independent.
-    if (id==='one-eye' && (b < r+22 || b < g+8)) continue;
+    if (id==='one-eye' || id==='fierce') { if (b < r+22 || b < g+8) continue; }
+    if (id==='wink' && (g < r+12 || g < b+10)) continue;
     if (id==='sleepy' && (b < g+6 || r < g+6 || y < 52)) continue;
     if (id==='wtf' && y > 92) continue;
+    if (id==='feline' && (r < 133 || g < 64 || b > g*.62)) continue;
+    if (id==='storm' && (b < r+15 || y>229)) continue;
+    if (id==='starlit' && (b < g+19 || y>222)) continue;
     if (id==='alien' && y>126) continue;
     if (id==='demon' && y>237) continue;
     if (id==='white-glass' && (y<99 || y>233 || b<r)) continue;
@@ -66,6 +83,7 @@ export function shadeItemPixels(data, id, target) {
     if (id==='thug-life' && (b>r+5 || y>155)) continue;
     if (id==='golden-monocle' && (b>g*.55 || g<53)) continue;
     if (id==='eye-patch' && (r>130 || y>105)) continue;
+    if (id==='braided' && r>128 && g>r*.63 && b<g*.58) continue;
     if (id==='goggles' && (g<86 || b<g+6 || b<r+30 || y>224)) continue;
     if (id==='crown' && r>g*1.7 && (g<42 || b>g*.78)) continue;
     if (id==='cowboy-hat' && r>133 && g>r*.50 && b<g*.30) continue;

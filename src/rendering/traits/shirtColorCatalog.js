@@ -8,6 +8,7 @@
  * `target` is the LIT shirt color; null = the sprite's native color.
  */
 
+import { shirtStyle } from './shirtStyles.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -45,7 +46,9 @@ export const SHIRT_DEFAULT_RGB = [58, 91, 208];
  *  Used by the baked torso-fill (playerSkins) and the login preview. */
 export function shirtFill(shirtId, colorId) {
   if (!shirtId || shirtId === 'none') return null;
-  return shirtColorTarget(colorId) || SHIRT_DEFAULT_RGB;
+  // Painted fabrics already contain their original dye. Only the plain
+  // tee needs the legacy default blue when no swatch has been selected.
+  return shirtColorTarget(colorId) || (shirtStyle(shirtId) ? null : SHIRT_DEFAULT_RGB);
 }
 
 /* ── selection store (localStorage) ── */

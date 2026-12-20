@@ -10,8 +10,8 @@
  *   2. the atlas the game ships is on 256 colours at most, holds every layer
  *      it lists, and the busts built from it stay within the Python tool's
  *      own tolerance (no more than 12 of 1,024 pixels off by more than 50);
- *   3. every item of every look catalog maps to a trait the atlas holds --
- *      none falls through -- and only the monkey keeps the game's portrait;
+ *   3. every catalog item has an atlas entry or a tested game portrait.
+ *      The monkey and 21 painted styles keep the game's own headshot.
  *   4. the collection's rules: bald under a hat, hair under a band, a chosen
  *      colour ramps the trait, the default keeps the collection's colours;
  *   5. the background is one of the collection's, the same for the same look;
@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { readPngRgba } from '../../tools/portrait/pngRgba.mjs';
 import { NPC_BUSTS, npcRecipe, rgbTargets } from '../../tools/portrait/hemiNpcRecipes.mjs';
 import { composeBust, sliceAtlas, upscale, GRID, rint } from '../../src/rendering/hemiBustCore.js';
@@ -38,6 +39,8 @@ import { EYE_STYLE_CATALOG } from '../../src/rendering/traits/eyeStyleCatalog.js
 import { SPECIES_CATALOG } from '../../src/rendering/traits/speciesCatalog.js';
 import { FACIALHAIR_CATALOG } from '../../src/rendering/traits/facialHairCatalog.js';
 import { SHIRT_CATALOG } from '../../src/rendering/traits/shirtCatalog.js';
+import { paintedFaces } from '../../src/rendering/traits/paintedItems.js';
+import { shirtStyle } from '../../src/rendering/traits/shirtStyles.js';
 import { PATTERN_CATALOG } from '../../src/rendering/traits/patternCatalog.js';
 import { CLIENT_SAVERS } from '../../src/game/clientOff.js';
 
@@ -108,31 +111,46 @@ let ATL = null;
   console.log('     (pixels off by > 50 / mean difference: ' + rows.join(', ') + ')');
 }
 
-/* ── 3. every catalog item maps ───────────────────────────────────────── */
+/* ── 3. every catalog item has a portrait ────────────────────────────── */
 const BGS = HEMI_ATLAS.backgrounds;
+// Pin the exact choices independently of the renderer and catalogs.
+const gameOnly = {
+  eyeStyle: ['fierce', 'happy', 'wink', 'feline', 'storm', 'starlit'],
+  facialHair: ['handlebar', 'walrus', 'van-dyke', 'chops', 'forked', 'sage', 'braided'],
+  shirt: ['ranger', 'royal', 'sailor', 'smith', 'duelist', 'arena', 'outlaw', 'runic'],
+};
 const base = { skin: null, hair: 'none', headwear: 'none', facialHair: 'none', eyewear: 'none', eyeStyle: 'none', species: 'none', shirt: 'tshirt', shirtColor: null, shirtPattern: '' };
 const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.headwear.name, r.eyewear && r.eyewear.name, r.beard && 'beard', r.shirt && 'yellowshirt'].filter(Boolean);
 {
   const table = (cat, map, slot) => {
-    const missing = [], unknown = [];
+    const missing = [], unknown = [], expected = gameOnly[slot] || [];
+    const painted = [];
     for (const e of cat) {
       if (e.id === 'none') continue;
+      if (expected.includes(e.id)) {
+        painted.push(e.id);
+        if (Object.hasOwn(map, e.id)) unknown.push(e.id + ' has an unexpected portrait layer');
+        continue;
+      }
       if (!Object.prototype.hasOwnProperty.call(map, e.id)) { missing.push(e.id); continue; }
       const v = map[e.id];
+      if (!v && !(slot === 'species' && e.id === 'monkey')) missing.push(e.id);
       if (v && !HEMI_ATLAS.layers.includes(v.trait)) unknown.push(e.id + '->' + v.trait);
     }
-    check(`3. every ${slot} in the catalog (${cat.length - 1}) maps to a trait the atlas holds`, !missing.length && !unknown.length, { missing, unknown });
+    check(`3. every ${slot} has its expected atlas entry or game portrait`,
+      !missing.length && !unknown.length && painted.length === expected.length && expected.every(id => painted.includes(id)),
+      { missing, unknown, painted, expected });
     const stale = Object.keys(map).filter((id) => !cat.some((e) => e.id === id));
     check(`3. ...and the ${slot} table names nothing the catalog has dropped`, !stale.length, stale);
   };
   table(HAIR_CATALOG, HEMI_HAIR, 'hair style');
   table(HEADWEAR_CATALOG, HEMI_HEADWEAR, 'headwear');
   table(EYEWEAR_CATALOG, HEMI_EYEWEAR, 'eyewear');
-  table(EYE_STYLE_CATALOG, HEMI_EYES, 'eye style');
-  table(FACIALHAIR_CATALOG, HEMI_FACIAL_HAIR, 'facial hair');
+  table(EYE_STYLE_CATALOG, HEMI_EYES, 'eyeStyle');
+  table(FACIALHAIR_CATALOG, HEMI_FACIAL_HAIR, 'facialHair');
   table(SHIRT_CATALOG, HEMI_SHIRT, 'shirt');
   table(SPECIES_CATALOG, HEMI_SPECIES, 'species');
-  /* every single item, through the recipe, builds a bust from atlas layers */
+  // Exercise the raw recipe even for styles routed to the game at the caller.
   const broken = [];
   const each = (slot, cat) => {
     for (const e of cat) {
@@ -147,7 +165,7 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   each('hair', HAIR_CATALOG); each('headwear', HEADWEAR_CATALOG); each('eyewear', EYEWEAR_CATALOG);
   each('eyeStyle', EYE_STYLE_CATALOG); each('facialHair', FACIALHAIR_CATALOG); each('shirt', SHIRT_CATALOG);
   each('species', SPECIES_CATALOG);
-  check('3c. every item, alone, builds a bust from the atlas (and only the monkey keeps the game\'s portrait)', !broken.length, broken);
+  check('3c. the raw recipe still composes for every item except the monkey', !broken.length, broken);
   /* the colours: every colour of every colour catalog (and every skin, every pattern) builds one */
   const colours = {
     hairColor: rgbTargets('src/rendering/traits/hairColorCatalog.js'),
@@ -250,9 +268,40 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   check('7c. nothing else turns it on', hemiFaceChoice('?hemiface=yes').on === false && hemiFaceChoice('?hemiface').on === false);
   check('7d. no Test panel row is left (there is nothing for it to turn off)', !CLIENT_SAVERS.some((c) => c.id === 'hemiface'));
   const src = read('src/rendering/characterPortrait.js').toString();
-  check('7e. the headshot path asks for the Hemi Bro first and falls through to the game\'s own', /if \(headshot\) \{\s*const hemi = await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
+  check('7e. supported headshots still try the optional bust and fall through to the game\'s own',
+    /if \(headshot\) \{[^{}]*const hemi = painted \? '' : await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
   const pre = read('src/rendering/preloadAnimations.js').toString();
   check('7f. the atlas loads behind the loading screen (preloadWorldAnimations: PRELOADING IS LAW)', /hemiBust: preloadHemiBust\(\)/.test(pre));
+  // Run the actual headshot branch with the optional bust available. Record
+  // the look handed to each renderer and give the two canvases distinct URLs.
+  const fn = src.match(/export (async function portraitDataUrl\([\s\S]*?\n\})/)[1];
+  let requested, drawn;
+  const portrait = runInNewContext('(' + fn + ')', {
+    paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
+    hemiBustUrl: opts => { requested = opts; return hemiRecipe(opts, BGS) ? 'bust' : ''; },
+    drawCharacterPortrait: (cv, opts) => { drawn = opts; },
+    document: { createElement: () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'game' }) },
+  });
+  const catalogs = { hair: HAIR_CATALOG, headwear: HEADWEAR_CATALOG, eyewear: EYEWEAR_CATALOG,
+    eyeStyle: EYE_STYLE_CATALOG, facialHair: FACIALHAIR_CATALOG, shirt: SHIRT_CATALOG, species: SPECIES_CATALOG };
+  const wrong = [];
+  let painted = 0, existing = 0;
+  for (const [slot, cat] of Object.entries(catalogs)) {
+    for (const { id } of cat) {
+      requested = drawn = null;
+      const look = Object.freeze({ ...base, hair: 'afro', eyewear: 'goggles', [slot]: id });
+      const url = await portrait(look, true);
+      const native = gameOnly[slot]?.includes(id);
+      const game = native || look.species === 'monkey';
+      if (native) painted++; else existing++;
+      if (requested !== (native ? null : look) || url !== (game ? 'game' : 'bust')
+        || (game ? !Object.keys(look).every(key => drawn?.[key] === look[key]) : drawn !== null)) {
+        wrong.push({ slot, id, url, requested, drawn });
+      }
+    }
+  }
+  check(`7g. all 21 painted choices keep the complete game look and all ${existing} existing entries follow their original path`,
+    painted === 21 && !wrong.length, { painted, wrong });
 }
 
 /* ── 8. the files are the tool's ──────────────────────────────────────── */

@@ -77,7 +77,7 @@
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
-import { isPaintedItem, originalItemId } from './paintedItems.js';
+import { paintedFace, originalItemId } from './paintedItems.js';
 import { recolorHairToCanvas, shadePaintedItem } from '../characterPortrait.js';
 import { EYE_COLOR_CATALOG, eyeColorTarget } from './eyeColorCatalog.js';
 import { recolorEnabled } from './recolorOptions.js';
@@ -104,6 +104,12 @@ export const EYE_STYLE_PAINTS = Object.create(null);   /* rule 4: id-keyed map *
    positive pin in MAIN_MATERIAL and the ratio retint -- the path every other
    recolourable trait uses. */
 EYE_STYLE_PAINTS['sleepy'] = { part: 'Lids' };
+EYE_STYLE_PAINTS['fierce'] = { part: 'Iris' };
+EYE_STYLE_PAINTS['happy'] = { part: 'Lids' };
+EYE_STYLE_PAINTS['wink'] = { part: 'Iris' };
+EYE_STYLE_PAINTS['feline'] = { part: 'Iris' };
+EYE_STYLE_PAINTS['storm'] = { part: 'Bolts' };
+EYE_STYLE_PAINTS['starlit'] = { part: 'Stars' };
 EYE_STYLE_PAINTS['demon'] = { part: 'Flames' };
 /* ...and these two spare the white and replace everything else outright, for
    the two reasons in the header. */
@@ -254,7 +260,7 @@ function build(id, colorId) {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
     let prof;
-    if (!isPaintedItem(id)) try { prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id)); } catch (e) { prof = undefined; }
+    if (!paintedFace('eyestyle', id)) try { prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id)); } catch (e) { prof = undefined; }
     for (const { dir, img } of loaded) {
       if (!img) continue;   /* dir missing -> the renderer falls back to native art */
       /* v2.3.4368: a try per facing, as hair and beard have: one facing that
@@ -262,7 +268,7 @@ function build(id, colorId) {
          never rebuilt or evicted, every facing in its native colour (sweep
          V18 R8-11) */
       try {
-        const cv = isPaintedItem(id) ? shadePaintedItem(img, id, target) : recolorHairToCanvas(img, target, prof);
+        const cv = paintedFace('eyestyle', id) ? shadePaintedItem(img, id, target) : recolorHairToCanvas(img, target, prof);
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
         tex[dir] = litDeskTagFacing(t, 'eyestyle', id, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

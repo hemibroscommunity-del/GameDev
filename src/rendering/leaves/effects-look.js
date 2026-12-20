@@ -10,6 +10,7 @@
  * has no room): only what the renderer itself imported, from the same files. */
 import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalog.js';
 import { sideForDir, artHasInk, artHash, artIsSymmetric } from '../traits/playerArt.js';
+import { shirtStyle } from '../traits/shirtStyles.js';
 import { parsePattern } from '../traits/patternCatalog.js';
 import { DEFAULT_SKIN_TARGET, artForFacing, skinTarget, pantsTarget, shoesTarget, getSkin, getPants, getShoes } from '../playerSkins.js';
 import { garbKey, peerGarb, localGarb } from '../standInGarb.js';
@@ -99,14 +100,15 @@ export function _probeStandInSkin(key, cv, opts) {
 export function _dressedKeyOf(item, pose, dir, look, tint, mirror) {
   const side = sideForDir(dir);
   const art = look.art ? look.art[side] : null;
-  return (art ? look.key[side] : 'x') + '.' + look.pat + '.' + (tint ? tint.join('_') : 'x')
-    + '/' + (mirror ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
+  return (look.style || 'tee') + '.' + (art ? look.key[side] : 'x') + '.' + look.pat + '.' + (tint ? tint.join('_') : 'x')
+    + '/' + (mirror && (art || look.pattern) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
 }
-export function _shirtLookOf(front, back, patternStr) {
+export function _shirtLookOf(front, back, patternStr, shirt) {
+  const style = shirtStyle(shirt);
   const f = artHasInk(front) ? front : null, b = artHasInk(back) ? back : null;
   const pattern = parsePattern(patternStr, 'shirt');
-  if (!f && !b && !pattern) return null;
-  return { art: (f || b) ? { front: f, back: b } : null, pattern,
+  if (!f && !b && !pattern && !style) return null;
+  return { style, art: (f || b) ? { front: f, back: b } : null, pattern,
     key: { front: f ? artHash(f) : 'x', back: b ? artHash(b) : 'x' },
     pat: pattern ? pattern.id + '-' + pattern.colorIdx : 'x' };
 }

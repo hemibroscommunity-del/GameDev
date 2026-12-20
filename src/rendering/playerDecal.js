@@ -36,6 +36,7 @@
  * round, so on those facings the drawing is pre-flipped here and comes out
  * correct after the sprite's own mirror.
  */
+import { dressFabric } from './shirtFabric.js';
 import { ART_W, ART_H, artColorAt, artHasInk } from './traits/playerArt.js';
 import { patternInk } from './traits/patternCatalog.js';   /* v2.3.1941 */
 
@@ -1461,7 +1462,11 @@ export function composeShirt(sheet, frameH, opts) {
   const lit = (o.pattern || (o.art && artHasInk(o.art)))
     ? litFabricMask(base, alpha, W * H, SHIRT_LIT_MIN) : alpha;
 
-  if (o.tint) {
+  if (o.fabric) {
+    const out = ctx.getImageData(0, 0, W, H);
+    dressFabric(out.data, base, W, H, o.frameW || frameH || H, o.fabric, o.dir, o.tint);
+    ctx.putImageData(out, 0, 0);
+  } else if (o.tint) {
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = `rgb(${o.tint[0]},${o.tint[1]},${o.tint[2]})`;
     ctx.fillRect(0, 0, W, H);

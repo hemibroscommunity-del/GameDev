@@ -206,7 +206,8 @@ import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402:
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
 import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
-import { shirtWorkerOff, workerSheetSource } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
+import { shirtFabric } from '../shirtFabric.js';
+import { bakeShirtOnWorker, shirtWorkerOff, workerSheetSource } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1535 generalised */
@@ -14273,7 +14274,7 @@ export class EffectsRenderer {
      existing look changes. */
   _shirtId() {
     const c = getShirt();
-    if (c && c !== 'none') return c;
+    if (c && c !== 'none') return 'tshirt';
     const e = getEquip('shirt');
     return (e && e !== 'none') ? e : 'none';
   }
@@ -14286,18 +14287,18 @@ export class EffectsRenderer {
      while it is the same strings. */
   _myShirtLook() {
     if (this._myLookStale !== false) {
-      this._myLook = _shirtLookOf(getShirtArt('front'), getShirtArt('back'), getPattern('shirt'));
+      this._myLook = _shirtLookOf(getShirtArt('front'), getShirtArt('back'), getPattern('shirt'), getShirt());
       this._myLookStale = false;
     }
     return this._myLook;
   }
   _peerShirtLook(o) {
     if (!o) return null;
-    const raw = (o.shirtArtFront || '') + '|' + (o.shirtArtBack || '') + '|' + (o.shirtPattern || '');
+    const raw = (o.shirt || '') + '|' + (o.shirtArtFront || '') + '|' + (o.shirtArtBack || '') + '|' + (o.shirtPattern || '');
     if (o._dressRaw !== raw) {
       o._dressRaw = raw;
       o._dressLook = _shirtLookOf(sanitizeShirtArt(o.shirtArtFront), sanitizeShirtArt(o.shirtArtBack),
-        sanitizePattern(o.shirtPattern, 'shirt'));
+        sanitizePattern(o.shirtPattern, 'shirt'), o.shirt);
     }
     return o._dressLook;
   }
@@ -14311,7 +14312,7 @@ export class EffectsRenderer {
     if (!item || !look) return null;
     const side = sideForDir(dir);
     const art = look.art ? look.art[side] : null;
-    if (!art && !look.pattern) return null;
+    if (!art && !look.pattern && !look.style) return null;
     const key = _dressedKeyOf(item, pose, dir, look, tint, mirror);
     const D = this._dressed || (this._dressed = new Map());
     let e = D.get(key);
@@ -14333,13 +14334,15 @@ export class EffectsRenderer {
     /* v2.3.5014: in play, on the body bake's worker (gearBake.js dressShirtStrip, the steps below, then the
        same pack): this dressing held the page 121 to 192 ms a strip as drawn players swung beside you (the
        crowd tour's d-prints).  Null meanwhile, as while the file loads; a job the worker could not do: here */
-    const _opts = { art, pattern: pat, tint: tint || null, mirror: !!mirror };
+    const _opts = { style: look.style, dir, art, pattern: pat, tint: tint || null, mirror: !!mirror };
     if (this._dressedOnWorker(D, key, e, _url, { strip: true, fw, twin: _twin ? _twin.frames : 0, one: one != null ? one : null, opts: _opts })) return null;
-    const p = new Promise((res, rej) => {
+    const strip = new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => res(im); im.onerror = rej; im.src = _url;
-    }).then((img) => {
-      if (this._destroyed || D.get(key) !== e) return;   /* let go of while it loaded */
+    });
+    const p = Promise.all([strip, shirtFabric(look.style)]).then(([img, fabric]) => {
+      if (this._destroyed || D.get(key) !== e) return;
+      _opts.fabric = fabric;   /* let go of while it loaded */
       /* v2.3.5014: the frame's cut and the dressing are gearBake.js dressShirtStrip (moved there verbatim) */
       const { cv, w, H, n } = dressShirtStrip(img, fw, _twin ? _twin.frames : 0, one, _opts);
       const packed = packTrimmed(cv, w, H, n);
@@ -17098,7 +17101,7 @@ export class EffectsRenderer {
     if (this._dressedPage.has(key) || shirtWorkerOff() || !bodyWorkerWanted()) return false;
     let abs = url;
     try { abs = new URL(url, location.href).href; } catch (er) { /* as it is */ }
-    e.p = bakeOnWorker('shirt', [abs], job, 0, 0, () => !this._destroyed && D.get(key) === e).then((w) => {
+    e.p = bakeShirtOnWorker([abs], job, () => !this._destroyed && D.get(key) === e).then((w) => {
       if (this._destroyed || D.get(key) !== e || (w && w.dropped)) { if (w && w.url) { try { URL.revokeObjectURL(w.url); } catch (er) { /* gone */ } } return; }
       if (!w) { this._dressedPage.add(key); D.delete(key); return; }   /* the next ask dresses it here, as before (a job dropped unwanted never gets here: D had let go of it) */
       const t0 = performance.now();
