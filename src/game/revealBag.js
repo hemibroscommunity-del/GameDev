@@ -25,6 +25,7 @@
  * Nothing here decides a grade: the answer is the worker's, and the overlay
  * only plays the ladder it was sent.
  */
+import { itemKind } from '../ui/reveal/identify.js';
 import { revealBus } from '@/ui/reveal/revealBus.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { act } from '@/game/actions.js';   /* v2.3.5188: the page's requests leave through the action door (card K PR 7) */
@@ -192,7 +193,12 @@ export function applyItemReveal(S, p, save) {
    * its own grade has landed in the overlay -- with a time limit, so a
    * ceremony that never plays holds nothing back */
   _held.set(key, true);
-  const landed = once(() => { _held.delete(key); if (then) then(); _releaseAfter(); });
+  const landed = once(() => {
+    _held.delete(key);
+    if (then) then();
+    revealBus.bagChanged();
+    _releaseAfter();
+  });
   list[list.length - 1] = { ...list[list.length - 1], onDone: landed };
   setTimeout(landed, REVEAL_THEN_MS);
   try { revealBus.push(list); } catch (e) { landed(); }
@@ -200,10 +206,10 @@ export function applyItemReveal(S, p, save) {
 
 /* ═══ THE CARD ═══
    An item card's content for a "?" (ItemDetailPopup's resolveTarget result,
-   overridden): the item's own name and kind, "Rare or better" in the rare
+   overridden): the item's kind, "Rare or better" in the rare
    blue (the pile's promise, and all the phone knows), no number that would
    read the piece as a Normal (its damage or its "% damage reduced"), and two
-   actions: Reveal, and Equip (which reveals first).  Sell, Drop and the rest
+   actions: Identify, and Equip (which reveals first).  Sell, Drop and the rest
    wait for the reveal: a "?" is not sold, traded or salvaged in this version
    (docs/specs/reveal-in-bag.md).  Anything else comes back unchanged. */
 export function revealCardFor(target, resolved, S) {
@@ -212,6 +218,8 @@ export function revealCardFor(target, resolved, S) {
   if (!isUnrevealed(piece)) return resolved;
   return {
     ...resolved,
+    name: itemKind(target.kind === 'stashLegs' ? 'legs' : target.kind === 'stashArmor' ? 'armor' : piece.type),
+    desc: '',
     info: 'Rare or better',
     infoColor: REVEAL_BLUE,
     delta: null,

@@ -399,7 +399,8 @@ import { GEARLAYER_VER } from '../gearVersion.js';   // shared cache-bust string
 import { recolorToolKeyCanvas, recolorToolKey, toolKeyMask, TOOL_SPECS } from '../toolRecolor.js'; /* v2.3.3684: + isLitToolKey, the log's end in the fire's glow */ /* v2.3.2761: the magenta tool key becomes copper / pine / bark; v2.3.2855: + the file's key mask; v2.3.3660: + recolorToolKey, the fire-lighter's log band */
 import { setStandInMaker, ensureStandIn, standInStarted, standInReady, standInMaking, setPeerStandInCheck, forgetStandIn, farmFigureReady } from '../standIns.js';   /* v2.3.3077: the gathering poses, made when first wanted; v2.3.3314: + a peer's, in their colours */
 import { CHOP_INK_REGIONS, CHOP_MIN_BLOB, FIRE_INK_REGIONS, FIRE_KEEP_BOXES } from '../standInInk.js'; /* v2.3.2855: where the drawings go on the lumberjack; v2.3.2856: and on the cook; v2.3.2858: and on the fire-lighter */
-import { LOOT_ICONS, weaponIconKey, armorIconKey, lootBeamTexture } from '../lootIcons.js'; /* v2.3.2771: the rare drop's icon and its shine */
+import { itemKind } from '../../ui/reveal/identify.js';
+import { MYSTERY_ICONS, LOOT_ICONS, weaponIconKey, armorIconKey, lootBeamTexture } from '../lootIcons.js'; /* v2.3.2771: the rare drop's icon and its shine */
 import { ICON_PX as DROP_ICON_PX, acquireDropIcon, releaseDropIcon, dropIconTexture, dropIconStats } from '../dropIcons.js';   /* v2.3.3473: a dropped item, drawn as itself */
 import { dropThumb } from '@/game/dropLook.js';   /* v2.3.3473: ...from its bag picture */
 import { dropAlpha, dropFlashing } from '@/game/itemDrop.js';   /* v2.3.3473: ...flashing at its end */
@@ -9608,10 +9609,10 @@ export class EffectsRenderer {
      of an old pile) calls "RARE DROP!" above itself, once. */
   _renderRareItems(l, age, bob, alpha, now) {
     const items = [];
-    if (l.hasWeapon && !l.weaponClaimed) items.push({ kind: 'weapon', key: 'weapon', tex: LOOT_ICONS[weaponIconKey(l.weaponType, l.weaponName)] });
+    if (l.hasWeapon && !l.weaponClaimed) items.push({ kind: 'weapon', key: 'weapon', tex: l.weaponMystery ? MYSTERY_ICONS[weaponIconKey(l.weaponType, '')] : LOOT_ICONS[weaponIconKey(l.weaponType, l.weaponName)] });
     if (l.gem && !l.inventoryClaimed) items.push({ kind: 'gem', key: 'gem', tex: LOOT_ICONS.gem });
     if (Array.isArray(l.armor) && !l.armorClaimed) {
-      l.armor.forEach((a, ai) => { if (a) items.push({ kind: 'armor', key: 'armor' + ai, tex: LOOT_ICONS[armorIconKey(a)] }); });
+      l.armor.forEach((a, ai) => { if (a) items.push({ kind: 'armor', key: 'armor' + ai, tex: (a.mystery ? MYSTERY_ICONS : LOOT_ICONS)[armorIconKey(a)] }); });
     }
     const n = items.length;
     const pool = l._pixiRare || (n ? (l._pixiRare = []) : null);
@@ -9675,7 +9676,7 @@ export class EffectsRenderer {
         l._pixiRareDrop = null;
       } else {
         if (!l._pixiRareDrop || l._pixiRareDrop.destroyed) {
-          l._pixiRareDrop = new Text({ text: 'RARE DROP!', style: {
+          l._pixiRareDrop = new Text({ text: l.weaponMystery || l.armor?.some(a => a?.mystery) ? 'MYSTERY!' : 'RARE DROP!', style: {
             fontFamily: 'Source Sans 3, sans-serif', fontSize: 13, fontWeight: '900',
             fill: '#FFE27A', stroke: { color: '#1A1206', width: 3 }, letterSpacing: 1, align: 'center' } });
           l._pixiRareDrop.anchor.set(0.5, 1);
@@ -10057,9 +10058,9 @@ export class EffectsRenderer {
            whether anything was withheld worth having — so ~90% of the question
            marks in the game were asking about a Normal.  weaponMystery is the
            bit that was missing. */
-        const wStr = (l.weaponName || 'Weapon') + (l.weaponMystery ? ' ?' : '');
+        const wStr = l.weaponMystery ? itemKind(l.weaponType) + ' ?' : (l.weaponName || 'Weapon');
         if (l._pixiWpnLabel.text !== wStr) l._pixiWpnLabel.text = wStr;
-        setTextFill(l._pixiWpnLabel, l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
+        setTextFill(l._pixiWpnLabel, l.weaponMystery ? '#fff0be' : l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
         l._pixiWpnLabel.x = l.x;
         l._pixiWpnLabel.y = l.y + 38 + bob;
         l._pixiWpnLabel.alpha = alpha;
@@ -10069,29 +10070,12 @@ export class EffectsRenderer {
         l._pixiWpnLabel.visible = false;
       }
 
-      /* ═══ v2.3.1924: THE RARE PILE SAYS WHAT IS ON IT ═══
-         An iron piece is a 1-in-500 event and the gem 1-in-200, and a pile
-         that looks like every other pile of coins is one a player walks past.
-         Built on the weapon label above rather than beside it — same layer,
-         same anchor, same alpha, one row LOWER so a corpse carrying both
-         reads as two lines instead of one on top of the other.
-
-         No "?" here, unlike the weapon: an armour drop has nothing hidden to
-         reveal at pickup (its fields are fixed in MONSTER_ARMOR_DROPS), so
-         the pile can name it outright — see _serializePile's note. */
-      /* ═══ v2.3.1925: A MYSTERY PILE SAYS "?" AND NOTHING ELSE ═══
-         GDD §4.6b.ii: a rare-or-better drop shows the item KIND and nothing
-         about the grade, so a Rare and a Godly are indistinguishable on the
-         ground.  The pulse is what makes it worth walking to; the question
-         mark is what makes it worth walking to NOW.
-
-         Note the label still names the piece — "Iron Greaves ?" — because
-         the spec hides the GRADE, not the item.  What the player does not
-         know is whether that breastplate is a 1-in-11 or a 1-in-400,000. */
+      /* Conceal each mystery separately. A shared pile can also hold
+         an ordinary blade or an already identified piece. */
       const _mysteryHere = !!l.mystery
         || (l.armor && l.armor.some((a) => a && a.mystery));
       const _rareStr = l.armor && l.armor.length
-        ? l.armor.map((a) => ((a && a.name) || 'Armor') + (a && a.mystery ? ' ?' : '')).join(' + ')
+        ? l.armor.map(a => a?.mystery ? (armorIconKey(a) === 'legsIron' ? 'Greaves ?' : 'Chest armor ?') : a?.name || 'Armor').join(' + ')
         : (l.gem ? 'Rare Gem' : null);
       if (_rareStr) {
         /* A mystery pulses faster and harder than a plain rare drop — the
@@ -10112,7 +10096,7 @@ export class EffectsRenderer {
           this.lootLayer.addChild(l._pixiRareLabel);
         }
         if (l._pixiRareLabel.text !== _rareStr) l._pixiRareLabel.text = _rareStr;
-        setTextFill(l._pixiRareLabel, '#F5C542');
+        setTextFill(l._pixiRareLabel, _mysteryHere ? '#fff0be' : '#F5C542');
         l._pixiRareLabel.x = l.x;
         l._pixiRareLabel.y = l.y + (l.hasWeapon ? 48 : 38) + bob;
         l._pixiRareLabel.alpha = alpha;

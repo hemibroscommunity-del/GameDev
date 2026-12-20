@@ -92,6 +92,8 @@ import { riseMessage, risePaint } from './rises.js';   /* v2.3.3994: the rises (
 const TILE = PIXEL.groundTile;                                    /* 1024 px a swatch */
 /* v2.3.2982: the plan this worker lays -- the plan itself, or the big-town
    preview's (`?trial=wheel&bigtown`, plan.js bigTownPlan), chosen on init */
+import { marketPlan, dressMarket } from './marketOverlay.js';
+import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
 const WPA = PLAN.worldPxPerArtPx;                                 /* 1.5 game px a plan art px */
@@ -750,7 +752,8 @@ async function init(m) {
   const search = (m && m.search) || '';
   /* v2.3.3022: the standard plan, or the one `?bigtown` asks for (plan.js planFor)
      -- v2.3.3315: of the size the room plays (caps.wheelsize, worldTrial.js) */
-  PLAN = planFor(search, (m && m.size) | 0 || 1);
+  const base = planFor(search, (m && m.size) | 0 || 1);
+  PLAN = marketPlan(base, search);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */
   lean = !/(^|[?&])groundlean=(0|off|false)(&|$)/.test(search);
@@ -777,7 +780,7 @@ async function init(m) {
   const placing = placingOpts(search);
   let objects = null, ov = null, ovLands = null, baked = null;
   /* v2.3.3315: the baked set whose plan this is (placed.js: one a Wheel) */
-  const fp = planFingerprint(PLAN), set = placing.v ? null : PLACED_SETS.find((p) => p.plan === fp) || null;
+  const fp = planFingerprint(base), set = placing.v ? null : PLACED_SETS.find((p) => p.plan === fp) || null;
   if (set) {
     try {
       const got = await readPlaced(set);
@@ -806,6 +809,7 @@ async function init(m) {
     /* v2.3.2999: `?placing=2`, placing v2 (placing.js PLACING v2) */
     objects = placeObjects(PLAN, full, placing);
   }
+  if (PLAN !== base && objects.n) dressMarket(objects, mayorSpot(PLAN, view), porchRows(objects));
   objects.placeMs = Math.round(performance.now() - tp0);
   objects.baked = baked;
   objects.mayor = mayorSpot(PLAN, view);
@@ -1303,7 +1307,7 @@ async function chunk(m) {
   let late = null;
   for (const id of ids) if (swatches[id] && !tiles[id]) (late || (late = Object.create(null)))[id] = true;
   /* v2.3.3019: and the piece's water field, for the water's motion */
-  const out = composeGround(PLAN, bp, mm, rect, tiles, { scale: K, blends, late, waterField: W.waves ? { rivers: W.rivers } : null });
+  const out = composeGround(PLAN, bp, mm, rect, tiles, { scale: K, blends, late, waterField: W.waves ? { rivers: W.rivers, shelf: true } : null });
   /* v2.3.3994: the rises painted over it (`?climb=1`: core/rises.js) */
   if (W.climb) risePaint(PLAN, out.data, out.w, out.h, Math.round(rect.x), Math.round(rect.y), K);
   const under = underOf(out.mat, out.w);

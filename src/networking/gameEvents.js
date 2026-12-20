@@ -2894,6 +2894,7 @@ export function processGameEvent(type, payload, S, deps) {
                      trailing second pulse read as "the flash is delayed"
                      (owner report, first playtest).  Everything
                      echo-driven now sits behind the same gate. */
+                  if (hitM._paintedLook && payload.attackerId === S.myId && hitM._paintedHit === hitM._hitAnimStart) hitM._paintedCrit = !!payload.isCrit;
                   if (payload.attackerId !== S.myId || payload.ability || payload.thorns || payload.burst
                       || payload.splash /* v2.3.2481: a splashed neighbour has no local hit site of its own */
                       || payload.spark /* v2.3.3518: nor has a shock's spark */) {

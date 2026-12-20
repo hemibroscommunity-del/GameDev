@@ -111,7 +111,15 @@ export function stallSpots(c) {
   STALL_ROWS.forEach((row, j) => {
     row.forEach((name, i) => {
       if (!name) return;
-      out.set(name, { x: c.x + (i - (cols - 1) / 2) * STALL_COL, y: c.y + (j - (rows - 1) / 2) * STALL_ROW });
+      // The two south corner counters tuck in by 75 px to clear the
+      // Hotel roof while leaving both neighbours outside the tap radius.
+      const offset = name === 'Gavel Greg' || name === 'Diego' ? 0
+        : name === 'Farmer Bro' ? -210 : name === 'Deed Dave' ? 210
+          : (i - (cols - 1) / 2) * STALL_COL;
+      // Lil Bro's cross-town race follows y=-470. Leave the north
+      // straight between the counter fronts and the next row of Bros.
+      const row = j === 0 ? -600 : (j - (rows - 1) / 2) * STALL_ROW;
+      out.set(name, { x: c.x + offset, y: c.y + row });
     });
   });
   out.set(STALL_MAYOR_NAME, { x: c.x + STALL_MAYOR[0], y: c.y + STALL_MAYOR[1] });

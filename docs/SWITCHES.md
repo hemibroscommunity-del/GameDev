@@ -922,6 +922,8 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?noswim` | page | switch | v2.3.3003 | 2026-10-03 | present | logic |  | no | All the water is a wall again: no swimming. |
 | `?onepic` | page | switch | v2.3.4885 | 2026-11-12 (v2.3.4990) | =0 | memory |  | no | Every calm player is drawn in layers, not as one picture. |
 | `?onepicnear` | page | lever | v2.3.4885 |  | a number (0 to 999) | none |  | no | QA: keeps only the nearest N players layered, the rest a picture. |
+| `?paintedwild` | page | lever | v2.3.7173 |  | present | none |  | no | Preview the regional creature paintings alone. |
+| `?paintedworld` | page | lever | v2.3.7173 |  | present | none |  | no | Preview the painted marketplace, Bro and field art at the connected world size. |
 | `partydungeon` | worker | switch | v2.3.3573 | 2026-10-23 | false | logic |  | no | The Grotto of v2.3.3540 again, cap off. |
 | `?pinbar` | page | switch | v2.3.7400 | 2026-12-16 | =0 | logic |  | no | The world map's pin changes go back onto the map: "Remove blue" and "Remove red" at its top middle (sideways over the zoom buttons) and "Replace which pin?" as a card over it; not the header's chips, its Blue, Red and Cancel, and the zoom rail no pin control shares (game/mapPinBar.js; card PIN). |
 | `?placing` | page | lever | v2.3.2999 |  | =2 | none |  | no | A preview: the second placing of the world's objects, on the short world. |

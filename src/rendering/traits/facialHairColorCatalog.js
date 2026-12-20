@@ -7,6 +7,7 @@
  * `target` is the LIT beard color; null = the sprite's native color.
  */
 
+import { shadePaintedItem } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -63,6 +64,7 @@ export function onFacialHairColorChange(fn) {
 
 /* ── in-game recolored beard textures ── */
 const DIRS = ['east', 'north', 'northeast', 'south', 'southwest'];
+const FRONT = ['east', 'south', 'southwest'];
 /* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
                                    through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
                                    meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
@@ -115,10 +117,11 @@ function build(fhId, colorId) {
   const key = fhId + '/' + colorId;
   _cache[key] = 'loading';
   const tex = {};
-  _building[key] = Promise.all(DIRS.map(async dir => {
+  const faces = fhId === 'newbro-beard' ? DIRS : FRONT;
+  _building[key] = Promise.all(faces.map(async dir => {
     try {
-      const img = await loadImg(`/sprites/traits/facialhair/${fhId}/${dir}.png`);
-      const cv = recolorHairToCanvas(img, target);
+      const img = await loadImg(fhId === 'newbro-beard' ? `/sprites/newbro/beard/${dir}.png` : `/sprites/traits/facialhair/${fhId}/${dir}.png`);
+      const cv = fhId === 'newbro-beard' ? shadePaintedItem(img, fhId, target) : recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = litDeskTagFacing(t, 'facialhair', fhId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

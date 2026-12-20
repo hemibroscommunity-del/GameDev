@@ -11,6 +11,7 @@ import { onArtChange } from '@/rendering/traits/playerArt.js';   /* v2.3.1938; v
 import { onPatternChange } from '@/rendering/traits/patternCatalog.js';   /* v2.3.1941 */
 import { heightMul, PORTRAIT_FIT } from '@/rendering/traits/buildCatalog.js';   /* v2.3.1953 */
 import { townSkippedOnTheWay } from '@/game/wheelHome.js';   /* v2.3.3037: today's town is a stop on the way to the Wheel */
+import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 
 /* === characterCreatorEffects — effect bodies for the character creator ===
    v2.3.897: extracted verbatim from three BroTown.jsx useEffects (the
@@ -45,7 +46,7 @@ export function portraitLook(sel) {
   return {
     dir: sel.previewDir,
     skin: sel.skinSel, pants: sel.pantsSel, shoes: sel.shoesSel,
-    hair: sel.hairSel, hairColor: sel.hairSel === 'long' ? null : hairColorTarget(sel.hairColorSel),
+    hair: sel.hairSel, hairColor: !paintedBroOn && sel.hairSel === 'long' ? null : hairColorTarget(sel.hairColorSel),
     facialHair: sel.facialHairSel, facialHairColor: facialHairColorTarget(sel.beardColorSel),
     headwear: sel.headwearSel, hatColor: hatColorTarget(sel.hatColorSel, sel.headwearSel), /* v2.3.1927 */
     eyewear: sel.eyewearSel,   /* v2.3.2361 */
@@ -572,7 +573,7 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
    picked. No cleanup. */
 export function clampLongHairColor(hairSel, hairColorSel, setHairColorSel) {
   var LONG_HAIR_COLORS = ['black'];
-  if (hairSel === 'long' && LONG_HAIR_COLORS.indexOf(hairColorSel) === -1) {
+  if (!paintedBroOn && hairSel === 'long' && LONG_HAIR_COLORS.indexOf(hairColorSel) === -1) {
     setHairColor(LONG_HAIR_COLORS[0]); setHairColorSel(LONG_HAIR_COLORS[0]);
   }
 }

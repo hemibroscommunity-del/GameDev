@@ -15,6 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
+import { paintedTraitId, isPaintedItem, shadePaintedItem } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -180,6 +181,10 @@ function traitUrlHi(cat, id, dir) {
 /* Try hi-res, fall back to the shipped frame.  A missing hi/ file is an
    expected, silent outcome — not every id has one. */
 function loadTraitBest(cat, id, dir) {
+  // The original beard ends at the cheek. Only the painted Bro has
+  // rear beard pictures. Omit both the hi-res request and its fallback.
+  if (cat === 'facialhair' && id === 'beard' && (dir === 'north' || dir === 'northeast')) return Promise.resolve(null);
+  if (isPaintedItem(id)) return loadImage(traitUrl(cat, id, dir)).catch(() => null);
   return loadImage(traitUrlHi(cat, id, dir)).catch(() => loadImage(traitUrl(cat, id, dir))).catch(() => null);
 }
 
@@ -545,7 +550,7 @@ if (typeof window !== 'undefined') {
 
 export async function drawCharacterPortrait(canvas, opts) {
   if (!canvas) return;
-  const { skin, pants, shoes, hair, hairColor, facialHair: _fhWorn, facialHairColor, headwear, hatColor, eyewear, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
+  const { skin, pants, shoes, hair: _hairWorn, hairColor, facialHair: _fhWorn, facialHairColor, headwear: _hatWorn, hatColor, eyewear: _ewWorn, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
   /* v2.3.1580 (owner: traits still soft after the v2.3.1579 re-bake).
      OPT-IN supersampling.  This canvas has always composited at a fixed
      256 with no devicePixelRatio scaling -- the WORLD canvas is DPR-aware
@@ -614,6 +619,9 @@ export async function drawCharacterPortrait(canvas, opts) {
      where laid in (newBroGearSheets.js; WORN ARMOUR below).  Off, not a
      byte of this changes. */
   const _nb = newBroPortrait(opts);
+  const hair = paintedTraitId('hair', _hairWorn, _nb);
+  const headwear = paintedTraitId('headwear', _hatWorn, _nb);
+  const eyewear = paintedTraitId('eyewear', _ewWorn, _nb);
   const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
   const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
   const wantHair = hair && hair !== 'none';
@@ -687,7 +695,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     wantHw ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
     /* v2.3.1109: one shared recolour reference across the hat's facings so the
        preview's hat shade is identical per angle AND matches the in-game hat. */
-    (wantHw && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
+    (wantHw && !isPaintedItem(headwear) && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
     /* v2.3.2361: eyewear, in the same concurrent batch -- hi/ 256 art first,
        the 128 frame as fallback, exactly like the beard above it. */
     wantEw ? loadTraitBest('eyewear', eyewear, DIR) : null,
@@ -696,7 +704,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        same pooling the hat gets two entries up (v2.3.1109) and for the same
        reason -- keyed per facing the chosen colour lands on a different tone
        per angle, so the glasses would change shade as the preview rotates. */
-    (wantEw && eyewearColor) ? getEyewearRef(eyewear).catch(() => 0) : 0,
+    (wantEw && !isPaintedItem(eyewear) && eyewearColor) ? getEyewearRef(eyewear).catch(() => 0) : 0,
     /* v2.3.2643: the eye style, in the same batch and for the same reason --
        it is a face layer, so a sequential await would show the portrait blink
        its real eyes before the style lands on them.
@@ -813,7 +821,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   /* v2.3.7165: his figure is the same size in every facing (newBroStand.js
      ROWS): one zoom, 204 px tall, between today's facings (198 to 213), his
      boots no lower than today's south's */
-  const Z = 1.06 * (_nb ? 1.03 : (_DIRZOOM[DIR] || 1)), ZCX = FRAME / 2, ZCY = 64, YOFF = 10;
+  const Z = 1.06 * (_nb ? 1.03 : (_DIRZOOM[DIR] || 1)), ZCX = FRAME / 2, ZCY = 64, YOFF = headwear === 'painted-wizard-hat' ? 13 : 10;
   if (_mirror) { ctx.translate(FRAME, 0); ctx.scale(-1, 1); }
   ctx.translate(0, YOFF);
   ctx.translate(ZCX, ZCY);
@@ -1251,7 +1259,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (!(await _turn())) return;   /* v2.3.5042 */
   const _beardOverHat = wantHw && headwearBehindBeard(headwear);
   const drawBeard = () => {
-    if (fhImg && fhMeta) placeTrait(ctx, facialHairColor && facialHair === _fhWorn ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
+    if (fhImg && fhMeta) placeTrait(ctx, facialHair !== _fhWorn ? shadePaintedItem(fhImg, facialHair, facialHairColor) : facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
   if (!_beardOverHat) drawBeard();
   /* v2.3.1959: the hat's hair-dependent adjustments — the float lift and the
@@ -1259,13 +1267,13 @@ export async function drawCharacterPortrait(canvas, opts) {
      and the hat itself.  They used to be computed only at the hat's own
      placement line below, which is how the mask ended up landing somewhere
      the hat was not. */
-  const _hwFit = hatHairFit(headwear, hwMeta, hair, hairMeta, 'stand', DIR, DIR);
+  const _hwFit = isPaintedItem(headwear) ? { dy256: 0, mulX: 1 } : hatHairFit(headwear, hwMeta, hair, hairMeta, 'stand', DIR, DIR);
   if (hairImg && hairMeta) {
     /* Render hair to its own canvas so it can be clipped to the hat's
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(recolorHairToCanvas(hairImg, hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
       const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
@@ -1328,14 +1336,14 @@ export async function drawCharacterPortrait(canvas, opts) {
      it is drawn beside does not change, which is the exact failure the part
      label was added to avoid: a control that says what it paints and then
      paints nothing. */
-  if (ewImg && ewMeta) placeTrait(ctx, eyewearColor ? recolorHairToCanvas(ewImg, eyewearColor, ewRef) : ewImg, ewMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+  if (ewImg && ewMeta) placeTrait(ctx, isPaintedItem(eyewear) ? shadePaintedItem(ewImg, eyewear, eyewearColor) : eyewearColor ? recolorHairToCanvas(ewImg, eyewearColor, ewRef) : ewImg, ewMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
   /* v2.3.1493: same `solid` gate as getColoredHatTextures -- without it the
      creator preview would still show a recolored hat the game refuses to
      render, which is worse than not offering the color at all. */
   const _hwCol = hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear));
   /* v2.3.1943: the band refit, same numbers the world renderer uses — and
      since v2.3.1959 the same object the hair mask above was placed with. */
-  if (hwImg && hwMeta) placeTrait(ctx, _hwCol ? recolorHairToCanvas(hwImg, hatColor, hatRef) : hwImg, hwMeta, crown, DIR,
+  if (hwImg && hwMeta) placeTrait(ctx, isPaintedItem(headwear) ? shadePaintedItem(hwImg, headwear, hatColor) : _hwCol ? recolorHairToCanvas(hwImg, hatColor, hatRef) : hwImg, hwMeta, crown, DIR,
     _hwFit.dy256, _hwFit.mulX, _hf); /* v2.3.1561; v2.3.1943; v2.3.7165 _hf */
   /* v2.3.1934: the beard goes on LAST for draping headwear.  Deliberately
      after the hair-clip block as well, so the beard is not clipped to the
@@ -1408,8 +1416,11 @@ export async function drawCharacterPortrait(canvas, opts) {
  *  wait on the network.  The promise caches above make the subsequent draws
  *  hit memory; expected misses (e.g. hairmask 404s) are harmless. */
 export function prewarmPortraitDirs(opts) {
-  const { hair, facialHair, headwear, eyewear, eyeStyle, species } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2643: + eyeStyle; v2.3.2682: + species */
+  const { hair: _hairWorn, facialHair, headwear: _hatWorn, eyewear: _ewWorn, eyeStyle, species } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2643: + eyeStyle; v2.3.2682: + species */
   const _nb = newBroPortrait(opts);   /* v2.3.7165: ?newbro=1, his standing: what the draw loads, and only that */
+  const hair = paintedTraitId('hair', _hairWorn, _nb);
+  const headwear = paintedTraitId('headwear', _hatWorn, _nb);
+  const eyewear = paintedTraitId('eyewear', _ewWorn, _nb);
   if (!_nb && species && species !== 'none') loadSpeciesArt(species);   /* v2.3.2682: every facing's art in one go */
   /* v2.3.2516: the cape too.  ANIMATION PRELOADING IS LAW (CLAUDE.md): a cape
      that fetched on the first rotate would pop in over a figure the player is

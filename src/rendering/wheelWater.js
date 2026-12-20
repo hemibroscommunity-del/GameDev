@@ -145,41 +145,6 @@ vec2 vn2(vec2 p)
 {
     return vec2(vn(p), vn(p + vec2(19.19, 7.73))) * 2.0 - 1.0;
 }
-/* CAUSTICS (v2.3.3021): a cell's point, circling on its own clock */
-vec2 cpt(vec2 c, float t)
-{
-    vec2 r = h22(c + 3.71);
-    float a = 6.2832 * r.x + t * (0.45 + 0.5 * r.y);
-    return c + 0.5 + 0.30 * vec2(cos(a), sin(a * 1.13 + r.y * 3.0));
-}
-/* how near p lies to the line between two cells: the nearest point's
-   distance over the next nearest's -- 1 on the line.  Its lines of equal
-   value round a point are circles (Apollonius), so the cells come out ROUND,
-   as the light on a bottom does, not the straight-sided cells of the usual
-   cellular noise (F2 - F1), a honeycomb again */
-/* v2.3.7193: squared-distance ratio (f1^2 / f2^2) removes all 9 sqrt() calls
-   per water pixel — callers compare against 0.81 (0.90^2) and 0.64 (0.80^2). */
-float cellEdgeSq(vec2 p, float t)
-{
-    vec2 c = floor(p);
-    float f1 = 81.0;
-    float f2 = 81.0;
-    for (int j = -1; j <= 1; j++) {
-        for (int i = -1; i <= 1; i++) {
-            vec2 dv = p - cpt(c + vec2(float(i), float(j)), t);
-            float d2 = dot(dv, dv);
-            if (d2 < f1) { f2 = f1; f1 = d2; } else if (d2 < f2) { f2 = d2; }
-        }
-    }
-    return f1 / max(f2, 1e-8);
-}
-/* how far from the drawn shore, in game px (ground.js: R = output px x 12,
-   two output px a game px), at a world point near this fragment */
-float shoreAt(vec2 w)
-{
-    return texture(uField, vUV + (w - vWorld) * uUvPerPx).r * 10.625;
-}
-
 void main(void)
 {
     vec4 f = texture(uField, vUV);
@@ -233,88 +198,41 @@ void main(void)
        pixel): Pa is the middle of the one this fragment lies in, dq how far
        that is from the shore */
     vec2 Pa = (floor(vWorld * 2.0) + 0.5) * 0.5;
-    float dq = shoreAt(Pa);
+    // The shore field already sampled above is continuous in world space.
+    float dq = d;
     float light = 0.0;
     float foam = 0.0;
-
-    /* CAUSTICS (v2.3.3021): the light the surface's ripples throw on the
-       bottom -- the web the owner's pictures held still, which read as a
-       honeycomb ("needs to change to mimic water movement"), taken out of
-       them by the ground worker (ground.js CALM WATER) and drawn here
-       MOVING: round cells that swell, shrink and re-form, each cell's point
-       circling on its own clock, their lines bent by a slow warp and a
-       quicker wobble so they curve, and stretches of web fading out and back
-       as a slow noise drifts over them -- never a whole honeycomb at once.
-       One size of cell everywhere (42 game px), so the web runs on unbroken
-       where the shallows meet the sea: brightest in the shallows, a little
-       less on fresh water, on the open sea faint and in pieces (light fades
-       with depth: a whole web out there read as cracked glass), none on a
-       running river (its streaks and flecks, below).  Two shades
-       a picture px, as the pictures drew theirs: a line and its glow. */
-    float cg = (0.09 * sea + 0.46 * shallow + 0.38 * fresh) * (1.0 - smoothstep(0.02, 0.10, sp)) * uCaustics * min(k, 1.25);
-    if (cg > 0.0) {
-        vec2 p = Pa / 42.0;
-        /* v2.3.3448: the stretches of web faded right out (brk exactly 0:
-           about half the open sea at any moment, a fifth of the shallows and
-           fresh water) are not worked out -- the web was mixed in at 0 there,
-           so the picture is the same to the bit.  The bend, the wobble and the
-           nine cells were most of this program's work */
-        float brk = smoothstep(0.30 + 0.18 * sea, 0.70 + 0.10 * sea, vn(p * 0.9 + vec2(t * 0.10 + 3.3, -t * 0.06)));
+    float bank = 1.0 - smoothstep(0.8, 9.5, dq);
+    float strength = min(k, 1.0);
+    // Shorter optical path over the shelf. Retain the painted bottom.
+    col = mix(col, col * vec3(1.10, 1.16, 1.07) + vec3(0.037, 0.053, 0.028),
+              bank * strength * (1.0 - 0.34 * fresh));
+    // Between the authored turquoise shallows and the blue sea, let the
+    // bottom fall out of sight. The field's G channel already arrives here.
+    if (f.g > 0.667 && f.g < 0.999 && !river) {
+        float z = clamp(3.0 * f.g - 2.0, 0.0, 1.0);
+        float blend = 1.0 - abs(z * 2.0 - 1.0);
+        vec3 shelf = mix(vec3(0.11, 0.70, 0.67), vec3(0.01, 0.22, 0.57), z);
+        shelf += vec3(-0.045, 0.033, 0.085) * blend + 0.024 * off.y;
+        col = mix(col, shelf, smoothstep(0.0, 0.91, blend) * strength);
+    }
+    if (!river) {
+        // The same moving surface refracts the ground, catches the light
+        // and focuses broken caustics. No 3x3 neighbour search or reflection map.
+        vec2 slope = off / max(amp, 0.25);
+        float facing = dot(slope, vec2(0.39, -0.92));
+        float crest = smoothstep(0.36, 0.81, facing);
+        float tilt = smoothstep(-0.53, 0.73, facing);
+        col *= 1.0 + (tilt - 0.5) * (0.13 + 0.075 * sea) * strength;
+        light += crest * crest * (0.34 - 0.18 * fresh) * smoothstep(1.5, 4.0, dq);
+        float brk = uCaustics * strength * (0.032 * sea + 0.30 * shallow + 0.18 * fresh);
         if (brk > 0.0) {
-            vec2 bend = vec2(vn(p * 0.45 + vec2(t * 0.05, 0.0)), vn(p * 0.45 + vec2(19.19, 7.73 - t * 0.04))) * 2.0 - 1.0;
-            vec2 wob = vec2(vn(p * 2.1 + vec2(t * 0.21 + 5.1, 0.0)), vn(p * 2.1 + vec2(11.3, -t * 0.17))) * 2.0 - 1.0;
-            float q2 = cellEdgeSq(p + 0.30 * bend + 0.07 * wob, t);
-            float web = step(0.81, q2) + 0.45 * step(0.64, q2) * step(q2, 0.81);
-            col = mix(col, vec3(0.86, 0.98, 1.0), clamp(web * brk * cg, 0.0, 0.9));
-        }
-    }
-
-    /* SPARKLES: one cell in three or so holds one, which flashes now and
-       then -- a 3 x 3 px heart, arms that grow to 4 game px and the X's
-       ticks at its brightest */
-    vec2 gcs = vec2(26.0, 26.0);
-    vec2 gc = floor(Pa / gcs);
-    if (dq > 2.5 && h12(gc + 17.17) < 0.32) {
-        vec2 gr = h22(gc);
-        float per = 2.4 + 3.2 * gr.y;
-        float u = fract(t / per + gr.x * 3.7);
-        if (u < 0.12) {
-            float lit = sin(3.14159 * u / 0.12);
-            vec2 c = (floor((gc + 0.2 + 0.6 * gr) * gcs * 2.0) + 0.5) * 0.5;
-            vec2 o = abs(Pa - c);
-            float arm = 0.5 + 3.5 * lit;
-            float core = step(o.x, 0.6) * step(o.y, 0.6);
-            float bar = max(step(o.x, 0.1) * step(o.y, arm), step(o.y, 0.1) * step(o.x, arm));
-            float tip = bar * (1.0 - 0.55 * max(o.x, o.y) / max(arm, 0.5));
-            float tick = step(abs(o.x - o.y), 0.1) * step(0.4, o.x) * step(o.x, 1.1 * lit);
-            light += max(core, max(tip, 0.6 * tick)) * lit * (river ? 0.6 : 1.0) * (1.0 * sea + 0.9 * shallow + 0.75 * fresh);
-        }
-    }
-
-    /* CRESTS: on the sea, the shallows and still fresh water, short bowed
-       lines of light come up, stretch, drift a few px downwind and go --
-       in staggered rows, each in its own time */
-    if (!river && dq > 3.0) {
-        vec2 ccs = vec2(46.0, 21.0);
-        float row = floor(Pa.y / ccs.y);
-        float sh = fract(row * 0.5) * ccs.x;
-        float cx = floor((Pa.x + sh) / ccs.x);
-        vec2 cid = vec2(cx, row);
-        if (h12(cid + 41.3) < 0.62) {
-            vec2 r = h22(cid + 7.1);
-            float per = 3.0 + 2.2 * r.x;
-            float u = fract(t / per + r.y * 4.3);
-            if (u < 0.66) {
-                float s = u / 0.66;
-                float a = sin(3.14159 * s);
-                float L = (3.0 + 4.5 * h12(cid + 2.2)) * (0.4 + 0.6 * a);
-                vec2 c = vec2((cx + 0.15 + 0.7 * r.x) * ccs.x - sh + 6.0 * (s - 0.5), (row + 0.3 + 0.4 * r.y) * ccs.y);
-                vec2 o = Pa - c;
-                float xn = o.x / L;
-                float yy = o.y - 0.75 * xn * xn;
-                float cr = step(abs(xn), 1.0) * step(abs(yy), 0.5) + 0.45 * step(abs(xn), 0.7) * step(abs(yy - 1.0), 0.3);
-                light += cr * a * (0.42 * sea + 0.24 * shallow + 0.28 * fresh);
-            }
+            vec2 q = Pa * vec2(0.106, 0.143) + 1.6 * slope;
+            float a = sin(q.x + q.y * 0.57 - 0.81 * t);
+            float b = sin(q.y - q.x * 0.52 + 0.68 * t);
+            float band = 1.0 - smoothstep(0.012, 0.24, abs(a * b + 0.16 * facing));
+            float caustic = band * smoothstep(0.06, 0.66, abs(a - b));
+            col = mix(col, vec3(0.73, 1.0, 0.93), caustic * brk);
         }
     }
 
@@ -336,16 +254,17 @@ void main(void)
         float ui = clamp(u / 0.6, 0.0, 1.0);
         float dc = D0 * (1.0 - ui * ui);
         float wC = mix(0.55, 1.1, surf);
-        float seg = step(0.32, vn(Pa * 0.085 + vec2(floor(cyc) * 7.31, 0.0)));
-        float rise = smoothstep(0.0, 0.12, u) * step(u, 0.6);
-        foam += step(abs(dq - dc), wC) * rise * mix(0.45, 1.0, seg) * mix(0.55, 1.0, surf);
+        float seg = smoothstep(0.20, 0.79, vn(Pa * 0.115 + off * 0.24 + vec2(0.11 * t, -0.17 * t)));
+        float rise = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.51, 0.68, u));
+        float front = 1.0 - smoothstep(0.14, wC + 0.62, abs(dq - dc));
+        foam += front * rise * mix(0.24, 0.94, seg) * mix(0.34, 1.0, surf);
         /* the wave's wash behind its line as it comes, thin foam */
         foam += step(dc + wC, dq) * step(dq, dc + wC + 2.5 * ui) * rise * ui * 0.3 * surf;
         float landed = smoothstep(0.52, 0.62, u) * (1.0 - smoothstep(0.62, 1.0, u));
-        foam += step(dq, mix(1.4, 3.2, surf)) * landed * mix(0.5, 1.0, surf);
+        foam += (1.0 - smoothstep(0.38, mix(1.8, 3.9, surf), dq)) * landed * mix(0.40, 1.0, surf) * (0.41 + 0.59 * seg);
         foam += step(dq, 1.0) * mix(0.25, 0.45, surf);
         float ub = clamp((u - 0.64) / 0.32, 0.0, 1.0);
-        float back = step(abs(dq - (1.2 + 4.5 * ub)), 0.5) * (1.0 - ub) * step(0.64, u);
+        float back = (1.0 - smoothstep(0.05, 0.94, abs(dq - (1.2 + 4.5 * ub)))) * (1.0 - ub) * smoothstep(0.59, 0.68, u);
         foam += back * 0.6 * mix(seg, 1.0, 0.4) * mix(0.4, 1.0, surf);
     }
 
@@ -397,7 +316,7 @@ void main(void)
             if (u < 0.42) {
                 float s = u / 0.42;
                 vec2 c = (floor((rc + 0.25 + 0.5 * rr) * 80.0) + 0.5) * 0.5;
-                float rad = length(Pa - c);
+                float rad = length((Pa - c) * vec2(1.0, 1.34));
                 float ring = step(abs(rad - (1.0 + 10.0 * s)), 0.5)
                            + 0.6 * step(0.28, s) * step(abs(rad - (1.0 + 10.0 * (s - 0.28))), 0.4);
                 light += min(ring, 1.0) * (1.0 - s) * 0.5;
@@ -434,21 +353,8 @@ void main(void)
 }
 `;
 
-/* ═══ v2.3.3448: THE WEB OF LIGHT WORKED OUT ONLY WHERE IT SHOWS ═══
-   The owner: "iterate on what best improves framerate without loss of quality
-   (or negligible loss) for phone gameplay (iPhone, android)".  The moving web
-   (v2.3.3021) fades in and out in big stretches as a slow noise drifts over
-   it (`brk`), and where it is faded right out it was still worked out --
-   the bend, the wobble and nine cells, most of the program's work -- then
-   mixed in at 0.  Those stretches are skipped now (the `if (brk > 0.0)`
-   above): about half the open sea at any moment, a fifth of the shallows and
-   fresh water, in patches some 50 game px across, so a phone's chip skips
-   them a whole group of pixels at a time.  The picture is the same to the bit
-   (mixing in 0 leaves a colour as it is).  WEB_ALL is the program as it was,
-   for comparison: `?webskip=0` in the address, `window.__btWaves.webAll(on)`
-   live (mp-wheelwaves draws the water both ways and wants 0 px apart).  This
-   test box draws in software, which works out every branch for every pixel,
-   so only a phone's frame rate can show the saving. */
+/* Preserve the original skip probe. With caustics off, evaluating the
+   unused bands and multiplying by zero must match skipping them. */
 const WEB_SKIP = '        if (brk > 0.0) {';
 function fragOf(all) {
   if (FRAG.indexOf(WEB_SKIP) < 0) throw new Error('the water program changed: its skip needs the same edit');

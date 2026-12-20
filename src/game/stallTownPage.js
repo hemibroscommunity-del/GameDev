@@ -9,7 +9,7 @@
 import { swHas } from './switches.js';
 import { stallSpots, STALL_MAYOR_NAME, hasStall } from './stallTown.js';
 
-const ON = (() => { try { return swHas('stalltown'); } catch (e) { return false; } })();
+const ON = (() => { try { return swHas('stalltown') || swHas('paintedworld'); } catch (e) { return false; } })();
 
 /** This page is the stall town (`?stalltown`, read once). */
 export function stallTownOn() { return ON; }

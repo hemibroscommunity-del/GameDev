@@ -397,7 +397,7 @@ function onMessage(m, resolveInit, rejectInit) {
     _info = m;
     /* v2.3.7060: in the stall town (`?stalltown`, game/stallTown.js) each
        building's door is the stall of the one who keeps it */
-    if (swHas('stalltown') && m.objects && m.objects.mayor) m.objects.doors = stallDoors(m.objects.mayor);
+    if ((swHas('stalltown') || swHas('paintedworld')) && m.objects && m.objects.mayor) m.objects.doors = stallDoors(m.objects.mayor);
     _grid = lazyGrid(m.walk.cols, m.walk.rows, m.walk.block, wheelSwimOn(), m.rises || null);
     _overview = overviewCanvas(m.overview);
     _overviewLands = landsCanvas(m.overview, m.overviewLands);

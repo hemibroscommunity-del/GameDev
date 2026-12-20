@@ -8,6 +8,7 @@
  * `target` is the LIT hat color; null = the sprite's native color.
  */
 
+import { isPaintedItem, originalItemId, shadePaintedItem } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -67,7 +68,7 @@ export function hatColorsFor(hatId) {
    no hat in hand keeps the behaviour it always had. */
 export function hatColorTarget(id, hatId) {
   if (!recolorEnabled('hat')) return null;  /* v2.3.1494 */
-  if (hatColorExcluded(hatId, id)) return null;
+  if (hatColorExcluded(originalItemId(hatId), id)) return null;
   const e = HAT_COLOR_CATALOG.find(c => c.id === id);
   return (e && e.target) || null;
 }
@@ -215,7 +216,7 @@ function build(hatId, colorId) {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
     let prof;
-    try { prof = _refCache[hatId] || (_refCache[hatId] = _pooledProfile(loaded.map(l => l.img), hatId)); } catch (e) { prof = undefined; }
+    if (!isPaintedItem(hatId)) try { prof = _refCache[hatId] || (_refCache[hatId] = _pooledProfile(loaded.map(l => l.img), hatId)); } catch (e) { prof = undefined; }
     for (const { dir, img } of loaded) {
       if (!img) continue; /* dir missing -> renderer falls back */
       /* v2.3.4368: a try per facing, as hair and beard have: one facing that
@@ -223,7 +224,7 @@ function build(hatId, colorId) {
          never rebuilt or evicted, every facing in its native colour (sweep
          V18 R8-11) */
       try {
-        const cv = recolorHairToCanvas(img, target, prof);
+        const cv = isPaintedItem(hatId) ? shadePaintedItem(img, hatId, target) : recolorHairToCanvas(img, target, prof);
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
         tex[dir] = litDeskTagFacing(t, 'headwear', hatId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

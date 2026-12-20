@@ -109,6 +109,7 @@ export function paletteFileFor(url) {
   if (!paletteOn()) return null;
   const { query } = split(url);
   const p = pathOf(url);
+  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page' };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
   /* v2.3.7199: townPlots (town farm plots) and trees (wood-*.png) are never read on

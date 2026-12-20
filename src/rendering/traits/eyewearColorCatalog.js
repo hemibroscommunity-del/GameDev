@@ -48,6 +48,7 @@
  * gold rim stays the gold rim even if the dark keyline grows past it.
  */
 
+import { isPaintedItem, originalItemId, shadePaintedItem } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -108,6 +109,7 @@ export function eyewearColorsFor(id) {
 }
 
 export function eyewearColorTarget(colorId, id) {
+  id = originalItemId(id);
   if (!recolorEnabled('eyewear')) return null;
   if (id && !eyewearPaints(id)) return null;
   if (eyewearColorExcluded(id, colorId)) return null;
@@ -147,7 +149,7 @@ const DIRS = ['east', 'northeast', 'south', 'southwest'];
    colour. */
 const OMITS = Object.create(null);   /* rule 4: id-keyed map */
 OMITS['golden-monocle'] = ['northeast'];
-const dirsFor = (id) => (OMITS[id] ? DIRS.filter((d) => OMITS[id].indexOf(d) < 0) : DIRS);
+const dirsFor = (id) => isPaintedItem(id) ? [...DIRS, 'north'] : (OMITS[id] ? DIRS.filter((d) => OMITS[id].indexOf(d) < 0) : DIRS);
 /* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
                                    through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
                                    meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
@@ -228,7 +230,7 @@ function build(id, colorId) {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
     let prof;
-    try { prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id)); } catch (e) { prof = undefined; }
+    if (!isPaintedItem(id)) try { prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id)); } catch (e) { prof = undefined; }
     for (const { dir, img } of loaded) {
       if (!img) continue;   /* dir missing -> the renderer falls back to native art */
       /* v2.3.4368: a try per facing, as hair and beard have: one facing that
@@ -236,7 +238,7 @@ function build(id, colorId) {
          never rebuilt or evicted, every facing in its native colour (sweep
          V18 R8-11) */
       try {
-        const cv = recolorHairToCanvas(img, target, prof);
+        const cv = isPaintedItem(id) ? shadePaintedItem(img, id, target) : recolorHairToCanvas(img, target, prof);
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
         tex[dir] = litDeskTagFacing(t, 'eyewear', id, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */

@@ -13,7 +13,12 @@
 const _queue = [];
 let _notify = null;
 
+// The gear panel may already be open when an answer arrives. The stash
+// arrays are mutable, so they do not by themselves wake a resting panel.
+const bagViews = new Set();
 export const revealBus = {
+  onBagChange(fn) { bagViews.add(fn); return () => bagViews.delete(fn); },
+  bagChanged() { for (const fn of bagViews) fn(); },
   /* Called from the socket handler.  Accepts the server's array verbatim. */
   push(list) {
     if (!Array.isArray(list) || !list.length) return;

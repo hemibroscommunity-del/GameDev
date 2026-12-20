@@ -69,7 +69,7 @@ export function itemActionList(target, card) {
   if (a.capeOff) add('capeOff', 'Unequip', 'danger');
   /* v2.3.4012: a "?" piece's Reveal leads, its Equip (which reveals first)
      beside it, no longer the primary */
-  if (a.reveal) add('reveal', 'Reveal', 'primary', { attrs: { 'data-reveal': '' } });
+  if (a.reveal) add('reveal', 'Identify', 'primary', { attrs: { 'data-reveal': '' } });
   if (a.equip) add('equip', 'Equip', a.reveal ? undefined : 'primary');
   if (a.unequip) add('unequip', 'Unequip', 'danger');
   if (a.sell) {

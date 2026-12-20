@@ -2,7 +2,7 @@
  *
  * The owner, about 14:47 UTC 2026-12-02, "Yes" to a preview of a small
  * BroTown of vendor stalls on its own address (`?stalltown`), the live game
- * unchanged.  This suite plays the page's rule (no worker code: it imports
+ * unchanged.  This suite plays the page's rule and the service radii (it imports
  * src/game/stallTown.js, src/data/wheelBuildingDoors.js and the plan):
  *
  *   1. every townsperson of WHEEL_TOWNSFOLK and Mayor Bro has ONE place, and
@@ -192,6 +192,53 @@ for (let i = 0; i < boxes.length; i++) {
   }
 }
 ok('7. no picture over another, over the market, or over a keeper in front of it', clash.length === 0, clash);
+
+// Opening a vault can succeed anywhere. Transfers and hotel rest check
+// the player's centre against fixed server coordinates. Check the entire
+// Enter circle in both rooms, including the offset from boots to centre.
+const { bankMethods } = await import('../src/bank.js');
+const { restMethods } = await import('../src/rest.js');
+for (const centre of [21504, 87168]) {
+  const room = { _wheelT: () => ({ WHEEL_CENTRE: [centre, centre] }) };
+  const entries = ST.stallDoors({ x: centre, y: centre });
+  for (const id of ['bank', 'hotel']) {
+    const at = entries.find(d => d.id === id);
+    const allowed = ps => id === 'bank' ? bankMethods._bankPlaceOk.call(room, ps)
+      : restMethods._restPlaceOk.call(room, ps, id);
+    let fits = !!at;
+    for (const lift of [0, 52, 96]) for (let i = 0; i < 360 && fits; i++) {
+      const a = i * Math.PI / 180;
+      fits = allowed({ z: 'wheel', x: at.x + Math.cos(a) * WD.WHEEL_DOOR_REACH,
+        y: at.y + Math.sin(a) * WD.WHEEL_DOOR_REACH - lift });
+    }
+    ok('8. ' + id + ' approach inside the server service radius on Wheel ' + centre, fits);
+    ok('8. ' + id + ' still refuses remote use', !allowed({ z: 'wheel', x: centre, y: centre }));
+  }
+}
+
+// The Worker accepts the start in a small disc, then judges each segment
+// against its ordered flags. Exercise the real handlers from Lil Bro's feet.
+const { raceMethods } = await import('../src/race.js');
+for (const centre of [21504, 87168]) {
+  const at = ST.stallSpots({ x: centre, y: centre }).get('Lil Bro');
+  const ps = { z: 'wheel', ...at, _quests: { race_1: 'active' } };
+  let credit = '';
+  const room = { ...raceMethods, _wheelT: () => ({ WHEEL_CENTRE: [centre, centre] }),
+    playerState: { runner: ps }, _raceSend() {},
+    _creditQuestObjective(_, task) { credit = task; } };
+  const state = room._handleRaceStart({ id: 'runner' });
+  ok('9. race starts at Lil Bro on Wheel ' + centre, !!state);
+  if (!state) continue;
+  ps._race.t0 = Date.now() - 1;
+  let result;
+  for (const [x, y] of state.flags) {
+    const { x: fromX, y: fromY } = ps;
+    ps.x = x;
+    ps.y = y;
+    result = room._raceOnMove('runner', ps, fromX, fromY);
+  }
+  ok('9. the ordered flags credit a completed lap', result?.won === true && credit === 'race');
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

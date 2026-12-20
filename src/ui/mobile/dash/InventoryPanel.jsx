@@ -43,6 +43,7 @@ import { setDropThumbs } from '@/game/dropLook.js';   /* v2.3.3473: a dropped it
 import { GEM_ELEMENTS, gemRawKey, gemCutKey, gemName, gemIcon, parseGemKey } from '@/data/gems.js';   /* v2.3.3516: gems are bag items */
 import { shardByKey } from '@/data/shards.js';   /* v2.3.3861: only a shard the game has gets a picture */
 import { fishPlainKey, fishArtStyle, fishVariantOf, FISH_VARIANT_NAMES } from '@/data/fishVariants.js';   /* v2.3.4036: the rare fish -- the species' picture, washed pale or badged L, and their names */
+import { itemKind } from '../../reveal/identify.js';
 import { shownUnrevealed } from '@/game/revealBag.js';   /* v2.3.4012: a mystery piece waits in the bag as a "?" */
 import { UnrevealedMark } from '@/ui/reveal/UnrevealedMark.jsx';
 import { AFTER_PAINT } from '../../afterPaint.js';   /* v2.3.6281: the first measure off the commit (card HB2 PR 2) */
@@ -1470,6 +1471,7 @@ const StashTile = ({ kind, obj, index, count, style: styleOverride, onSelect, se
      rare-blue edge -- "rare or better" is all anyone knows yet, the pile's
      own promise (game/revealBag.js) */
   const hidden = shownUnrevealed(kind, index, obj);
+  const sealedName = hidden ? itemKind(kind === 'stashLegs' ? 'legs' : kind === 'stashArmor' ? 'armor' : obj?.type) + ' ?' : '';
   const q = hidden ? 'rare' : (obj && obj.quality);
   const color = q === 'rare' ? '#5B99DE'
     : q === 'elite' ? '#E8893A'   /* v2.3.3142: orange, the owner's */
@@ -1506,14 +1508,17 @@ const StashTile = ({ kind, obj, index, count, style: styleOverride, onSelect, se
       touchAction: 'manipulation',
       /* v2.3.1350: row-fit override from the measured items grid. */
       ...(styleOverride || {}),
-    }} title={(obj && obj.name) || (kind === 'stashShield' ? say(SAY, 'inventoryDash.shield') : kind === 'stashArmor' ? say(SAY, 'inventoryDash.armor') : kind === 'stashLegs' ? say(SAY, 'inventoryDash.greaves') : say(SAY, 'inventoryDash.weapon'))}>
+    }} title={sealedName || (obj && obj.name) || (kind === 'stashShield' ? say(SAY, 'inventoryDash.shield') : kind === 'stashArmor' ? say(SAY, 'inventoryDash.armor') : kind === 'stashLegs' ? say(SAY, 'inventoryDash.greaves') : say(SAY, 'inventoryDash.weapon'))}>
       {/* v2.3.2815: gear catches the light now and then (bagLife.js); a
           rare-or-better piece a little more often (data-life-q) */}
+      {hidden && <span aria-hidden="true" style={{ position: 'absolute', inset: 1,
+        background: 'radial-gradient(ellipse, #ebcd92 0%, #ab976e 41%, #62544044 72%, transparent 85%)',
+        borderRadius: 'inherit', pointerEvents: 'none' }} />}
       {thumb
         ? <img src={thumb} alt="" draggable={false} className="bt-bag-art"
             data-life={hidden ? undefined : (lifeKindForGear(kind, obj) || undefined)} data-life-q={!hidden && q && q !== 'normal' ? '1' : undefined}
             style={{ width: '94%', height: '94%', objectFit: 'contain', imageRendering: 'auto', /* v2.3.4222: the new item art fills the slot */
-              ...(hidden ? { filter: 'brightness(0) opacity(.55)' } : null) }} />
+              ...(hidden ? { filter: 'brightness(0) opacity(.88)' } : null) }} />
         : <span className="bt-bag-art" data-life={lifeKindForGear(kind, obj) || undefined}
             style={{ fontSize: 18, display: 'inline-block' }}>{fallbackGlyph}</span>}
       {hidden && <UnrevealedMark size={22} />}

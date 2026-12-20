@@ -365,6 +365,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: ['public/tools/weapon-anchor.html', 'tools/import-metal-sword.mjs', 'tools/art/widen_greatsword.py'], draw: 'data', loader: 'src/rendering/playerAnchors.js' }),
 
   /* ── monsters: public/sprites/monsters/ (their strips load as you walk) ── */
+  fam('monster-field', 'made', 'public/sprites/field/*.png',
+    { tool: 'tools/art/field-pack.mjs', draw: 'strip', loader: 'src/rendering/paintedWild.js', bundle: 'field', px: 'frame 96x96', note: 'preview, one heading per page' }),
   fam('monster-fire-goblin', 'made', 'public/sprites/monsters/fire-goblin/{attack-*,hit-*,walk-*,death}.png',
     { tool: 'unknown', draw: 'strip', loader: 'src/rendering/fireGoblinSprites.js', bundle: 'fireGoblin', px: 'frame 256x256', note: 'no cutter in the repository; put on 256 colours in place' }),
   fam('monster-skeleton', 'made', 'public/sprites/monsters/skeleton/{run-*,death}.png',
