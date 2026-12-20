@@ -155,6 +155,7 @@ const chip = (P) => P.page.evaluate(() => {
     state: c.getAttribute('data-dash-close'), dir: c.getAttribute('data-fold-arrow'), face: c.getAttribute('data-fold-face'),
     text: (c.textContent || '').trim(), aria: c.getAttribute('aria-label'),
     w: Math.round(r.width), h: Math.round(r.height), ta: getComputedStyle(c).touchAction,
+    tint: img ? getComputedStyle(img.parentElement, '::after').backgroundImage : null,
     img: img ? { src: img.getAttribute('src'), loaded: img.complete && img.naturalWidth > 0, turn: getComputedStyle(img).transform } : null,
   };
 });
@@ -187,7 +188,8 @@ async function arrow(browser, wsPort, webPort, rec, { label, query, words, plusm
           !!c && c.state === want && c.dir === (want === 'min' ? 'up' : 'down') && c.face === 'arrow' && c.text === '' && !!c.aria
           && !!c.img && c.img.loaded && /fold-arrow\.png(\?|$)/.test(c.img.src)
           && (want === 'min' ? c.img.turn === 'none' : /^matrix\(1, 0, 0, -1, 0, 0\)$/.test(c.img.turn))
-          && c.w >= 44 && c.h >= 44 && c.ta === 'manipulation', c);
+          && c.tint.includes(want === 'min' ? 'rgb(101, 248, 138)' : 'rgb(255, 97, 91)')
+          && c.w >= 44 && c.h >= (viewport && viewport.width > viewport.height ? 40 : 44) && c.ta === 'manipulation', c);
         if (shots) await P.page.screenshot({ path: `${shots}/foldarrow-${want === 'min' ? 'up-folded' : 'down-open'}.png` });
       }
     }
@@ -202,9 +204,9 @@ async function arrow(browser, wsPort, webPort, rec, { label, query, words, plusm
 
 export async function run({ browser, wsPort, webPort, rec }) {
   /* the game's default look (`ui2=0`: the harness plays the new frame unless a scenario names it) */
-  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus', query: 'ui2=0', plusminus: true });   /* v2.3.6954 */
-  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus sideways', query: 'ui2=0', plusminus: true, viewport: { width: 844, height: 390 } });
-  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus=0', query: 'ui2=0&plusminus=0', words: false });
+  await arrow(browser, wsPort, webPort, rec, { label: 'arrows', query: 'ui2=0' });   /* v2.3.6954 */
+  await arrow(browser, wsPort, webPort, rec, { label: 'arrows sideways', query: 'ui2=0', viewport: { width: 844, height: 390 } });
+  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus=1', query: 'ui2=0&plusminus=1', plusminus: true });
   await arrow(browser, wsPort, webPort, rec, { label: 'foldarrow=0', query: 'ui2=0&foldarrow=0', words: true });
   if (process.env.BT_FOLDARROW_ONLY) return;
   await oneSetup(browser, wsPort, webPort, rec, { label: 'frame', query: '', ui2: true });

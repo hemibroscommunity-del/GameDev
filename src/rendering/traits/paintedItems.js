@@ -33,6 +33,16 @@ export function frontOnly(group, id) {
 export function paintedTraitId(group, id, drawn) {
   return drawn && paintedItems[group]?.includes(id) ? 'painted-' + id : id;
 }
+// The first five painted profiles look left on the shared east sheet.
+// Reflect only those pixels about their own anchor. The face position and
+// the body's east-to-west reflection still follow the normal pose.
+const westFacingEyes = new Set([
+  'painted-sleepy', 'painted-one-eye', 'painted-demon', 'painted-wtf', 'painted-alien',
+]);
+export function traitPlacementMeta(group, id, meta) {
+  return meta && group === 'eyestyle' && westFacingEyes.has(id)
+    ? { ...meta, reflectArt: 'east' } : meta;
+}
 export function isPaintedItem(id) {
   return typeof id === 'string' && id.startsWith('painted-');
 }

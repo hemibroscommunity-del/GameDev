@@ -26,6 +26,7 @@ import { teachRouteKey, teachRouteKept } from '../game/teachRoute.js';   /* v2.3
 import { trackedQuestId } from '../game/trackedQuest.js';               /* v2.3.7191: the road leads to the tracked quest first */
 import { sw } from '../game/switches.js';   /* v2.3.5306: the page's one reader (card T) */
 import { winVw, winVh } from './mobile/playViewport.js';   /* v2.3.7198: cached viewport dims (no layout read) */
+import { sheetPx } from './mobile/sheetStamp.js';
 import { HARVEST_TIMES, ATTACK_TIMES, loadTeach, saveTeach, harvestCoachWanted, gestureWanted, killedAny, edgeArrowSpot, overAny } from '../game/deskTeachState.js';
 
 const TICK_MS = 200;
@@ -76,7 +77,7 @@ function toScreen(S, wx, wy) {
   if (!cam || !c) return null;
   const cr = c.getBoundingClientRect();
   const sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
-  if (wx === undefined) return { left: cr.left, top: cr.top, cx: cam.x, cy: cam.y, sx, sy };
+  if (wx === undefined) return { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom, cx: cam.x, cy: cam.y, sx, sy };
   if (!isFinite(wx) || !isFinite(wy)) return null;
   return { x: cr.left + (wx - cam.x) * sx, y: cr.top + (wy - cam.y) * sy, sx, sy };
 }
@@ -174,30 +175,39 @@ function resourceTick(S, now) {
   S._teachNode = kind || null;
   qa.node = kind || null;
   if (!kind && !_rings.length && !_edgeEl) return;
-  const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
   let used = 0;
   const proj = kind ? toScreen(S) : null;
+  let edge = null;
   if (kind && proj) {
+    // Rings and the edge pointer use the same visible world. A resource
+    // behind the dashboard must not suppress the pointer or sit under it.
+    const left = Math.max(0, proj.left), top = Math.max(0, proj.top);
+    const right = Math.min(winVw(), proj.right), bottom = Math.min(winVh() - sheetPx(), proj.bottom);
+    const yOffset = 18 * proj.sy;
     for (const n of S.gatherNodes || []) {
       if (!n || !n.alive || n.nodeType !== kind) continue;
       const sx = proj.left + (n.x - proj.cx) * proj.sx;
-      const sy = proj.top + (n.y - proj.cy) * proj.sy;
-      if (!isFinite(sx) || !isFinite(sy) || sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
+      const sy = proj.top + (n.y - proj.cy) * proj.sy - yOffset;
+      if (!isFinite(sx) || !isFinite(sy) || sx < left || sy < top || sx > right || sy > bottom) continue;
       let r = _rings[used];
       if (!r) {
         r = box('width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid ' + GOLD + ';box-shadow:0 0 14px 3px rgba(245,206,60,.55),inset 0 0 12px rgba(245,206,60,.35);z-index:9030');
         pulse(r, 'scale(.82)', 'scale(1.12)', 1100);
         _rings.push(r);
       }
-      r.style.left = Math.round(sx) + 'px'; r.style.top = Math.round(sy - 18 * proj.sy) + 'px';
+      r.style.left = Math.round(sx) + 'px'; r.style.top = Math.round(sy) + 'px';
       used++;
+    }
+    if (!used && pt && S.player) {
+      const x0 = proj.left - left - proj.cx * proj.sx, y0 = proj.top - top - proj.cy * proj.sy - yOffset;
+      edge = edgeArrowSpot(right - left, bottom - top, x0 + pt.x * proj.sx, y0 + pt.y * proj.sy, 30,
+        x0 + S.player.x * proj.sx, y0 + S.player.y * proj.sy);
+      if (edge) { edge.x += left; edge.y += top; }
     }
   }
   while (_rings.length > used) gone(_rings.pop());
   qa.rings = used;
   /* the edge arrow: toward the nearest one, only while none of them is on the screen */
-  let edge = null;
-  if (kind && used === 0 && pt && proj) { const p = toScreen(S, pt.x, pt.y, proj); if (p) edge = edgeArrowSpot(vw, vh, p.x, p.y, 30); }
   if (!edge) { _edgeEl = gone(_edgeEl); qa.edge = false; return; }
   if (!_edgeEl) {
     _edgeEl = box('width:44px;height:44px;margin:-22px 0 0 -22px;z-index:9035');
@@ -205,7 +215,7 @@ function resourceTick(S, now) {
     pulse(_edgeEl.firstChild, 'scale(1)', 'scale(1.2)', 800);
   }
   _edgeEl.style.left = Math.round(edge.x) + 'px'; _edgeEl.style.top = Math.round(edge.y) + 'px';
-  _edgeEl.style.rotate = edge.angle + 'rad';
+  _edgeEl.style.transform = 'rotate(' + edge.angle + 'rad)';
   qa.edge = true;
 }
 

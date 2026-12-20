@@ -1,5 +1,3 @@
-import { getBroStyle } from '../game/broStyle.js';
-import { drawClassicPortrait } from './classicPortrait.js';
 /* Character portrait compositor.
  *
  * Builds a south-facing standing portrait of the player from the current
@@ -17,7 +15,7 @@ import { drawClassicPortrait } from './classicPortrait.js';
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, hatHasMask } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, hatHasMask, traitPlacementMeta } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -246,6 +244,7 @@ function loadMeta(cat, id) {
   }
   const p = fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))   /* v2.3.6745: its placing at its file's version, as its picture */
     .then(r => (r.ok ? r.json() : null))
+    .then(meta => traitPlacementMeta(cat, id, meta))
     .catch(() => null);
   _metaCache.set(key, p);
   _lruTrim(_metaCache, _META_CAP);
@@ -420,7 +419,7 @@ function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX, fit) {
      game.  ctx.save/restore above and below scope it to this one trait. */
   if (meta.alpha != null) ctx.globalAlpha = meta.alpha;
   ctx.translate(tx, ty);
-  ctx.scale(dscaleX * norm, dscale * norm);
+  ctx.scale((meta.reflectArt === dir ? -dscaleX : dscaleX) * norm, dscale * norm);
   ctx.drawImage(traitImg, -anchor[0] / norm, -anchor[1] / norm);
   ctx.restore();
 }
@@ -635,7 +634,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   const hair = paintedTraitId('hair', _hairWorn, _nb);
   const headwear = paintedTraitId('headwear', _hatWorn, _nb);
   const eyewear = paintedTraitId('eyewear', _ewWorn, _nb);
-  const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
+  const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR, _nb) : 1;
   const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
   const wantHair = hair && hair !== 'none';
   const wantFh = facialHair && facialHair !== 'none';
@@ -667,14 +666,14 @@ export async function drawCharacterPortrait(canvas, opts) {
      own where laid in (newBroGearSheets.js: greaves, a plate, a tee), from their
      menus' 256 copies, coloured and printed below. */
   const _g = gear || {};
-  const _his = (slot, it) => !_nb || (newBroGearHas(slot, DIR) && !!gearArtSafe(slot, it));
+  const _his = (slot, it) => !_nb || (newBroGearHas(slot, DIR, _nb) && !!gearArtSafe(slot, it));
   const _wornChest = (_g.chest && _g.chest !== 'none' && _his('chest', _g.chest)) ? _g.chest : null;
   const _wornLegs = (_g.legs && _g.legs !== 'none' && _his('legs', _g.legs)) ? _g.legs : null;
   const _wornShoulders = (!_nb && _g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
   const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirtStyle(shirt) ? 'tshirt' : shirt);
   /* v2.3.7165: his arms over his plate (the owner: "Arms look too skinny"), in his
      look's skin as his body is, never the metal's multiply; asked beside the batch */
-  const _armsUrl = _nb && _wornChest && newBroArmsHas(DIR) ? newBroGearUrl('arms', DIR, true) : null;
+  const _armsUrl = _nb && _wornChest && newBroArmsHas(DIR, _nb) ? newBroGearUrl('arms', DIR, true) : null;
   const _armsP = _armsUrl
     ? newBroMenuImage(_armsUrl, 'gear/arms/hi/' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
       .then((im) => im || loadImage(`${_armsUrl}?v=${SPRITE_VERSION}`)).catch(() => null)
@@ -1155,14 +1154,13 @@ export async function drawCharacterPortrait(canvas, opts) {
      re-deriving them would drift the first time one is tuned.  In the OUTPUT
      canvas's backing pixels (FRAME * S); stamped with the blit below, so a
      superseded draw cannot leave a stale one. */
-  let _figure = null, classicFace = null;
+  let _figure = null;
   let _artPx = 2 * S;   /* v2.3.6967: canvas px a figure's ART px (a stand sheet's display texel: two of the body sheet's), for the light's grid */
   try {
     const _m = ctx.getTransform();
     _artPx = 2 * Math.hypot(_m.a, _m.b);
     const _fr = _footRow;   /* v2.3.7165 */
     const _at = (x, y) => [_m.a * x + _m.c * y + _m.e, _m.b * x + _m.d * y + _m.f];
-    if (_nb && DIR !== 'north' && DIR !== 'northeast') classicFace = _at(127, DIR === 'southwest' ? 60 : 59);
     _figure = { feet: _at(FRAME / 2, _fr), bodyPx: Math.abs(_m.d) * (_fr - crown[1] + 1), px: FRAME * S, dir: DIR, mirror: !!_mirror };
   } catch (e) { _figure = null; }
   /* Stamped on the OUTPUT canvas, beside __btDir, because that is where the
@@ -1217,9 +1215,9 @@ export async function drawCharacterPortrait(canvas, opts) {
        touched -- the same arrangement the body regions have. */
     const _shirtRep = (opts && opts.reportGrids) ? [] : null;
     const layer = composeShirt(shirtUp, FRAME, {
-      fabric, dir: DIR,
+      fabric, dir: DIR, style: shirtStyle(shirt),
       tint: shirtColor || null, pattern: parsePattern(_shirtPat, 'shirt'),
-      art: _art, mirror: _nb && !!_mirror, report: _shirtRep,
+      art: _art, mirror: !!_mirror && (_nb || !!fabric), report: _shirtRep,
     });
     ctx.drawImage(layer, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
     if (_shirtRep && _shirtRep.length) {
@@ -1307,7 +1305,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
       const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
@@ -1435,8 +1433,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      further resample.  At S=1 (every caller except the login preview) the
      canvas is still exactly 256 and this line is unchanged. */
   canvas.width = FRAME * S; canvas.height = FRAME * S;
-  if ((opts?.broStyle ?? getBroStyle()) === 'classic') drawClassicPortrait(canvas, work, _figure, opts, classicFace);
-  else canvas.getContext('2d').drawImage(work, 0, 0);
+  canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
   _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
     gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), arms: !!(armsImg && chestImg), his: !!_nb } };   /* v2.3.7165: + his arms */   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
@@ -1532,10 +1529,11 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
      docs/specs/hemi-portrait.md).  '' (`?hemiface=0`, the monkey, a failure)
      falls through to the game's own headshot below, as before. */
   if (headshot) {
-    // Keep the entire painted look when a chosen style has no portrait layer.
-    const painted = (opts?.broStyle ?? getBroStyle()) === 'classic' || paintedFaces.eyestyle.includes(opts?.eyeStyle)
+    // Classic shows the original standing sprite. New items without a bust
+    // layer also use the game's own headshot, preserving the complete look.
+    const useFigure = !newBroPortrait(opts) || paintedFaces.eyestyle.includes(opts?.eyeStyle)
       || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt);
-    const hemi = painted ? '' : await hemiBustUrl(opts);
+    const hemi = useFigure ? '' : await hemiBustUrl(opts);
     if (hemi) return hemi;
   }
   let cv = null, out = null;
@@ -1596,7 +1594,6 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
 export function portraitOptsFromPeer(o) {
   const c = o || {};
   return {
-    broStyle: 'default',   /* a local display choice never changes a peer */
     skin: c.skin,
     pants: c.pants,
     shoes: c.shoes,

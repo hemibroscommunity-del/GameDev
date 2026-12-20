@@ -3,6 +3,7 @@
  * Manages the PixiJS application and orchestrates all render systems.
  */
 import { createPixiApp } from './pixiApp.js';
+import { lockBroStyle } from './newBro.js';
 import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's batches' id tables kept their size */
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
 import { renderDpr } from '../game/renderRes.js'; /* v2.3.3339 */
@@ -123,6 +124,7 @@ function _preStep(k) {
   if (k !== 'start') loadBarStep(k);
 }
 export function preloadPlayerAssets() {
+  lockBroStyle();
   _preStep('start');
   return Promise.allSettled([
     loadPlayerSprites(),
@@ -226,21 +228,11 @@ function _broChain(results) {
   return screen.then(() => results);
 }
 
-/** v2.3.715: light, network-only warm kicked while the welcome modal is up
- *  -- that screen is otherwise dead network time.  Downloads the same sheets
- *  the full preloadPlayerAssets() bake needs, so the intro-gated prewarm
- *  starts from a hot cache instead of cold fetches.  Deliberately NO baking
- *  or GPU uploads here: the modal must stay responsive on phones, and all of
- *  these loaders cache internally, so the joinTown pass re-runs cheaply. */
+/** The picker can still change between the original and painted figures.
+ * Warm the shared sheets only. The body, hand anchors and fitted gear are
+ * cached by pose, so loading them here would pin the first style previewed. */
 export function prewarmBaseSheets() {
-  return Promise.allSettled([
-    loadPlayerSprites(),
-    loadWeaponSprites(),
-    loadShieldSprites(),
-    loadPlayerAnchors(),
-    preloadGear(),
-    preloadBodyAll(),
-  ]);
+  return Promise.allSettled([loadWeaponSprites(), loadShieldSprites()]);
 }
 
 /**

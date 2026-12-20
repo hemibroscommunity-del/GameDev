@@ -11,7 +11,8 @@ import { onArtChange } from '@/rendering/traits/playerArt.js';   /* v2.3.1938; v
 import { onPatternChange } from '@/rendering/traits/patternCatalog.js';   /* v2.3.1941 */
 import { heightMul, PORTRAIT_FIT } from '@/rendering/traits/buildCatalog.js';   /* v2.3.1953 */
 import { townSkippedOnTheWay } from '@/game/wheelHome.js';   /* v2.3.3037: today's town is a stop on the way to the Wheel */
-import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
+import { paintedBroStyle } from '@/rendering/newBro.js';
+import { getBroStyle } from './broStyle.js';
 
 /* === characterCreatorEffects — effect bodies for the character creator ===
    v2.3.897: extracted verbatim from three BroTown.jsx useEffects (the
@@ -44,9 +45,10 @@ import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
    every preview without anyone threading it through. */
 export function portraitLook(sel) {
   return {
+    broStyle: sel.broStyle,
     dir: sel.previewDir,
     skin: sel.skinSel, pants: sel.pantsSel, shoes: sel.shoesSel,
-    hair: sel.hairSel, hairColor: !paintedBroOn && sel.hairSel === 'long' ? null : hairColorTarget(sel.hairColorSel),
+    hair: sel.hairSel, hairColor: !paintedBroStyle(sel.broStyle) && sel.hairSel === 'long' ? null : hairColorTarget(sel.hairColorSel),
     facialHair: sel.facialHairSel, facialHairColor: facialHairColorTarget(sel.beardColorSel),
     headwear: sel.headwearSel, hatColor: hatColorTarget(sel.hatColorSel, sel.headwearSel), /* v2.3.1927 */
     eyewear: sel.eyewearSel,   /* v2.3.2361 */
@@ -330,7 +332,7 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   })).then(function () {
     /* v2.3.715: warm the other 7 angles for whatever is selected NOW, so
        rotating never waits on the network. */
-    prewarmPortraitDirs({ hair: hairSel, facialHair: facialHairSel, headwear: headwearSel, eyewear: eyewearSel, eyeStyle: eyeStyleSel, species: speciesSel });   /* v2.3.2643: + the eye style; v2.3.2682: + the species */
+    prewarmPortraitDirs({ broStyle: sel.broStyle, hair: hairSel, facialHair: facialHairSel, headwear: headwearSel, eyewear: eyewearSel, eyeStyle: eyeStyleSel, species: speciesSel });   /* v2.3.2643: + the eye style; v2.3.2682: + the species */
     _figBounds = measureFigure(off);
     blit();
   });
@@ -573,7 +575,9 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
    picked. No cleanup. */
 export function clampLongHairColor(hairSel, hairColorSel, setHairColorSel) {
   var LONG_HAIR_COLORS = ['black'];
-  if (!paintedBroOn && hairSel === 'long' && LONG_HAIR_COLORS.indexOf(hairColorSel) === -1) {
+  // Classic draws long hair in its original black without changing the saved dye.
+  if (getBroStyle() === 'classic') return;
+  if (!paintedBroStyle() && hairSel === 'long' && LONG_HAIR_COLORS.indexOf(hairColorSel) === -1) {
     setHairColor(LONG_HAIR_COLORS[0]); setHairColorSel(LONG_HAIR_COLORS[0]);
   }
 }

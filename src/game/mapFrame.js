@@ -116,3 +116,19 @@ export function questLineEnds(px, py, qx, qy) {
   const ux = dx / L, uy = dy / L;
   return { x0: px + ux * Q.FROM, y0: py + uy * Q.FROM, x1: qx - ux * Q.TO, y1: qy - uy * Q.TO };
 }
+
+// The white player mark follows the Bro. A separate gold arrow on the
+// road follows the exact bearing to the quest star, even at the map edge.
+// Leave room for both markers and stay near the player on a long road.
+export function questArrowPoints(px, py, qx, qy) {
+  const dx = qx - px, dy = qy - py, length = Math.hypot(dx, dy);
+  if (!(length >= 28) || !Number.isFinite(length)) return null;
+  const ux = dx / length, uy = dy / length;
+  const d = Math.min(36, length / 2 + 4);
+  const tx = px + ux * d, ty = py + uy * d;
+  const bx = tx - ux * 8, by = ty - uy * 8;
+  return [
+    tx, ty, bx - uy * 5, by + ux * 5,
+    bx + ux * 2, by + uy * 2, bx + uy * 5, by - ux * 5,
+  ];
+}

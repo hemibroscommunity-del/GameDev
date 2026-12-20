@@ -1,4 +1,5 @@
 import React from 'react';
+import { Bestiary } from '../mobile/dash/Bestiary.jsx';
 import { ARCHETYPES, BLACKSMITH_TIERS, COLLISION_TABLE, COOKING_RECIPES, EFFECTIVENESS, ELEMENTS, FISHING_TIERS, MINING_TIERS, WOODCUTTING_TIERS, WOODWORKING_TIERS, ZONES, discoveredCollisions, discoveredMaterials, discoveredMonsters, visitedZones, dishFor } from '@/data/index.js';
 import { gatherLadderLvl } from '@/data/lifeSkills.js';   /* v2.3.3038: the level a resource asks, not its tier */
 import { _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
@@ -180,7 +181,7 @@ export function EncyclopediaPanel(props) {
         transition: 'all 140ms cubic-bezier(.2,.8,.2,1)'
       }
     }, label);
-  })), encyclopediaTab === 'bestiary' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  })), encyclopediaTab === 'bestiary' && /*#__PURE__*/React.createElement("div", null, <Bestiary />, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
       color: '#8D9B98',

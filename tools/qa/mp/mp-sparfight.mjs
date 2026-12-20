@@ -9,7 +9,7 @@
  *
  * mp-spar taps a clone first (and sets the lock by hand to swing).  This one
  * never taps, on a phone in the Wheel:
- *   0. with no clone near, no shield button (nothing to fight);
+ *   0. the equipped shield has a permanent pad button before any clone appears;
  *   1. a dummy sword clone beside you: the shield button is up before any blow;
  *      the sword finds the clone by itself, as it finds a monster (the auto
  *      target, a player lock it owns); held, the attack lands (the worker's
@@ -20,7 +20,7 @@
  *   4. the staff, the same, its bolts land;
  *   5. Easy clones (a sword, a bow, a staff) fight you -- their blows arrive --
  *      and throw no special and never lunge;
- *   6. cleared, and the fight over, the shield button goes;
+ *   6. cleared, and the fight over, the equipped shield remains available;
  *   7. no page errors. */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
@@ -98,11 +98,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const setup = await H.readState(P, (S) => ({ caps: !!(S._serverCaps && S._serverCaps.spar), shield: !!(S.rpg && S.rpg.shield), slot: S.rpg && S.rpg.activeSlot }));
   rec.ok('setup: in the Wheel with a sword and a shield, the worker spars', zone === 'wheel' && eq.ok && setup.caps && setup.shield, { zone, eq, setup });
 
-  /* ── 0. nothing near: no shield button ── */
+  /* ── 0. the controller can guard before a clone appears ── */
   await P.page.evaluate(() => { const S = window._gameState.current; S.lockedTarget = null; S.lastDamageTaken = 0; S._shieldThreat = null; });
-  await H.waitUi(P, () => !document.querySelector('[data-shield]'), { label: 'no button', timeout: 5000 }).catch(() => {});
+  const pad = await P.page.evaluate(() => !!document.querySelector('[data-padhousing="shell"]'));
+  await H.waitUi(P, () => !!document.querySelector('[data-shield]') === !!document.querySelector('[data-padhousing="shell"]'), { label: 'shield before sparring', timeout: 5000 }).catch(() => {});
   const b0 = await shieldUi(P);
-  rec.ok('0 with no clone near, no shield button (nothing to fight)', !b0.found, b0);
+  rec.ok('0 the equipped shield has a permanent pad button before any clone appears', pad ? b0.found && b0.onScreen : !b0.found, { pad, b0 });
 
   /* ── 1. a dummy sword clone; nothing tapped ── */
   /* out on the open square first: a clone arrives on a ring 220 px round you,
@@ -237,13 +238,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
   rec.ok('5a Easy clones (sword, bow, staff) still fight you: their blows arrive', ids5.length === 3 && h5.length > 0, { clones: ids5.length, hits: h5.length });
   rec.ok('5b ...and in 22 s throw no special and never lunge', (easy.swings + easy.shots) > 0 && easy.specials === 0 && easy.dashes === 0, easy);
 
-  /* ── 6. cleared, and the fight over: the button goes ── */
+  /* ── 6. the shield returns to its pre-fight state ── */
   await H.devOp(wsPort, 'spar', myId, { clear: true });
   await waitSpar(P, (s) => s.state && s.state.clones && s.state.clones.length === 0, 10000);
   await P.page.evaluate(() => { const S = window._gameState.current; S.lockedTarget = null; S.lastDamageTaken = 0; S._shieldThreat = null; S._shieldUp = false; });
-  await H.waitUi(P, () => !document.querySelector('[data-shield]'), { label: 'the button gone', timeout: 6000 }).catch(() => {});
+  await H.waitUi(P, () => !!document.querySelector('[data-shield]') === !!document.querySelector('[data-padhousing="shell"]'), { label: 'shield after sparring', timeout: 6000 }).catch(() => {});
   const b6 = await shieldUi(P);
-  rec.ok('6 cleared, and the fight over, the shield button goes', !b6.found, b6);
+  rec.ok('6 cleared, and the fight over, the equipped shield remains available', pad ? b6.found && b6.onScreen : !b6.found, { pad, b6 });
 
   rec.ok('7 no page errors', errors.length === 0, errors.slice(0, 5));
   await P.ctx.close().catch(() => {});

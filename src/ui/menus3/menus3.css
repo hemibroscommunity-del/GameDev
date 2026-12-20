@@ -35,6 +35,11 @@
   background: rgba(8, 17, 22, .9); border: 1px solid var(--ui2-line, #4B6275); color: var(--ui2-text-ivory, #F1F0E9);
   font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
 [data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='rare']) { border-color: var(--ui2-grade-rare, #5B99DE); }
+/* In the Bag, the whole button carries the grade. Leave the inner art unframed. */
+[data-menus3-panel] .m3-bag .u2-raised.m3-tile:is([data-m3-kind='chest'], [data-m3-kind='legs']):has(.u2-slot[data-grade='rare']:not([data-unrevealed])) {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--ui2-raised-top), var(--ui2-raised-bottom)) padding-box, var(--u2-plate-bevel) border-box;
+}
 [data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='elite']) { border-color: var(--ui2-grade-elite, #E8893A); }
 [data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='godly']) { border-color: var(--ui2-text-gold, #EAC474); }
 .m3-railnote { margin: -2px 2px 6px; font-size: 11.5px; color: var(--ui2-text-muted, #BCC8CC); opacity: .85; }

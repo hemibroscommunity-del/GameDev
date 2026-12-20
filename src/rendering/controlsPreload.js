@@ -90,9 +90,7 @@ export function controlsPreloadUrls() {
   /* v2.3.6949 (card OG part 29): the owner's arrow on the band's fold chip (dash/BandGrip.jsx BandClose;
      public/ui/dashboard/fold-arrow.png, 10 kB, 128 colours): on screen from the first frame of play, the
      one picture both ways (up to open, turned down to close); `?foldarrow=0` the words: not loaded */
-  /* v2.3.6954 (card OG part 34): the owner's plus and minus in its place (fold-plus.png 11 kB, fold-minus.png
-     10 kB, 128 colours each): BOTH warmed, so the first fold and the first unfold are never blank;
-     `?plusminus=0` the arrow alone, `?foldarrow=0` neither */
+  // Only the optional ?plusminus=1 fold control needs two different faces.
   urls.push(...foldPictureUrls());
   /* v2.3.6787: the character HUD's seven pieces (card UI3 PR 8; public/ui/hud/,
      19 kB of files, 128 colours): on screen from the first frame of play */

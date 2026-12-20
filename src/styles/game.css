@@ -630,6 +630,19 @@
 /* v2.3.6949 (card OG part 29): the band's fold chip as the owner's arrow (dash/BandGrip.jsx BandClose;
    `?foldarrow=0` the words): a press dips and darkens the picture, the skill tile's 90 ms press; the
    picture's turn (up to open, down to close) is its own, on the img, so the dip never undoes the flip */
+/* Tint only the raised face of fold-arrow.png. The metal edge and the
+   housing keep their highlights, including when the arrow points down. */
+.bt-band-close[data-fold-face="arrow"] .bt-fold-arrow-face{position:relative;isolation:isolate}
+.bt-band-close[data-fold-face="arrow"] .bt-fold-arrow-face::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  clip-path:polygon(50% 19.5%,79.5% 51%,60.5% 51%,60.5% 77%,39.5% 77%,39.5% 51%,20.5% 51%);
+  background:linear-gradient(180deg,#caff99 15%,#65f88a 43%,#1ada67 72%,#0e994e);
+  mix-blend-mode:multiply;
+}
+.bt-band-close[data-fold-face="arrow"][data-fold-arrow="down"] .bt-fold-arrow-face::after{
+  transform:scaleY(-1);
+  background:linear-gradient(0deg,#ffb495 20%,#ff615b 48%,#ff343a 75%,#cb2030);
+}
 .bt-band-close--arrow .bt-fold-arrow-face{transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 90ms linear}
 .bt-band-close--arrow:active .bt-fold-arrow-face{transform:translateY(1px) scale(.92);filter:brightness(.78)}
 @media (prefers-reduced-motion: reduce){ .bt-band-close--arrow .bt-fold-arrow-face{transition:none} .bt-band-close--arrow:active .bt-fold-arrow-face{transform:none} }

@@ -224,15 +224,11 @@ function _armsSpecial() {
 export function guideWords(id, sel, computer) {
   /* v2.3.4130: the swap lesson names the keys on a computer */
   if (id === 'swap') return (computer === undefined ? onComputer() : !!computer) ? 'Click a weapon or press 1 2 3' : 'Tap a weapon to switch';
-  /* v2.3.4343 */
-  /* v2.3.6954 (card OG part 34): the band's chip is the owner's MINUS while the band is open (the owner,
-     2026-12-02: "Swap out references to the dashboard arrows to these in quests and whatever"), so the lesson
-     names the minus; the arrow under `?plusminus=0`; CLOSE under `?foldarrow=0` and on the old side
-     column's chip (`?oneband=0`, [data-land-fold]), which still reads its word */
+  // The old side column still shows CLOSE. The main dashboard has a red down arrow.
   if (id === 'close') {
     const face = /data-land-fold/.test(sel || '') ? 'words' : foldFace();
     return deskWords(face === 'plusminus' ? 'Tap the minus to see more of the world'
-      : face === 'arrow' ? 'Tap the arrow to see more of the world' : 'Tap CLOSE to see more of the world', computer);
+      : face === 'arrow' ? 'Tap the red down arrow to see more of the world' : 'Tap CLOSE to see more of the world', computer);
   }
   if (id === 'harvest') return 'Press E to collect, or drag here';
   if (id === 'combat') return /data-shield/.test(sel) ? deskWords('Tap to raise your shield', computer) : deskWords(_armsSpecial() ? 'Tap, then attack: your special' : 'Tap for a special attack', computer);
@@ -387,6 +383,15 @@ function ensureEl() {
   const bob = document.createElement('div');
   bob.style.width = SIZE + 'px'; bob.style.height = SIZE + 'px';
   bob.innerHTML = ARROW_SVG;
+  // Rotate the holder and move the SVG along its own axis. The bounce
+  // then follows the actual bearing even when the arrow is near a corner.
+  const art = bob.firstElementChild;
+  if (art) {
+    art.style.display = 'block';
+    if (!calm() && art.animate) {
+      try { art.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(10px)' }, { transform: 'translateY(0)' }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' }); } catch (e) { /* still */ }
+    }
+  }
   el.appendChild(bob);
   const label = document.createElement('div');
   const ls = label.style;
@@ -416,6 +421,19 @@ function spotOf(r, side) {
     top: side === 'left' ? r.top + r.height / 2 - SIZE / 2 : side === 'above' ? r.top - GAP - SIZE : r.top + r.height + GAP,
   };
 }
+// The holder may be clamped inside the screen or moved clear of the
+// controller. Aim its downward-authored SVG from the final position.
+export function guideAim(r, side, left, top) {
+  const x = side === 'left' ? r.left : r.left + r.width / 2;
+  const y = side === 'left' ? r.top + r.height / 2 : side === 'above' ? r.top : r.top + r.height;
+  return { x, y, angle: Math.atan2(left + SIZE / 2 - x, y - top - SIZE / 2) };
+}
+function aimAt(r, side, left, top) {
+  const { x, y, angle } = guideAim(r, side, left, top);
+  if (qa.angle !== angle || !qa.target) _bob.style.transform = 'rotate(' + angle + 'rad)';
+  qa.angle = angle;
+  qa.target = { x: Math.round(x), y: Math.round(y), left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+}
 /* ═══ v2.3.4360: THE MAYOR'S ARROW IS ON HIM EVERY FRAME ═══
    The owner: "the reticle around mayor bro is pretty obnoxious with movement
    (the frames are gritty)".  Mayor Bro stands in the WORLD, so on the page he
@@ -436,6 +454,7 @@ function followFrame() {
   if (!mr) return;   /* off the screen: the tick takes the arrow down */
   const at = spotOf(mr, _side);
   const left = onDevicePx(at.left), top = onDevicePx(at.top);
+  aimAt(mr, _side, left, top);
   if (left === _followAt.left && top === _followAt.top) return;
   _followAt.left = left; _followAt.top = top;
   _el.style.left = left + 'px'; _el.style.top = top + 'px';
@@ -466,7 +485,6 @@ function place(r, words, fromLeft, follow, pointsButton = false) {
   /* v2.3.7241: the controller is right above the Points shortcut. Come
      up from the bag when it fits so the tip lands on the button. */
   if (pointsButton && r.bottom + GAP + SIZE + WORDS_H + 8 <= winVh()) side = 'below';
-  const cx = r.left + r.width / 2;
   const vw = window.innerWidth || 0;
   const sp = spotOf(r, side);
   const left = follow ? onDevicePx(sp.left) : Math.round(sp.left);
@@ -478,16 +496,8 @@ function place(r, words, fromLeft, follow, pointsButton = false) {
   _followAt.left = follow ? left : NaN; _followAt.top = follow ? top : NaN;
   if (_side !== side) {
     _side = side;
-    const rot0 = side === 'below' ? ' rotate(180deg)' : side === 'left' ? ' rotate(-90deg)' : '';
-    _bob.style.transform = rot0.trim();
     const ls = _label.style;
     if (side === 'above') { ls.top = ''; ls.bottom = (SIZE + 2) + 'px'; } else { ls.bottom = ''; ls.top = (SIZE + 2) + 'px'; }
-    try { if (_bob.getAnimations) _bob.getAnimations().forEach((a) => a.cancel()); } catch (e) { /* none */ }
-    if (!calm()) {
-      /* toward the target: down from above, up from below, right from the left */
-      const ax = side === 'left' ? 'X' : 'Y', d = side === 'below' ? -10 : 10;
-      try { _bob.animate([{ transform: `translate${ax}(0)` + rot0 }, { transform: `translate${ax}(${d}px)` + rot0 }, { transform: `translate${ax}(0)` + rot0 }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' }); } catch (e) { /* still */ }
-    }
   }
   if (_label.textContent !== words) _label.textContent = words;
   _label.style.display = words ? '' : 'none';   /* v2.3.4106: no words, no box (the Mayor's card names him) */
@@ -527,7 +537,7 @@ function place(r, words, fromLeft, follow, pointsButton = false) {
   if (first) { void _el.offsetWidth; _el.style.transition = glide; }
   qa.side = side;
   qa.rect = { left, top, w: SIZE, h: SIZE };
-  qa.target = { x: Math.round(side === 'left' ? r.left : cx), y: Math.round(side === 'left' ? r.top + r.height / 2 : side === 'above' ? r.top : r.bottom), left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+  aimAt(r, side, left, top);
 }
 
 /* v2.3.6791: the band's height (--sheet-h), read in tick() only when an arrow

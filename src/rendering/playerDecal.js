@@ -68,6 +68,7 @@ const FILL_H = 0.76;
 /* Chest centre, as a fraction down the torso box: a print sits on the chest,
    not the belly. */
 const CHEST_Y = 0.547;
+const SHIRT_PRINT = { width: FILL_W, height: FILL_H, center: CHEST_Y };
 
 /** The chest box of one frame, or null if the frame has no shirt in it. */
 export function chestBox(data, W, H, x0, fw) {
@@ -1468,7 +1469,7 @@ export function composeShirt(sheet, frameH, opts) {
     // shirt. Keep detached sleeves and both halves of a split swing pose.
     const seen = new Uint8Array(W * H);
     const pieces = (start, end) => framePieces(alpha, W, H, start, end, seen, .025);
-    dressFabric(out.data, base, W, H, o.frameW || frameH || H, o.fabric, o.dir, o.tint, pieces);
+    dressFabric(out.data, base, W, H, o.frameW || frameH || H, o, pieces, SHIRT_PRINT);
     ctx.putImageData(out, 0, 0);
   } else if (o.tint) {
     ctx.globalCompositeOperation = 'multiply';

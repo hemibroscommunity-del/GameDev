@@ -415,7 +415,22 @@ let room2, key2, key2First, h2First;
 // each waits, and the owner's tool is run in the gap.
 {
   const realHash = GameRoom.prototype._keyHash;
-  const gateNext = () => { let open; const p = new Promise((r) => { open = r; }); return { p, open }; };
+  // A slow join can take longer than a timer tick. Start its competing
+  // operation when the intended read or handout is actually paused.
+  const gateNext = () => {
+    let open, entered;
+    const release = new Promise(resolve => { open = resolve; });
+    const ready = new Promise(resolve => { entered = resolve; });
+    return { open, pause() { entered(); return release; }, ready };
+  };
+  async function bounded(promise, ms, fallback) {
+    let timer;
+    const limit = new Promise(resolve => { timer = setTimeout(() => resolve(fallback), ms); });
+    try { return await Promise.race([promise, limit]); } finally { clearTimeout(timer); }
+  }
+  const paused = async g => {
+    if (!await bounded(g.ready.then(() => true), 15000, false)) throw new Error('Expected join pause not reached');
+  };
   const tick = () => new Promise((r) => setTimeout(r, 5));
   /* a character an older phone made on D1; D2 let in once (no key made);
      nobody left playing it */
@@ -435,9 +450,9 @@ let room2, key2, key2First, h2First;
     const room = await setUp(id);
     check('12a. the world: two devices, no new keys yet', (authOf(room, id).devs || []).length === 2 && !(authOf(room, id).keys || []).length, authOf(room, id));
     const g = gateNext();
-    room._keyHash = async function (k) { await g.p; return realHash.call(this, k); };
+    room._keyHash = async function (k) { await g.pause(); return realHash.call(this, k); };
     const pj = join(room, id, OLD, D1, KV);
-    await tick();
+    await paused(g);
     const pf = admin(room, '/device-forget', { playerId: id });
     await tick();
     g.open();
@@ -461,7 +476,7 @@ let room2, key2, key2First, h2First;
     const g = gateNext();
     let gated = false;
     room.state.storage.get = async (k) => {
-      if (!gated && k === gateKey) { gated = true; await g.p; }
+      if (!gated && k === gateKey) { gated = true; await g.pause(); }
       return realGet(k);
     };
     return { g, done: () => { room.state.storage.get = realGet; } };
@@ -471,7 +486,7 @@ let room2, key2, key2First, h2First;
     const room = await setUp(id);
     const pc = await pastCheck(room, id, 'frozen:' + id);
     const pj = join(room, id, OLD, D1, KV);
-    await tick();
+    await paused(pc.g);
     const j = await (await admin(room, '/device-forget', { playerId: id })).json();
     check('12b. the Forget ran while the join was past its check (it found nobody playing)', j.ok && j.wasOnline === false, j);
     pc.g.open();
@@ -491,7 +506,7 @@ let room2, key2, key2First, h2First;
     const room = await setUp(id);
     const pc = await pastCheck(room, id, 'frozen:' + id);
     const pj = join(room, id, OLD, D1, KV);
-    await tick();
+    await paused(pc.g);
     const j = await (await admin(room, '/key-new', { playerId: id })).json();
     pc.g.open();
     const ws = await pj;
@@ -512,7 +527,7 @@ let room2, key2, key2First, h2First;
     await join(room, id, k, D1, KV);                // its first use
     const pc = await pastCheck(room, id, 'frozen:' + id);
     const pj = join(room, id, k, D3, KV);
-    await tick();
+    await paused(pc.g);
     await admin(room, '/device-forget', { playerId: id });
     pc.g.open();
     const ws = await pj;
@@ -532,8 +547,7 @@ let room2, key2, key2First, h2First;
       join(room, id, OLD, D1, KV), admin(room, '/device-pass', { playerId: id }), join(room, id, OLD, D3, KV),
       admin(room, '/device-forget', { playerId: id }), join(room, id, OLD, D2, KV),
     ];
-    const timeout = new Promise((r) => setTimeout(() => r('timeout'), 20000));   /* v2.3.5650: a guard against a hang for ever, not a speed (3 s lost to a loaded box once) */
-    const res = await Promise.race([Promise.all(all).then(() => 'done'), timeout]);
+    const res = await bounded(Promise.all(all).then(() => 'done'), 20000, 'timeout');
     check('12e. eight changes to one record at once: every one finishes (no wait for ever)', res === 'done', res);
     await tick();
     const a = authOf(room, id);
@@ -551,9 +565,9 @@ let room2, key2, key2First, h2First;
     const realPhrase = GameRoom.prototype._phraseHash;
     const g = gateNext();
     let gated = false;
-    room._phraseHash = async function (p) { if (!gated) { gated = true; await g.p; } return realPhrase.call(this, p); };
+    room._phraseHash = async function (p) { if (!gated) { gated = true; await g.pause(); } return realPhrase.call(this, p); };
     const pj = join(room, id, OLD, D3, KV);
-    await tick();
+    await paused(g);
     const pf = admin(room, '/device-forget', { playerId: id });
     await tick();
     g.open();
@@ -574,14 +588,14 @@ let room2, key2, key2First, h2First;
     await admin(room, '/device-pass', { playerId: id });          // D3 may come in once
     const g = gateNext();
     let gated = false;
-    room._keyHash = async function (k) { if (!gated) { gated = true; await g.p; } return realHash.call(this, k); };
+    room._keyHash = async function (k) { if (!gated) { gated = true; await g.pause(); } return realHash.call(this, k); };
     const pa = join(room, id, OLD, D1, KV);                       // its handout waits on the hash
-    await tick();
+    await paused(g);
     const pc = await pastCheck(room, id, 'frozen:' + id);         // B waits before it takes A's place
     const pb = join(room, id, OLD, D3, KV);
     await tick();
     g.open();
-    await tick();
+    await paused(pc.g);
     pc.g.open();
     await pa;
     const wb = await pb;
@@ -602,8 +616,8 @@ let room2, key2, key2First, h2First;
     await madeOld(room, 'bp_lk_s2', D2);
     const pc = await pastCheck(room, 'bp_lk_s1', 'auth:bp_lk_s1');
     const p1 = join(room, 'bp_lk_s1', OLD, D1);
-    await tick();
-    const w2 = await Promise.race([join(room, 'bp_lk_s2', OLD, D2), new Promise((r) => setTimeout(() => r(null), 15000))]);   /* v2.3.5650: the same: held for ever, not slow */
+    await paused(pc.g);
+    const w2 = await bounded(join(room, 'bp_lk_s2', OLD, D2), 15000, null);
     check('12f. another character\'s join is not held by this one\'s', !!w2 && joined(w2), w2 && w2.sent.map((m) => m.type));
     pc.g.open();
     const w1 = await p1;

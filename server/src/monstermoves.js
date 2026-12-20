@@ -575,7 +575,7 @@ export const monsterMoveMethods = {
         return false;
       });
     if (cast.id === 15 && reached.length > 1) {
-      // Hooktail catches the first body in the line. A shield protects
+      // Dust Devil catches the first player in the line. A shield protects
       // someone behind it.
       const depth = id => this.playerState[id].x * cast.u + this.playerState[id].y * cast.v;
       reached.sort((a, b) => depth(a) - depth(b));

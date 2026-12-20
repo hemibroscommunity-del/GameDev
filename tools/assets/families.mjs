@@ -369,6 +369,8 @@ export const ASSET_FAMILIES = Object.freeze([
   /* ── monsters: public/sprites/monsters/ (their strips load as you walk) ── */
   fam('monster-field', 'made', 'public/sprites/field/*.png',
     { tool: 'tools/art/field-pack.mjs', draw: 'strip', loader: 'src/rendering/paintedWild.js', bundle: 'field', px: 'frame 96x96', note: 'preview, one heading per page' }),
+  fam('monster-bestiary', 'made', 'public/sprites/bestiary/portraits.png',
+    { tool: 'unknown', sources: 'Generated elemental portraits and native monster sprites', draw: 'dom', loader: 'src/ui/mobile/dash/Bestiary.jsx', px: 'frame 96x96', note: '33 portraits packed in field ID order on a six-column atlas. The guide selects one cell by CSS background position.' }),
   fam('monster-fire-goblin', 'made', 'public/sprites/monsters/fire-goblin/{attack-*,hit-*,walk-*,death}.png',
     { tool: 'unknown', draw: 'strip', loader: 'src/rendering/fireGoblinSprites.js', bundle: 'fireGoblin', px: 'frame 256x256', note: 'no cutter in the repository; put on 256 colours in place' }),
   fam('monster-skeleton', 'made', 'public/sprites/monsters/skeleton/{run-*,death}.png',

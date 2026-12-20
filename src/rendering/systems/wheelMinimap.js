@@ -104,6 +104,7 @@ import { Container, Graphics, Sprite, Texture, CanvasSource, ImageSource, Text, 
 import { wheelOverviewLands, watchOverviewCanvas, wheelMapInfo, wheelHere, wheelObjectsInfo, wheelLocalLands } from '@/game/wheelTrial.js';
 import { wheelTownDoors } from '@/game/wheelTownDoors.js';   /* v2.3.3146: the town's buildings */
 import { questRoutePoint } from '@/game/questRoute.js';   /* v2.3.2990: the quest's way */
+import { questArrowPoints } from '@/game/mapFrame.js';
 import { teachRoute4 } from '@/game/teachRoute.js';         /* v2.3.7198: 4-cell route cache (TRAPS §343) */
 import { trackedQuestId } from '@/game/trackedQuest.js';      /* v2.3.7198: cache key for tracked quest */
 import { starCue } from '@/ui/starCue.js';                 /* v2.3.3872: a new star, shown */
@@ -1137,6 +1138,8 @@ export class WheelMinimap {
           this.road.clear();
           this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_CASE, color: C_ROAD_CASE, alpha: 0.55, cap: 'round' });
           this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_W, color: C_QUEST_STAR, alpha: 0.95, cap: 'round' });
+          const arrow = questArrowPoints(P.x * SCALE, P.y * SCALE, x1, y1);
+          if (arrow) this.road.poly(arrow).fill(C_QUEST_STAR).stroke({ width: 1.2, color: C_ROAD_CASE, join: 'round' });
           this._roadSig = roadSig;
         }
         road = { len: Math.round(L - ROAD_FROM), x0: Math.round(x0 + this.pan.x), y0: Math.round(y0 + this.pan.y), x1: Math.round(x1 + this.pan.x), y1: Math.round(y1 + this.pan.y) };

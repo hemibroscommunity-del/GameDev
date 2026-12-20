@@ -1032,7 +1032,7 @@ export const STATES = [
     },
   },
   /* v2.3.6693 (card UI2-codex): the Codex under the new dashboard */
-  dash('encyclopedia', 'Codex', 'v2.3.6938 (card OG part 18, the owner\'s wireframe v9.5), under the former look (the default): the zero-scroll Codex. Four folder tabs (Monsters, Townsfolk, Gather, Items); on the left six picture tiles two by three (a monster\'s kills or "???", a spare slot dashed) and the pager "1 / 2"; on the right one card: the monster\'s picture, name, "Lv 1-40 · land · type", More, its element and kills, and its LOOT TABLE four chips two by two with a small pager past four. Nothing scrolls. `?cxgrid=0`: today\'s nine cards. Under the new frame (?ui2=1): The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
+  dash('encyclopedia', 'Codex', 'v2.3.6938 (card OG part 18, the owner\'s wireframe v9.5), under the former look (the default): the zero-scroll Codex. Five folder tabs (Monsters, Bestiary, Townsfolk, Gather, Items); on the left six picture tiles two by three (a monster\'s kills or "???", a spare slot dashed) and the pager "1 / 2"; on the right one card: the monster\'s picture, name, "Lv 1-40 · land · type", More, its element and kills, and its LOOT TABLE four chips two by two with a small pager past four. Nothing scrolls. `?cxgrid=0`: today\'s nine cards. Under the new frame (?ui2=1): The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
   {
     id: 'dash-codex-monster', group: 'Dashboard', title: 'Codex: a monster',
     aboutDefault: 'The zero-scroll Codex\'s Monsters tab with every monster met (the owner\'s lever): six picture tiles two by three on the left with each one\'s kills, the pager under them; the second tile pressed, its card on the right -- its name, its land and levels, and its drops as rows (each its picture, name and chance: Every kill, or a percent), a Drops door at its top.',
@@ -1056,7 +1056,20 @@ export const STATES = [
       if (!ok) return 'no monster card to open';
     },
   },
-  /* v2.3.6938 (card OG part 18): the zero-scroll Codex's other three tabs, a met monster on each */
+  {
+    id: 'dash-codex-bestiary', group: 'Dashboard', title: 'Codex Bestiary',
+    about: 'The first field guide entry shows the creature, its element and weakness, how to spot its attack and how to respond.',
+    run: async ({ P }) => {
+      const err = await bus(P, 'open', 'encyclopedia');
+      if (err) return err;
+      await wait(P, 600);
+      const open = await tapSel(P, '[data-cx-tab="bestiary"], [data-bestiary-open]');
+      if (open) return open;
+      await wait(P, 400);
+      return tapSel(P, '[data-bestiary-card="M000"]');
+    },
+  },
+  /* v2.3.6938 (card OG part 18): the other three tabs of the zero-scroll Codex */
   { id: 'dash-codex-grid-folk', group: 'Dashboard', title: 'Codex: Townsfolk',
     about: 'The zero-scroll Codex\'s Townsfolk tab (v2.3.6938): six portraits two by three, a green dot on a quest giver, the pager; the card their name, "role · building", one of their lines, SERVICES (the building they keep, Diego\'s shop) and QUESTS & ACTIONS (Quests opens the Quests tab).',
     run: async ({ P }) => { const e = await bus(P, 'open', 'encyclopedia'); if (e) return e; await wait(P, 600); return tapSel(P, '[data-cx-tab="folk"]'); } },

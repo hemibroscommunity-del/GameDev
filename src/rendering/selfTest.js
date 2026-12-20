@@ -158,21 +158,24 @@ export function sheenLiftCpu(rgba, sh = SELF_SHEEN, L = SHEEN_LINES) {
 /* ── v2.3.5237 (14c) THE GLINT (lightfx/glint.js FRAG, the metal's filter):
    its sweep's strength 0 (the band's term is multiplied away), no figure
    frame, the sun's side 0, a white tint -- the shine is SHEEN_LIFT's, as the
-   sheen batcher's -- and, given a grade (one colour, no prism, one half), its
-   highlights lit in the grade's colour: mixed toward the grade at the lifted
-   colour's brightness (x 1.3 + 0.2), by hi x 0.6 x its strength.  An opaque
-   picture never reaches the glow round the art (only where alpha < 1). ── */
-export const SELF_GRADE = Object.freeze([0.2, 0.55, 1.0, 1.0]);   /* a rare piece's blue, at full strength */
+   sheen batcher's. The second pass wears the rare finish with a white
+   material tint and the sun centred (side = 0.5). ── */
+export const SELF_GRADE = Object.freeze([0.08, 0.39, 0.86, 1.0]);   /* a rare piece's blue, at full strength */
 export function glintCpu(rgba, sh = SELF_SHEEN, grade = null, L = SHEEN_LINES) {
   const out = new Uint8Array(rgba.length);
   for (let i = 0; i < rgba.length; i += 4) {
     const a = rgba[i + 3] / 255;
     if (!(a > 0)) continue;
-    const { col, hi } = liftPixel([rgba[i] / 255, rgba[i + 1] / 255, rgba[i + 2] / 255], a, sh, L);
+    const { col } = liftPixel([rgba[i] / 255, rgba[i + 1] / 255, rgba[i + 2] / 255], a, sh, L);
     if (grade && grade[3] > 0) {
-      const l = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2];
-      const t = hi * 0.6 * grade[3];
-      for (let k = 0; k < 3; k++) { const lit = grade[k] * clamp01(l * 1.3 + 0.2); col[k] = col[k] + (lit - col[k]) * t; }
+      const facet = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / (a * 255);
+      const crest = smooth(0.61, 0.94, facet);
+      const t = smooth(0.45, 0.68, facet) * 0.62 * grade[3];
+      const silver = [0.87, 0.96, 1.00];
+      for (let k = 0; k < 3; k++) {
+        const lit = (grade[k] + (silver[k] - grade[k]) * crest) * (0.75 + 0.25 * facet);
+        col[k] += (lit - col[k]) * t;
+      }
     }
     for (let k = 0; k < 3; k++) out[i + k] = byte(col[k] * a);
     out[i + 3] = byte(a);

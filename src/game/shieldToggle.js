@@ -245,6 +245,13 @@ export function shieldLift(S, finger, cancel) {
   return true;
 }
 
+/* The controller has a dedicated shield button, including before the
+   first PvP hit. Keep the combat check separate: the older controls and
+   the skateboard still use it to decide when they need to share space. */
+export function shieldEquipped(S) {
+  return !!(S && S.rpg && S.rpg.shield) && !isWheelSwimming(S);
+}
+
 /* "Appears below the right button DURING COMBAT."  The renderer's own
    in-combat predicate (entityRenderer `_combatTriggers`) minus autoAttack --
    a lock held, a monster close enough to matter, or a hit in the last five
@@ -253,8 +260,7 @@ export function shieldLift(S, finger, cancel) {
    hand, because raising one you do not own has been refused since v2.3.212
    and a button that refuses is worse than no button. */
 export function shieldButtonLive(S, perimeterPx) {
-  if (!S || !S.rpg || !S.rpg.shield) return false;
-  if (isWheelSwimming(S)) return false;   /* v2.3.3003: no block in the water */
+  if (!shieldEquipped(S)) return false;
   /* ═══ v2.3.2472: THE BUTTON COMES BACK FOR BOW AND STAFF ═══
      Owner decision D8, reversing v2.3.2446 ("When you use bow or staff there
      should be no shield button") four days later, and reversing all three of

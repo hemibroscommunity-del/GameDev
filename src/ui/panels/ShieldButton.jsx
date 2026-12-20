@@ -1,6 +1,6 @@
 import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
-import { toggleShield, shieldButtonLive, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
+import { toggleShield, shieldButtonLive, shieldEquipped, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
 import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
@@ -8,7 +8,7 @@ import { fightOn } from '@/game/sparTargets.js';
 import { blockShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: Block at a threat (card CT part 16) */   /* v2.3.6543: in the two buttons, Block and the specials come with the sight (card CT PR 4) */
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
-import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
+import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
 import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press (the gatekeeper's sitting 67) */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
@@ -40,8 +40,8 @@ import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dir
  * the same mistake: the button is off to the LEFT of the disc, not centred under
  * it, so it is not under the attacking thumb's travel.
  *
- * WHEN: shieldButtonLive -- a fight is on or about to be, and a shield is
- * equipped.  Polled at the same 200ms the ability buttons use.
+ * The controller keeps this button available whenever a shield is equipped
+ * on land. The older controls share its space outside combat.
  *
  * Every touch stops the event, exactly as AbilityButtons and the old
  * LockOnActions did: the whole right half of the screen is a touch zone
@@ -827,18 +827,11 @@ export function ctlBottom(px) {
   return 'calc(var(--sheet-h, var(--dash-h)) + ' + px + 'px)';
 }
 
-/* ═══ v2.3.6641: WHETHER BLOCK SHOWS, ONE FUNCTION (card PAD part 3) ═══
-   The owner, 2026-11-25: "Make the jump button turn into the shield button
-   while in combat."  In the controller the big left button is Block exactly
-   when this button would show (padSkin.js wellOf), so JumpButton asks the
-   same function rather than a second rule: the shield in hand and in range
-   (shieldToggle.js shieldButtonLive, true while the guard is up) and the
-   two buttons' moment (controlVisibility.js blockShown). */
+/* A player can put their guard up before anyone attacks, including in PvP.
+   The legacy floating controls still share space with other actions. */
 export function blockLive(S) {
   if (!S || !S.rpg) return null;
-  /* `true`, or null when Block does not show: the render's gate is this
-     `return null` (sight.test 10 reads it off the syntax tree), and
-     padSkin.js wellOf takes only `true` for a fight */
+  if (padLive()) return shieldEquipped(S);
   var live = shieldButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) && blockShown(S, twoButtonsLive(), fightOn);
   if (!live) return null;
   return true;
@@ -914,10 +907,13 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     if (typeof window === 'undefined') return undefined;
     var fn = function () {
       var s2 = stateRef && stateRef.current;
-      return { live: shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
+      /* "live" covers equipment and terrain. "shown" tracks the proximity
+         gate, which is always open for the controller's dedicated slot. */
+      var pad = padLive();
+      return { live: pad ? shieldEquipped(s2) : shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
         hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
         monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
-        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
+        shown: pad || blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
     };
     window.__btShieldBtn = fn;
     return function () { if (window.__btShieldBtn === fn) window.__btShieldBtn = null; };
@@ -929,7 +925,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && S._shieldCdUntil && _flNow < S._shieldCdUntil), _flNow);   /* v2.3.7191: the look's own store (above) */
   if (!S || !S.rpg) return null;
-  var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
+  var live = blockLive(S);
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
   if (!live && !S._shieldUp) return null;
@@ -941,7 +937,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      the diagonal bottom-left of the disc, on its own, for "mental separation
      for combat purpose" -- see blockAnchor. */
   var anchor = thumbAnchor('block', isLandscape) || blockAnchor(isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons, a spot of its own */
-  anchor = padAnchor('block', isLandscape, anchor, live);   /* v2.3.6640: its socket in the controller (card PAD); v2.3.6641: the big well in a fight, the middle one while a raised guard outlives it (padSkin.js wellOf) */
+  anchor = padAnchor('block', isLandscape, anchor);
   var size = anchor.size;
   var right = anchor.right;
   const press = (e) => {

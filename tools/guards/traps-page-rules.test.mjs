@@ -420,7 +420,6 @@ const PROGRAM_BUILDERS = {
   lookSheenShader: 'lookPalette.js: the look palette with the shine (built with it)',
   makeGlintFilter: 'lightfx/glint.js: the glint filter',
   makeShadowFilter: 'lightfx/shadows.js: the shadow filter',
-  syncClassicFilter: 'classicFilter.js (v2.3.7429): only when Classic is selected, five samples at most. tools/qa/art/classic-actions.mjs measured compile and link on Linux Chromium (13.1–15.2 ms) and WebKit (2.0 ms). Windows ANGLE unmeasured.',
   meshShader: 'paletteTex.js: the colour numbers on a mesh',
   oneShader: 'paletteTex.js: the one sprite program (ONE_BATCHER)',
   palProgram: 'wheelWater.js: the water over colour numbers (two: all and one)',
@@ -468,16 +467,8 @@ const PROGRAM_BUILDERS = {
   const found = new Set();
   for (const f of PAGE) for (const x of M(f).matchAll(/(?<![\w$])(?:GlProgram\.from|new GlProgram|compileHighShaderGlProgram|Filter\.from|new Filter)\(/g)) found.add(label(f, x.index));
   census('§259', 'functions that build a WebGL program or filter', found, PROGRAM_BUILDERS);
-  // v2.3.7429: the opt-in Classic shader has one sampler and a fixed cross.
-  // Count the calls FXC will inline, the part that cost minutes (§259).
-  const classic = definers('syncClassicFilter');
-  const src = classic.length === 1 ? code.get(classic[0]) : '';
-  const frag = /const fragment=`([^`]+)`/.exec(src)?.[1] || '';
-  check('§259: Classic builds only on selection, with one sample and up to four neighbours',
-    /function syncClassicFilter\([^)]*\)\{if\(getBroStyle\(\)!=="classic"\)\{[^}]*return\}/.test(src)
-    && (frag.match(/\btexture\w*\s*\(/g) || []).length === 1
-    && (frag.match(/\bsampleArt\s*\(/g) || []).length === 6 // definition and five calls
-    && !/\b(?:for|while)\s*\(/.test(frag), classic);
+  check('§259: Classic uses the original sprite sets without a conversion filter',
+    definers('syncClassicFilter').length === 0);
 }
 
 /* ── §266: a retry on the loading screen's road returns its promise ── */

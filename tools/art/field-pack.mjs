@@ -1,5 +1,6 @@
 /* Run from repo root with Node 22. Pass the approved Roster directory as argument 1. */
 import fs from 'fs';
+import { BESTIARY, CLOCKS } from '../../src/data/fieldArt.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'crypto';
 import { crc32, inflateSync, deflateSync } from 'zlib';
@@ -75,12 +76,24 @@ function mip(p, anchor, u, v) {
   return idx;
 }
 for (let m = 0; m < 33; m++) {
+  // Keep native variants and the hand-packed Dust Devil when reimporting
+  // the older roster. Never restore the retired species or legacy names.
+  const current = BESTIARY[m];
+  if (current.native) {
+    data.push(current);
+    continue;
+  }
+  if (current.id === 'M015') {
+    assert(fs.existsSync(to + current.faces.ANY));
+    data.push({ ...current, times: Object.fromEntries(Object.entries(current.times).map(([k, v]) => [k, CLOCKS[v]])) });
+    continue;
+  }
   const id = 'M' + String(m).padStart(3, '0'),
     base = root + id + '/',
     spec = JSON.parse(fs.readFileSync(base + 'manifest.json'));
   let entry = {
     id,
-    name: spec.name,
+    name: current.name,
     land: m ? lands[m - 1 >> 2] : 'verdant',
     size: m ? Math.min(160, Math.round(90 + Math.sqrt(spec.mass) * 23)) : 86,
     y: spec.origin[1] / spec.cell,
@@ -150,6 +163,7 @@ for (let m = 0; m < 33; m++) {
 const ids = {};
 for (let i = 0; i < data.length; i++) {
   const v = data[i];
+  if (v.native) continue;
   v.times = Object.fromEntries(Object.entries(v.times).map(([k, a]) => {
     const s = a.join(',');
     return [k, ids[s] ?? (ids[s] = timings.push(a) - 1)];

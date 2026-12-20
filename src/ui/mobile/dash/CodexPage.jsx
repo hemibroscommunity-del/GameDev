@@ -31,6 +31,7 @@ import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { useClock, useRoom } from '../sheet/CharacterPage.jsx';
 import { deskWideActive } from '../../deskWide.js';
 import { openCodexMonster } from './codexPageOpen.js';
+import { Bestiary, BestiaryDoor } from './Bestiary.jsx';
 import './codexUi2.css';
 
 const revOf = (S) => String(S && S._codex ? S._codex.rev : -1);
@@ -64,9 +65,10 @@ export function CodexPage({ getS }) {
   const px = big ? 72 : 48;
   return (
     <div ref={ref} className={ui2RootClass('u2-codex')} data-codex-root={view.shelf} data-codex-met={view.met} data-codex-side={side ? 1 : 0}>
-      <Ui2Collection shelves={view.shelves} shelf={view.shelf} onShelf={pick} side={side} big={big}
+      {shelf === 'bestiary' ? <Bestiary onClose={() => pick('monsters')} /> : <Ui2Collection shelves={view.shelves} shelf={view.shelf} onShelf={pick} side={side} big={big}
         label={say(SAY, 'codexPages.shelvesAria')}
         head={view.cards.length ? (note || view.metWords) : null}>
+        {view.cards.length ? <BestiaryDoor onClick={() => pick('bestiary')} /> : null}
         {view.cards.map((card) => (
           <Ui2CollectionCard key={card.kind} data-cx-card={card.kind} data-cx-known={card.met ? 1 : 0} data-cx-fresh={card.fresh ? 1 : 0}
             dim={!card.met}
@@ -90,7 +92,7 @@ export function CodexPage({ getS }) {
             ) : null}
           </div>
         ) : null}
-      </Ui2Collection>
+      </Ui2Collection>}
     </div>
   );
 }

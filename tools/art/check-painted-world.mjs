@@ -5,6 +5,7 @@ import { readFileSync as read } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { BESTIARY, CLOCKS } from '../../src/data/fieldArt.js';
+import { applyFieldMaterial } from '../../src/rendering/fieldMaterials.js';
 import { paintedWorldOn } from '../../src/game/paintedWorld.js';
 import { readerFor } from '../../src/game/switches.js';
 import { MARKET_VIEWS } from '../../src/data/marketViews.js';
@@ -29,9 +30,20 @@ function asset(path) {
 }
 assert.equal(BESTIARY.length, 33);
 assert.equal(new Set(BESTIARY.map(a => a.id)).size, 33);
+const original = { M008: 'fireGoblin', M010: 'snowman', M020: 'rockmonster', M022: 'stormEye' };
+const portraits = asset('public/sprites/bestiary/portraits.png');
+assert.equal(portraits.readUInt32BE(16), 576);
+assert.equal(portraits.readUInt32BE(20), 576);
 let pages = 0;
 for (const a of BESTIARY) {
-  assert.equal(Object.keys(a.faces).length, a.id === 'M000' ? 1 : 8, a.id);
+  assert.equal(a.native, original[a.id], a.id);
+  if (a.native) {
+    assert(!a.faces, a.id);
+    continue;
+  }
+  const radial = a.id === 'M000' || a.id === 'M015';
+  assert.equal(Object.keys(a.faces).length, radial ? 1 : 8, a.id);
+  assert.equal(!!a.faces.ANY, radial, a.id);
   assert.equal(Object.values(a.times).reduce((v, k) => v + CLOCKS[k].length, 0), 67, a.id);
   let palette = null;
   for (const file of Object.values(a.faces)) {
@@ -39,6 +51,11 @@ for (const a of BESTIARY) {
     assert.equal(p.w, 864);
     assert.equal(p.h, 768);
     assert(p.n <= 256 && p.alpha[0] === 0, file);
+    const before = Uint8Array.from(p.rgb), mask = Uint8Array.from(p.alpha);
+    applyFieldMaterial('/sprites/field/' + file + '?v=1', p.rgb, p.alpha);
+    assert.deepEqual(Uint8Array.from(p.alpha), mask, file);
+    if (a.id === 'M015') assert.deepEqual(Uint8Array.from(p.rgb), before, file);
+    else assert.notDeepEqual(Uint8Array.from(p.rgb), before, file);
     const colors = Buffer.concat([p.rgb, p.alpha]);
     if (palette) assert(palette.equals(colors), file);
     palette = colors;
@@ -55,7 +72,7 @@ for (const a of BESTIARY) {
     pages++;
   }
 }
-assert.equal(pages, 257);
+assert.equal(pages, 27 * 8 + 2);
 let traits = 0;
 for (const [group, ids] of [...Object.entries(paintedItems), ...Object.entries(paintedFaces)]) {
   for (const id of ids) {

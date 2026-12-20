@@ -269,7 +269,7 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   check('7d. no Test panel row is left (there is nothing for it to turn off)', !CLIENT_SAVERS.some((c) => c.id === 'hemiface'));
   const src = read('src/rendering/characterPortrait.js').toString();
   check('7e. supported headshots still try the optional bust and fall through to the game\'s own',
-    /if \(headshot\) \{[^{}]*const hemi = painted \? '' : await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
+    /if \(headshot\) \{[^{}]*const hemi = useFigure \? '' : await hemiBustUrl\(opts\);\s*if \(hemi\) return hemi;/.test(src));
   const pre = read('src/rendering/preloadAnimations.js').toString();
   check('7f. the atlas loads behind the loading screen (preloadWorldAnimations: PRELOADING IS LAW)', /hemiBust: preloadHemiBust\(\)/.test(pre));
   // Run the actual headshot branch with the optional bust available. Record
@@ -277,7 +277,7 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   const fn = src.match(/export (async function portraitDataUrl\([\s\S]*?\n\})/)[1];
   let requested, drawn;
   const portrait = runInNewContext('(' + fn + ')', {
-    getBroStyle: () => 'default', paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
+    newBroPortrait: opts => opts?.broStyle !== 'classic', paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
     hemiBustUrl: opts => { requested = opts; return hemiRecipe(opts, BGS) ? 'bust' : ''; },
     drawCharacterPortrait: (cv, opts) => { drawn = opts; },
     document: { createElement: () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'game' }) },

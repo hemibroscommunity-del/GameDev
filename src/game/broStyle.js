@@ -19,3 +19,18 @@ export function onBroStyleChange(notify) {
   listeners.add(notify);
   return () => listeners.delete(notify);
 }
+
+// A running game holds a complete set of fitted sheets. A style change
+// takes effect together at the next join, never halfway through a frame.
+let rejoin = null;
+export function bindStyleRejoin(fn) {
+  rejoin = fn;
+  return () => { if (rejoin === fn) rejoin = null; };
+}
+export function styleStored() {
+  try { return localStorage.getItem(KEY) === style; } catch { return false; }
+}
+export function rejoinForStyle(apply = false) {
+  if (!rejoin || !styleStored()) return false;
+  try { return rejoin(apply); } catch { return false; }
+}

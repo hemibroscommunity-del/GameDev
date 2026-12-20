@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS } from '../../BroStylePicker.jsx';
+import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS, BroStyleApply } from '../../BroStylePicker.jsx';
 import { useBroStyle, setBroStyle } from '../../useBroStyle.js';
 import { SAY } from '@/data/say/settingsPanel.js';   /* v2.3.6344: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';   /* v2.3.6344: a plain row goes through deskWords (v2.3.3615: "tap" reads "click" on a computer) */
@@ -127,7 +127,7 @@ export const SettingsPanel = () => {
       </div>
       {DEV_MODE && <Toggle label="Debug overlay (D)" value={debug} onChange={toggleDebug} />}
       <ChoiceRow label={BRO_STYLE_LABEL} options={BRO_STYLE_OPTIONS}
-        hook="bro-style" value={broStyle} onChange={setBroStyle} />
+        hook="bro-style" value={broStyle} onChange={setBroStyle} note={<BroStyleApply key={broStyle} style={broStyle} />} />
       {/* ═══ v2.3.2141: THE QUEST PATH ═══
           Owner: "Add an option to turn off the path guide for the quest.
           Also explore different options than the bead snake."

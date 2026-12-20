@@ -258,6 +258,7 @@ const layout = (P) => P.page.evaluate(() => {
   return {
     vw: innerWidth, vh: innerHeight, orient: document.documentElement.getAttribute('data-orient'),
     badge: box('[data-nml-badge]'), shield, top,
+    pad: !!document.querySelector('[data-padhousing="shell"]'),
     /* v2.3.3629: which place it took (NmlBadge.jsx nmlBadgeSpot), and
        whether it is the thing on top at its own middle (in the top bar's row
        it was first drawn under the bar) */
@@ -494,8 +495,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   rec.ok('1. a tap on the wanderer asks, and Attack aims at them (No man\'s land\'s lock) -- and CHOOSES them',
     eqW1.ok && !!a1 && !!a1.dom && a1.dom.id === idB && !a1b.dom && !!a1b.lock && a1b.lock.id === idB && a1b.lock.nml && foes1.includes(idB),
     { eqW1, a1: a1 && a1.dom, a1b, foes1 });
-  rec.ok('1. ...no shield button before the window (no lock, no blow, nothing near), and the moment they are chosen it is up, before any blow',
-    !pre1.shield && !!lay1.shield, { pre: pre1.shield, after: lay1.shield });
+  rec.ok('1. ...the pad shield is available before the window. Every layout offers it the moment a foe is chosen',
+    (!!pre1.shield === pre1.pad) && !!lay1.shield, { pre: pre1.shield, after: lay1.shield });
   rec.ok(`1. ...a tap on its middle reaches it (${lay1.top}), the No man's land badge beside it, not over it`,
     lay1.top === 'shield' && !!lay1.badge && !overlaps(lay1.badge, lay1.shield), { badge: lay1.badge, shield: lay1.shield, top: lay1.top });
 
@@ -912,11 +913,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     s11 = await H.readState(A, (S) => ({ foes: S._nmlFoes instanceof Map ? Array.from(S._nmlFoes.keys()) : [], lock: S.lockedTarget ? S.lockedTarget.id : null }));
     lvlB = await H.readState(B, (S) => S._nmlLevel || 0);
     L11 = await layout(A);
-    if (lvlB === 0 && !s11.foes.includes(idB) && s11.lock !== idB && !L11.shield) break;
+    if (lvlB === 0 && !s11.foes.includes(idB) && s11.lock !== idB && (!!L11.shield === L11.pad)) break;
   }
   const lvlA11 = await H.readState(A, (S) => S._nmlLevel || 0);
-  rec.ok(`11. the wanderer walks out of No man's land (now ${lvlB}; the raider still in it, ${lvlA11}): the raider's choice lapses, its lock goes, and its shield button with them`,
-    pre11.foe && lvlB === 0 && lvlA11 > 0 && !s11.foes.includes(idB) && s11.lock !== idB && !L11.shield, { pre11, s11, lvlB, lvlA11, shield: L11.shield, edgeA, inB });
+  rec.ok(`11. the wanderer walks out of No man's land (now ${lvlB}; the raider still in it, ${lvlA11}): the raider loses the lock and choice, while the pad keeps its shield button`,
+    pre11.foe && lvlB === 0 && lvlA11 > 0 && !s11.foes.includes(idB) && s11.lock !== idB && (!!L11.shield === L11.pad), { pre11, s11, lvlB, lvlA11, shield: L11.shield, edgeA, inB });
 
   stopAlive = true;
   const errs = [...A.logs, ...B.logs, ...C.logs].filter((l) => /pageerror/.test(l));

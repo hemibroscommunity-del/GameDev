@@ -80,7 +80,13 @@ const C = {
     else {
       /* sideways the shell is as tall as at 430 (padLayout's cap), the rail stretched to 667 */
       if (!near(s[2].hi, Math.round(REF_H * 430 / 920))) bad.push('sideways right lobe ' + s[2].hi);
-      if (!near(s[2].r, 667) || !(s[1].r - s[1].l > 300)) bad.push('sideways: the rail stretched ' + (s[1].r - s[1].l));
+      /* The separate shield well widens the right housing. Pin both seams
+         to the actual cuts, and require every extra px to reach the rail. */
+      const wider = HB(padLayout(true, 767), 0);
+      const rail = s[1].r - s[1].l;
+      if (!near(s[2].r, 667) || !near(s[1].l, side.shell.cutL) || !near(s[1].r, 667 - side.shell.cutR)
+        || !near(s[0].r, s[1].l) || !near(s[2].l, s[1].r) || rail <= 667 - 430
+        || wider.length !== 3 || !near(wider[1].r - wider[1].l, rail + 100)) bad.push('sideways: the rail stretched ' + rail);
     }
     const t = HB(up, 40);
     if (!t.length || !near(t[2].hi, up.shell.h + 40) || !near(t[0].hi, u[0].hi)) bad.push('the tier on the right lobe only');

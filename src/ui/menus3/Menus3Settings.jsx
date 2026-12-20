@@ -21,7 +21,7 @@
  * Its own script (lazyPanels.js Menus3SettingsLazy): loaded the first time
  * the gear opens it, with today's Settings page's shared part. */
 import { useEffect, useState } from 'react';
-import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS } from '../BroStylePicker.jsx';
+import { BRO_STYLE_LABEL, BRO_STYLE_OPTIONS, BroStyleApply } from '../BroStylePicker.jsx';
 import { useBroStyle, setBroStyle } from '../useBroStyle.js';
 import { menus3Bus, menus3Away, menus3Close } from './menus3Wire.js';
 import { SETTINGS_RAIL, settingsRailId, settingsRows, SETTINGS_PAGES } from '@/game/menus3Settings.js';
@@ -92,7 +92,7 @@ function Level({ name, value, onChange, hook, disabled }) {
     </div>
   );
 }
-function Chips({ name, options, value, onPick, hook }) {
+function Chips({ name, options, value, onPick, hook, children }) {
   const sel = options.find((o) => o.id === value) || null;
   return (
     <div className="m3-set-chips" data-m3-set={hook}>
@@ -104,6 +104,7 @@ function Chips({ name, options, value, onPick, hook }) {
         ))}
       </div>
       {sel && sel.hint ? <span className="m3-set-sub">{sel.hint}</span> : null}
+      {children}
     </div>
   );
 }
@@ -135,7 +136,9 @@ function Screen({ rows }) {
   const [sprint, setSprint] = useState(() => sprintStored());   /* v2.3.7021 */
   const dbg = useDebugSetting();
   return rows.map((r) => {
-    if (r === 'broStyle') return <Chips key={r} name={BRO_STYLE_LABEL} hook="bro-style" options={BRO_STYLE_OPTIONS} value={broStyle} onPick={setBroStyle} />;
+    if (r === 'broStyle') return <Chips key={r} name={BRO_STYLE_LABEL} hook="bro-style" options={BRO_STYLE_OPTIONS} value={broStyle} onPick={setBroStyle}>
+      <BroStyleApply key={broStyle} style={broStyle} />
+    </Chips>;
     if (r === 'menuSide') return <Chips key={r} name={say(SAY, 'menus3Settings.menuSide')} hook="dashside" options={DASH_SIDES} value={side} onPick={(id) => setSide(setDashSidePref(id))} />;
     /* v2.3.7021 (card SPR part 2): how the left stick asks for a sprint; the address wins for its visit */
     if (r === 'sprint') {

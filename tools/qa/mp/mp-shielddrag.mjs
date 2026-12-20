@@ -152,6 +152,29 @@ async function liveBurst(P, finger, wsPort, me, events, rec) {
     events.length = 0;
     const hurt = await H.devOp(wsPort, 'hurt', me, { id: m.id, dmg: 1000000 });
     if (!hurt.ok) { info.refusal = hurt.error; continue; }
+    // Confirm actual Pixi draw commands under the actors, independent of
+    // character style. The same marker must clear once the blast goes off.
+    const ground = await P.page.evaluate(async mid => {
+      const S = window._gameState.current;
+      const world = window._pixiRenderer.app.stage.children.find(c => c.label === 'world');
+      const layer = world.children.find(c => c.label === 'telegraphs');
+      const stop = performance.now() + 2500;
+      while (performance.now() < stop) {
+        const z = S._telegraphZones?.find(z => z.geo?.mid === mid && z.geo.shape === 'burst');
+        if (z && layer?.visible && layer.alpha > 0) {
+          for (const gfx of layer.children) {
+            if (!gfx.visible || !gfx.context?.instructions) continue;
+            const paths = gfx.context.instructions.filter(i => i.data?.path?.instructions?.some(p =>
+              p.action === 'circle' && p.data[0] === z.x && p.data[1] === z.y && p.data[2] === z.r));
+            if (paths.some(i => i.action === 'fill') && paths.some(i => i.action === 'stroke')) {
+              return { x: z.x, y: z.y, radius: z.r, duration: z.duration };
+            }
+          }
+        }
+        await new Promise(resolve => setTimeout(resolve, 35));
+      }
+      return null;
+    }, m.id);
     // Blocked events omit the ability. Match a real hit from this slime on
     // this player between its swell and execution, both from the worker.
     const phase = name => events.findIndex(e => e.monsterId === m.id && e.phase === name);
@@ -161,8 +184,20 @@ async function liveBurst(P, finger, wsPort, me, events, rec) {
       rec.ok('The worker sent both stages of the real blast', false, { info, events: events.slice(-8) });
       return;
     }
-    const hit = events.slice(start + 1, end).find(e => e.monsterId === m.id && e.targetId === me);
+    const swell = events[start];
+    rec.ok('The ground lights up at the real slime blast location, size and fuse',
+      !!ground && ground.x === swell.ax && ground.y === swell.ay &&
+      ground.radius === swell.radius && ground.duration === swell.ms, { ground, swell });
+    // Sticky goo can tick as a separate 'sting' from the dying slime.
+    // The worker reports the blast immediately before 'execute'. Keep
+    // unblocked blasts in the sample so a failed guard still fails here.
+    const hit = events.slice(start + 1, end).findLast(e => e.monsterId === m.id &&
+      e.targetId === me && (e.ability === 'burst' || e.ability == null));
     if (!hit) { info.blast = events[end]; continue; } // a rock can intercept the blast
+    const cleared = await P.page.waitForFunction(mid =>
+      !window._gameState.current._telegraphZones?.some(z => z.geo?.mid === mid && z.geo.shape === 'burst'),
+      m.id, { timeout: 1500 }).then(() => true, () => false);
+    rec.ok('The warning clears on detonation', cleared);
     rec.ok('The worker confirms Block against the blue slime explosion, with zero damage and no knockback',
       hit.blocked === true && hit.dmgTaken === 0 && !hit.kb, { info, aim, swell: events[start], hit });
     return;

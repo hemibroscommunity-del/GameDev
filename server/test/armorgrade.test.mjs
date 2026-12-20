@@ -212,6 +212,12 @@ const tickOnce = async (mark = true) => {
   check('glint.js: the v2.3.3142 inner outline (the art\'s own edge pixels repainted at 92%) is gone from the shader', frag.length > 500 && !/rim \* 0\.92/.test(frag));
   check('glint.js: the glow is laid UNDER the art (weighted by 1 - its alpha), so no pixel of the art changes for it',
     /float gA = glow \* GLOW_A \* ga \* \(1\.0 - c\.a\);/.test(frag) && /outc \+= vec4\(mix\(gc, vec3\(1\.0\), 0\.12\) \* gA, gA\);/.test(frag));
+  check('rare catches light on the painted facets and contributes no exterior glow on either side of the waist',
+    frag.includes('float ga = mix(uGrade.a - uRare.x, uGrade2.a - uRare.y, lo);')
+      && frag.includes('float rare = mix(uRare.x, uRare.y, lo);')
+      && frag.includes('rare * cut * polish')
+      && src.includes('u.uRare[0] = l1 === GRADE_LOOK.rare ? u.uGrade[3] : 0;')
+      && src.includes('u.uRare[1] = l2 === GRADE_LOOK.rare ? u.uGrade2[3] : 0;'));
   check('glint.js: a full set\'s figure carries both grades and the waist (uGrade2, uPrism2, uSplitY), declared in the shader and the filter',
     ['uGrade2', 'uPrism2', 'uSplitY'].every((u) => new RegExp('uniform \\w+ ' + u + ';').test(frag) && new RegExp(u + ': \\{ value').test(src)));
 }

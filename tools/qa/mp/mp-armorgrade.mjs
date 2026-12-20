@@ -10,14 +10,14 @@
  * otherwise."
  *
  * The shine's own filter draws it (src/rendering/lightfx/glint.js GRADE_LOOK):
- * a soft glow in the grade's colour OUTSIDE the piece, under it, and the
- * piece's highlights lit in that colour.  In the world (world: 'wheel'), on a
+ * Rare has a blue-to-silver finish inside the metal. Elite and Godly also
+ * cast a glow outside the piece. On the Classic full-set art, on a
  * phone:
  *   1. standing, every metal (copper, iron, steel) in every grade, one frozen
  *      frame per metal: the probe says each piece wears its grade and a
- *      normal piece none; the glow is OUTSIDE the art (the armour's own
- *      footprint, found by drawing the frame with the pieces held back) --
- *      blue for rare, orange for elite, many hues for godly -- reaches no
+ *      normal piece none. Measure the footprint by holding pieces back.
+ *      Rare reflects blue within it. The exterior glow on other grades
+ *      (orange for elite, many hues for godly) reaches no
  *      further than its two steps, and the art's edge is not repainted (its
  *      outer band changes no more than its middle: the old inner outline
  *      changed nearly all of it); copper's highlights stay copper-warm;
@@ -25,7 +25,7 @@
  *      body sprite on six of them, the pieces apart on north-east and
  *      north-west): plain torso over ELITE greaves -- the glow drawn on every
  *      facing, orange, below the waist; a RARE torso over elite greaves --
- *      blue above the waist, orange below; the figure's art not repainted;
+ *      polished above the waist, orange glow below, no blue outline;
  *   3. jogging east with a sword out in a godly full set, the arm drawn again
  *      over the sword (a masked clone of the body) wears the body's own look:
  *      the same picture, place, filter frame and grade uniforms;
@@ -51,6 +51,8 @@ const PHONE = { width: 390, height: 844 };
 const DPR = 2;
 const COACH_OFF = () => {
   try {
+    // Six full-set jogs and the masked sword arm belong to the original art.
+    localStorage.setItem('bt_bro_style', 'classic');
     const l = ['openDash', 'move', 'equip', 'dashAfterTurnIn', 'equipAll', 'cycle',
       'blockRanged', 'attack', 'special', 'chatTap', 'passkey'];
     const o = {}; for (const k of l) o[k] = true;
@@ -221,7 +223,22 @@ function gradeDiff(base, img, mask, waistY = null) {
     light: { n: light.n, rgb: mean(light) },
   };
 }
-const bluish = (c) => !!c && c[2] > c[0] + 20;
+/* Compare the same metal to itself. Copper can pick up a blue reflection
+   and still have more red than blue. The outermost antialiased pixel and
+   the waist blend stay out of both counts. */
+function rareFinish(base, img, mask, waistY = img.height) {
+  const { width, height, channels } = img;
+  const inside = depthMap(mask, width, height, true);
+  const outside = depthMap(mask, width, height, false);
+  let bevel = 0, fringe = 0;
+  for (let i = 0; i < mask.length && i < width * (waistY - 3); i++) {
+    const o = i * channels;
+    const blue = img.data[o + 2] - base.data[o + 2] - (img.data[o] - base.data[o]);
+    if (mask[i] && inside[i] >= 2 && blue > 16) bevel++;
+    if (!mask[i] && outside[i] >= 2 && blue > 16) fringe++;
+  }
+  return { bevel, fringe, ok: bevel > 15 && fringe < 10 };
+}
 const orange = (c) => !!c && c[0] > c[1] && c[1] > c[2] && c[0] > c[2] + 60;
 /* the art is not repainted: its outer band changes no more than its middle
    (by more than a few points) -- v2.3.3142's inner outline changed most of it */
@@ -331,8 +348,9 @@ async function scenario({ browser, wsPort, webPort, rec }, opened) {
     rec.ok('the armour\'s footprint is found (guard: holding its sprites back changes a figure\'s worth of pixels)',
       METALS.every((m) => masks[m].reduce((a, v) => a + v, 0) > 400), METALS.map((m) => masks[m].reduce((a, v) => a + v, 0)));
     const glow = (m, g) => d[m + ':' + g].glow;
-    rec.ok('rare glows blue OUTSIDE the armour (its glow bluer than red), in every metal',
-      METALS.every((m) => { const x = glow(m, 'rare'); return x.n > 150 && bluish(x.rgb); }), METALS.map((m) => glow(m, 'rare')));
+    const finishes = METALS.map((m) => rareFinish(shots[m + ':normal'], shots[m + ':rare'], masks[m]));
+    rec.ok('rare catches blue light on the metal with no exterior outline in every metal',
+      finishes.every((f) => f.ok), finishes);
     rec.ok('elite glows orange outside the armour (red over green over blue), in every metal',
       METALS.every((m) => { const x = glow(m, 'elite'); return x.n > 150 && orange(x.rgb); }), METALS.map((m) => glow(m, 'elite')));
     rec.ok('godly glows prismatic outside the armour: at least five of twelve hues, in every metal',
@@ -420,6 +438,7 @@ async function scenario({ browser, wsPort, webPort, rec }, opened) {
         ? (pNE.grades || {})['self:l'] === 'elite' && !(pNE.grades || {})['self:c'] && (pRE.grades || {})['self:c'] === 'rare' && (pRE.grades || {})['self:l'] === 'elite'
         : !!fig(pNE) && fig(pNE).above === 'normal' && fig(pNE).below === 'elite' && fig(pNE).split > 0.4 && fig(pNE).split < 0.65
           && !!fig(pRE) && fig(pRE).above === 'rare' && fig(pRE).below === 'elite';
+      const finish = rareFinish(r.imgs['normal/elite'], r.imgs['rare/elite'], mask, wy);
       jogOk.push({
         dir, facing: r.facing, full: r.waist.full, layered, probeOk,
         figNE: fig(pNE), figRE: fig(pRE),
@@ -427,10 +446,10 @@ async function scenario({ browser, wsPort, webPort, rec }, opened) {
            below the waist -- at most a sliver above it, the blend's rows */
         neDrawn: ne.glow.n > 60 && orange(ne.glow.rgb),
         neBelow: ne.glow.down.n >= 0.85 * ne.glow.n,
-        /* rare over elite: blue above, orange below */
-        reSplit: re.glow.up.n > 15 && re.glow.down.n > 30 && bluish(re.glow.up.rgb) && orange(re.glow.down.rgb),
+        /* Swapping only the chest must leave the greaves glowing orange. */
+        reSplit: finish.ok && re.glow.down.n > 30 && orange(re.glow.down.rgb),
         notEaten: notEaten(ne) && notEaten(re),
-        ne: ne.glow, re: { up: re.glow.up, down: re.glow.down, n: re.glow.n }, ring: [ne.ring, ne.mid],
+        ne: ne.glow, re: { finish, up: re.glow.up, down: re.glow.down, n: re.glow.n }, ring: [ne.ring, ne.mid],
       });
     }
     console.log('    jogging, each facing:');
@@ -445,7 +464,7 @@ async function scenario({ browser, wsPort, webPort, rec }, opened) {
       jogOk.every((j) => facingOk(j) && j.neDrawn), jogOk.map((j) => [j.dir, j.ne && j.ne.n, j.ne && j.ne.rgb]));
     rec.ok('...and the glow stays below the waist: the plain torso does not glow',
       jogOk.every((j) => facingOk(j) && j.neBelow), jogOk.map((j) => [j.dir, j.ne && j.ne.up.n, j.ne && j.ne.down.n]));
-    rec.ok('jogging in a RARE torso over elite greaves: blue above the waist, orange below, on all eight facings',
+    rec.ok('jogging in a RARE torso over elite greaves: polished above the waist, orange glow below, on all eight facings',
       jogOk.every((j) => facingOk(j) && j.reSplit), jogOk.map((j) => [j.dir, j.re]));
     rec.ok('jogging, the glow does not eat into the armour on any facing (the art\'s outer band changes no more than its middle)',
       jogOk.every((j) => facingOk(j) && j.notEaten), jogOk.map((j) => [j.dir, j.ring]));

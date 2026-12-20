@@ -1,5 +1,6 @@
 import { paintedTraitId } from '@/rendering/traits/paintedItems.js';
 import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
+import { bindStyleRejoin } from '@/game/broStyle.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { DMG_CRIT_COLOR, FIRE_FRAME_MS } from '@/rendering/systems/effectsRenderer.js'; /* v2.3.2213: the crit preview hook uses the real crit colour; v2.3.3666: + the fire-lighter's cadence */
 import { fireLightSpot } from '@/rendering/campfireFx.js';   /* v2.3.3666: where a light's fire burns, and its campfire */
@@ -2423,6 +2424,23 @@ export var BroTown = function BroTown(_ref0) {
     setShowMayorGreeting = _useState231[1];
   var showLogin = false; /* disabled — no passphrase system */
   var showNameModal = showWelcome;
+  // The picker can swap figures in place. Once playing, only rejoin by
+  // explicit choice, in town and on the same saved character this tab owns.
+  useEffect(function () {
+    return bindStyleRejoin(function (apply) {
+      var S = stateRef.current;
+      if (!S || !S._tabKey || S._tabKey !== getBtPassphrase() || !S._rpgFromServer ||
+        !S.player || S.currentZone !== 'wheel' || S._zoneLoading) return false;
+      var ground = rideGround(S);
+      if (!inTownAt('wheel', ground.centre, ground.safeR, S.player.x, S.player.y)) return false;
+      if (apply) {
+        sessionStorage.setItem('bt_play_now', '1');
+        window.location.replace(window.location.pathname + keptQuery());
+      }
+      return true;
+    });
+  }, []);
+
   var _useState191 = useState(''),
     _useState192 = _slicedToArray(_useState191, 2),
     nameInput = _useState192[0],

@@ -46,6 +46,7 @@
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { paletteOn, makePaletteSource, isPaletteSource, makePaletteSourceOnRow, takePaletteRow, givePaletteRow } from './paletteTex.js';
 import { whenPaletteDecided, queueSourcePack } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do; v2.3.7199: + queueSourcePack */
+import { applyFieldMaterial } from './fieldMaterials.js';
 import { sw } from '../game/switches.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
 import { isDungeonFloorPath } from './floorNumbers.js';   /* v2.3.6977: a Wheel dungeon's floor swatch (card LIT, PR 16) */   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
@@ -252,6 +253,7 @@ export const paletteLoadParser = {
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
     const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field, want.pack) : null;
+    if (want?.field && m?.ok) applyFieldMaterial(want.file, m.rgb, m.alpha);
     const src = m && m.ok ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',

@@ -191,16 +191,17 @@ check('7a no address: the arrow; ?foldarrow=0 the words; =1 and a longer name th
   at('', () => foldArrowOn()) === true && at('?foldarrow=0', () => foldArrowOn()) === false
   && at('?foldarrow=1', () => foldArrowOn()) === true && at('?foldarrowx=0', () => foldArrowOn()) === true);
 check('7b the turn: none folded (up = OPEN), scaleY(-1) open (down = CLOSE)', foldArrowTurn(true) === 'none' && foldArrowTurn(false) === 'scaleY(-1)');
-/* v2.3.6954: the plus and minus over the arrow */
-check('7a2 no address: the plus and minus; ?plusminus=0 the arrow; ?foldarrow=0 the words over both',
-  at('', () => foldPlusMinusOn() && foldFace()) === 'plusminus' && at('?plusminus=0', () => foldFace()) === 'arrow'
+check('7a2 arrows by default, ?plusminus=1 the old pair, ?foldarrow=0 words over both',
+  at('', () => !foldPlusMinusOn() && foldFace()) === 'arrow' && at('?plusminus=1', () => foldFace()) === 'plusminus'
   && at('?foldarrow=0', () => foldFace()) === 'words' && at('?foldarrow=0&plusminus=1', () => foldPlusMinusOn()) === false
-  && at('?plusminusx=0', () => foldFace()) === 'plusminus');
+  && at('?plusminusx=1', () => foldFace()) === 'arrow' && at('?plusminus=0', () => foldFace()) === 'arrow');
 {
-  const p = at('', () => foldPicture(true)), m = at('', () => foldPicture(false)), a = at('?plusminus=0', () => foldPicture(false));
-  check('7b2 folded the plus, open the minus, neither turned; ?plusminus=0 the arrow turned down while open',
+  const p = at('?plusminus=1', () => foldPicture(true)), m = at('?plusminus=1', () => foldPicture(false));
+  const a = at('', () => foldPicture(false)), u = at('', () => foldPicture(true));
+  check('7b2 up to open, down to close. The optional plus and minus stay upright',
     p.src === FOLD_PLUS_URL && p.turn === 'none' && p.face === 'plus' && m.src === FOLD_MINUS_URL && m.turn === 'none' && m.face === 'minus'
-    && a.src === FOLD_ARROW_URL && a.turn === 'scaleY(-1)' && a.face === 'arrow', JSON.stringify({ p, m, a }));
+    && u.src === FOLD_ARROW_URL && u.turn === 'none' && u.face === 'arrow'
+    && a.src === FOLD_ARROW_URL && a.turn === 'scaleY(-1)' && a.face === 'arrow', JSON.stringify({ p, m, a, u }));
 }
 /* BandClose's tree: the img's src is the one picture, its transform foldArrowTurn(min), and
    data-fold-arrow 'up' while min */
@@ -258,14 +259,14 @@ function check7f(code) {
 }
 const preload = read('src/rendering/controlsPreload.js');
 check('7f the loading screen warms them, behind the switches (controlsPreload.js)', check7f(preload));
-check('7f2 what it warms: the plus and minus; ?plusminus=0 the arrow; ?foldarrow=0 nothing',
-  at('', () => foldPictureUrls()).join() === [FOLD_PLUS_URL, FOLD_MINUS_URL].join() && at('?plusminus=0', () => foldPictureUrls()).join() === FOLD_ARROW_URL
+check('7f2 what it warms: the arrow; ?plusminus=1 the plus and minus; ?foldarrow=0 nothing',
+  at('?plusminus=1', () => foldPictureUrls()).join() === [FOLD_PLUS_URL, FOLD_MINUS_URL].join() && at('', () => foldPictureUrls()).join() === FOLD_ARROW_URL
   && at('?foldarrow=0', () => foldPictureUrls()).length === 0);
 check('7g ?foldarrow is a switch row of the table', /name: '\?foldarrow', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=0'/.test(read('tools/guards/lib/switches.mjs')));
-check('7g2 ?plusminus is a switch row of the table', /name: '\?plusminus', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=0'/.test(read('tools/guards/lib/switches.mjs')));
-check('7i the CLOSE lesson names what the chip shows: the minus; ?plusminus=0 the arrow; ?foldarrow=0 CLOSE',
-  at('', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the minus to see more of the world'
-  && at('?plusminus=0', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the arrow to see more of the world'
+check('7g2 ?plusminus is a switch row of the table', /name: '\?plusminus', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=1'/.test(read('tools/guards/lib/switches.mjs')));
+check('7i the CLOSE lesson names what the chip shows: the red down arrow; ?plusminus=1 the minus; ?foldarrow=0 CLOSE',
+  at('?plusminus=1', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the minus to see more of the world'
+  && at('', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the red down arrow to see more of the world'
   && at('?foldarrow=0', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap CLOSE to see more of the world');
 check('7h a press dips the picture (game.css .bt-band-close--arrow:active)', /\.bt-band-close--arrow:active \.bt-fold-arrow-face\{transform:/.test(read('src/styles/game.css')));
 

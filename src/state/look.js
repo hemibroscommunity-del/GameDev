@@ -12,6 +12,7 @@
 export const SYSTEM = 'look';
 export const ROWS = [
   { variable: 'listeners', file: 'src/game/broStyle.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const Set', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/broStyle.js'] },
+  { variable: 'rejoin', file: 'src/game/broStyle.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/broStyle.js'] },
   { variable: 'style', file: 'src/game/broStyle.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let string', twoFiles: '', noRead: false, phase: ['classic', 'default'], flag: false, neverChanged: false, writers: ['src/game/broStyle.js'] },
   { variable: '_BOUNCE', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_SWING', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },

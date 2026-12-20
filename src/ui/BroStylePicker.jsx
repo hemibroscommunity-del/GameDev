@@ -3,6 +3,8 @@
 import React from 'react';
 import { SAY } from '@/data/say/broStyle.js';
 import { say } from '@/game/say.js';
+import { NEWBRO, paintedBroStyle } from '@/rendering/newBro.js';
+import { rejoinForStyle, styleStored } from '@/game/broStyle.js';
 import { useBroStyle, setBroStyle } from './useBroStyle.js';
 
 export const BRO_STYLE_LABEL = say(SAY, 'broStyle.label');
@@ -22,5 +24,21 @@ export function BroStylePicker({ compact = false }) {
         </button>
       ))}
     </div>
+  );
+}
+
+// Guests keep their session. If an account or map changes while Settings
+// is open, recheck on tap instead of rejoining a different character.
+export function BroStyleApply({ style }) {
+  const [unavailable, setUnavailable] = React.useState(false);
+  if (paintedBroStyle(style) === NEWBRO) return null;
+  if (!styleStored()) return <span role="status">{say(SAY, 'broStyle.unsaved')}</span>;
+  if (unavailable || !rejoinForStyle()) return <span role="status">{say(SAY, 'broStyle.next')}</span>;
+  return (
+    <button type="button" data-bro-style-apply="" onClick={() => { if (!rejoinForStyle(true)) setUnavailable(true); }}
+      style={{ minHeight: 44, width: '100%', font: 'inherit', fontWeight: 700, color: '#ffe2a6', cursor: 'pointer',
+        touchAction: 'manipulation', background: '#253642', border: '1px solid #bca071', borderRadius: 8 }}>
+      {say(SAY, 'broStyle.rejoin')}
+    </button>
   );
 }

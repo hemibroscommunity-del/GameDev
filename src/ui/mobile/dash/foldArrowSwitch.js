@@ -14,27 +14,16 @@ import { sw } from '../../../game/switches.js';     /* relative: node's suites i
 /** The picture, one file: up = OPEN; CSS turns it down for CLOSE. */
 export const FOLD_ARROW_URL = '/ui/dashboard/fold-arrow.png';
 
-/* ═══ v2.3.6954: ...AND NOW THE OWNER'S PLUS AND MINUS (card OG part 34; `?plusminus=0` the arrow) ═══
-   The owner, about 14:15 UTC 2026-12-02: "Swap out arrows for expanded
-   minimize icons of plus and minus. Art attached. Swap out references to the
-   dashboard arrows to these in quests and whatever".  So with the picture on,
-   the chip shows the PLUS while the band is folded (a tap expands it) and the
-   MINUS while it is open (a tap minimizes it): TWO files (a minus is not a
-   plus turned), cut from the owner's sheet by tools/art/cut-plusminus.mjs,
-   both warmed on the loading screen (controlsPreload.js).  `?plusminus=0`
-   (its row in tools/guards/lib/switches.mjs) brings the arrow back;
-   `?foldarrow=0` the words, whichever of the two is on. */
+// The HUD still uses these. The dashboard can opt into them with ?plusminus=1.
 export const FOLD_PLUS_URL = '/ui/dashboard/fold-plus.png';
 export const FOLD_MINUS_URL = '/ui/dashboard/fold-minus.png';
 
-/** The plus and minus in place of the arrow (off with `?plusminus=0`; never with `?foldarrow=0`). */
 export function foldPlusMinusOn() {
   if (!foldArrowOn()) return false;
-  try { return !sw('plusminus'); } catch (e) { return true; }   /* no switches: the owner's plus and minus */
+  try { return !!sw('plusminus'); } catch (e) { return false; }
 }
 
-/** What the fold chip shows: 'plusminus' (the default), 'arrow' (`?plusminus=0`) or 'words' (`?foldarrow=0`).
-    The guide's and the coach's words name it from here, so they never say a word the chip does not show. */
+/** The guide names the visible control, including the optional word and symbol versions. */
 export function foldFace() {
   if (!foldArrowOn()) return 'words';
   return foldPlusMinusOn() ? 'plusminus' : 'arrow';

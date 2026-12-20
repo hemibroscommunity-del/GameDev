@@ -20,7 +20,6 @@ import { keepOnGpuOnly, emptyOnceDrawn } from '../gpuOnly.js';   /* v2.3.3088: p
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.6223: the effects' small minted pictures, kept as images (card FX PR 4) */
 import { emptyHeldOnceDrawn } from '../heldNumbers.js';   /* v2.3.3699: the monsters' strips, held as colour numbers once drawn; v2.3.5250: and a popup kept as numbers, read for its cut */
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's photographs, one readback */
-import { syncClassicPose, releaseClassicPose } from '../classicPoses.js';   /* v2.3.7429: local action figures */
 import { setTextFill, cloneTextStyle, syncVisibleGatherNodes } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded Text.style.fill, TextStyle.clone, reused gather-node Sets */
 
 /* v2.3.1358 (owner directive: ALL animations ready before first use —
@@ -5265,7 +5264,6 @@ export class EffectsRenderer {
     try { this._updateFarmWork(S, now); }
     catch (e) { if (!this._farmWorkErr) { this._farmWorkErr = true; console.error('[effects] farm work threw', e && e.message); } }
     if (!this._skillTraitsPlaced) hideSkillTraits(this.skillTraits);
-    syncClassicPose(this, S);
     /* v2.3.1092: full-character harvest stand-ins for OTHER players
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
@@ -5404,28 +5402,6 @@ export class EffectsRenderer {
         const pAlpha = Math.max(0, 1 - age / (p.life || 1));
         if (pAlpha <= 0) continue;
         this._dot(px, py, (p.size || 2) * pAlpha, cssToHex(p.color), pAlpha);
-      }
-    }
-
-    /* ═══ v2.3.1730: TELEGRAPH GROUND MARKERS ═══
-       The readable half of a monster's wind-up (server/src/telegraph.js).
-       Drawn at the EXACT radius the server will test at execute, so
-       stepping out is an informed choice and not a guess — a warning that
-       lied about its size would be worse than none.
-       Fills toward full opacity as the wind-up runs, so the ring doubles as
-       the timer: when it is solid, the hit lands.  Purely cosmetic; the
-       damage rides monster_attack. */
-    if (S._telegraphZones) {
-      for (let i = S._telegraphZones.length - 1; i >= 0; i--) {
-        const tz = S._telegraphZones[i];
-        const age = (now - tz.ts) / (tz.duration || 800);
-        if (age >= 1) { S._telegraphZones.splice(i, 1); continue; }
-        const col = cssToHex(tz.color || '#fbbf24');
-        if (tz.geo && drawTelegraphShape(gfx, tz, age, col, S)) continue;   /* v2.3.4011: a move's lane, fan or rings (telegraphShapes.js) */
-        gfx.circle(tz.x, tz.y, tz.r || 55);
-        gfx.fill({ color: col, alpha: 0.10 + age * 0.22 });
-        gfx.circle(tz.x, tz.y, tz.r || 55);
-        gfx.stroke({ color: col, width: 2, alpha: 0.45 + age * 0.45 });
       }
     }
 
@@ -7399,6 +7375,28 @@ export class EffectsRenderer {
   _updateTelegraphs(S, now) {
     const gfx = this.telegraphGfx;
     gfx.clear();
+
+    /* ═══ v2.3.1730: TELEGRAPH GROUND MARKERS ═══
+       The readable half of a monster's wind-up (server/src/telegraph.js).
+       Drawn at the EXACT radius the server will test at execute, so
+       stepping out is an informed choice and not a guess — a warning that
+       lied about its size would be worse than none.
+       Fills toward full opacity as the wind-up runs, so the ring doubles as
+       the timer: when it is solid, the hit lands.  Purely cosmetic; the
+       damage rides monster_attack. */
+    if (S._telegraphZones) {
+      for (let i = S._telegraphZones.length - 1; i >= 0; i--) {
+        const tz = S._telegraphZones[i];
+        const age = (now - tz.ts) / (tz.duration || 800);
+        if (age >= 1) { S._telegraphZones.splice(i, 1); continue; }
+        const col = cssToHex(tz.color || '#fbbf24');
+        if (drawTelegraphShape(gfx, tz, age, col, S)) continue;   /* v2.3.4011: a move's lane, fan or rings (telegraphShapes.js) */
+        gfx.circle(tz.x, tz.y, tz.r || 55);
+        gfx.fill({ color: col, alpha: 0.10 + age * 0.22 });
+        gfx.circle(tz.x, tz.y, tz.r || 55);
+        gfx.stroke({ color: col, width: 2, alpha: 0.45 + age * 0.45 });
+      }
+    }
 
     const monsters = S.monsters || [];
     for (const m of monsters) {
@@ -17213,7 +17211,6 @@ export class EffectsRenderer {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
-    releaseClassicPose(this);
     if (this._lockReticle) { this._lockReticle.destroy(); this._lockReticle = null; }   /* v2.3.3876 */
     if (this._aimFrame) { this._aimFrame.destroy(); this._aimFrame = null; }   /* v2.3.6555 */
     if (this._aimCaret) { this._aimCaret.destroy(); this._aimCaret = null; }   /* v2.3.6555 */

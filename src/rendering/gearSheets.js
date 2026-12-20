@@ -15,6 +15,7 @@
 
 import { Cache, Rectangle, Texture } from 'pixi.js';
 import { shirtFabric } from './shirtFabric.js';
+import { asymmetricShirt } from './traits/shirtStyles.js';
 import { gearSheetCanvas, dressShirtSheet, dressShirtStrip } from './gearBake.js';   /* v2.3.5014: the sheet's first steps (and a drawn shirt's composeShirt), shared with the body bake's worker */
 import { parsePattern } from './traits/patternCatalog.js';   /* v2.3.5014: QA only (__btShirtWorkerCompare) */
 import { artHash } from './traits/playerArt.js';   /* v2.3.1940: shared drawing key */
@@ -1094,7 +1095,7 @@ export function getShirtLookFrame(item, pose, dir, frameIdx, look) {
   const ak = (look.style || 'tee') + '.' + (look.art ? artHash(look.art) : 'x')
     + '.' + (look.pattern ? (look.pattern.id + '-' + look.pattern.colorIdx) : 'x')
     + '.' + (look.tint ? look.tint.join('_') : 'x');
-  const key = 'shirtart/' + ak + '/' + (look.mirror && (look.art || look.pattern) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
+  const key = 'shirtart/' + ak + '/' + (look.mirror && (look.art || look.pattern || asymmetricShirt(look.style)) ? 'm' : 'n') + '/' + item + '/' + pose + '/' + dir;
   const entry = _sheets[key];
   if (entry === undefined) {
     touchArt(ak);

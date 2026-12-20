@@ -344,11 +344,22 @@ const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\
   check('8. the glint\'s answer with no grade is the shine\'s own (SHEEN_LIFT, one text); with a rare grade its highlights are lit another colour (past the allowance)',
     differ(S.glintCpu(sp), S.selfSheenWant(), 0) === 0 && differ(S.glintCpu(sp, S.SELF_SHEEN, S.SELF_GRADE), S.selfSheenWant(), 4) > 50,
     differ(S.glintCpu(sp, S.SELF_SHEEN, S.SELF_GRADE), S.selfSheenWant(), 4));
+  // Transparent margin, dark seam, bevel, bright crest and antialiased edge.
+  const metal = new Uint8Array([0, 0, 0, 0, 42, 50, 78, 255, 155, 155, 155, 255, 238, 238, 238, 255, 90, 90, 90, 128]);
+  const polished = S.glintCpu(metal, S.SELF_SHEEN, S.SELF_GRADE);
+  check('8. Rare preserves coverage and shadows, reflects blue on midtones and silver on bright facets',
+    polished.every((v, i) => i < 8 || i % 4 === 3 ? v === metal[i] : true)
+      && polished[10] > polished[8] + 50 && polished[9] > polished[8]
+      && polished[12] > 210 && polished[14] - polished[12] < 30, [...polished]);
   const fb = src('src/rendering/fillBatch.js'), gl = src('src/rendering/lightfx/glint.js');
   const mirror = {
     'fill: its grey': fb.includes('float btL = clamp(0.5 + 0.8 * dot(btC, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);') && fb.includes('outColor = vec4(vec3(btL * btA), btA);'),
     'glint: the shine is SHEEN_LIFT': gl.includes('${SHEEN_LIFT}') && gl.includes('col = min(col + uColor * k, vec3(1.0));') && gl.includes('float k = band * uStrength * (0.3 + 0.7 * lum);'),
     'glint: the grade\'s highlights': gl.includes('float l = dot(col, vec3(0.299, 0.587, 0.114));') && gl.includes('vec3 lit = gc * clamp(l * 1.3 + 0.2, 0.0, 1.0);') && gl.includes('col = mix(col, lit, hi * 0.6 * ga);'),
+    'glint: rare returns silver over sapphire inside the metal': gl.includes('float cut = smoothstep(0.45, 0.68, facet);')
+      && gl.includes('float crest = smoothstep(0.61, 0.94, facet);')
+      && gl.includes('vec3 sapphire = mix(blue, vec3(0.87, 0.96, 1.00), crest);')
+      && gl.includes('u.uRare[0] = grade[3];'),
     'glint: the glow only where alpha < 1': gl.includes('if (c.a < 0.999 && ga > 0.0) {'),
   };
   check('8. the CPU\'s copies match the fill\'s and the glint\'s own lines', Object.values(mirror).every(Boolean), mirror);

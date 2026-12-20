@@ -312,7 +312,7 @@ const FORMS = {
   'platelayer': '0',
   'playvwlive': '1',
   'plotpack': '0',
-  'plusminus': '0',
+  'plusminus': '1',
   'pointsfly': '0',
   'pointstraining': '0',
   'poolkeep': '',

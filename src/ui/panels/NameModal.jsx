@@ -1,4 +1,4 @@
-import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
+import { paintedBroStyle } from '@/rendering/newBro.js';
 import React from 'react';
 import { BroStylePicker } from '../BroStylePicker.jsx';
 import { useBroStyle } from '../useBroStyle.js';
@@ -174,6 +174,7 @@ export function NameModal(props) {
   /* v2.3.7429: refresh both canvases in place, leaving the name, the
      category, each scroll position and the stage's camera alone. */
   const broStyle = useBroStyle();
+  const paintedBroOn = paintedBroStyle(broStyle);
   /* v2.3.4323, the owner: "no music played during character selection".  The session track starts on
      the first gesture on the login screen (BT_AUDIO.unlock) and the watchdog keeps it; this makes sure
      the creator -- reached with or without that splash -- asks for it too (idempotent: a track already
@@ -692,6 +693,7 @@ export function NameModal(props) {
      look, it is the reason to look again. */
   var _paintLook = React.useMemo(function () {
     return portraitLook({
+      broStyle,
       skinSel: skinSel, pantsSel: pantsSel, shoesSel: shoesSel,
       hairSel: hairSel, hairColorSel: hairColorSel,
       facialHairSel: facialHairSel, beardColorSel: beardColorSel,
@@ -791,6 +793,7 @@ export function NameModal(props) {
   const previewCanvasRef = React.useRef(null);
   React.useEffect(function () {
     return wireCharacterPortrait(previewCanvasRef, {
+      broStyle,
       previewDir: previewDir,
       skinSel: skinSel, pantsSel: pantsSel, shoesSel: shoesSel,
       hairSel: hairSel, hairColorSel: hairColorSel,

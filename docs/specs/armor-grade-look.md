@@ -1,4 +1,27 @@
-# Worn armour shows its grade (v2.3.3142; a soft glow outside it, on every facing, v2.3.3953)
+# Worn armour shows its grade
+
+## Rare armour today
+
+Rare plate and greaves reflect sapphire blue along the painted bevels. The
+brightest faces catch silver light, seams stay dark, and copper picks up
+less blue so it keeps its warmth. The effect follows the original paint as
+each piece moves. There is no blue outline on the skin or ground.
+
+The glint filter computes this finish in its existing pass. Its two
+`uRare` weights let a Classic full set wear two different grades while
+jogging. Subtracting the rare weight before the exterior glow also skips
+the glow samples for a rare piece. Elite and Godly keep their existing
+glows. The filter self-test compares the result to `glintCpu`.
+
+Revealed Rare plate and greaves have a silver and blue bevel in Gear and
+the Bag. Sealed drops keep the same appearance until revealed.
+
+The phone test compares a Rare piece against the same plain metal. It
+looks for blue reflections inside the armour and checks for colour
+leaking outside it, including a Rare chest over Elite legs in every
+direction. The Classic jog case uses the original full-set sheets.
+
+## Original grade design (v2.3.3142 and v2.3.3953)
 
 Owner: *"I also think the armor should be visibly different if you're
 wearing rare, elite, or godly. Wondering if you can change the outline hue or
@@ -11,7 +34,7 @@ blue, elite is orange, godly is prismatic"*.
 soft glow outside the armour, and jogging shows each piece's own grade on
 every facing: see "A soft glow outside the armour, on every facing" below.)*
 
-## What it looks like
+### Original appearance
 
 The torso and greaves you wear keep their metal's own colour and get two
 things in the grade's colour:
@@ -43,7 +66,7 @@ things in the grade's colour:
   that turned them off): a grade is something the player owns, not
   decoration. Then only the graded pieces are filtered.
 
-## How it is drawn
+### Original implementation
 
 The metal sheen's own filter (`src/rendering/lightfx/glint.js`), which
 already runs on every worn metal piece every frame, so it costs **no new
@@ -210,7 +233,7 @@ with no id keeps the old guard.
 
 ## Checks
 
-**Since v2.3.3953** (`mp-armorgrade`, 27, in the world, `world: 'wheel'`;
+**Measurements from v2.3.3953** (`mp-armorgrade`, 27, in the world, `world: 'wheel'`;
 it was on the old map until then):
 
 - standing, every metal in every grade on one frozen frame per metal: the

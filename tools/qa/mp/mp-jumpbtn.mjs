@@ -13,10 +13,9 @@
  * in hand, a Pine Shield worn and a fight on (so Block, Special and, with the
  * guard up, Shield Bash are all drawn):
  *   1. the button is drawn, with nothing in the address;
- *   2. it sits under the attack disc, centred on it (v2.3.3740: upright, LEFT
- *      of it, its foot level with the disc's; v2.3.3799: on the disc's ring,
- *      south-west of it, both ways up), clear of the dashboard and on
- *      the screen;
+ *   2. Jump stays between the shield and Attack on the pad. With the pad
+ *      off it keeps its floating position. It clears the dashboard and
+ *      remains on screen in either case.
  *   3. it covers no other control (every button drawn, both discs), with the
  *      guard down and up;
  *   4. a real tap on it jumps -- in the air, one jump more -- and swings
@@ -50,6 +49,7 @@ const layout = (P) => P.page.evaluate(() => {
   };
   const jump = document.querySelector('[data-jump]');
   const disc = document.querySelector('.bt-rjoy-base');
+  const shell = document.querySelector('[data-padhousing="shell"]');
   let dash = null;
   for (const s of ['.bt-dashboard', '.bt-bottom-dashboard', '.bt-navrail', '.bt-land-sheet']) {
     const el = document.querySelector(s);
@@ -80,6 +80,7 @@ const layout = (P) => P.page.evaluate(() => {
   return {
     vw: window.innerWidth, vh: window.innerHeight,
     bandSide: document.documentElement.classList.contains('bt-band-side'),   /* v2.3.6183: the folded band sideways (game.css) */
+    pad: shell ? { shell: box(shell), wells: window.__btPad?.layout?.wells } : null,
     jump: jb, disc: disc && shown(disc) ? box(disc) : null, dash, over,
     block: (() => { const q = document.querySelector('[data-shield]'); return shown(q) ? box(q) : null; })(),   /* v2.3.3721 */
     shield: shown(document.querySelector('[data-shield]')), bash: shown(document.querySelector('[data-ability="bash"]')),
@@ -119,6 +120,7 @@ async function onePhone({ browser, wsPort, webPort, rec, errors, OUT }, ph) {
         S.channel.send({ type: 'shield_wear', payload: { gid: g } });
       }, gid);
     }
+    if (ph.width > ph.height) await H.foldBand(P);
     /* a fight on: a blow taken through the game's own handler keeps Block up */
     const blow = () => P.page.evaluate(() => {
       const S = window._gameState.current;
@@ -138,38 +140,52 @@ async function onePhone({ browser, wsPort, webPort, rec, errors, OUT }, ph) {
     const jcx = (a.jump.l + a.jump.r) / 2, dcx = (a.disc.l + a.disc.r) / 2;
     const clearOfDash = !a.dash || a.jump.b <= a.dash.t || a.jump.r <= a.dash.l || a.jump.l >= a.dash.r;
     const dw = a.disc.r - a.disc.l;
-    /* v2.3.3799: on the disc's ring, SOUTH-WEST of it, upright and sideways
-       (the owner: "It should be positioned orbiting southwest of the large
-       contextual button"; ShieldButton jumpAnchor) */
-    const jcy = (a.jump.t + a.jump.b) / 2, dcy = (a.disc.t + a.disc.b) / 2;
-    const ang = Math.round(Math.atan2(jcy - dcy, dcx - jcx) * 180 / Math.PI);
-    const ring = Math.round(Math.hypot(jcx - dcx, jcy - dcy) - (a.jump.r - a.jump.l) / 2 - dw / 2);
-    /* v2.3.4130: upright, turned west on the ring (~12 deg below west) to
-       stand over the weapon pill centred at the band's top (the owner: "Put it
-       centered bottom of screen area"); still on the ring, still down-left */
-    const sw = a.vw > a.vh ? ang > 0 && ang < 90 : ang >= 5 && ang <= 65;
-    const pill = await P.page.evaluate(() => { const p = document.querySelector('[data-weapon-pill]'); const r = p && p.getBoundingClientRect(); return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null; });
-    const pillAir = pill ? Math.max(pill.l - a.jump.r, a.jump.l - pill.r, pill.t - a.jump.b, a.jump.t - pill.b) : null;
-    rec.ok(`${tag}: 2a. 8 px or more off the weapon pill (${pillAir != null ? Math.round(pillAir) : 'no pill'} px)`, pillAir != null && pillAir >= 7.5, { pill, jump: a.jump });
-    rec.ok(`${tag}: 2. on the attack disc's ring, south-west (${ang} deg below west, ${ring} px off the disc's circle), clear of the dashboard (${JSON.stringify(a.dash)}) and on the screen (${JSON.stringify(a.jump)} in ${a.vw} x ${a.vh})`,
-      sw && ring >= 8 && ring <= 14 && clearOfDash && a.jump.l >= 0 && a.jump.r <= a.vw && a.jump.t >= 0 && a.jump.b <= a.vh, a);
-    /* v2.3.3721: the owner, "the contextual button should shrink in size a bit
-       and the jump button made larger": the disc 84 (94 sideways), was 96
-       (108); the button 60 (64), was 48 (54); and half a button of air
-       between it and Block beside it */
-    const jw = a.jump.r - a.jump.l, land = a.vw > a.vh;
-    const blk = a.block;
-    /* v2.3.3740: upright Block is diagonal BELOW Jump, so the air is up and down.
-       v2.3.3799: side by side now, Block left of Jump both ways up */
-    const air = blk ? a.jump.l - blk.r : null;
-    console.log(`    ${tag}: disc ${dw} px, jump ${jw} px, jump <-> Block ${air} px of air, jump ${a.dash ? a.dash.t - a.jump.b : '?'} px over the dashboard`);
-    /* v2.3.6183: sideways over the folded band (html.bt-band-side) the disc is laid out at 94 and DRAWN at
-       0.85 from its foot, 80 px, so its top corner clears the minimap's plate (v2.3.4152,
-       docs/specs/one-band.md part 3; game.css; TRAPS: "Sideways, the attack disc is drawn at 0.85"); the
-       box this reads is the drawn one */
-    const discWant = land ? Math.round(94 * (a.bandSide ? 0.85 : 1)) : 84;
-    rec.ok(`${tag}: 2b. the disc is smaller (${dw} px${a.bandSide ? ': 94 drawn at 0.85 over the folded band' : ''}) and the button larger (${jw} px; v2.3.3920: 64, 68 sideways), 8 px or more of air from Block (${air} px)`,
-      dw === discWant && jw === (land ? 68 : 64) && air != null && air >= 8   /* v2.3.3920: 64/68, was 60/64 */, { dw, discWant, bandSide: a.bandSide, jw, air, block: blk });
+    if (a.pad) {
+      const inWell = (b, key) => {
+        const w = a.pad.wells?.[key]?.box;
+        return b && w && Math.abs((b.l + b.r) / 2 - a.pad.shell.l - w.x) <= 2
+          && Math.abs((b.t + b.b) / 2 - a.pad.shell.b + w.y) <= 2
+          && Math.abs(b.r - b.l - w.size) <= 1.5 && b.r - b.l >= 44 && b.b - b.t >= 44;
+      };
+      rec.ok(`${tag}: 2. Jump clears the dashboard and stays on screen`,
+        clearOfDash && a.jump.l >= 0 && a.jump.r <= a.vw && a.jump.t >= 0 && a.jump.b <= a.vh, a);
+      rec.ok(`${tag}: 2a. Block, Jump and Attack each have their own touch target of at least 44 px`,
+        inWell(a.block, 'block') && inWell(a.jump, 'big') && inWell(a.disc, 'attack'), a);
+      rec.ok(`${tag}: 2b. Jump is between Block and Attack`, a.block && a.block.r <= a.jump.l && a.jump.r <= a.disc.l, a);
+    } else {
+      /* v2.3.3799: on the disc's ring, SOUTH-WEST of it, upright and sideways
+         (the owner: "It should be positioned orbiting southwest of the large
+         contextual button"; ShieldButton jumpAnchor) */
+      const jcy = (a.jump.t + a.jump.b) / 2, dcy = (a.disc.t + a.disc.b) / 2;
+      const ang = Math.round(Math.atan2(jcy - dcy, dcx - jcx) * 180 / Math.PI);
+      const ring = Math.round(Math.hypot(jcx - dcx, jcy - dcy) - (a.jump.r - a.jump.l) / 2 - dw / 2);
+      /* v2.3.4130: upright, turned west on the ring (~12 deg below west) to
+         stand over the weapon pill centred at the band's top (the owner: "Put it
+         centered bottom of screen area"); still on the ring, still down-left */
+      const sw = a.vw > a.vh ? ang > 0 && ang < 90 : ang >= 5 && ang <= 65;
+      const pill = await P.page.evaluate(() => { const p = document.querySelector('[data-weapon-pill]'); const r = p && p.getBoundingClientRect(); return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null; });
+      const pillAir = pill ? Math.max(pill.l - a.jump.r, a.jump.l - pill.r, pill.t - a.jump.b, a.jump.t - pill.b) : null;
+      rec.ok(`${tag}: 2a. 8 px or more off the weapon pill (${pillAir != null ? Math.round(pillAir) : 'no pill'} px)`, pillAir != null && pillAir >= 7.5, { pill, jump: a.jump });
+      rec.ok(`${tag}: 2. on the attack disc's ring, south-west (${ang} deg below west, ${ring} px off the disc's circle), clear of the dashboard (${JSON.stringify(a.dash)}) and on the screen (${JSON.stringify(a.jump)} in ${a.vw} x ${a.vh})`,
+        sw && ring >= 8 && ring <= 14 && clearOfDash && a.jump.l >= 0 && a.jump.r <= a.vw && a.jump.t >= 0 && a.jump.b <= a.vh, a);
+      /* v2.3.3721: the owner, "the contextual button should shrink in size a bit
+         and the jump button made larger": the disc 84 (94 sideways), was 96
+         (108); the button 60 (64), was 48 (54); and half a button of air
+         between it and Block beside it */
+      const jw = a.jump.r - a.jump.l, land = a.vw > a.vh;
+      const blk = a.block;
+      /* v2.3.3740: upright Block is diagonal BELOW Jump, so the air is up and down.
+         v2.3.3799: side by side now, Block left of Jump both ways up */
+      const air = blk ? a.jump.l - blk.r : null;
+      console.log(`    ${tag}: disc ${dw} px, jump ${jw} px, jump <-> Block ${air} px of air, jump ${a.dash ? a.dash.t - a.jump.b : '?'} px over the dashboard`);
+      /* v2.3.6183: sideways over the folded band (html.bt-band-side) the disc is laid out at 94 and DRAWN at
+         0.85 from its foot, 80 px, so its top corner clears the minimap's plate (v2.3.4152,
+         docs/specs/one-band.md part 3; game.css; TRAPS: "Sideways, the attack disc is drawn at 0.85"); the
+         box this reads is the drawn one */
+      const discWant = land ? Math.round(94 * (a.bandSide ? 0.85 : 1)) : 84;
+      rec.ok(`${tag}: 2b. the disc is smaller (${dw} px${a.bandSide ? ': 94 drawn at 0.85 over the folded band' : ''}) and the button larger (${jw} px; v2.3.3920: 64, 68 sideways), 8 px or more of air from Block (${air} px)`,
+        dw === discWant && jw === (land ? 68 : 64) && air != null && air >= 8   /* v2.3.3920: 64/68, was 60/64 */, { dw, discWant, bandSide: a.bandSide, jw, air, block: blk });
+    }
     rec.ok(`${tag}: 3. it covers no other control, the guard down (Block ${a.shield}, Special ${a.special}, Sprint ${a.sprint}): ${a.over.length ? a.over.join(', ') : 'none'}`,
       a.over.length === 0 && a.shield, a);
 
@@ -184,7 +200,7 @@ async function onePhone({ browser, wsPort, webPort, rec, errors, OUT }, ph) {
     await P.page.waitForTimeout(300);
     const b = await layout(P);
     await P.page.screenshot({ path: join(OUT, `jumpbtn-${ph.width}x${ph.height}.png`) }).catch(() => {});
-    rec.ok(`${tag}: 3. ...and the guard up (${up}, Bash ${b.bash}): ${b.over.length ? b.over.join(', ') : 'none'}`, up === 'up' && b.bash && b.over.length === 0, b);
+    rec.ok(`${tag}: 3. ...and the guard up (${up}, Bash ${b.bash}): ${b.over.length ? b.over.join(', ') : 'none'}`, up === 'up' && b.bash && b.over.length === 0 && (!a.pad || (b.jump && b.jump.l === a.jump.l && b.jump.t === a.jump.t)), b);
 
     /* 4. a real tap jumps (the guard goes down with it, as for a roll) */
     const before = await P.page.evaluate(() => {

@@ -386,6 +386,7 @@ function writesOutside(prop, doorFile, doorFn) {
     'src/game/controlVisibility.js': 2,
   });
   /* v2.3.6549: the resolvers, by button: Block's, the specials', Charge's (and the old one behind their switches) */
+  let padBlock = false, rideCombat = false;
   const RESOLVERS = new Set(['combatButtonsShown', 'blockShown', 'specialsShown', 'chargeShown']);
   const WANT_NAME = Object.freeze({ 'src/ui/panels/ShieldButton.jsx': 'blockShown', 'src/ui/panels/SpecialButton.jsx': 'specialsShown', 'src/ui/panels/AbilityButtons.jsx': 'specialsShown', 'src/ui/panels/ChargeButton.jsx': 'chargeShown', 'src/game/controlVisibility.js': 'combatButtonsShown' });
   const calls = Object.create(null), bad = [], gates = Object.create(null), draws = [], reach = Object.create(null), reachBad = [];
@@ -393,12 +394,20 @@ function writesOutside(prop, doorFile, doorFn) {
   const isTwoOn = (e) => !!e && e.type === 'CallExpression' && e.callee.type === 'Identifier' && e.callee.name === 'twoButtonsLive' && e.arguments.length === 0;
   for (const f of walk('src/', [])) {
     const src = readFileSync(new URL(f, ROOT), 'utf8');
-    if (!/combatButtonsShown|blockShown|specialsShown|chargeShown|drawSightLine/.test(src)) continue;
+    if (!/combatButtonsShown|blockShown|specialsShown|chargeShown|drawSightLine|shieldButtonLive/.test(src)) continue;
     const ast = parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
     traverse(ast, {
       CallExpression(path) {
         const n = path.node;
         if (n.callee.type !== 'Identifier') return;
+        if (f === 'src/ui/panels/ShieldButton.jsx' && n.callee.name === 'shieldEquipped') {
+          const gate = path.findParent(p => p.isIfStatement());
+          const fn = path.getFunctionParent();
+          if (fn?.node.id?.name === 'blockLive' && gate?.node.test.callee?.name === 'padLive'
+            && gate.node.consequent.argument === n && n.arguments[0]?.name === 'S') padBlock = true;
+        }
+        if (f === 'src/ui/panels/RideButton.jsx' && n.callee.name === 'shieldButtonLive'
+          && n.arguments[1]?.name === 'TARGET_PERIMETER_PX' && path.findParent(p => p.isCallExpression() && p.node.callee.name === 'rideFightHides')) rideCombat = true;
         if (n.callee.name === 'drawSightLine') {
           const fn = path.getFunctionParent();
           const a = n.arguments;
@@ -454,7 +463,8 @@ function writesOutside(prop, doorFile, doorFn) {
   check('10. ...each as many times as listed', Object.keys(ALLOW).every((f) => calls[f] === ALLOW[f]), calls);
   check('10. ...each with `twoButtonsLive()` and `fightOn`', bad.length === 0, bad);
   check('10. ...each in its render\'s gate (its `return null`)', Object.keys(ALLOW).every((f) => f === 'src/game/controlVisibility.js' || gates[f] === 1), gates);
-  check('10. Block\'s and Special\'s own rules handed `combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)` beside the resolver',
+  check('10. the pad offers Block whenever a shield is equipped on land, while riding keeps its combat gate', padBlock && rideCombat, { padBlock, rideCombat });
+  check('10. Legacy Block\'s and Special\'s own rules handed `combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)` beside the resolver',
     reach['src/ui/panels/ShieldButton.jsx'] === 1 && reach['src/ui/panels/SpecialButton.jsx'] === 1 && reachBad.length === 0, { reach, reachBad });
   check('10. the renderer draws the sight line once, in its overlays, with `gfx, S, now, shouldDraw && isBow`',
     draws.length === 1 && /\/systems\/effects[A-Z]\w+\.js$/.test(draws[0].f) && draws[0].in === '_updateOverlays' && draws[0].args, draws);   /* the effects renderer, by its folder (tests-by-system: no suite names a big file by its path) */

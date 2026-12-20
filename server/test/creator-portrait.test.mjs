@@ -97,14 +97,15 @@ function makeWorld() {
 function load(world) {
   const src = SRC.replace(/^import .*$/gm, '').replace(/^export function/gm, 'function').replace(/^export const/gm, 'const');
   const f = new Function('deps', `
-    const { paintedBroOn, drawCharacterPortrait, prewarmPortraitDirs, hairColorTarget, hatColorTarget, eyewearColorTarget,
+    const { paintedBroStyle, getBroStyle, drawCharacterPortrait, prewarmPortraitDirs, hairColorTarget, hatColorTarget, eyewearColorTarget,
       facialHairColorTarget, shirtColorTarget, onArtChange, onPatternChange, heightMul, PORTRAIT_FIT,
       document, window, requestAnimationFrame, cancelAnimationFrame } = deps;
     ${src}
     return { wireCharacterPortrait, releaseCreatorPortrait: typeof releaseCreatorPortrait === 'function' ? releaseCreatorPortrait : null };`);
   const id = (x) => x || null;
   return f({
-    paintedBroOn: false, drawCharacterPortrait: world.drawCharacterPortrait, prewarmPortraitDirs() {},
+    paintedBroStyle: style => style !== 'classic', getBroStyle: () => 'default',
+    drawCharacterPortrait: world.drawCharacterPortrait, prewarmPortraitDirs() {},
     hairColorTarget: id, hatColorTarget: id, eyewearColorTarget: id, facialHairColorTarget: id, shirtColorTarget: id,
     onArtChange() { return () => {}; }, onPatternChange() { return () => {}; },
     heightMul() { return 1; }, PORTRAIT_FIT: 1,

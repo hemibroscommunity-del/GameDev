@@ -34,14 +34,14 @@ export function killedAny(rpg) {
   return !!(c && Number(c.monstersKilled) >= 1);
 }
 
-/** Where on the screen's edge (padded) a pointer toward (tx, ty) from the
- *  middle sits, and the way it points (radians, 0 = right).  Null when the
- *  target is on the screen (inside the padding) -- nothing to point at. */
-export function edgeArrowSpot(vw, vh, tx, ty, pad) {
+/** Intersect the player-to-node ray with the visible play area, in local
+ *  CSS pixels. The player can be off centre when the camera stops panning. */
+export function edgeArrowSpot(vw, vh, tx, ty, pad, playerX = vw / 2, playerY = vh / 2) {
   const p = pad == null ? 28 : pad;
-  if (!(vw > 0 && vh > 0) || !isFinite(tx) || !isFinite(ty)) return null;
+  if (!(vw > 2 * p && vh > 2 * p) || !isFinite(tx) || !isFinite(ty) || !isFinite(playerX) || !isFinite(playerY)) return null;
   if (tx >= p && tx <= vw - p && ty >= p && ty <= vh - p) return null;
-  const cx = vw / 2, cy = vh / 2, dx = tx - cx, dy = ty - cy;
+  const cx = Math.max(p, Math.min(vw - p, playerX)), cy = Math.max(p, Math.min(vh - p, playerY));
+  const dx = tx - cx, dy = ty - cy;
   if (dx === 0 && dy === 0) return null;
   const sx = dx === 0 ? Infinity : (dx > 0 ? (vw - p - cx) : (p - cx)) / dx;
   const sy = dy === 0 ? Infinity : (dy > 0 ? (vh - p - cy) : (p - cy)) / dy;

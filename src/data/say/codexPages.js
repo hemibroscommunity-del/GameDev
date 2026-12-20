@@ -6,6 +6,18 @@
 export const SAY = Object.freeze({
   /* the collection's kinds (Q73) */
   'codexPages.shelfMonsters': 'Monsters',
+  'codexPages.bestiary': 'Bestiary',
+  'codexPages.bestiaryLand': 'Filter by land',
+  'codexPages.bestiaryAll': 'All lands',
+  'codexPages.bestiaryList': 'Index',
+  'codexPages.bestiaryWeak': 'Weak to',
+  'codexPages.bestiaryLevel': 'Lv 6+',
+  'codexPages.bestiaryWatch': 'Watch',
+  'codexPages.bestiaryCounter': 'Counter',
+  'codexPages.bestiaryNotes': 'Field notes',
+  'codexPages.bestiaryFight': 'Combat',
+  'codexPages.bestiaryPrev': 'Previous monster',
+  'codexPages.bestiaryNext': 'Next monster',
   'codexPages.shelfItems': 'Items',
   'codexPages.shelfResources': 'Resources',
   'codexPages.shelfTownsfolk': 'Townsfolk',

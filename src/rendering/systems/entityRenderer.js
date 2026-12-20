@@ -1,9 +1,8 @@
-import { syncClassicPlayer } from '../classicFilter.js';
 /**
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
-import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask } from '../traits/paintedItems.js';
+import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -975,7 +974,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
     .then(j => {
       if (timer) clearTimeout(timer);
       if (j) {
-        e.meta = _traitMetaLean(j);
+        e.meta = traitPlacementMeta(category, id, _traitMetaLean(j));
         if (e.meta && e.meta.anchors) {
           for (const d of Object.keys(e.tex)) {
             if (e.meta.anchors[d] && !(e.startedDirs && e.startedDirs[d])) {
@@ -1521,7 +1520,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
     + ((tune && tune.dy) || 0);
   /* v2.3.1943: tune.mulX widens a trait WITHOUT making it taller — the band
      refit.  Defaults to 1, so every other trait is untouched. */
-  headwear.scale.x = m * absBodyScale * dscale * norm * ((tune && tune.mulX) || 1);
+  headwear.scale.x = (meta.reflectArt === dir ? -m : m) * absBodyScale * dscale * norm * ((tune && tune.mulX) || 1);
   headwear.scale.y = absBodyScale * dscale * norm;
   /* v2.3.2363: `alpha` in the trait's meta -- a tinted pane you see the real
      eyes through (the goggles).  Written every frame rather than once, because
@@ -7837,7 +7836,6 @@ export class EntityRenderer {
     this._updatePet(S, now);
     this._updatePeerPets(S, now);   /* v2.3.3123: the others' pets */
     this._updatePlayerHud(S, now);
-    syncClassicPlayer(this.playerDisplay, S);   /* v2.3.7429 */
     /* v2.3.2635: the depth pass moved OUT of here and into the frame loop.
        effectsRenderer runs after this and places the trees and ore, so
        sorting here graded them on last frame's positions. */

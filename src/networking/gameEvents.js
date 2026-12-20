@@ -92,6 +92,7 @@ import { markStakePlaced, dropRefusedStake } from '@/game/arenaStakes.js';   /* 
 import { noteWard } from '@/game/trapping.js';   /* v2.3.3123: a hit the pet out with you softened */
 import { sparkLine } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's spark, drawn */
 import { moveGeometry } from '@/game/monsterMoves.js';   /* v2.3.4011: the moves' warnings' shapes */
+import { markThrowLanding } from '../game/fieldWarnings.js';
 import { monsterMoveEvent, moveColor } from '@/networking/monsterMoveEvents.js';   /* v2.3.4011: an enrage, a volley's balls */
 
 /* ═══ v2.3.2232: THE DAMAGE NUMBER NAMES THE WEAPON THAT DEALT IT ═══
@@ -1440,9 +1441,8 @@ export function processGameEvent(type, payload, S, deps) {
                  kind of event: it fires roughly every 1.5s per engaged
                  monster, so it deliberately gets NO popup, NO screen shake
                  and NO beep — a label per jab would be noise, and the noise
-                 is what made the shipped kit telegraphs unreadable.  What it
-                 gets instead is the thing a player actually watches: the
-                 monster's own body.  Whitelisted like the kits (mirror-audit
+                 is what made the shipped kit telegraphs unreadable.  It lights the ground in
+                 monsterMoveEvent and animates the body here.  Whitelisted like the kits (mirror-audit
                  pins the pair) so a future server kind cannot render an
                  arbitrary wire string. */
               /* ═══ v2.3.2221: THE SNOW-PILE BURROW ═══
@@ -1476,13 +1476,6 @@ export function processGameEvent(type, payload, S, deps) {
                        in silence; SOUND-GAPS) */
                     cueAt(S, 'blueSwell', _sbM.x, _sbM.y);
                   }
-                  /* v2.3.2226: THE DRAWN RING IS GONE.  Owner: "remove code
-                     drawn impact areas for slime death" -- consistent with
-                     their standing call that procedural effects read as
-                     placeholder.  The SWELL is the telegraph now, on its own,
-                     which is why the fuse doubled in the same change: a
-                     slime tripling in size is the warning, and it needs the
-                     extra time to be a fair one. */
                 } else if (payload.phase === 'execute') {
                   if (_sbM) {
                     _sbM._burstUntil = 0; _sbM._burstFrom = 0;
@@ -2701,11 +2694,11 @@ export function processGameEvent(type, payload, S, deps) {
                    point the worker hit -- on the rock's face, which is where a
                    ball in the air would strike it.  life is in frames at ~60fps,
                    the same unit it was already derived in above. */
-                var _sbLife = _sbFrames;
                 var _sbStop = attackBlockPoint(S.currentZone,
                   Number(payload.x) || 0, Number(payload.y) || 0,
                   Number(payload.tx) || 0, Number(payload.ty) || 0);
-                if (_sbStop) _sbLife = Math.max(1, Math.round(_sbStop.t * _sbFrames));
+                var _sbLife = _sbStop ? Math.max(1, Math.round(_sbStop.t * _sbFrames)) : _sbFrames;
+                markThrowLanding(S, payload, _sbMs, _sbStop);
                 S.slimeProjectiles.push({
                   x: _sbX,
                   y: _sbY,

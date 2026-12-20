@@ -1,6 +1,6 @@
 /* v2.3.7431: the Bag on a phone, a real worker and a Classic Bro.
    Select one of three equipped weapons, check the returned player state,
-   exercise the replacement sword pose and rejoin with the same character. */
+   exercise the original sword pose and rejoin with the same character. */
 import * as H from './harness.mjs';
 export const lane = 'full';
 const init = `
@@ -21,10 +21,11 @@ async function swingPoses() {
       S._aimAngle = i * Math.PI / 4;
       S.isSwinging = true;
       S.swingTimer = t;
-      window.__btNewBroSwing = null;
+      window.__btNewBroSwing = window.__btSwingZ = null;
       Date.now = () => t + 100;
       await tick(); await tick(); await tick();
-      if (window.__btNewBroSwing) count++;
+      const z = window.__btSwingZ;
+      if (z?.sheet && z.bodyIdx >= 0 && z.weaponIdx >= 0 && z.weaponVisible && !window.__btNewBroSwing) count++;
       Date.now = now;
       S.isSwinging = false;
       await tick();
@@ -45,7 +46,7 @@ function gear(S) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Shardrun', wsPort, webPort, world: 'wheel',
-    viewport: { width: 430, height: 932 }, touch: true, dpr: 1, query: 'menus3=1&newbro=1', init });
+    viewport: { width: 430, height: 932 }, touch: true, dpr: 1, query: 'menus3=1', init });
   const { page } = P;
   const wait = ms => page.waitForTimeout(ms);
   const shot = name => page.screenshot({ path: 'tools/qa/out/classicshards-' + name + '.png' });
@@ -68,9 +69,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the worker offers direct use on a clean weapon', !!before.cap && !before.element, before);
     const style = await page.evaluate(() => {
       const d = window._pixiRenderer.playerDisplayRaw();
-      return d._classicFilter?.resources.classic.uniforms.uCell > 0 && d._classicHud?.label === 'classicHud';
+      const body = d._spriteBody;
+      return localStorage.getItem('bt_bro_style') === 'classic' && body?.visible && body.texture?.width > 1
+        && !body.texture._btNewBro && !d._classicFilter && !d._classicHud;
     });
-    rec.ok('Classic is active in town', style);
+    rec.ok('Classic uses the original in-world body without conversion', !!style);
     await tap('[data-menus3-dock="bro"]');
     await tap('[data-m3-tile="item:shard_ember"]');
     rec.ok('the card uses the shard catalog name', await page.locator('[data-m3-item-name="Lava Shard"]').count() === 1);

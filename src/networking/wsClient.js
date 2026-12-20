@@ -36,6 +36,7 @@ import { applySparState } from '@/game/spar.js'; /* v2.3.3265: the test panel's 
 import { applyTestMode } from '@/game/testMode.js'; /* v2.3.3430: the owner's test mode, shown as a tag */
 import { checkWitnesses, noteCheckActed, EMPTIED_NEED, CANVAS_CHECK_OFF } from '@/rendering/canvasWitness.js'; /* v2.3.3574: a picture Safari threw away is noticed */
 import { allyBus } from '@/game/alliance.js'; /* v2.3.3313: the alliance's answers (server alliance.js) */
+import { resumeDeathWarning } from '@/game/fieldWarnings.js';
 import { monsterNoticed } from '@/game/monsterNoises.js'; /* v2.3.3340: a monster calls as it notices you */
 import { carryMonsterState, monsterNewLife } from '@/game/monsterCarry.js'; /* v2.3.3558: a re-push is not a new arrival (TRAPS §245); v2.3.4910: the one new-life reset */
 import { onTrapArmed, onTrapResult, onPetsState, onMakeTrapsResult, onPetXp } from '@/game/trapping.js'; /* v2.3.3120: pet trapping's answers; v2.3.3121: + a pet's XP */
@@ -1329,6 +1330,7 @@ export function setupWebSocket(ctx) {
                         localM._burstUntil = md.bu;
                         localM._burstFrom = _mNow;
                         localM._burstScale = localM._burstScale || 3.5;
+                        resumeDeathWarning(S, localM, _mNow);
                       }
                       if (md.tg !== undefined) {
                         var _tgPrev = localM._tgPrev;

@@ -8,8 +8,9 @@
  * Structured Detail Card".  So, in the dashboard's frame and height as they
  * are (the wireframe's own frame is not this job):
  *
- *   four folder tabs   Monsters | Townsfolk | Gather | Items (the wireframe's
- *                      NPCs, in the game's word);
+ *   five folder tabs   Monsters | Bestiary | Townsfolk | Gather | Items
+ *                      Bestiary uses the full width for the painted variants.
+ *                      The four original tabs keep the two panels below.
  *   LEFT               six picture tiles two by three, spare slots dashed, and
  *                      a pinned pager "‹ 1 / N ›" (src/game/codexGrid.js);
  *   RIGHT              one card: a header (picture, name, "a · b · c", Back
@@ -59,11 +60,14 @@ import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { useClock, useRoom } from '../sheet/CharacterPage.jsx';
 import { SAY } from '@/data/say/codexGrid.js';
 import { say } from '@/game/say.js';
+import { SAY as PAGES } from '@/data/say/codexPages.js';
+import { Bestiary } from './Bestiary.jsx';
 
-const TABS = ['monsters', 'folk', 'gather', 'items'];
+const TABS = ['monsters', 'bestiary', 'folk', 'gather', 'items'];
 function tabWord(id) {
   switch (id) {
     case 'monsters': return say(SAY, 'codexGrid.tabMonsters');
+    case 'bestiary': return say(PAGES, 'codexPages.bestiary');
     case 'folk': return say(SAY, 'codexGrid.tabFolk');
     case 'gather': return say(SAY, 'codexGrid.tabGather');
     default: return say(SAY, 'codexGrid.tabItems');
@@ -80,7 +84,7 @@ const descOfKey = (key) => safe(() => (resolveItemCard({ kind: 'inventory', key,
 /* ── the looks (the Lantern Slate tokens, dash/common.js) ── */
 const TAP = { touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontFamily: 'inherit', cursor: 'pointer' };
 const S_ROOT = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', touchAction: 'manipulation' };
-const S_TABS = { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', flex: 'none', background: COL.wellDeep, borderBottom: `1px solid ${COL.border}` };
+const S_TABS = { display: 'grid', gridTemplateColumns: '1fr 1fr 1.1fr .85fr .75fr', flex: 'none', background: COL.wellDeep, borderBottom: `1px solid ${COL.border}` };
 const tabStyle = (on) => ({
   ...TAP, position: 'relative', height: 32, padding: '0 2px', margin: 0, border: 0, borderRight: `1px solid ${COL.divider}`,
   borderRadius: 0, background: on ? '#254460' : '#102132', color: on ? COL.text : '#c3d7e6',
@@ -279,7 +283,7 @@ export function CodexGrid({ getS }) {
           <button key={t} type="button" role="tab" aria-selected={t === tab} style={compact ? { ...tabStyle(t === tab), height: 26 } : tabStyle(t === tab)} data-cx-tab={t} onClick={() => pickTab(t)}>{tabWord(t)}</button>
         ))}
       </div>
-      <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : compact ? { ...S_SPLIT, padding: 3, gap: 3 } : S_SPLIT}>
+      {tab === 'bestiary' ? <Bestiary /> : <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : compact ? { ...S_SPLIT, padding: 3, gap: 3 } : S_SPLIT}>
         <div style={S_LEFT} data-cx-left>
           <div style={S_GRID}>
             {g.slots.map((e, i) => (e ? (
@@ -299,7 +303,7 @@ export function CodexGrid({ getS }) {
           </div>
         </div>
         {cur ? <Card compact={compact} tiny={tiny} tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} /> : null}
-      </div>
+      </div>}
     </div>
   );
 }
