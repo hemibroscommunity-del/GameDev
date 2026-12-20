@@ -53,7 +53,7 @@ try {
   const shot = async name => {
     if (process.env.QA_BESTIARY_SHOTS) await page.locator('main').screenshot({ path: resolve(process.env.QA_BESTIARY_SHOTS, name + '.png') });
   };
-  for (const [view, width, height] of [['grid', 390, 188], ['small', 320, 160], ['panel', 430, 384], ['ui2', 360, 252],
+  for (const [view, width, height] of [['grid', 390, 191], ['small', 320, 160], ['panel', 430, 384], ['ui2', 360, 252],
     ['legacy', 375, 184], ['desktop', 1024, 480], ['wide', 620, 312], ['side', 690, 100]]) {
     await page.setViewportSize({ width, height: view === 'side' ? 390 : 844 });
     await page.goto('http://local.test/?view=' + view + (view === 'legacy' ? '&cxgrid=0' : ''));
@@ -126,6 +126,27 @@ try {
     if (view !== 'desktop') {
       await tap(grid ? '[data-cx-tab="monsters"]' : '[data-bestiary-close]');
       await guide.waitFor({ state: 'detached' });
+    }
+    if (grid && view !== 'side') {
+      // After closing the guide the compact layout has already been measured.
+      // Check the pager itself too, since a protruding button can scroll the rail.
+      for (const tab of ['monsters', 'folk', 'gather', 'items']) {
+        await tap('[data-cx-tab="' + tab + '"]');
+        const flat = async () => {
+          const overflow = await page.locator('[data-codex-grid="' + tab + '"]').evaluate(root =>
+            ['[data-cx-left]', '[data-cx-pager]', '[data-cx-card]', '[data-codex-grid]'].filter(selector => {
+              const box = root.matches(selector) ? root : root.querySelector(selector);
+              return !box || box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+            }));
+          assert.deepEqual(overflow, [], view + ' ' + tab + ' scrolls ' + overflow.join(', '));
+        };
+        await flat();
+        if (tab === 'monsters') {
+          await tap('[data-cx-pager] button:last-child');
+          await page.locator('[data-cx-pager="2 / 2"]').waitFor();
+          await flat();
+        }
+      }
     }
     console.log('Bestiary', view, width, 'passed');
   }

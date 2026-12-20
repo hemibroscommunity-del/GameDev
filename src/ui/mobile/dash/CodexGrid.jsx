@@ -166,11 +166,12 @@ function ChipPager({ p, onStep }) {
 function ChipGrid({ p, pic, attr, drops = false }) {
   /* one or two chips (a gathering's one yield, an item's one source) take the whole width, so a
      name is not cut for want of the empty half beside it */
-  const one = p.pages === 1 && p.slots.filter(Boolean).length <= 2;
+  const filled = p.slots.filter(Boolean);
+  const one = !drops && p.pages === 1 && filled.length > 0 && filled.length <= 2;
   return (
     <div style={drops ? { ...S_LOOTGRID, gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'repeat(4,minmax(0,1fr))', gap: 2 }
-      : one ? { ...S_LOOTGRID, gridTemplateColumns: '1fr' } : S_LOOTGRID} data-cx-chips data-cx-cols={one || drops ? 1 : 2}>
-      {p.slots.map((c, i) => (c ? (
+      : one ? { ...S_LOOTGRID, gridTemplateColumns: '1fr', gridTemplateRows: 'repeat(' + filled.length + ', minmax(0, 1fr))' } : S_LOOTGRID} data-cx-chips data-cx-cols={one || drops ? 1 : 2}>
+      {(one ? filled : p.slots).map((c, i) => (c ? (
         <button key={c.id + ':' + i} type="button" style={drops ? { ...S_LOOT, background: '#21394f', borderLeft: 'none', padding: '0 4px' } : S_LOOT} {...{ [attr]: c.id }} title={c.name} onClick={c.on} aria-label={c.name + (c.chance ? ', ' + c.chance : '')}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, flex: 1 }}>
             {pic(c)}
@@ -296,7 +297,7 @@ export function CodexGrid({ getS }) {
               </button>
             ) : <div key={'spare' + i} style={S_SPARE} aria-hidden="true" />))}
           </div>
-          <div style={compact ? { ...S_PAGER, height: 23 } : S_PAGER} data-cx-pager={pagerWords(g)}>
+          <div style={S_PAGER} data-cx-pager={pagerWords(g)}>
             <button type="button" style={pagerBtn(g.page <= 0)} disabled={g.page <= 0} aria-label={say(SAY, 'codexGrid.prevPage')} onClick={() => stepGrid(-1)}>{'‹'}</button>
             <span style={{ fontSize: 11, fontWeight: 850, color: COL.muted, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{pagerWords(g)}</span>
             <button type="button" style={pagerBtn(g.page >= g.pages - 1)} disabled={g.page >= g.pages - 1} aria-label={say(SAY, 'codexGrid.nextPage')} onClick={() => stepGrid(1)}>{'›'}</button>
@@ -309,10 +310,11 @@ export function CodexGrid({ getS }) {
 }
 
 function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest }) {
+  const body = compact ? { ...S_CARD(side), padding: '3px 5px', gap: 2 } : S_CARD(side);
   const backBtn = back ? <button type="button" style={miniBtn} data-cx-back={backQuest ? 'quest' : ''} onClick={onBack}>{say(SAY, backQuest ? 'codexGrid.backQuest' : 'codexGrid.back')}</button> : null;
   const head = (art, sub, extra) => (
     <div style={S_HDR}>
-      <div style={S_THUMB}>{art}</div>
+      <div style={tiny ? { ...S_THUMB, width: 32, height: 32 } : S_THUMB}>{art}</div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <div style={S_NAME} data-cx-name>{e.name}</div>
         <div style={S_SUB}>{sub}</div>
@@ -343,7 +345,7 @@ function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onB
       const p = chipPage([], 0);
       return (
         <div style={S_CARD(side)} data-cx-card={e.id} data-cx-known={0}>
-          {head(<PetPortrait pet={{ kind: e.kind, stage: 1 }} size={34} shadow />, e.sub.join(' · '))}
+          {head(<PetPortrait pet={{ kind: e.kind, stage: 1 }} size={tiny ? 28 : 34} shadow />, e.sub.join(' · '))}
           <div style={{ ...S_QUOTE, fontStyle: 'normal' }}>{e.hint}</div>
           <ChipGrid p={p} pic={itemPic} attr="data-cx-drop" />
         </div>
@@ -382,8 +384,8 @@ function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onB
 
   if (tab === 'folk') {
     return (
-      <div style={S_CARD(side)} data-cx-card={e.id}>
-        {head(<Pic src={e.portrait} px={36} />, [e.role, e.place].filter(Boolean).join(' · '))}
+      <div style={body} data-cx-card={e.id}>
+        {head(<Pic src={e.portrait} px={tiny ? 28 : 36} />, [e.role, e.place].filter(Boolean).join(' · '))}
         {e.line ? <div style={S_QUOTE}>{e.line}</div> : null}
         {e.services.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 'none' }}>
@@ -407,7 +409,7 @@ function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onB
   if (tab === 'gather') {
     const p = chipPage(e.yields.map((y) => ({ ...y, on: () => link('items', y.key) })), chip);
     return (
-      <div style={S_CARD(side)} data-cx-card={e.id}>
+      <div style={body} data-cx-card={e.id}>
         {head(<Pic src={e.art} px={30} />, e.sub.join(' · '))}
         {chips(e.chips)}
         {section(say(SAY, 'codexGrid.yield'), p)}
@@ -420,9 +422,9 @@ function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onB
   const p = chipPage(e.sources.map((s) => ({ ...s, id: s.tab + ':' + s.id, on: () => link(s.tab, s.id) })), chip);
   const srcPic = (c) => (c.tab === 'monsters' ? <PetPortrait pet={{ kind: c.kind, stage: 1 }} size={18} shadow={!c.met} /> : <Pic src={c.art} px={18} />);
   return (
-    <div style={S_CARD(side)} data-cx-card={e.id}>
+    <div style={body} data-cx-card={e.id}>
       {head(<Pic src={e.art} px={30} />, e.type)}
-      {e.desc ? <div style={{ ...S_QUOTE, fontStyle: 'normal' }}>{e.desc}</div> : null}
+      {e.desc ? <div style={{ ...S_QUOTE, fontStyle: 'normal', ...(tiny && { display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis', padding: '1px 6px' }) }} title={e.desc}>{e.desc}</div> : null}
       {section(say(SAY, 'codexGrid.droppedBy'), p)}
       {e.sources.length ? <ChipGrid p={p} pic={srcPic} attr="data-cx-source" /> : <span style={{ fontSize: 11, color: COL.muted }}>{say(SAY, 'codexGrid.noSource')}</span>}
     </div>
