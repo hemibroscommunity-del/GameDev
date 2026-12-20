@@ -3,28 +3,28 @@
  * so e.g. a beetle's hot seams and its obsidian shell keep distinct
  * materials throughout a turn. This edits the loader's private RGB copy
  * once, before premultiplication, never the alpha, indices or saved PNG. */
-function ramp(hex) {
-  return hex.split(' ').map(s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16)));
+function ramp(...colors) {
+  return colors.map(rgb => [rgb >>> 16, (rgb >>> 8) & 255, rgb & 255]);
 }
 
-const dew = ramp('031336 05377e 056db7 00bbdb 6cfff7 f4ffff');
-const leaf = ramp('112208 304700 639000 b0d722 ecfc7c fffdd8');
-const bark = ramp('180c0c 42200f 80401f c07539 edb974 fff1bd');
-const petal = ramp('330727 8b003d d6235e f9628a ffc498 fffbe6');
-const basalt = ramp('120e1c 301e27 573339 995339 e5a060 fff5b1');
-const magma = ramp('20091f 761620 d92a03 ff7000 ffdb24 fffde4');
-const ice = ramp('041039 092c84 1265d9 34baff aeeeff ffffff');
-const rime = ramp('091534 154c77 0a9dc0 79e4fa ddfaff ffffff');
-const gust = ramp('132038 305076 5c8baa abcde2 ddecfa ffffff');
-const cloud = ramp('121833 3b4d62 749db2 bad6de ebf6ff ffffff');
-const granite = ramp('161421 332e30 62574c 958677 ccbca7 fff6db');
-const geode = ramp('130621 310958 6a12af b647ee eba4ff fff7ff');
-const thunder = ramp('0d052d 2b0964 6820a9 ab4ad7 e6a8ff fff4ff');
-const arc = ramp('250f36 814031 e28d00 ffd222 fff57d fffff6');
-const tide = ramp('020e34 033268 006ca0 15b8d9 86f4fd f6ffff');
-const foam = ramp('001b3f 115b92 109dcc 53d7f9 c6ffff ffffff');
-const toxin = ramp('20101d 384000 789800 badc00 eeff45 fffec2');
-const spore = ramp('24072f 530e65 9b1fa8 d83cc5 ff9ada fff2fb');
+const dew = ramp(0x031336, 0x05377e, 0x056db7, 0x00bbdb, 0x6cfff7, 0xf4ffff);
+const leaf = ramp(0x112208, 0x304700, 0x639000, 0xb0d722, 0xecfc7c, 0xfffdd8);
+const bark = ramp(0x180c0c, 0x42200f, 0x80401f, 0xc07539, 0xedb974, 0xfff1bd);
+const petal = ramp(0x330727, 0x8b003d, 0xd6235e, 0xf9628a, 0xffc498, 0xfffbe6);
+const basalt = ramp(0x120e1c, 0x301e27, 0x573339, 0x995339, 0xe5a060, 0xfff5b1);
+const magma = ramp(0x20091f, 0x761620, 0xd92a03, 0xff7000, 0xffdb24, 0xfffde4);
+const ice = ramp(0x041039, 0x092c84, 0x1265d9, 0x34baff, 0xaeeeff, 0xffffff);
+const rime = ramp(0x091534, 0x154c77, 0x0a9dc0, 0x79e4fa, 0xddfaff, 0xffffff);
+const gust = ramp(0x132038, 0x305076, 0x5c8baa, 0xabcde2, 0xddecfa, 0xffffff);
+const cloud = ramp(0x121833, 0x3b4d62, 0x749db2, 0xbad6de, 0xebf6ff, 0xffffff);
+const granite = ramp(0x161421, 0x332e30, 0x62574c, 0x958677, 0xccbca7, 0xfff6db);
+const geode = ramp(0x130621, 0x310958, 0x6a12af, 0xb647ee, 0xeba4ff, 0xfff7ff);
+const thunder = ramp(0x0d052d, 0x2b0964, 0x6820a9, 0xab4ad7, 0xe6a8ff, 0xfff4ff);
+const arc = ramp(0x250f36, 0x814031, 0xe28d00, 0xffd222, 0xfff57d, 0xfffff6);
+const tide = ramp(0x020e34, 0x033268, 0x006ca0, 0x15b8d9, 0x86f4fd, 0xf6ffff);
+const foam = ramp(0x001b3f, 0x115b92, 0x109dcc, 0x53d7f9, 0xc6ffff, 0xffffff);
+const toxin = ramp(0x20101d, 0x384000, 0x789800, 0xbadc00, 0xeeff45, 0xfffec2);
+const spore = ramp(0x24072f, 0x530e65, 0x9b1fa8, 0xd83cc5, 0xff9ada, 0xfff2fb);
 
 function pigment(id, r, g, b) {
   const green = g > b * 1.2 && g > r * .79;
