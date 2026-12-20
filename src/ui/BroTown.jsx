@@ -2863,14 +2863,14 @@ export var BroTown = function BroTown(_ref0) {
             /*#__PURE__*/React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, decoding: 'async', draggable: false,
               onError: function (e) { _thumbFallback(e, cat, opt.id); },
               style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', transform: 'scale(1.5)', transformOrigin: '47% 40.6%' } }))   /* v2.3.4323 (owner: "remove the text labels for human, monkey, and alien on the buttons to make the icons fill the buttons") */
-      : cat === 'eyestyle'
+      : cat === 'eyestyle' && !paintedBroOn
         ? /*#__PURE__*/React.createElement("div", { style: { width: '100%', height: '100%', overflow: 'hidden', borderRadius: 4 } },
             /*#__PURE__*/React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, decoding: 'async',
               onError: function (e) { _thumbFallback(e, cat, opt.id); },
               style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', transform: 'scale(1.7)', transformOrigin: '38% 40%' } }))
         : /*#__PURE__*/React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, decoding: 'async',
             onError: function (e) { _thumbFallback(e, cat, opt.id); },
-            style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' } }),
+            style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: paintedBroOn && (cat === 'eyestyle' || cat === 'eyewear') ? 'auto' : 'pixelated' } }),
     null);   /* v2.3.2454: the check is painted into cc-tile-on.png */
   };
   /* v2.3.797: the collapsed-pill kit (_swOf/_miniThumb/_miniSwatch summary
@@ -8786,6 +8786,7 @@ export var BroTown = function BroTown(_ref0) {
                 facialHairColor: getFacialHairColor(),
                 eyewear: getEyewear(),   /* v2.3.2361 */
                 eyewearColor: getEyewearColor(),   /* v2.3.2424 */
+                eyeColor: getEyeColor(),
                 eyeStyle: getEyeStyle(),   /* v2.3.2643 */
                 species: getSpecies(),   /* v2.3.2682 */
                 shirt: getShirt(),
@@ -12324,6 +12325,7 @@ export var BroTown = function BroTown(_ref0) {
           facialHairColor: getFacialHairColor(),
           eyewear: getEyewear(),   /* v2.3.2361 */
           eyewearColor: getEyewearColor(),   /* v2.3.2424 */
+          eyeColor: getEyeColor(),
           eyeStyle: getEyeStyle(),   /* v2.3.2643 */
           species: getSpecies(),   /* v2.3.2682 */
           shirt: getShirt(),
@@ -12447,6 +12449,7 @@ export var BroTown = function BroTown(_ref0) {
       if (tr.hair != null) setHair(tr.hair);
       if (tr.facialHair != null) setFacialHair(tr.facialHair);
       if (tr.eyewear != null) setEyewear(tr.eyewear);   /* v2.3.2361 */
+      if (tr.eyeColor != null) setEyeColor(tr.eyeColor);
       if (tr.eyeStyle != null) setEyeStyle(tr.eyeStyle);   /* v2.3.2643 */
       if (tr.species != null) setSpecies(tr.species);   /* v2.3.2682 */
       if (tr.skin != null) setSkin(tr.skin);

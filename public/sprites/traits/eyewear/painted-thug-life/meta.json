@@ -1,0 +1,38 @@
+{
+  "fullFrame": true,
+  "painted": true,
+  "poseFit": true,
+  "anchors": {
+    "south": [
+      128,
+      107
+    ],
+    "southwest": [
+      128,
+      107
+    ],
+    "east": [
+      128,
+      107
+    ]
+  },
+  "scale": {
+    "south": 0.36210892,
+    "southwest": 0.4217274,
+    "east": 0.38296569
+  },
+  "crownNudge": {
+    "south": [
+      0.5,
+      14.5
+    ],
+    "southwest": [
+      -1,
+      15.5
+    ],
+    "east": [
+      3,
+      17
+    ]
+  }
+}

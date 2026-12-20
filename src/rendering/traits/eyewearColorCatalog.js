@@ -48,7 +48,7 @@
  * gold rim stays the gold rim even if the dark keyline grows past it.
  */
 
-import { isPaintedItem, originalItemId } from './paintedItems.js';
+import { isPaintedItem, originalItemId, frontOnly } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
@@ -79,6 +79,7 @@ EYEWEAR_PAINTS['golden-glasses'] = 'Glasses';
 EYEWEAR_PAINTS['golden-monocle'] = 'Frame';
 EYEWEAR_PAINTS['thug-life'] = 'Frame';
 EYEWEAR_PAINTS['eye-patch'] = 'Patch';      /* one material; the whole thing recolours */
+EYEWEAR_PAINTS['3d-glasses'] = 'Frame';
 EYEWEAR_PAINTS['goggles'] = 'Lens';
 EYEWEAR_PAINTS['laser-glasses'] = 'Lens';
 EYEWEAR_PAINTS['white-glass'] = 'Lens';
@@ -149,7 +150,7 @@ const DIRS = ['east', 'northeast', 'south', 'southwest'];
    colour. */
 const OMITS = Object.create(null);   /* rule 4: id-keyed map */
 OMITS['golden-monocle'] = ['northeast'];
-const dirsFor = (id) => isPaintedItem(id) ? [...DIRS, 'north'] : (OMITS[id] ? DIRS.filter((d) => OMITS[id].indexOf(d) < 0) : DIRS);
+const dirsFor = (id) => frontOnly('eyewear', id) ? ['east', 'south', 'southwest'] : isPaintedItem(id) ? [...DIRS, 'north'] : (OMITS[id] ? DIRS.filter((d) => OMITS[id].indexOf(d) < 0) : DIRS);
 /* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
                                    through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
                                    meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:

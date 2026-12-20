@@ -9,7 +9,7 @@ import { paintedWorldOn } from '../../src/game/paintedWorld.js';
 import { readerFor } from '../../src/game/switches.js';
 import { MARKET_VIEWS } from '../../src/data/marketViews.js';
 import { decodePng8 } from '../../src/rendering/png8Decode.js';
-import { paintedItems, shadeItemPixels } from '../../src/rendering/traits/paintedItems.js';
+import { paintedItems, paintedTraitId, frontOnly, shadeItemPixels } from '../../src/rendering/traits/paintedItems.js';
 import { decodePlaced } from '../../public/tools/world/core/placedfile.js';
 import { porchRows, mayorSpot } from '../../public/tools/world/core/placing.js';
 import { planFeatures } from '../../public/tools/world/core/layout.js';
@@ -59,9 +59,13 @@ assert.equal(pages, 257);
 let traits = 0;
 for (const [group, ids] of Object.entries(paintedItems)) {
   for (const id of ids) {
-    const root = 'public/sprites/traits/' + group + '/painted-' + id + '/';
+    const source = paintedTraitId(group, id, true);
+    const root = 'public/sprites/traits/' + group + '/' + source + '/';
     const meta = JSON.parse(asset(root + 'meta.json'));
-    for (const face of ['south', 'southwest', 'east', 'northeast', 'north']) {
+    const facings = ['south', 'southwest', 'east'];
+    if (!frontOnly(group, source)) facings.push('northeast', 'north');
+    assert.deepEqual(Object.keys(meta.anchors).sort(), [...facings].sort());
+    for (const face of facings) {
       const p = await decodePng8(asset(root + face + '.png'), inflateSync);
       const [x, y] = meta.anchors[face];
       assert(x >= 0 && y >= 0 && x < p.w && y < p.h, root + face);
@@ -88,7 +92,7 @@ for (const [group, ids] of Object.entries(paintedItems)) {
     traits++;
   }
 }
-assert.equal(traits, 14);
+assert.equal(traits, 26);
 const booths = Object.values(MARKET_VIEWS);
 assert.equal(new Set(booths.map(e => e.face)).size, 8);
 assert.equal(new Set(booths.map(e => e.cell)).size, 12);

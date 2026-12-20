@@ -792,7 +792,8 @@ export function NameModal(props) {
       facialHairSel: facialHairSel, beardColorSel: beardColorSel,
       headwearSel: headwearSel, hatColorSel: hatColorSel, eyeColor: eyeColorSel,
       eyewearColor: eyewearColorSel,   /* v2.3.2424 */
-      eyewearSel: eyewearSel,   /* v2.3.2361 */
+      // Reveal the eyes only in this preview. The saved look keeps its glasses.
+      eyewearSel: activeCat === 'eyes' && !previewZoom ? 'none' : eyewearSel,
       eyeStyleSel: eyeStyleSel,   /* v2.3.2643 */
       speciesSel: speciesSel,   /* v2.3.2682 */
       shirtSel: shirtSel, shirtColorSel: shirtColorSel,
