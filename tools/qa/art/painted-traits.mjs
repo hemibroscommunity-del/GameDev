@@ -19,6 +19,7 @@ const bundle = await build({
     import { portraitLook } from './src/game/characterCreatorEffects.js';
     import { peerCosmeticsFromWire } from './src/networking/peerCosmetics.js';
     import { newBroShirtFrame, newBroGearUrl } from './src/rendering/newBroGearSheets.js';
+    import { composeShirt } from './src/rendering/playerDecal.js';
     import { framesOf } from './src/rendering/playerSprites.js';
     import { drawGearFrame, sliceCropped } from './src/rendering/gearSheets.js';
     import { SHEET } from './src/rendering/newBroSwing.js';
@@ -31,7 +32,7 @@ const bundle = await build({
     import { getShirtColor, setShirtColor } from './src/rendering/traits/shirtColorCatalog.js';
     window.qa = {
       drawCharacterPortrait, portraitLook, peerCosmeticsFromWire, portraitOptsFromPeer,
-      newBroShirtFrame, newBroGearUrl, framesOf, drawGearFrame, sliceCropped, SHEET,
+      composeShirt, newBroShirtFrame, newBroGearUrl, framesOf, drawGearFrame, sliceCropped, SHEET,
       catalog: {
         hair: HAIR_CATALOG, headwear: HEADWEAR_CATALOG, eyewear: EYEWEAR_CATALOG,
         eyeStyle: EYE_STYLE_CATALOG, facialHair: FACIALHAIR_CATALOG, shirt: SHIRT_CATALOG,
@@ -110,6 +111,40 @@ async function portraits(styles) {
   return { visible, hidden, recolored };
 }
 
+// Both ends of a test pattern must land on the torso. Some source
+// frames include disconnected pixels near the head or below the waist.
+async function fabricFit() {
+  const { composeShirt, newBroGearUrl } = window.qa;
+  const fabric = new Uint8ClampedArray(192 * 64 * 4);
+  for (let y = 0; y < 64; y++) {
+    const band = y < 16 ? 0 : y >= 48 ? 2 : 1;
+    for (let x = 0; x < 192; x++) {
+      const p = (y * 192 + x) * 4;
+      fabric[p + band] = fabric[p + 3] = 255;
+    }
+  }
+  // Sheet, portrait size, frame, first and last visible torso rows.
+  for (const [name, hi, frame, top, bottom] of [
+    ['north', true, 0, 81, 138], ['north', false, 0, 41, 68],
+    ['run-northeast', false, 1, 34, 64], ['run-southwest', false, 3, 32, 64],
+  ]) {
+    const source = new Image();
+    source.src = newBroGearUrl('shirt', name, hi);
+    await source.decode();
+    const size = source.height;
+    const cv = composeShirt(source, size, { fabric, dir: name.replace('run-', '') });
+    const data = cv.getContext('2d').getImageData(size * frame, top, size, bottom - top + 1).data;
+    const hits = [0, 0, 0];
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p + 3] < 96) continue;
+      for (let c = 0; c < 3; c++) {
+        if (data[p + c] > 60 && !data[p + (c + 1) % 3] && !data[p + (c + 2) % 3]) hits[c]++;
+      }
+    }
+    if (Math.min(...hits) < 10) throw Error('Cropped fabric ' + source.src + ' ' + hits);
+  }
+}
+
 async function shirts(ids) {
   const { newBroGearUrl, newBroShirtFrame, drawGearFrame, framesOf, sliceCropped, SHEET } = window.qa;
   const canvas = document.createElement('canvas');
@@ -179,6 +214,7 @@ try {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
   };
   await start();
+  await page.evaluate(fabricFit);
   const counts = await page.evaluate(portraits, styles);
   const total = Object.values(styles).flat().length;
   assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 7, 8]);

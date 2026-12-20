@@ -1464,7 +1464,11 @@ export function composeShirt(sheet, frameH, opts) {
 
   if (o.fabric) {
     const out = ctx.getImageData(0, 0, W, H);
-    dressFabric(out.data, base, W, H, o.frameW || frameH || H, o.fabric, o.dir, o.tint);
+    // v2.3.7427: Stray head and boot pixels stretch the design off the
+    // shirt. Keep detached sleeves and both halves of a split swing pose.
+    const seen = new Uint8Array(W * H);
+    const pieces = (start, end) => framePieces(alpha, W, H, start, end, seen, .025);
+    dressFabric(out.data, base, W, H, o.frameW || frameH || H, o.fabric, o.dir, o.tint, pieces);
     ctx.putImageData(out, 0, 0);
   } else if (o.tint) {
     ctx.globalCompositeOperation = 'multiply';
