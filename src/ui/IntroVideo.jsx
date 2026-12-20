@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getServerReadyState, serverHoldText } from '@/networking/serverReady.js'; /* v2.3.2439 */
 import { markLift } from '@/game/loadTimes.js'; /* v2.3.6760: why the screen lifted (the Test panel's Loading times) */
-import { loadBarOn, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
+import { loadBarOn, stillIntro, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
 import { mbLine } from '@/game/loadBar.js'; /* v2.3.7220 */
 
 /* Bro Town intro overlay — shown once after character creation.
@@ -54,7 +54,7 @@ export const INTRO_POSTER = POSTER;
 
 export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, themeAudio }) => {
   const [fading, setFading] = useState(false);
-  const [waiting, setWaiting] = useState(false);   // assets still loading past MIN_MS
+  const [still] = useState(stillIntro);
   /* ═══ v2.3.2439: THE SECOND GATE, AND IT HAS NO CAP ═══
      `waitFor` is the asset gate (v2.3.591).  `waitForServer` is the server
      gate (serverReady.js): the first state_sync that advertises the caps the
@@ -191,12 +191,9 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
         markLift(!gateSettled, HARD_CAP_MS);   /* v2.3.6760 */
         /* v2.3.7220: 100% only now, as it lifts; the count's doors put back */
         if (bar) { stopLoadWatch(); if (unsub) unsub(); try { cancelAnimationFrame(raf); } catch (e) { /* none */ } draw(); }
-        setWaiting(false);
         beginTransition();
         setFading(true);
         setTimeout(finish, FADE_MS);
-      } else if (minDoneRef.current) {
-        setWaiting(true);   // clip done but assets or the server not ready -> hold
       }
     };
 
@@ -262,20 +259,18 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     };
   }, []);
 
+  /* v2.3.7172: a quiet shoreline if motion is reduced or the clip fails.
+     The same bar and the same world/server/asset gates stay mounted. */
+  const shore = still || videoFailed;
   return (
-    <div className={'bt-intro' + (fading ? ' bt-intro--fading' : '')}>
-      {/* v2.3.1868: shown only when the clip could not load — the art
-          normally carries its own caption and progress bar, so this stands in
-          for them rather than sitting on top of them.  Same spinner the
-          per-zone loading veil uses, so a player who hits this sees the
-          game's own loading language and not a blank hold. */}
-      {videoFailed && (
+    <div className={'bt-intro' + (shore ? ' bt-intro--shore' : '') + (fading ? ' bt-intro--fading' : '')}>
+      {shore && (
         <div className="bt-intro-fallback">
-          <div className="bt-zone-loading-spin" />
-          <div className="bt-intro-fallback-text">Loading{waiting ? '…' : '…'}</div>
+          <img src="/ui/welcome/title/brotown-lockup.png" alt="BroTown" />
+          {!BAR_ON && <div className="bt-intro-fallback-text">Loading…</div>}
         </div>
       )}
-      <video
+      {!shore && <video
         /* v2.3.822: ocean clip (owner art) — the loading screen leads into
            the planned opening beat of the player washing ashore.
            v2.3.823: swapped for the pixel-art underwater reef clip (owner);
@@ -345,7 +340,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
           setVideoFailed(true);
           maybeFinishRef.current && maybeFinishRef.current();
         }}
-      />
+      />}
       {/* v2.3.7220: the bar, drawn by the page in the clip's own place
           (its box is the clip's, contained as the video is: game.css
           .bt-ldb-frame), drawn whether or not the clip plays (v2.3.1868) */}

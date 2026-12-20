@@ -1,5 +1,6 @@
 import { drawCharacterPortrait, prewarmPortraitDirs } from '@/rendering/characterPortrait.js';
 import { prewarmBaseSheets } from '@/rendering/pixiRenderer.js';
+import { stillIntro } from '@/rendering/loadWatch.js';
 import { preloadTraitThumbs } from '@/rendering/traitThumbs.js';
 import { setHairColor, hairColorTarget } from '@/rendering/traits/hairColorCatalog.js';
 import { hatColorTarget } from '@/rendering/traits/hatColorCatalog.js';
@@ -282,10 +283,9 @@ function fitCrown(t, bounds) {
  *     one selected.
  * The character MADE was always the selected one; only the preview lied.
  *
- * Now the cleanup leaves the canvas alone, and it is given back here: called
- * when the wiring finds no canvas on screen, which is exactly the re-run the
- * creator's closing makes (`showNameModal` is one of the 22).  The saving of
- * v2.3.7185 is kept where it was real.  The counter is bumped first, so a
+ * v2.3.7172: NameModal now calls this on unmount. A change of trait
+ * keeps the shared composite, while a close gives it back. A missing
+ * canvas is also safe. The counter is bumped first, so a
  * draw still on its way when the creator closes is stale and never sizes the
  * canvas again. */
 export function releaseCreatorPortrait() {
@@ -548,13 +548,18 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
          always cold and its first frame late (the owner's "loading screen of
          the ocean is too small before it fits").  And its first frame as a
          picture, the <video>'s poster (IntroVideo.jsx). */
+      var poster = new Image();
+      if (stillIntro()) {
+        poster.src = '/ui/welcome/market-shore.webp';
+        introWarmRef.current = poster;
+        return;
+      }
       var v = document.createElement('video');
       v.preload = 'auto';
       v.muted = true;
       v.src = '/intro/loading-ashore.mp4';
       v.load();
       introWarmRef.current = v;
-      var poster = new Image();
       poster.src = '/intro/loading-ashore-poster.webp';
       v._poster = poster;
     } catch (e) {}

@@ -2837,31 +2837,16 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    screen was slow to dress) and the sky darkened so the card pops. */
 /* v2.3.791: flex-direction:column — the full-bleed banner strip stacks
    above the card (card stays centered via its margin:auto). */
-.bt-name-modal{position:fixed;inset:0;z-index:9999;background:url('/ui/welcome/bg.webp') center/cover no-repeat,#0d0a1d;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;height:100dvh;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
-/* v2.3.824: animated vista loop fills the modal behind everything; the
-   modal's bg.webp stays the under-layer fallback.
-   v2.3.826: z-index:0 -> -1 (owner: objects still hidden).  A <video> gets
-   its own GPU compositing layer in WebKit/iOS Safari that punched through
-   z-index:0 and painted over the stage's platform/braziers no matter how
-   the content was lifted.  A NEGATIVE z-index forces the video below the
-   whole content tree unconditionally; it still paints above the modal's
-   own bg.webp background (which stays the fallback), so nothing else needs
-   a z-index. */
-.bt-cc-bgvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
-/* v2.3.4283: iOS Safari draws its own start-playback button over a muted autoplay video it
-   refused to play (Low Power Mode): never show it (LoginScreen falls back to the still frame) */
-.bt-cc-bgvideo::-webkit-media-controls,
-.bt-cc-bgvideo::-webkit-media-controls-start-playback-button,
-.bt-cc-bgvideo::-webkit-media-controls-overlay-play-button,
-.bt-cc-bgvideo::-webkit-media-controls-panel,
-.bt-cc-bgvideo::-webkit-media-controls-play-button{display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
-.bt-cc-bgstill{background:center / cover no-repeat}
-/* v2.3.1251: restrained vignette/contrast veil over the vista (approved
-   mockup) — keeps the world visible without competing with the UI.  Same
-   negative z-index trick as the video (must sit under all content); the
-   ::after box paints after the video child at the same z level, so the
-   veil lands above the vista and below everything else. */
-.bt-name-modal::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 27%,transparent 0 25%,rgba(5,11,17,.10) 56%,rgba(5,11,17,.42) 100%),linear-gradient(to bottom,rgba(8,14,20,.06) 0 40%,rgba(8,14,20,.24) 67%,rgba(8,14,20,.48) 100%)}
+.bt-name-modal{position:fixed;inset:0;z-index:9999;background:#0c1a2b;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;height:100dvh;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+/* v2.3.7172: only the open creator requests the workshop. Its cool wall
+   frames the real figure. Keep the camera, feet and keyboard geometry. */
+.bt-name-modal:not(.bt-login-modal){
+  background:linear-gradient(180deg,rgba(6,15,29,.08) 40%,rgba(6,15,29,.52)),
+    url('/ui/welcome/market-workshop.webp') 29% center/cover no-repeat,#0d2235
+}
+@media (orientation:landscape){
+  .bt-name-modal:not(.bt-login-modal){background-position:center}
+}
 /* v2.3.738: touch-action:none on the modal — iOS ignores overscroll-behavior
    and rubber-banded the splash when a swipe started on a non-scrollable
    element.  The rail and sheet re-allow pan-y; everything else is taps. */
@@ -6674,29 +6659,15 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   /* ═══ v2.3.3836: THE SPLASH AND THE LOADING SCREEN, SIDEWAYS ═══
      The owner, 2026-10-29: "The loading screen (ocean scene) and the splash
      page both look like they have effects that only suit the portrait mode."
-     Both pictures are upright (the splash 720 x 1096, the beach 400 x 736).
-     THE SPLASH (and the creator, the same backdrop): the rule above held its
-     <video> to the column too, so the column showed the whole painting small
-     while the window behind it (.bt-name-modal's own bg.webp, cover) showed
-     it again twice the size -- two hard seams and two of every castle.  The
-     painting is ONE picture across the window now, the dark castle left, the
-     golden right, the river under the buttons, and the gold motes drift
-     across all of it; the logo, the buttons and the creator keep the column.
+     The motes cover the whole window. The market painting and the
+     creator workshop are drawn by their respective backgrounds.
      THE LOADING SCREEN: the beach keeps its whole frame (its LOADING bar is
      painted into it, so `contain` stays: v2.3.2199), over a blurred, dimmed
      copy of its own first frame instead of black bars, standing clear of the
      window's foot so the server's words (.bt-intro-status) sit under it
      rather than across the painted bar.  A phone, upright or sideways, keeps
      both screens as they were (this block is a computer's). */
-  html.bt-desk-wide .bt-name-modal > .bt-cc-bgvideo,
   html.bt-desk-wide .bt-name-modal > .bt-login-motes{max-width:none;margin-left:0;margin-right:0}
-  /* ...and the haze behind the logo (.bt-login-title::before) reaches clear
-     to its own box's edge: drawn to the box's far corners it was still ~7%
-     dark at its left and right sides, two faint vertical lines either side of
-     the logo that a phone never shows (its sides are off the screen).  The
-     same falloff, ending at the box's sides. */
-  html.bt-desk-wide .bt-login-title::before{background:radial-gradient(ellipse closest-side at center,
-    rgba(6,10,20,.60) 0%,rgba(6,10,20,.40) 44%,rgba(6,10,20,.15) 80%,transparent 100%)}
   html.bt-desk-wide .bt-intro::before{content:"";position:absolute;top:-48px;left:-48px;right:-48px;bottom:-48px;pointer-events:none;
     background:url('/intro/loading-ashore-poster.webp') center/cover no-repeat;filter:blur(22px) brightness(.45) saturate(1.1)}
   html.bt-desk-wide .bt-intro video{background:transparent;height:calc(100% - 52px)}   /* a height, not `bottom`: the base rule's height:100% would win over it */
@@ -6921,55 +6892,34 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
    the sheet makes, and it is only acceptable because these two labels are
    fixed strings that never localise or reflow.
 
-   It still shares .bt-name-modal with the creator (same painted backdrop,
-   same vignette, same safe-area padding) — only the CONTENTS live here. */
+   v2.3.7172: the first HTML paint and the live login share one scene.
+   A phone keeps the title above the clock tower and the plates below the
+   chase. A wider screen puts them in the shade to the left. Only the
+   matching composition loads. */
+#bt-loading,.bt-login-modal{
+  position:fixed;inset:0;height:100dvh;z-index:9999;box-sizing:border-box;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
+    max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:
+    linear-gradient(180deg,rgba(3,14,39,.13),transparent 34% 61%,rgba(3,11,24,.24) 74%,#061020 100%),
+    url('/ui/welcome/market-chase.webp') 50% 66%/cover no-repeat,#0b2344
+}
 .bt-login-shell{
-  position:relative;z-index:1;flex:1 1 auto;min-height:0;
-  display:flex;flex-direction:column;align-items:center;
-  /* LOGO -> pause -> controls.  Centring the whole stack is what made the
-     spacing read as evenly-stacked page sections (the owner: "it feels like
-     a webpage"); the title now sits high and the gap below it is deliberate
-     rather than left over. */
-  justify-content:flex-start;
-  padding:clamp(10px,4vh,44px) 16px 16px;text-align:center;
+  position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;
+  flex-direction:column;align-items:center;text-align:center;
+  font-family:'Source Sans 3',sans-serif;color:#fff;
+  padding:clamp(4px,2dvh,24px) 0 0;
 }
-/* The column vignette: an ellipse, strongest behind the middle of the stack
-   and gone well before the edges, so the artwork still reads through it and
-   it never looks like a panel.  ~30% at its darkest, per the brief. */
-.bt-login-shell::before{
-  content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
-  width:min(150%,760px);height:100%;pointer-events:none;z-index:-1;
-  background:radial-gradient(ellipse 46% 52% at 50% 46%,
-    rgba(5,9,15,.30) 0%,rgba(5,9,15,.20) 45%,rgba(5,9,15,.07) 72%,transparent 100%);
-}
-
-/* ── the title ── */
-.bt-login-title{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
-/* "a very subtle dark navy/black radial haze behind the logo — not a visible
-   rectangle, just enough to suppress the bright castle/clouds behind it."
-   No edge of its own: it dissolves before you can see a shape. */
-.bt-login-title::before{
-  content:"";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
-  width:155%;height:185%;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse at center,
-    rgba(6,10,20,.60) 0%,rgba(6,10,20,.40) 34%,rgba(6,10,20,.15) 62%,transparent 78%);
-}
-/* The logo art carries its own outline and underside shadow — the sheet is
-   drawn that way — so this adds only the ground shadow that lifts it off the
-   painting.  No wide fuzzy glow: "reduce the fuzzy glow". */
-/* v2.3.2458: ONE image now, and it is TALLER than the old wordmark -- it
-   carries BRO TOWN and the sword that used to be a second element below it
-   (760x638 -- 760x628 since the owner's v2.3.2642 redraw, which is the same
-   lockup with the new gold BRO TOWN mark in it -- where logo-plain was
-   700x452).  So the height cap has to grow
-   with it or the art letterboxes inside its own element and reads smaller
-   than the pair it replaced: 30vh of a 844px phone is 253px, which at this
-   aspect would hold the width to 301px.  46vh gives the lockup the room the
-   logo AND the banner AND the gap between them had. */
+.bt-login-title{position:relative;flex:none}
 .bt-login-logo{
   position:relative;z-index:1;display:block;
-  width:min(80vw,380px);max-height:46vh;object-fit:contain;
-  filter:drop-shadow(0 5px 12px rgba(3,6,10,.55));
+  width:min(74vw,27dvh,390px);height:auto;
+  filter:drop-shadow(0 4px 7px rgba(4,12,28,.55))
+}
+.bt-login-start{
+  margin:auto 0 clamp(10px,6dvh,66px);font-size:16px;font-weight:700;
+  letter-spacing:.05em;color:#ffe5a7;text-shadow:0 2px 5px #000
 }
 /* The shimmer uses the LOGO as its own mask, so the highlight can only ever
    fall on the lettering — a gradient laid over the box would wash the sky
@@ -7024,11 +6974,9 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
    is the kind of thing a later edit re-points at something else. */
 
 /* ── the buttons ── */
-/* The pause the brief asks for.  clamp so a short phone gives it up first. */
 .bt-login-actions{
-  display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);
-  width:100%;max-width:360px;
-  margin-top:clamp(18px,6.5vh,58px);
+  flex:none;display:flex;flex-direction:column;gap:clamp(0px,.4dvh,6px);
+  width:min(88vw,37dvh,370px);margin-top:auto
 }
 /* The plate IS the button.  aspect-ratio comes from the slice so the art
    never squashes; the slices are cut so both plates land at the same 94% of
@@ -7070,7 +7018,13 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
    new emblem + wordmark art after that work and iterated this plate four
    times ("same button frame" → "align left" → "center just the label"), so
    the owner's-art plate wins the merge.  The recut tool stays on disk. */
-.bt-login-btn--key{background-image:url('/ui/welcome/title/btn-continue.png?v=2.3.2167');aspect-ratio:799/212} /* v2.3.2167: label centred, emblem left (owner) */
+/* v2.3.7172: only the painting breathes. The hit area stays still for
+   taps, keyboard focus and the actor pressing Continue in phone tests. */
+.bt-login-btn--key{aspect-ratio:799/212}
+.bt-login-btn--key::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url('/ui/welcome/title/btn-continue.png?v=2.3.2167') center/contain no-repeat
+} /* v2.3.2167: label centred, emblem left (owner) */
 /* v2.3.2207 (owner: "remove the diamonds framing create character ... it's a
    dead giveaway of AI produced content").  The diamonds were painted into
    the plate, so the fix is a new plate, not a rule -- tools/ui/deframe-
@@ -7087,7 +7041,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
    the plate rather than a box-shadow on the element, so the halo follows the
    painted silhouette instead of drawing a rectangle around the glow margin. */
 @media (prefers-reduced-motion:no-preference){
-  .bt-login-btn--key{animation:btLoginBreathe 3.8s ease-in-out infinite}
+  .bt-login-btn--key:enabled::before{animation:btLoginBreathe 3.8s ease-in-out infinite}
 }
 @keyframes btLoginBreathe{
   0%,100%{transform:scale(1);opacity:1}
@@ -7102,52 +7056,146 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   clip-path:inset(50%);white-space:nowrap;
 }
 
-/* ── the note ── */
-/* "small unobtrusive text directly beneath the buttons, perhaps over a soft
-   bottom-fading dark gradient" — the chunky rounded box was the third large
-   UI block competing with the two that matter.  The sheet ships a painted
-   note plate too; it is deliberately NOT used, because this string is the
-   one piece of copy here that may still change. */
-/* v2.3.3481: the 2026-10-19 UI review -- on a 390 px phone the sentence
-   missed one line by ~2 px and left "device." alone on the second.  The box
-   is already narrower than its 360 px cap (the modal's and the shell's
-   padding), so the side padding goes 14 -> 6 px (326 px of text at 390, the
-   sentence ~312), and where it must wrap (360/320 px) `balance` makes two
-   even lines instead of an orphan.  The gradient (::before, 190% of the box)
-   still covers it. */
-.bt-login-note{
-  position:relative;margin-top:auto;padding:26px 6px 6px;text-wrap:balance;
-  max-width:360px;font-size:12.5px;line-height:1.55;
-  color:#F3E7CC;opacity:.86;
-  text-shadow:0 1px 3px rgba(3,6,10,.95),0 0 8px rgba(3,6,10,.7);
+/* v2.3.7172: keep the key explanation attached to the plates. */
+.bt-login-note,.bt-login-tag,.bt-login-ver{
+  text-wrap:balance;line-height:1.3;text-shadow:0 1px 4px #020814;
+  font-size:clamp(12px,1.5dvh,14px);max-width:100%;flex:none
 }
-/* v2.3.2185: the build stamp under the note.  Deliberately the quietest
-   thing on the screen -- it is a reference a player reads only when asked
-   ("what version are you on?"), never something competing with Continue.
-   tabular-nums so the sha does not wobble between builds, and the same
-   heavy text-shadow as the note because this sits over moving artwork. */
+.bt-login-note{color:#fff1cf;padding:clamp(3px,.8dvh,10px) 0;max-width:min(100%,32em)}
+.bt-login-tag{font-size:clamp(11.5px,1.45dvh,14px);color:#d2deeb}
 .bt-login-ver{
-  position:relative;padding:2px 14px 2px;
-  font-size:11px;line-height:1.4;letter-spacing:.06em;
-  font-variant-numeric:tabular-nums;
-  color:#E8DCC4;opacity:.42;
-  text-shadow:0 1px 3px rgba(3,6,10,.95),0 0 8px rgba(3,6,10,.7);
+  padding-top:3px;font-size:11px;letter-spacing:.05em;
+  font-variant-numeric:tabular-nums;color:#9baec7
 }
-
-.bt-login-tag{
-  /* v2.3.4333: white, a touch larger than the version line; wraps balanced on a narrow screen rather than clipping */
-  position:relative;padding:2px 10px 0;max-width:100%;box-sizing:border-box;text-wrap:balance;text-align:center;
-  font-size:12.5px;line-height:1.4;color:#FFFFFF;opacity:.9;
-  text-shadow:0 1px 3px rgba(3,6,10,.95),0 0 8px rgba(3,6,10,.7);
+.bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell,
+.bt-login-modal:has([data-tut="char-picker"]) .bt-login-motes{visibility:hidden}
+@media (min-aspect-ratio:2/3) and (max-aspect-ratio:6/5){
+  .bt-login-logo{width:min(23dvh,30vw)}
+  #bt-loading,.bt-login-modal{background-position:center,50% 62%}
 }
-@media (max-height:600px){.bt-login-tag{font-size:11.5px;padding-top:0;line-height:1.3}}
-.bt-login-note::before{
-  content:"";position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);
-  width:190%;height:190%;pointer-events:none;z-index:-1;
-  background:radial-gradient(ellipse 50% 60% at 50% 70%,
-    rgba(4,8,13,.55) 0%,rgba(4,8,13,.28) 55%,transparent 100%);
+@media (min-aspect-ratio:6/5){
+  #bt-loading,.bt-login-modal{
+    background:
+      linear-gradient(90deg,rgba(3,10,23,.77),rgba(5,14,26,.56) 31%,transparent 53%),
+      url('/ui/welcome/market-wide.webp') 83% 59%/cover no-repeat,#0a1928
+  }
+  /* Explicitly override the desktop rule that centres the creator. */
+  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{
+    width:min(39vw,70dvh);max-width:none;margin:0;
+    padding:0 4px;justify-content:center
+  }
+  .bt-login-logo{width:min(30vw,44dvh,420px)}
+  .bt-login-actions{width:min(100%,51dvh,390px);margin-top:clamp(6px,4dvh,56px);gap:1dvh}
+  .bt-login-start{margin:5dvh 0}
+  .bt-login-note{padding-top:clamp(5px,2dvh,24px)}
+  .bt-login-tag{margin-top:1dvh}
 }
-
+@media (min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){
+  #bt-loading,.bt-login-modal{background-position:center,72% 59%}
+  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:31vw}
+  .bt-login-logo{width:min(28vw,40dvh)}
+}
+@media (min-aspect-ratio:6/5) and (max-height:500px){
+  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:min(39vw,88dvh)}
+  .bt-login-logo{width:min(27vw,36dvh)}
+  .bt-login-actions{width:min(98%,63dvh);margin-top:2dvh;gap:0}
+  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;margin:0;line-height:1.2}
+  .bt-login-ver{padding-top:1px;font-size:10.5px}
+}
+@media (max-height:360px) and (min-aspect-ratio:6/5){
+  .bt-login-logo{width:30dvh}
+  .bt-login-actions{width:min(100%,59dvh)}
+}
+@media (max-height:650px) and (max-aspect-ratio:2/3){
+  .bt-login-actions{width:min(88vw,35dvh)}
+  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0}
+}
+/* v2.3.7172: the list alone scrolls. Keep the two ways into an
+   existing character, and the way back, visible in short windows too. */
+.bt-login-modal > .bt-bro-picker,html.bt-desk-wide .bt-login-modal > .bt-bro-picker{
+  position:fixed;inset:0;z-index:9600;max-width:none;
+  display:flex;align-items:center;justify-content:center;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:rgba(3,10,20,.61)
+}
+.bt-picker-sheet{
+  display:flex;flex-direction:column;max-height:100%;width:min(100%,406px);
+  font-family:'Source Sans 3',sans-serif;color:#fff6e1;
+  padding:14px 13px 4px;border-radius:15px;border:2px solid #d1b377;
+  background:linear-gradient(152deg,#233d52 0%,#14283e 35%,#0d1c2f 100%);
+  box-shadow:0 0 0 3px #0c111c,0 14px 38px #010715aa,inset 0 2px 0 #ffffff25
+}
+.bt-picker-top{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  font-size:clamp(15px,4.4vw,18px);font-weight:800;letter-spacing:.055em
+}
+.bt-picker-count{
+  border:1px solid #63778a;color:#ffdf99;border-radius:8px;padding:4px 9px;
+  background:#102034;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.01em
+}
+.bt-picker-list{
+  overflow-y:auto;min-height:0;max-height:424px;touch-action:pan-y;
+  overscroll-behavior:contain;scrollbar-color:#8b9fae transparent;scrollbar-width:thin;
+  margin:10px -4px 0;padding:2px 4px 4px
+}
+.bt-picker-row{
+  display:flex;gap:1px;background:#172a40;
+  border:1px solid #71889e;border-radius:10px;box-shadow:0 2px 0 #091421
+}
+.bt-picker-row + .bt-picker-row{margin-top:8px}
+.bt-picker-play,.bt-picker-more{
+  display:flex;align-items:center;cursor:pointer;font-family:inherit;color:#f4f9ff;
+  background:linear-gradient(180deg,#34526c,#243c57);border:0;
+  box-shadow:inset 0 1px 0 #ffffff26;touch-action:pan-y
+}
+.bt-picker-play{min-width:0;flex:1;gap:10px;padding:8px 12px 8px 8px;text-align:left;border-radius:9px 0 0 9px}
+.bt-picker-arrow{width:0;height:0;border-left:10px solid #ffdb8a;border-block:7px solid transparent}
+.bt-picker-more{
+  justify-content:center;flex:none;width:48px;padding:0;font-size:18px;
+  color:#dce6f2;letter-spacing:.05em;border-radius:0 9px 9px 0
+}
+.bt-picker-sheet button:focus-visible{outline:2px solid #ffdf8a;outline-offset:-3px}
+.bt-picker-sheet button:active{filter:brightness(1.21)}
+@media (hover:hover){
+  .bt-picker-sheet button:hover{filter:brightness(1.17)}
+}
+.bt-picker-divider{flex:none;height:1px;background:#7594af66;margin:9px 0}
+.bt-picker-key{flex:none}
+@media (max-width:360px),(max-height:500px){
+  .bt-picker-sheet{padding:8px 9px 0}
+  .bt-picker-play{gap:7px;padding:5px 9px 5px 5px}
+  .bt-picker-more{width:44px}
+  .bt-picker-list{margin-top:5px}
+  .bt-picker-divider{margin:5px 0}
+}
+@media (min-aspect-ratio:6/5) and (max-height:500px) and (min-width:560px){
+  .bt-picker-sheet{width:min(100%,710px)}
+  .bt-picker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .bt-picker-row + .bt-picker-row{margin:0}
+  .bt-picker-list > :only-child{grid-column:1/-1}
+}
+/* v2.3.7172: the still has room for a full-width real progress bar. The
+   normal clip keeps its own framing. No spinner over a second meter. */
+html.bt-desk-wide .bt-intro.bt-intro--shore::before{content:none}
+.bt-intro--shore .bt-intro-fallback{
+  background:linear-gradient(180deg,rgba(4,19,33,.2),transparent 38%,rgba(3,14,23,.78)),
+    url('/ui/welcome/market-shore.webp') center 46%/cover no-repeat,#0c2d40
+}
+.bt-intro--shore .bt-intro-fallback img{width:min(72vw,50dvh,410px);height:auto;filter:drop-shadow(0 3px 9px #031421aa)}
+.bt-intro--shore .bt-ldb-card{
+  position:absolute;left:50%;top:auto;bottom:max(58px,calc(env(safe-area-inset-bottom) + 42px));
+  width:min(84vw,400px);aspect-ratio:auto;transform:translateX(-50%)
+}
+html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
+.bt-intro--shore .bt-ldb{left:0;width:100%;bottom:0}
+.bt-intro--shore .bt-ldb .bt-ldb-words,.bt-intro--shore .bt-ldb .bt-ldb-mb{font-size:clamp(12px,3.5cqw,14px)}
+.bt-intro--shore .bt-ldb .bt-ldb-track{height:22px}
+.bt-intro--shore .bt-ldb-pct{font-size:13px}
+@media (prefers-reduced-motion:reduce){
+  .bt-intro--shore{transition:none}
+  .bt-name-modal:not(.bt-login-modal) .bt-cc-stage *{animation:none!important}
+}
 /* ── gold motes ── */
 /* "slow gold dust/motes drifting around the title."  Pure CSS, no JS and no
    canvas: this screen has no game loop running yet, and a rAF here would be
@@ -7174,18 +7222,6 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 @media (prefers-reduced-motion:reduce){
   .bt-login-motes{display:none}
   .bt-login-shine{animation:none;opacity:0}
-}
-
-/* Short/landscape viewports: the logo is the part that can afford to go, and
-   the deliberate pause is the second. */
-@media (max-height:600px){
-  /* v2.3.2458: the same proportional bump the base rule takes (30->46vh),
-     applied to the short-screen cap: one image that is 1.19x taller per unit
-     of width needs its ceiling raised or it shrinks where there is least room
-     to spare.  The banner line goes with the element. */
-  .bt-login-logo{max-height:31vh}
-  .bt-login-actions{margin-top:6px;gap:6px;max-width:300px}
-  .bt-login-note{padding-top:4px;font-size:11.5px}/* v2.3.4333: tighter, so the tagline line fits above the version on a phone on its side */
 }
 
 /* ═══ v2.3.1820: THE NPC MESSAGE WINDOW AND THE OFFER THAT FOLLOWS ═══
