@@ -196,6 +196,15 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7167: step 12, his armour on his sword swing and getting hit (the owner: "Yes add step 12 for swing and hit armour"): his own swing and hit strips on white to edit (the design is step 11's) */
   fam('mannequin-act-armour-pictures', 'made', 'public/tools/mannequin/{swing,hit}-strip-{east,north,northeast,south,southwest}.jpg',
     { tool: 'tools/art/figure-render/run-armour-pictures.py', sources: 'docs/design/owner-2026-12-08-mannequin/{swing,hit}-<dir>-gemini.png (his swing and hit strips, the sword magenta, on white) (CREDITS.md, the Gemini row)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7170: bow shot references for Step 8B. Only the style reference is mirrored. */
+  fam('mannequin-bow-pictures', 'made', ['public/tools/mannequin/bow-guide-{east,north,northwest,south,southwest}.png', 'public/tools/mannequin/bow-look-northwest.png'],
+    { tool: 'tools/art/figure-render/bow-guide.mjs', sources: 'public/sprites/player/bow-<dir>.png and public/tools/mannequin/hit-look-northeast.png', draw: 'none', note: 'Three 1024px slots per shot, used only by the mannequin tool.' }),
+  /* v2.3.7170: keep the approved shots distinct from the pose guides. */
+  fam('mannequin-bow-shots', 'made', 'public/tools/mannequin/bow-shot-{east,north,northwest,south,southwest}.jpg',
+    { tool: 'tools/art/figure-render/bow-guide.mjs', sources: 'docs/design/owner-2026-12-08-mannequin/bow-shot-<dir>.jpg, copied unchanged', draw: 'none', note: 'Three painted frames per shot for the bow armor tool only.' }),
+  /* v2.3.7170: step 12 uses a square with extra room around each hit pose for the plates and boots. */
+  fam('mannequin-hit-armour-grids', 'made', 'public/tools/mannequin/hit-grid-{east,north,northeast,south,southwest}.jpg',
+    { tool: 'tools/art/figure-render/hit-armour-grid.mjs', sources: 'docs/design/owner-2026-12-08-mannequin/hit-<dir>-gemini.png', draw: 'none', px: '2400x2400, 3 columns by 2 rows of 800x1200', note: 'Only the mannequin tool uses these references. The game keeps the six original poses and timing.' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',
