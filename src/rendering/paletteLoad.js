@@ -109,9 +109,9 @@ export function paletteFileFor(url) {
   if (!paletteOn()) return null;
   const { query } = split(url);
   const p = pathOf(url);
-  // Transient turns retire quickly. Keep their indices without an extra
-  // worker copy for compression, unlike the persistent market and FX.
-  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true };
+  // Field poses use frame rectangles only. Compress each heading's 648 KiB
+  // of indices once on the GPU. The packer skips retired pages.
+  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true, pack: true };
   if (/^\/sprites\/fx\/matter\/[a-z]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */

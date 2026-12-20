@@ -589,12 +589,16 @@ export function startP256Pack(renderer, canvas) {
       while (_timer === timer && _toPack.size) {
         const gl = renderer.gl;
         if (!gl || gl.isContextLost()) break;
-        let next = null, bestLen = -1;
+        let next = null, bestLen = -1, ready = null, readyLen = -1;
         for (const src of _toPack) {
           if (src.destroyed) { _toPack.delete(src); continue; }
           if (failed.has(src)) continue;
           const len = (src.resource && src.resource.length) || 0;
           if (len > bestLen) { bestLen = len; next = src; }
+          if (len > readyLen && src._gpuData && src._gpuData[renderer.uid]) {
+            ready = src;
+            readyLen = len;
+          }
         }
         if (!next) break;
         if (!(next._gpuData && next._gpuData[renderer.uid])) {
@@ -608,11 +612,15 @@ export function startP256Pack(renderer, canvas) {
               _pk.sent++;
               Promise.resolve().then(drainPack);
             } });
-            break;
+            // While the upload waits behind movement, the worker can
+            // still compress the largest picture already on this GPU.
+            if (!ready) break;
+            next = ready;
+          } else {
+            try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
+            if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
+            _pk.sent++;
           }
-          try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
-          if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
-          _pk.sent++;
         }
         _toPack.delete(next);
         await pack(next, renderer);

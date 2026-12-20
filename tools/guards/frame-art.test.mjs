@@ -132,11 +132,26 @@ for (const [k, name] of [['fireGoblin', 'FireGoblin'], ['skeleton', 'Skeleton']]
   await turn();
   assert.deepEqual(sent, [walk, raw]);
   assert.deepEqual(packed, [raw]);
+  const cold = { resource: new Uint8Array(12) };
+  const small = { resource: new Uint8Array(3), _gpuData: { 3: {} } };
+  const large = { resource: new Uint8Array(8), _gpuData: { 3: {} } };
+  waiting.add(cold);
+  waiting.add(small);
+  waiting.add(large);
+  tick();
+  await turn();
+  assert.deepEqual(packed, [raw, large, small], 'resident pictures pack while a larger upload waits');
+  assert.equal(q.uploadQueueStats().pendingLo, 1);
+  assert.deepEqual(sent, [walk, raw]);
+  assert(waiting.has(cold));
+  q.flushGpuUploads(renderer, 0);
+  await turn();
+  assert.deepEqual(packed, [raw, large, small, cold]);
   play = false;
   const behind = { resource: new Uint8Array(1) };
   waiting.add(behind);
   tick();
-  assert.equal(packed[1], behind);
+  assert.equal(packed[4], behind);
   console.log('Full frame budget, movement priority, queue reset and loading-screen path OK');
 }
 

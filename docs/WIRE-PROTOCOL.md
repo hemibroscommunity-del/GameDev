@@ -798,12 +798,12 @@ without `rb` or under `revealbag: false`, sending each `item_reveal` after
 
 When both `weapongem` and `weaponshard` are advertised, `weapon_gem` accepts
 `{slot, shard, gid}`. Send the equipped slot (`weapon`, `rangedWeapon` or
-`staffWeapon`), the land key (for example `ember`) and that weapon's ID
-(`null` for a weapon with no ID). Omit `gem`. An earlier worker then rejects
+`staffWeapon`), the land key (for example `ember`) and that weapon's ID.
+A missing or stale ID fails with `changed`. Omit `gem`. An earlier worker rejects
 the request without spending a polished gem. The worker validates the slot,
 ID, shard and bag count before any change. See `docs/specs/weapon-gems.md`.
 
-The private `weapon_gem_result` echoes `slot`, `shard` and the derived `gem`.
+The private `weapon_gem_result` echoes `slot`, `shard`, `gid` and the derived `gem`.
 Success includes the usual weapon data and zero XP. On failure it includes
 `reason`. An unknown slot or shard is echoed as `null`. The saved weapon
 and `player_state` carry `shardLand` alongside `element1`.
