@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "bc24eba4ea982ffe4d10a15b88dd9db7196e06e3",
+  "tree": "0a71e5e5a581263bc2ca8128b7db2ef5c3d8717b",
+  "committedAt": "2026-12-19T19:46:44-08:00",
+  "subject": "Repaint all 51 BroTown terrain materials and refresh the ground cache (v2.3.7171) (#2697)",
+  "files": 10661,
+  "bytes": 1297069437,
+  "listingSha256": "e3cd49cc3f6020c5e890738e5dfa6401a3d52526d7754acd6b775646de74a4eb",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
