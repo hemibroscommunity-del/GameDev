@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d016ba9c19e748e5fa2a68acec10fa62c6985cce",
+  "tree": "b170d1b4331f4415baa03ee95605c684eab47cd1",
+  "committedAt": "2026-12-19T22:44:08-08:00",
+  "subject": "Show the live Slime Remains count when talking to Mayor Bro (v2.3.6621) (#2700)",
+  "files": 10769,
+  "bytes": 1317390270,
+  "listingSha256": "f677adb636bf360a6a3e73881a2744c2568e93bc2c404e405f0465ee2a3be5c1",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
