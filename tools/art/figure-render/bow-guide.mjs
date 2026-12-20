@@ -9,8 +9,11 @@ const output = 'public/tools/mannequin/';
 const cell = 1024, scale = 3;
 const magick = args => execFileSync('magick', args, { maxBuffer: 16 << 20 });
 function save(name, args) {
-  const file = output + name;
   const bytes = magick([...args, '-depth', '8', '-strip', '-define', 'png:exclude-chunks=date,time', 'png:-']);
+  publish(name, bytes);
+}
+function publish(name, bytes) {
+  const file = output + name;
   if (process.argv.includes('--check')) {
     if (!readFileSync(file).equals(bytes)) throw new Error('Rebuild ' + file);
   } else writeFileSync(file, bytes);
@@ -21,6 +24,10 @@ function save(name, args) {
 // six rows above the bottom of every cell. Keep that anchor at y=880,
 // including the lift of the rear heel during the southwest shot.
 for (const facing of ['east', 'south', 'southwest', 'northwest', 'north']) {
+  // v2.3.7170: the approved painting is a separate input to the armor step.
+  // Preserve the original JPEG bytes, including each artist's cell size.
+  const shot = 'bow-shot-' + facing + '.jpg';
+  publish(shot, readFileSync('docs/design/owner-2026-12-08-mannequin/' + shot));
   const strip = 'public/sprites/player/bow-' + facing + '.png';
   const [w, h] = magick(['identify', '-format', '%w %h', strip]).toString().split(' ').map(Number);
   const fw = w / 3, x = (cell - fw * scale) / 2, y = 880 - (h - 6) * scale;
