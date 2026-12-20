@@ -109,7 +109,10 @@ export function paletteFileFor(url) {
   if (!paletteOn()) return null;
   const { query } = split(url);
   const p = pathOf(url);
+  // Transient turns retire quickly. Keep their indices without an extra
+  // worker copy for compression, unlike the persistent market and FX.
   if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page' };
+  if (/^\/sprites\/fx\/matter\/[a-z]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
   /* v2.3.7199: townPlots (town farm plots) and trees (wood-*.png) are never read on
@@ -119,8 +122,9 @@ export function paletteFileFor(url) {
   if (TREE_NUMBERS && /^\/sprites\/trees\/wood-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TREE_NUMBERS && /^\/sprites\/ore\/ore-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };   /* v2.3.6222: the rocks, the trees' way */
   if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]farm=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page' };
-  /* v2.3.7164 (card ART, part 14): `stall=1`, the stall town's buildings (rendering/stallArt.js), read the farm's way */
-  if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]stall=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page' };
+  /* Stalls, landmarks and courier frames share their pages by texture
+     coordinates only. Pack the indices after upload as for town plots. */
+  if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]stall=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page', pack: true };
   return null;
 }
 

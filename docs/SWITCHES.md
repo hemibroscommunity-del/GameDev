@@ -32,7 +32,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?bodyworker` | page | switch | v2.3.4930 | 2026-11-12 | =0 | logic |  | no | Bodies are baked on the page, not on the bake worker. |
 | `?figround` | page | switch | v2.3.2922 | 2026-09-24 | =1 | chip |  | no | The old per-sprite pixel snap comes back. |
 | `?garmentspecks` | page | switch | v2.3.3658 | 2026-10-27 | =0 | logic |  | no | A garment's specks are drawn the old way (and the body bake goes back to the page). |
-| `?newbro` | page | switch | v2.3.7165 | off | =1 | memory |  | no | Turns on the proof of the character remake (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5): the new bro's run, built in 3D from the owner's own views of the new mannequin and rendered in the five facings (tools/art/figure-render/), IN PLACE of today's run for every figure the page draws, today's run never loaded beside it (src/rendering/newBro.js).  No recolour, no armour or shirt over him while he runs; hair, hats and a weapon ride his frames.  Off by default until the owner has seen it. |
+| `?newbro` | page | switch | v2.3.7165 | off | =1 | memory |  | no | Preview only the painted character on the original map. The full painted world includes this figure by default. |
 | `?sharp` | page | switch | v2.3.2741 | 2026-09-24 | =0 | chip |  | no | Pictures are not routed to sharp pixels. |
 | `?sparelater` | page | switch | v2.3.6763 | 2026-11-27 | =0 | logic |  | no | The loading screen waits for the spare armour sets again (the sets one equip away bake behind it, as before). |
 | `?stripgentle` | page | switch | v2.3.4400 | 2026-11-10 | =0, off, false | logic |  | no | Strips are packed in one go, not a slice at a time. Since v2.3.7186 it also turns off the upload queue (uploadQueue.js): a picture goes to the graphics chip in the frame that first draws it, and the monsters that come into view are all made in that frame, not two a frame. |
@@ -924,7 +924,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?onepic` | page | switch | v2.3.4885 | 2026-11-12 (v2.3.4990) | =0 | memory |  | no | Every calm player is drawn in layers, not as one picture. |
 | `?onepicnear` | page | lever | v2.3.4885 |  | a number (0 to 999) | none |  | no | QA: keeps only the nearest N players layered, the rest a picture. |
 | `?paintedwild` | page | lever | v2.3.7173 |  | present | none |  | no | Preview the regional creature paintings alone. |
-| `?paintedworld` | page | lever | v2.3.7173 |  | present | none |  | no | Preview the painted marketplace, Bro and field art at the connected world size. |
+| `?paintedworld` | page | switch | v2.3.7173 | 2026-12-20 | =0 | memory |  | no | Return to the original buildings, Bro and creatures without changing room size, terrain or combat. Standalone art and map previews remain independent. |
 | `partydungeon` | worker | switch | v2.3.3573 | 2026-10-23 | false | logic |  | no | The Grotto of v2.3.3540 again, cap off. |
 | `?pinbar` | page | switch | v2.3.7400 | 2026-12-16 | =0 | logic |  | no | The world map's pin changes go back onto the map: "Remove blue" and "Remove red" at its top middle (sideways over the zoom buttons) and "Replace which pin?" as a card over it; not the header's chips, its Blue, Red and Cancel, and the zoom rail no pin control shares (game/mapPinBar.js; card PIN). |
 | `?placing` | page | lever | v2.3.2999 |  | =2 | none |  | no | A preview: the second placing of the world's objects, on the short world. |

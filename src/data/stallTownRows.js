@@ -55,8 +55,10 @@ export const STALL_EDGE = Object.freeze([
   Object.freeze({ door: 'townhall', kind: 'building', keeper: 'Mayor Bro', src: '/world/objects/buildings-17.png', frame: 'townhall-1', w: 406, at: Object.freeze([0, -810]) }),
   Object.freeze({ door: 'guildhall', kind: 'tent', keeper: 'Guildmaster Gary', src: '/world/objects/buildings-12.png', frame: 'guildhall-1', w: 386, at: Object.freeze([-940, -300]) }),
   Object.freeze({ door: 'bank', kind: 'building', keeper: 'Sterling', src: '/world/objects/buildings-13.png', frame: 'bank-1', w: 386, at: Object.freeze([1120, -131]) }),
-  Object.freeze({ door: 'saloon', kind: 'building', keeper: 'Slim', src: '/world/objects/buildings-5.png', frame: 'saloon-1', w: 386, at: Object.freeze([-940, 208]) }),
-  Object.freeze({ door: 'gambling', kind: 'tent', keeper: 'Ace', src: '/world/objects/buildings-6.png', frame: 'gambling-1', w: 386, at: Object.freeze([1030, 395]) }),
+  // Face the road beside Chef and Sheriff. Farther south the server's
+  // harvestable pine crowns take taps intended for Slim and Ace.
+  Object.freeze({ door: 'saloon', kind: 'building', keeper: 'Slim', src: '/world/objects/buildings-5.png', frame: 'saloon-1', w: 386, at: Object.freeze([-680, 91]) }),
+  Object.freeze({ door: 'gambling', kind: 'tent', keeper: 'Ace', src: '/world/objects/buildings-6.png', frame: 'gambling-1', w: 386, at: Object.freeze([680, 91]) }),
   Object.freeze({ door: 'hotel', kind: 'building', keeper: 'Benny', src: '/world/objects/buildings-7.png', frame: 'hotel-1', w: 386, at: Object.freeze([530, 946]) }),
 ]);
 

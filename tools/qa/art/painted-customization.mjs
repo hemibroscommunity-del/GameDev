@@ -17,7 +17,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefi
 try {
 const page=await browser.newPage({viewport:{width:1450,height:1100}});
 page.on('pageerror',e=>console.error(e.message,e.stack));
-await page.route('**/*', async r=>{
+// WebKit routes blob URLs as well. Leave the locally recoloured PNGs to its native loader.
+await page.route('http://local.test/**', async r=>{
   const path=new URL(r.request().url()).pathname;
   if(path==='/')return r.fulfill({contentType:'text/html',body:'<body style="background:#eee;margin:0">'});
   const p=resolve(root,'.'+path);

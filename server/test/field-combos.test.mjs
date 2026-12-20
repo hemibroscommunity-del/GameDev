@@ -25,20 +25,20 @@ const quests = { tut_1: 'turnedIn' };
 const all = room._ensureZoneMonsters(WHEEL_ZONE);
 const seen = new Map();
 for (const m of all) {
-  if (!(m.tier >= 2)) { assert.equal(fieldNumber(m, quests), 0); continue; }
+  if (!(m.tier >= 2)) { assert.equal(fieldNumber(m, { _quests: quests }), 0); continue; }
   const pool = BESTIARY.filter(a => a.land === m.home);
   let seed = 0;
   for (const ch of m.id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
-  const key = fieldNumber(m, quests);
+  const key = fieldNumber(m, { _quests: quests });
   assert.equal(BESTIARY[key].id, pool[seed % pool.length].id);
   if (!seen.has(key)) seen.set(key, m);
 }
 assert.equal(seen.size, 33);
 assert.equal(fieldNumber(seen.get(2), {}), 0);
-assert.equal(fieldNumber(seen.get(9), { tut_2: 'active' }), 0);
-assert.equal(fieldNumber(seen.get(13), { tut_3: 'complete' }), 0);
-assert.equal(fieldNumber(seen.get(5), { tut_4: 'active' }), 0);
-assert.equal(fieldNumber({ ...seen.get(7), boss: true }, quests), 0);
+assert.equal(fieldNumber(seen.get(9), { _quests: { tut_2: 'active' } }), 0);
+assert.equal(fieldNumber(seen.get(13), { _quests: { tut_3: 'complete' } }), 0);
+assert.equal(fieldNumber(seen.get(5), { _quests: { tut_4: 'active' } }), 0);
+assert.equal(fieldNumber({ ...seen.get(7), boss: true }, { _quests: quests }), 0);
 
 noteMoveCaps({ monstermoves: true });
 const independent = new Set();

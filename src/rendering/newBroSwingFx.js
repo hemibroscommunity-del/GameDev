@@ -61,6 +61,7 @@ import { paintedTraitId } from './traits/paintedItems.js';
 import { getEyeColor } from './traits/eyeColorCatalog.js';
 import { getEyeStyle } from './traits/eyeStyleCatalog.js';
 import { getFacialHairColor } from './traits/facialHairColorCatalog.js';
+import { keepPackedAsImage } from './gearSheets.js';
 import { newBroShirtFrame } from './newBroGearSheets.js';
 import { sideForDir } from './traits/playerArt.js';
 import { detailBody } from './newBroDetails.js';
@@ -91,7 +92,14 @@ const FLIPS = Object.freeze({ south: true, north: true });
  *  null with the switch off. */
 export function loadNewBroSwing(r, load, slice, preload, ver) {
   if (!NEWBRO_SWING) return null;
-  const art = { r, slice, ver, looks: new Map() };
+  // The 25 base strips and each player's recolours are immutable. Once
+  // sliced, retain the same lossless PNG backing as the world sheets.
+  // This also covers printed tees and keeps them usable after a rebuild.
+  const art = { r, ver, looks: new Map(), slice(...args) {
+    const frames = slice(...args);
+    keepPackedAsImage(frames?.[0]?.source);
+    return frames;
+  } };
   const slots = ['body', 'sword', 'legs', 'chest', 'shirt'];
   for (const slot of slots) art[slot] = Object.create(null);
   for (const src of NEWBRO_SWING_FACINGS) {
@@ -101,7 +109,7 @@ export function loadNewBroSwing(r, load, slice, preload, ver) {
       const url = slot === 'body' ? body : slot === 'sword' ? sword : '/sprites/newbro/gear/' + slot + '/swing-' + src + '.png';
       const key = 'newswing-' + src + (slot === 'body' ? '' : '-' + slot);
       preload.push(load(url + '?v=' + ver).then((img) => {
-        if (!r._destroyed) art[slot][src] = r._own(slice(img, sh.w, sh.h, sh.n, key));
+        if (!r._destroyed) art[slot][src] = r._own(art.slice(img, sh.w, sh.h, sh.n, key));
       }).catch((err) => console.warn('[' + key + '] load failed', err)));
     }
   }

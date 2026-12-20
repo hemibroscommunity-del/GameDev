@@ -88,7 +88,8 @@ for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
   const d = Math.hypot(pts[i][1].x - pts[j][1].x, pts[i][1].y - pts[j][1].y);
   if (d < nearest) { nearest = d; pair = [pts[i][0], pts[j][0]]; }
 }
-const TAP_APART = 88 / 0.474;   /* two tap circles, game px, at the upright phone's measured scale */
+const PHONE_SCALE = 0.474;
+const TAP_APART = 88 / PHONE_SCALE;   /* two tap circles, game px, at the upright phone's measured scale */
 ok(`2. no two closer than two tap circles (${Math.round(TAP_APART)} game px): the nearest two ${Math.round(nearest)} apart (${pair})`, nearest >= TAP_APART, { nearest, pair });
 const wide = Math.max(...pts.filter(([n]) => !edgeKeepers.includes(n)).map(([, p]) => Math.abs(p.x - C.x)));
 ok(`2. the market (all but the five at its edge) inside an upright phone's 822 game px across with a figure to spare (the outermost ${wide} from the middle, under 411 - 60)`, wide <= 411 - 60, wide);
@@ -152,7 +153,7 @@ ok('4. ...and in the live town still beside the Town Hall\'s steps (east of its 
 ok('5. nothing without a centre', ST.stallSpots(null).size === 0 && ST.stallFeet(undefined).length === 0 && ST.stallDoors({ x: NaN, y: 0 }).length === 0);
 
 /* the page's side (src/game/stallTownPage.js): the stall town's places, or
-   the live town's door and offset, never both */
+   the original town's door and offset when paintedworld=0, never both */
 const SP = await import(new URL('src/game/stallTownPage.js', ROOT).href);
 const ace = WD.WHEEL_TOWNSFOLK.find((f) => f.name === 'Ace');
 const den = { id: ace.door, x: 100, y: 200 };
@@ -161,7 +162,13 @@ ok('6. the page: in the stall town a townsperson stands at his stall and the May
     && SP.folkSpotAt(ace, [den], C, false).x === 100 + ace.dx && SP.folkSpotAt(ace, [den], C, false).y === 200 + ace.dy
     && SP.folkSpotAt(ace, [], C, false) === null && SP.folkSpotAt(ace, [den], null, true) === null
     && SP.stallMayorAt(C, true).y === spots.get('Mayor Bro').y && SP.stallMayorAt(C, false) === C && SP.stallMayorAt(null, true) === null
-    && SP.stallTownOn() === false);
+    && SP.stallTownOn() === true && SP.folkSpotAt(ace, [den], C).x === spots.get('Ace').x);
+const { paintedWorldOn } = await import(new URL('src/game/paintedWorld.js', ROOT).href);
+const { readerFor } = await import(new URL('src/game/switches.js', ROOT).href);
+ok('6. the normal map opens the painted market, with an explicit way back to original doors',
+  paintedWorldOn(readerFor('')) && paintedWorldOn(readerFor('?trial=wheel&paintedworld'))
+    && !paintedWorldOn(readerFor('?paintedworld=0'))
+    && SP.folkSpotAt(ace, [den], C, paintedWorldOn(readerFor('?trial=wheel&paintedworld=0'))).x === 100 + ace.dx);
 ok('6. the page: a stall behind a keeper in the stall town only, never behind the five who keep no building (BroTown.jsx asks folkHasStall, for the townsfolk and the Mayor)',
   SP.folkHasStall('Ace', true) === true && SP.folkHasStall('Ace', false) === false && SP.folkHasStall('Bean', true) === false
     && SP.folkHasStall('Mayor Bro', true) === true
@@ -213,6 +220,31 @@ for (let i = 0; i < boxes.length; i++) {
   }
 }
 ok('7. no picture over another, over the market, or over a keeper in front of it', clash.length === 0, clash);
+
+// The server's harvestable trees are separate from the ground worker's
+// props. A tap can land anywhere on the drawn tree plus 44 CSS px. Keep
+// that whole target clear of every NPC's 44px circle centred 26 CSS px
+// above the feet (BroTown npcAtCss and _harvestNodeAtCss).
+const { treeGeom } = await import('../../src/game/tierTrees.js');
+const { oreGeom } = await import('../../src/game/tierOre.js');
+const { WHEEL_SIZES, wheelTable } = await import('../src/wheeltables.js');
+for (const size of WHEEL_SIZES) {
+  const { WHEEL_CENTRE: [x, y], WHEEL_NODES } = wheelTable(size);
+  const people = ST.stallSpots({ x, y });
+  const blocked = [];
+  for (const [id, [kind, nx, ny, gatherLvl]] of WHEEL_NODES.commons.entries()) {
+    const node = { x: nx, y: ny, gatherLvl };
+    const box = kind === 't' ? treeGeom(node) : kind === 'o' ? oreGeom(node)
+      : { left: nx - 53, right: nx + 53, top: ny - 66, bottom: ny + 66 }; // fishing spot
+    for (const [name, at] of people) {
+      const torso = at.y - 26 / PHONE_SCALE;
+      const dx = Math.max(box.left - at.x, at.x - box.right, 0);
+      const dy = Math.max(box.top - torso, torso - box.bottom, 0);
+      if (Math.hypot(dx, dy) < TAP_APART) blocked.push([name, 'wn-commons-' + id]);
+    }
+  }
+  ok('7. no resource overlaps an NPC tap target on the ' + size + 'x Wheel', !blocked.length, blocked);
+}
 
 // Opening a vault can succeed anywhere. Transfers and hotel rest check
 // the player's centre against fixed server coordinates. Check the entire

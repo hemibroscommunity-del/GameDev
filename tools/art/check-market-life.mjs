@@ -88,13 +88,19 @@ const reduced = { matches: false };
 globalThis.matchMedia = () => reduced;
 globalThis.window = { location: { search: '?paintedworld' } };
 const { npcStall, loadStallArt, updateMarket } = await import('../../src/rendering/stallArt.js');
+const { setPaletteRenderer } = await import('../../src/rendering/paletteTex.js');
+const { whenPaletteDecided } = await import('../../src/rendering/p256.js');
 const texture = (width, height) => new Texture({ source: new TextureSource({ width, height }) });
 const page = texture(sheet.w, sheet.h),
   booths = texture(1280, 960);
 const before = page.source.listenerCount('resize');
 const load = Assets.load;
 let loaded = 0;
+const pages = [];
+let deliverBanner;
 Assets.load = async (url) => {
+  if (url.includes('stall-forge-banner.png')) return new Promise((resolve) => { deliverBanner = resolve; });
+  if (url.includes('/world/objects/market-')) pages.push(url);
   if (url.includes('market-jay.png')) {
     assert.match(url, /[?&]stall=1/);
     loaded++;
@@ -103,7 +109,28 @@ Assets.load = async (url) => {
   return booths;
 };
 try {
-  await loadStallArt();
+  const first = loadStallArt(), ready = whenPaletteDecided();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(pages.length, 0, 'indexed pages must wait for the renderer decision');
+  setPaletteRenderer(null); // The original PNGs still load without WebGL 2.
+  // Draw the forge before its banner arrives, then check it attaches just once.
+  const display = new Container(), forge = { name: 'Blacksmith Bro', x: 0, y: 0 }, market = new Container();
+  await ready;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(deliverBanner);
+  npcStall(market, display, forge);
+  assert(display._stall && !display._stallBanner);
+  deliverBanner(texture(49, 80));
+  await first;
+  npcStall(market, display, forge);
+  npcStall(market, display, forge);
+  assert.equal(display._stall.children.length, 1);
+  assert.equal(display._stallBanner.parent, display._stall);
+  assert.equal(window.__btStallArt().own.banner.h, 40);
+  display.destroy();
+  market.destroy();
+  assert.equal(pages.length, 6);
+  for (const url of pages) assert.match(url, /[?&]stall=1(&|$)/);
 } finally {
   Assets.load = load;
 }

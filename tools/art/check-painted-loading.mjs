@@ -13,7 +13,7 @@ function advance(ms) {
   for (const [fn, at] of alarms) if (at <= now) { alarms.delete(fn); fn(); }
 }
 const env = {
-  swHas: () => true,
+  PAINTED_WORLD: true, swHas: () => true,
   Date: { now: () => now },
   setTimeout(fn, ms) { alarms.set(fn, now + ms); return fn; },
   clearTimeout(fn) { alarms.delete(fn); },
@@ -65,5 +65,27 @@ assert.equal(api.pages.size, 0);
 pending[5].done(image);
 await turn();
 assert(freed.includes(pending[5].url), 'late zone result released');
+assert.equal(api.pages.size, 0);
+// A screen full of occupied headings must leave room to turn. A stale
+// page still bound to a display cannot be evicted, even after the sweep.
+for (let i = 0; i < 6; i++) {
+  const name = 'held' + i;
+  api.nearPage(name, now);
+  pending.at(-1).done(image);
+  await turn();
+  api.pages.get(name).refs++;
+}
+const attempts = pending.length;
+advance(3400);
+api.nearPage('extra', now);
+assert.equal(pending.length, attempts);
+api.nearPage('turn', now, true);
+assert.equal(pending.length, attempts + 1);
+pending.at(-1).done(image);
+await turn();
+assert.equal(api.pages.size, 7);
+assert(api.pages.get('turn').tex);
+for (const p of api.pages.values()) p.refs = 0;
+api.clearField();
 assert.equal(api.pages.size, 0);
 console.log('Painted pages: timeout, bounded concurrency, retry, re-entry, boss and stale result checks passed.');

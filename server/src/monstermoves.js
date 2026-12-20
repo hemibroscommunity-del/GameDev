@@ -386,7 +386,7 @@ export const monsterMoveMethods = {
     if (!ps || ps.z !== zoneId || ps.dead || ps.dying || ps.disconnected || ps._spar) return false;
     const dx = ps.x - m.x, dy = ps.y - m.y;
     if (!(dx * dx + dy * dy <= 145 * 145)) return false;
-    const id = fieldNumber(m, ps._quests);
+    const id = fieldNumber(m, ps);
     if (!id) return false;
     const combo = this._movesFor(m).find(mv => mv.kind === 'combo');
     if (!combo) return false;

@@ -34,16 +34,17 @@
  * standing, his getting hit and his sword swing are what the proof remakes,
  * on the same terms (HIS STANDING, HIS GETTING HIT, HIS SWORD SWING, below).
  *
- * Off (the default), nothing here changes anything: every gate asks NEWBRO.
+ * Use ?paintedworld=0 to return to the original figure.
  */
-import { sw, swHas } from '../game/switches.js';
+import { sw } from '../game/switches.js';
+import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import * as RUN from './newBroRun.js';
 import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
 import { FACINGS as BEARD_FACINGS } from './newBroBeard.js';   /* v2.3.7165: his beard (tools/art/figure-render/newbro-beard.py) */
 import * as HIT from './newBroHit.js';   /* v2.3.7165: his getting hit (tools/art/figure-render/newbro-hit.py) */
 import * as SWING from './newBroSwing.js';   /* v2.3.7165: his sword swing (tools/art/figure-render/newbro-swing.py) */
 
-export const NEWBRO = (() => { try { return sw('newbro') || swHas('paintedworld'); } catch (e) { return false; } })();
+export const NEWBRO = (() => { try { return sw('newbro') || PAINTED_WORLD; } catch (e) { return false; } })();
 
 /** Is this pose the new run? (the jog, while the switch is on) */
 export const newBroRun = (pose) => NEWBRO && pose === 'jog';

@@ -154,8 +154,8 @@ Hitting and being hit: weapons, abilities, the bow, shields, damage, PvP.
 The monsters' lives, moves, status, spawns and the boss.
 
 - **Files**: `src/rendering/tables/`: monsters
-- **Files**: `server/src/`: monsterlife, monstermoves, monsterstatus, slimeboss, spawnscale, wheelspawns, wheelspawns1, aggrogrid
-- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMoves, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
+- **Files**: `server/src/`: monsterlife, monstermoves, fieldcombos, monsterstatus, slimeboss, spawnscale, wheelspawns, wheelspawns1, aggrogrid
+- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMoves, fieldFacing, fieldWarnings, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#monsters)
 - **Words**: `monster`, `slime`, `spawn`, `boss`, `aggro`, `mob`
@@ -219,7 +219,7 @@ The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props
 - **Files**: `server/src/`: wheelzone, wheelnear, wheelfaces, wheeltables, wheeldungeon, dungeon, dungeonreward, zonejudge, nomansland, props, eventplace
 - **Files**: `src/game/`: wheelBreak, wheelDungeons, mapFrame, wheelHome, wheelNoticeboard, wheelSize, wheelTownDoors, wheelTrial, worldTrial, worldViewport, zoneGate, zoneMechanics, zoneTransitions, veilDoor, dungeonDoor, dungeonArt, dungeonClear, dungeonWaves, noMansLand, nmlAsk, nmlExplainOnce, mapPinPlaces, mapPins, pinSlots, mapPinBar, buildingRooms, placeSafety, plateSafety, bodyPlace, timeOfDay, season, expoAddress, onePic, bannerReach
 - **Files**: `src/game/`: hereCells
-- **Files**: `src/game/`: stallTown, stallTownPage
+- **Files**: `src/game/`: stallTown, stallTownPage, paintedWorld
 - **Files**: `src/rendering/`: stallArt
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#world)

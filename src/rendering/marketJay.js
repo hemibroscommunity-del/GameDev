@@ -29,15 +29,15 @@ export function quietMarket(S, now) {
 const limits = Object.freeze({ post: 2, cookhouse: 10, forge: 16 });
 export function makeMarketLife(page, views) {
   if (!page?.source || page.width !== 4 * CELL || page.height !== 4 * CELL) return null;
-  const slots = [];
+  const hosts = [];
   for (const [name, view] of Object.entries(views)) {
     const { key, width, height } = view;
     if (!Object.hasOwn(BOOTHS, key)) continue;
-    if (width !== BOOTHS[key].w || height !== BOOTHS[key].h || slots.some((s) => s.key === key))
+    if (width !== BOOTHS[key].w || height !== BOOTHS[key].h || hosts.some((s) => s.key === key))
       return null;
-    slots.push({ name, key, view, x: 0, y: 0, visible: false });
+    hosts.push({ name, key, view, x: 0, y: 0, visible: false });
   }
-  if (slots.length !== 3) return null;
+  if (hosts.length !== 3) return null;
   const frames = Array.from(
     { length: 16 },
     (_, i) =>
@@ -49,14 +49,13 @@ export function makeMarketLife(page, views) {
   const dir = createDirector();
   const accents = makeMarketAccents(views, frames);
   let disposed = false;
-  for (const slot of slots) {
+  const slots = hosts.map((slot) => {
     const { key, view } = slot;
     const root = new Container();
     root.label = 'market_life_' + key;
     root.eventMode = 'none';
     root.interactiveChildren = false;
     root.visible = false;
-    slot.root = root;
     const pool = [];
     for (let i = 0; i < limits[key]; i++) {
       const s = new Sprite(frames[0]);
@@ -77,14 +76,15 @@ export function makeMarketLife(page, views) {
       s.alpha = alpha;
       s.visible = true;
     }
-    slot.draw = (age, clock) => {
+    function paintCourier(age, clock) {
       count = 0;
       pose(key, age, clock, emit);
       for (let i = count; i < old; i++) pool[i].visible = false;
       old = count;
       root.visible = !!count;
-    };
-  }
+    }
+    return { ...slot, root, paintCourier };
+  });
   return {
     // Call once per render frame after the NPC pass and before the depth sort.
     // Call observe only for the market hosts already inside the camera margin.
@@ -122,7 +122,7 @@ export function makeMarketLife(page, views) {
           r._ridesOn = null;
           if (r.parent) r.parent.removeChild(r);
         } else if (quiet) r.visible = false;
-        else s.draw(dir.ageAt(s.key), now);
+        else s.paintCourier(dir.ageAt(s.key), now);
         s.visible = false;
       }
     },

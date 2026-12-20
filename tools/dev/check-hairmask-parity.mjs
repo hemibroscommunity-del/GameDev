@@ -115,6 +115,8 @@ const HAIR_META = {
 const fit = hatHairFit(BAND_ID, HAT_META, 'afro', HAIR_META, 'stand', DIR, DIR);
 ok('the manufactured case is live: the float lift is non-zero', fit.dy256 < 0, `dy256=${fit.dy256}`);
 ok('the manufactured case is live: the band refit widens', fit.mulX > 1, `mulX=${fit.mulX}`);
+ok('the painted afro uses the same band fit as its catalog entry',
+  hatHairFit(BAND_ID, HAT_META, 'painted-afro', HAIR_META, 'stand', DIR, DIR).mulX === fit.mulX);
 ok('a hat that neither floats nor bands is left alone',
   (() => { const f = hatHairFit('top-hat', { anchors: {} }, 'afro', HAIR_META, 'stand', DIR, DIR);
     return f.dy256 === 0 && f.mulX === 1; })());
@@ -164,6 +166,8 @@ function makeCanvas() {
   cv.getContext = () => ctx;
   return cv;
 }
+// Pixi consults the user agent at import time. Node 20 lacks the browser global.
+globalThis.navigator ??= { userAgent: 'Node.js' };
 globalThis.document = { createElement: (t) => (t === 'canvas' ? makeCanvas() : { style: {} }) };
 globalThis.Image = class {
   constructor() { this.naturalWidth = TEX; this.naturalHeight = TEX; this.width = TEX; this.height = TEX; }

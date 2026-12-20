@@ -142,8 +142,8 @@ export const SYSTEMS = Object.freeze({
   monsters: {
     what: 'the monsters\' lives, moves, status, spawns and the boss',
     files: [f('src/rendering/tables', 'monsters') /* v2.3.5345: its hand-tuned tables (card M) */,
-      f('server/src', 'monsterlife|monstermoves|monsterstatus|slimeboss|spawnscale|wheelspawns|wheelspawns1|aggrogrid'),
-      f('src/game', 'monsterCarry|monsterCodex|monsterCombat|monsterMoves|monsterNoises|monsterStrips|slimeBlast|slimeSplatPose|crowdCap'),
+      f('server/src', 'monsterlife|monstermoves|fieldcombos|monsterstatus|slimeboss|spawnscale|wheelspawns|wheelspawns1|aggrogrid'),
+      f('src/game', 'monsterCarry|monsterCodex|monsterCombat|monsterMoves|fieldFacing|fieldWarnings|monsterNoises|monsterStrips|slimeBlast|slimeSplatPose|crowdCap'),
     ],
     words: ['monster', 'slime', 'spawn', 'boss', 'aggro', 'mob'],
     traps: ['monsters'],
@@ -209,7 +209,7 @@ export const SYSTEMS = Object.freeze({
       f('server/src', 'wheelzone|wheelnear|wheelfaces|wheeltables|wheeldungeon|dungeon|dungeonreward|zonejudge|nomansland|props|eventplace'),
       f('src/game', 'wheelBreak|wheelDungeons|mapFrame|wheelHome|wheelNoticeboard|wheelSize|wheelTownDoors|wheelTrial|worldTrial|worldViewport|zoneGate|zoneMechanics|zoneTransitions|veilDoor|dungeonDoor|dungeonArt|dungeonClear|dungeonWaves|noMansLand|nmlAsk|nmlExplainOnce|mapPinPlaces|mapPins|pinSlots|mapPinBar|buildingRooms|placeSafety|plateSafety|bodyPlace|timeOfDay|season|expoAddress|onePic|bannerReach'),   /* v2.3.7101: + mapFrame (card OG part 39, the world map's frame on a phone); v2.3.7400: + mapPinBar (card PIN, the map's pin header) */
       f('src/game', 'hereCells'),   /* v2.3.6720: the last few cells' answers to "what is under my feet" (card PRT) */
-      f('src/game', 'stallTown|stallTownPage'), f('src/rendering', 'stallArt'),   /* v2.3.7060: the stall town, a preview (card STL) */
+      f('src/game', 'stallTown|stallTownPage|paintedWorld'), f('src/rendering', 'stallArt'),   /* v2.3.7060: the stall town, a preview (card STL) */
     ],
     words: ['wheel', 'zone', 'land', 'dungeon', 'nomansland', 'nml', 'map', 'world', 'town', 'door', 'prop'],
     traps: ['world'],

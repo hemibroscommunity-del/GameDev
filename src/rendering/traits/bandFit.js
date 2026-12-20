@@ -46,6 +46,7 @@
  * this set is the decision.
  */
 import DATA from './hairSwell.json';
+import { originalItemId } from './paintedItems.js';
 import { headwearIsBand } from './headwearCatalog.js';
 
 const REFIT_HAIR = new Set(['afro']);
@@ -63,6 +64,8 @@ const MIN_GROW = 1.05;
  *  a bare head. */
 export function bandFit(hatId, hairId, dir) {
   if (!hatId || !hairId || hairId === 'none') return 1;
+  // The portrait passes the image ID. The fit table uses catalog IDs.
+  hairId = originalItemId(hairId);
   if (!REFIT_HAIR.has(hairId) || !headwearIsBand(hatId)) return 1;
   const swell = DATA.hairSwell[hairId] && DATA.hairSwell[hairId][dir];
   if (!swell || swell < MIN_GROW) return 1;

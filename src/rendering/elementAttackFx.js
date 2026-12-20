@@ -1,30 +1,35 @@
 /* v2.3.7176. The sword, arrow and staff carry the weapon's element. A
  * single pool above the cast shares the loading screen's ten strips across
  * the player and peers. No new projectile, simulation, or damage site. */
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { GS_OUTER_RADIUS, MELEE_CONTACT_MS, SWING_RANGE } from '../data/gameSystems.js';
-import { loadTrackedStrip } from './zoneTextures.js';
+import { loadSetLater } from './loadSetLater.js';
+import { whenPaletteDecided } from './p256.js';
 import { WEAPON_MATTER, attackElement, blade, flight, scatter } from './elementAttack.js';
 
 const frames = Object.create(null);
 let warming;
 export function preloadWeaponMatter() {
-  /* Wait for all ten reads before allowing a retry. A failed sheet is
-     asked for again on the next preload, without reloading its siblings. */
-  if (!warming) warming = Promise.allSettled(Object.keys(WEAPON_MATTER).map(async key => {
-    if (frames[key]) return;
-    const url = `/sprites/fx/matter/${key}.png?v=2.3.7176`;
-    const row = await loadTrackedStrip('weapon-matter', url, 128, 128);
-    if (row.length !== 4) throw new Error(`Missing weapon matter strip ${key}`);
-    frames[key] = row;
-  })).then(results => {
-    const failed = results.find(r => r.status === 'rejected');
-    if (failed) throw failed.reason;
-  }).catch(error => {
-    warming = null;
-    throw error;
+  /* Load the indexed originals after renderer selection. A missing row
+     retries independently without holding up entry or discarding peers. */
+  if (warming) { warming.ensure(); return warming.start(); }
+  const files = Object.fromEntries(Object.keys(WEAPON_MATTER).map(key =>
+    [key, `/sprites/fx/matter/${key}.png?v=2.3.7176`]));
+  warming = loadSetLater({
+    files, into: frames, switchName: 'retrylooks',
+    load: async url => {
+      await whenPaletteDecided();
+      const tex = await Assets.load(url);
+      if (!tex || tex.width !== 512 || tex.height !== 128) {
+        if (tex) await Assets.unload(url);
+        return null;
+      }
+      return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,
+        frame: new Rectangle(i * 128, 0, 128, 128) }));
+    },
+    unload: url => Assets.unload(url),
   });
-  return warming;
+  return warming.start();
 }
 
 /* Bound both the number of active contacts and the cost of a crowded
@@ -52,6 +57,7 @@ export class ElementAttackFx {
   }
 
   begin(zone, now) {
+    if (warming) warming.ensure();
     if (zone !== this.zone) { this.clear(); this.zone = zone; }
     this.now = now;
     this.used = 0;

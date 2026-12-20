@@ -753,7 +753,7 @@ async function init(m) {
   /* v2.3.3022: the standard plan, or the one `?bigtown` asks for (plan.js planFor)
      -- v2.3.3315: of the size the room plays (caps.wheelsize, worldTrial.js) */
   const base = planFor(search, (m && m.size) | 0 || 1);
-  PLAN = marketPlan(base, search);
+  PLAN = marketPlan(base, search, m && m.painted);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */
   lean = !/(^|[?&])groundlean=(0|off|false)(&|$)/.test(search);

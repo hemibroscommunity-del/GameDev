@@ -1,7 +1,9 @@
-/* The art preview changes the market alone. Keep the room's world size,
+/* The painted market changes the market alone. Keep the room's world size,
    regional coordinates, seed, block grid and outer placement file. */
-export function marketPlan(base, search) {
-  if (base.town.stalls || !/(?:^|[?&])paintedworld(?:[=&]|$)/.test(search)) return base;
+export function marketPlan(base, search, painted) {
+  /* A page cached before the rollout supplies only its preview address. */
+  if (painted === undefined) painted = /(?:^|[?&])paintedworld(?:=1)?(?:&|$)/.test(search);
+  if (base.town.stalls || !painted) return base;
   return { ...base, town: { ...base.town, lots: {}, stalls: true,
     hallLot: { id: 'stallsquare', name: 'Market square' } } };
 }

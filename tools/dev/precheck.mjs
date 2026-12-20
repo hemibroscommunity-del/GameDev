@@ -1147,6 +1147,10 @@ if (changedServer.length || changedClient.length || changedGuards.length) {
     || f.startsWith('public/sprites/traits/headwear/')
     || f.startsWith('public/sprites/player/stand-')
     || f === 'public/sprites/player/body-tops.json'
+    || f.startsWith('public/sprites/newbro/stand-')
+    || f === 'src/rendering/newBroStand.js'
+    || f === 'src/rendering/traits/paintedItems.js'
+    || f === 'tools/png.mjs'
     || f === 'tools/dev/check-hairmask-rule.mjs');
   if (touched.length) {
     const r = spawnSync('node', ['tools/dev/check-hairmask-rule.mjs'],

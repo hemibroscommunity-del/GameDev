@@ -7,16 +7,19 @@ import { destroyTextures } from './bulkTexDestroy.js';
 import { loadSetLater } from './loadSetLater.js';
 import { laterRounds } from './retryLooks.js';
 import { fieldAim, sector } from '../game/fieldFacing.js';
+import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import { swHas } from '../game/switches.js';
 import { wheelLandAt } from '../data/zones.js';
 import { BESTIARY, CLOCKS } from '../data/fieldArt.js';
 
-export const FIELD_ON = swHas('paintedwild') || swHas('paintedworld');
+export const FIELD_ON = swHas('paintedwild') || PAINTED_WORLD;
 const offset = { idle: 0, move: 4, attack: 12, hit: 19, death: 23, sword: 31,
   bow: 37, staff: 43, critical: 49, 'bow-critical': 55, 'staff-critical': 61, remains: 67 };
 const byLand = Object.create(null);
 for (const a of BESTIARY) (byLand[a.land] ||= []).push(a);
-const MAX = 12;
+// Each heading is 648 KiB of indices. Six occupied headings plus a turn
+// fit in 4.43 MiB even before the next collection. Never evict a live pose.
+const MAX = 7;
 const pages = new Map();
 let requests = 0, lastSweep = 0;
 const metrics = { failures: 0, made: 0, retired: 0 };

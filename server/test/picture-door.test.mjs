@@ -447,6 +447,7 @@ const SHARED = {
   loadCroppedStrip: {
     why: 'gearSheets.js: a time limit only when the caller passes timeoutMs; no retry of its own',
     callers: {
+      'src/rendering/capeSprites.js': 'the cape and hood layers: 15 s timeout and loadSetLater rounds',
       'src/rendering/systems/entityRenderer.js': 'the head pieces: timeoutMs (TRAIT_LOAD_TIMEOUT_MS) and their rounds',
       'src/rendering/systems/effectsRenderer.js': 'the effect bursts and the gesture tools: no time limit, no retry',
       'src/rendering/fxStrips.js': 'the stun stars, the whirl and the fire trail: no time limit, no retry',
@@ -606,7 +607,7 @@ await section(3, async () => {
      v2.3.5256: and the slime's hit still for the stat window's films (slimeSprites.js loadHitStill, a fetch inside loadSetLater);
      v2.3.7060: and the stall town's stall (stallArt.js loadStallArt, card STL) */
   check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the stall town\'s stall, painted field creatures, the new bro\'s looks',
-    JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater',
+    JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/elementAttackFx.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater',
       'src/rendering/newBroLook.js:timeLimit' /* v2.3.7165: the new bro's looks */, 'src/rendering/paintedWild.js:loadSetLater', 'src/rendering/shieldSprites.js:loadSetLater', 'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/stallArt.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
   const timed = [...texts].filter(([, t]) => /(?<![\w$.])timeLimit\s*\(/.test(blank(t))).map(([f]) => f).filter((f) => f !== 'src/rendering/retryLooks.js').sort();
   check('3e. the callers of timeLimit are the known ones (a new one says where its retry is, in TIMED_AND_RETRIED, or its loads go on the list)',

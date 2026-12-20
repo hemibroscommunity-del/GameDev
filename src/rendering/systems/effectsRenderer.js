@@ -231,7 +231,7 @@ import { onArtChange, artHasInk, artHash, sanitizeShirtArt, sideForDir, getShirt
 import { onPatternChange, getPattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.3146: + the shirt's pattern, yours and a peer's */
 import { STANDIN_GARB_K, localGarb, onGarbChange } from '../standInGarb.js';   /* v2.3.4037: the trouser and shoe patterns and the trouser print on every stand-in */
 import { dressShirtStrip } from '../gearBake.js';   /* v2.3.3146: the walking shirt's own dressing (composeShirt), on the stand-ins' strips; v2.3.5014: through gearBake.js, which the body bake's worker runs too */   /* v2.3.2429; v2.3.2431 the symmetry gate */
-import { getGearFrame, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
+import { getGearFrame, sliceCropped, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
 import { peerEntSprites } from '../artHolds.js';   /* v2.3.4416: every sprite of a peer who left, the gear too */
 import { laterRounds } from '../retryLooks.js';   /* v2.3.4452: a stand-in's gear strip that failed is asked for again */
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074: a canvas-made texture let go of for good (TRAPS §139) */
@@ -3908,12 +3908,15 @@ export class EffectsRenderer {
     this.blockOffHandHi.visible = false;
     this.nodeLayer.addChild(this.blockOffHandHi);
     const _loadBowStrip = (target, dir, url, cfg) => {
-      target[dir] = [];
-      return _fxLoad(url + '?v=' + BOW_ART_VERSION).then((tex) => {   /* v2.3.5002: returned, as the sword's */
-        const n = Math.max(1, Math.round(tex.width / cfg.fw));
-        for (let i = 0; i < n; i++) target[dir].push(new Texture({ source: tex.source, frame: new Rectangle(i * cfg.fw, 0, cfg.fw, cfg.fh) }));
-        litDeskTagKit(target[dir], url);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
+      // As for the sword, store only the bow's painted bounds. Preserve
+      // its original frame and lit shape for all grips and mirrored poses.
+      const load = _loadImg(url + '?v=' + BOW_ART_VERSION).then((img) => {
+        if (this._destroyed) return;
+        const n = Math.max(1, Math.round(img.width / cfg.fw));
+        target[dir] = litDeskTagKit(this._own(sliceCropped(img, cfg.fw, cfg.fh, n)), url);
       }).catch((err) => console.warn('[bow ' + dir + '] load failed', err));
+      _fxPreload.push(load);
+      return load;
     };
     for (const dir of Object.keys(this._bowCfg)) {
       const cfg = this._bowCfg[dir];

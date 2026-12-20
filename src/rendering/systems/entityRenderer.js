@@ -5,6 +5,7 @@
 import { isPaintedItem, paintedTraitId } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
+import { PAINTED_WORLD } from '../../game/paintedWorld.js';
 import { sw, swHas, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
 import { traitFileUrl, hairMaskUrl } from '../traits/traitUrl.js';   /* v2.3.6745: a trait's file at its file's version, a retry's bust after it (card KEEP part 6); v2.3.6747: + a hat's hair mask (part 8) */
 import { Assets, Cache, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
@@ -190,7 +191,7 @@ import { keepTell } from '../../game/bakeKeep.js';   /* v2.3.6761: the bakes kep
 import { userAgent } from '@/game/deviceProfile.js';   /* v2.3.6761: the bake's version names the browser */
 import { stallTownOn } from '../../game/stallTownPage.js';
 let field = null;
-if (swHas('paintedwild') || swHas('paintedworld')) import('../paintedWild.js').then(mod => { field = mod; }).catch(() => {});
+if (swHas('paintedwild') || PAINTED_WORLD) import('../paintedWild.js').then(mod => { field = mod; }).catch(() => {});
 import { counterFacing, fitCounterLabel } from '../../data/marketViews.js';
 import { npcStall } from '../stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 export { bandScale, plateBandFor } from '../leaves/entity-ui.js';   /* v2.3.6200: exported as before */

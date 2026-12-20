@@ -5,6 +5,8 @@ import { readFileSync as read } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { BESTIARY, CLOCKS } from '../../src/data/fieldArt.js';
+import { paintedWorldOn } from '../../src/game/paintedWorld.js';
+import { readerFor } from '../../src/game/switches.js';
 import { MARKET_VIEWS } from '../../src/data/marketViews.js';
 import { decodePng8 } from '../../src/rendering/png8Decode.js';
 import { paintedItems, shadeItemPixels } from '../../src/rendering/traits/paintedItems.js';
@@ -97,7 +99,17 @@ for (const b of booths) {
 }
 for (const scale of [1, 5]) {
   const base = wheelSized(scale);
-  assert.equal(marketPlan(base, ''), base);
+  assert.equal(marketPlan(base, ''), base); // cached page with no decision
+  for (const [search, enabled] of [
+    ['', true], ['?trial=wheel', true], ['?paintedworld', true], ['?paintedworld=1', true],
+    ['?paintedworld=0', false], ['?trial=wheel&paintedworld=0', false],
+    ['?paintedwild', false], ['?newbro=1', false], ['?plaintown', false],
+    ['?bigtown', false], ['?placing=2', false], ['?stalltown', false]
+  ]) {
+    const painted = paintedWorldOn(readerFor(search));
+    assert.equal(painted, enabled, search);
+    assert.equal(!!marketPlan(base, search, painted).town.stalls, enabled, search);
+  }
   const m = marketPlan(base, '?paintedworld');
   assert(m.town.stalls && !base.town.stalls);
   const f = planFeatures(m);

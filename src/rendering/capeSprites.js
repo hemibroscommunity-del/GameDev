@@ -22,6 +22,7 @@
  * sighting.
  */
 import { Assets, Texture } from 'pixi.js';
+import { loadCroppedStrip } from './gearSheets.js';
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a cape that failed once is asked for again */
 import { registerLookSheets, lookHas, getLookPartFrame, lookLitDrawing } from './lookPalette.js';   /* v2.3.7122 (card LIT, PR 21): the cape lit on a phone */
 import { litDeskTagCape } from './litDesk.js';   /* v2.3.7122: and on a computer */
@@ -170,7 +171,12 @@ export async function preloadCapes(ids = CAPE_IDS) {
         files[`${id}|${d}|hoodmask`] = assetUrl(`/sprites/traits/cape/${id}/hood/hairmask-${d}.png`);
       }
     }
-    set = loadSetLater({ files, into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u),
+    // Keep the full orig box for the crown anchor, but only store the
+    // visible garment. Hair masks still use their own sampled texture.
+    set = loadSetLater({ files, into: _got,
+      load: (u) => u.includes('/hairmask-') ? Assets.load(u)
+        : loadCroppedStrip(u, 1, { timeoutMs: 15000 }).then(([t]) => t),
+      unload: (u) => u.includes('/hairmask-') && Assets.unload(u),
       took: _tookCape, switchName: 'caperetry' });
     _sets.set(sk, set);
   }

@@ -10,6 +10,7 @@ import { stallTownOn } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
 import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
 import { loadSetLater } from './loadSetLater.js';
+import { whenPaletteDecided } from './p256.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.7164: a sheet page at its file's version (card KEEP) */
 
 const _got = Object.create(null);
@@ -53,7 +54,13 @@ function frame(tex, id, x, y, w, h) {
  *  come or been given up on for now). */
 export function loadStallArt() {
   if (!stallTownOn()) return Promise.resolve(null);
-  if (!_set) _set = loadSetLater({ files: stallFiles(), into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
+  if (!_set) {
+    // Preload can run before WebGL is ready. Let Pixi choose its parser after
+    // the palette check, inside the same timeout as the rest of the load.
+    const ready = whenPaletteDecided();
+    _set = loadSetLater({ files: stallFiles(), into: _got,
+      load: (u) => ready.then(() => Assets.load(u)), unload: (u) => Assets.unload(u) });
+  }
   return _set.start();
 }
 
@@ -89,7 +96,11 @@ export function updateMarket(life, displays, S, now, wind, cues) {
 /** His stall behind him, once its picture is in (entityRenderer _updateNPCs);
  *  and his banner's sway, each frame after (its rotation only). */
 export function npcStall(layer, display, npc) {
-  if (display._stall) { if (display._stallBanner) swayBanner(display._stallBanner); return; }
+  if (display._stall) {
+    if (display._stallBanner) swayBanner(display._stallBanner);
+    else if (display._pendingBanner) hangBanner(display, npc, display._pendingBanner);
+    return;
+  }
   const own = stallArtFor(npc && npc.name);
   const art = MARKET_VIEWS[npc.name];
   const t = art ? (_got.booths && frame(_got.booths, art.cell, ...art.frame))
@@ -107,27 +118,36 @@ export function npcStall(layer, display, npc) {
   st.y = npc.y + (art ? art.dy : -back);
   display._stall = st;
   layer.addChild(st);
-  /* his banner, hung under the awning's front beam: a child of the stall, so
-     the depth pass moves them together */
-  const bt = own && own.banner ? _got[own.key + '-banner'] : null;
-  if (bt) {
-    const b = new Sprite(bt);
-    b.anchor.set(0.5, 0);   /* pinned at its rod's middle */
-    const sx = 1 / Math.abs(st.scale.x || 1), sy = 1 / Math.abs(st.scale.y || 1);
-    const bh = own.banner.h, bw = Math.round(bh * (bt.width / bt.height));
-    b.width = bw * sx; b.height = bh * sy;
-    /* the beam, in the stall's own texture px (its anchor is its foot) */
-    b.x = (art ? 0.34 : own.banner.beam[0]) * t.width;
-    b.y = -t.height + (art ? 0.59 : own.banner.beam[1]) * t.height;
-    b.label = 'npc_stall_banner';
-    /* its matter and its place, read once (game/matterTable.js hungCloth): cloth hung from a pin sways */
-    b._sway = hungCloth('banner', own.key, npc.x, npc.y - back);
-    st.addChild(b);
-    display._stallBanner = b;
-  }
   const key = own ? own.key : art.key;
-  _shown[key] = { key, stall: st, banner: display._stallBanner || null };
+  _shown[key] = { key, stall: st, banner: null };
+  if (own?.banner) hangBanner(display, npc, own);
   display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
+}
+
+/* A slow banner or a retry can arrive after the stall is already drawn. */
+function hangBanner(display, npc, own) {
+  const bt = _got[own.key + '-banner'];
+  if (!bt) {
+    display._pendingBanner = own;
+    _set?.ensure();
+    return;
+  }
+  display._pendingBanner = null;
+  const st = display._stall, t = st.texture, art = MARKET_VIEWS[npc.name];
+  const b = new Sprite(bt);
+  b.anchor.set(0.5, 0);   /* pinned at its rod's middle */
+  const sx = 1 / Math.abs(st.scale.x || 1), sy = 1 / Math.abs(st.scale.y || 1);
+  const bh = own.banner.h, bw = Math.round(bh * (bt.width / bt.height));
+  b.width = bw * sx; b.height = bh * sy;
+  /* the beam, in the stall's own texture px (its anchor is its foot) */
+  b.x = (art ? 0.34 : own.banner.beam[0]) * t.width;
+  b.y = -t.height + (art ? 0.59 : own.banner.beam[1]) * t.height;
+  b.label = 'npc_stall_banner';
+  /* its matter and its place, read once (game/matterTable.js hungCloth): cloth hung from a pin sways */
+  b._sway = hungCloth('banner', own.key, npc.x, npc.y - own.back);
+  st.addChild(b);
+  display._stallBanner = b;
+  if (_shown[own.key]?.stall === st) _shown[own.key].banner = b;
 }
 
 /* ═══ THE BANNER'S SWAY: the table's cloth rule (v2.3.7147, matterTable.js hangSway) ═══ */

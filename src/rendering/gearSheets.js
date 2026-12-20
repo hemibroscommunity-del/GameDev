@@ -60,7 +60,7 @@ import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the
  * is these pixels).  Kept as canvases for the QA scenarios that compare packed
  * canvases byte for byte (`?gpucopies`, __btTrimVerify); `?keepimage=0` is the
  * game as it was. */
-function keepPackedAsImage(src) {
+export function keepPackedAsImage(src) {
   if (!src || KEEP_GPU_COPIES) return;
   try { if (typeof window !== 'undefined' && window.__btTrimVerify === true) return; } catch (e) { /* kept */ }
   keepAsImage(src, Cache, { quiet: true });
