@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "58c459a38c0da6166dfe457dd677a594b4112a79",
+  "tree": "8a5e988a98d1f16c6af7502b58026a9d66c875d6",
+  "committedAt": "2026-12-20T10:26:52-08:00",
+  "subject": "Fit seven eyewear and five eye designs on the painted Bro (v2.3.7424) (#2703)",
+  "files": 11308,
+  "bytes": 1371802187,
+  "listingSha256": "0270bc559f7e28b4c9340410596c9279085d5fd8dcb7489f1749a18789e3524e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
