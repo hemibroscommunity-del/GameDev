@@ -8,11 +8,11 @@
  * `target` is the LIT hat color; null = the sprite's native color.
  */
 
-import { isPaintedItem, originalItemId, shadePaintedItem } from './paintedItems.js';
+import { isPaintedItem, originalItemId } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
-import { recolorHairToCanvas } from '../characterPortrait.js';
+import { recolorHairToCanvas, shadePaintedItem } from '../characterPortrait.js';
 import { headwearIsSolid } from './headwearCatalog.js';
 import { recolorEnabled, SOLID_ONLY_HAT_COLOR } from './recolorOptions.js';
 import { segmentMaterials, mainMaterial } from './traitMaterials.js'; /* v2.3.1926 */

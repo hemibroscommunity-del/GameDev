@@ -690,7 +690,7 @@ export function specialAttack(S) {
       /* Broadcast the special swing so peers render the wider arc +
          gold halo.  The regular auto-swing broadcast path is skipped
          because isSwinging is already true here. */
-      act('player_swing', { id: S.myId, ts: now, special: true, wpn: (activeWpn && activeWpn.type) || 'sword', ang: aimAng });
+      act('player_swing', { id: S.myId, ts: now, special: true, wpn: (activeWpn && activeWpn.type) || 'sword', ang: aimAng, el: hasElement || undefined });
     }
 
     /* ═══ v2.3.1798: THE SPECIAL HAS A REAL SOUND ═══

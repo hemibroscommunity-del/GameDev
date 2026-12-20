@@ -61,15 +61,3 @@ export function shadeItemPixels(data, id, target) {
     data[i]=ramp[y*3]; data[i+1]=ramp[y*3+1]; data[i+2]=ramp[y*3+2];
   }
 }
-export function shadePaintedItem(img, id, target) {
-  if (!target) return img;
-  const cv=document.createElement('canvas');
-  cv.width=img.naturalWidth || img.width;
-  cv.height=img.naturalHeight || img.height;
-  const ctx=cv.getContext('2d');
-  ctx.drawImage(img,0,0);
-  const p=ctx.getImageData(0,0,cv.width,cv.height);
-  shadeItemPixels(p.data,id,target);
-  ctx.putImageData(p,0,0);
-  return cv;
-}

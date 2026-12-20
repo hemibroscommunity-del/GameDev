@@ -1,3 +1,4 @@
+import { swordNearest } from './swordStick.js';
 /* ═══ v2.3.2242 / v2.3.2243: TARGETING — the perimeter, the lock, the switch ═══
  *
  * Owner: "Combat will rely on the auto targeting system. The contextual
@@ -786,7 +787,12 @@ export function updateTargeting(S) {
   _PICK_IN.cands = cands; _PICK_IN.held = held; _PICK_IN.push = _PUSH;
   _PICK_IN.px = P.x; _PICK_IN.py = P.y; _PICK_IN.now = Date.now();
   _PICK_IN.mem = S._lockPickMem; _PICK_IN.near = near;
-  const pick = lockPick(_PICK_IN, _PICK_OUT);
+  let pick;
+  if (swordNearest(S, _PICK_IN.now)) {
+    pick = _PICK_OUT;
+    pick.take = cands[0];
+    pick.rule = 'sword';
+  } else pick = lockPick(_PICK_IN, _PICK_OUT);
   _PICK_IN.cands = null; _PICK_IN.held = null;   /* hold no frame's monsters past the frame */
   S._lockPickRule = pick.rule;   /* the QA probe (mp-locknear) and the census's word */
   if (!pick.take) return;

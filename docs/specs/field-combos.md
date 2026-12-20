@@ -1,0 +1,54 @@
+# Regional monster attacks
+
+The Worker picks a signature from the monster's stable spawn ID, home and the target's active quest. The ordinary combo slot becomes available on the second stretch of each land (level 6). Within 145 px, a ready monster can spend that slot on a signature. Its other family moves, rewards and tier scaling are unchanged.
+
+The opening stretch stays familiar. Blue Slime (M000) keeps its spit and death burst. Named quest targets and unturned starter slimes keep their original moves, as do bosses. Monster pictures have a separate client switch. The authoritative attack and its ground warning work with either visual style.
+
+## Reading the warning
+
+The Worker sends one existing monster_ability combo event, including its facing and a list of one to three impact times. Ground marks show the full sequence. Brighter shapes fill toward the next strike, dim shapes wait their turn, and spent shapes disappear. A wind-up uses the same compass heading on every screen. No client can choose a target or write damage.
+
+| Region | Creature | First warning | Attack and escape |
+| --- | --- | --- | --- |
+| Forest | Acorn Guard | 850 ms | Leave the shield lane and hit from behind the guarded front. |
+| Forest | Seed Stinger | 950 ms | Three seeds land 320 ms apart. Move to a spent patch. |
+| Forest | Orchid Reaper | 900 ms | Two diagonal cuts cross. Hold the wedge between them. |
+| Forest | Hollow Elder | 1200 ms | Escape the open end of the root cage before the centre lands. |
+| Fire | Kiln Beetle | 900 ms | Stand between the vents. Its back hardens during the warning. |
+| Fire | Cinder Newt | 800 ms | Step inside the hook as the heat travels back along its tail. |
+| Fire | Basalt Ram | 1050 ms | A straight hit banks into an angled lane. Step to the opposite side. |
+| Fire | Bellows Bro | 1150 ms | Move past a shoulder before the short strip widens into a blast. |
+| Frost | Rime Owl | 900 ms | Hold the seam between two quill rows. |
+| Frost | Glacier Claw | 950 ms | Step out through either end before the pinch closes. |
+| Frost | Bell Yak | 1100 ms | Move inside the two expanding rings. |
+| Frost | Mirror Fox | 1000 ms | Avoid one print and then the reflected print behind the fox. |
+| Desert | Gale Fennec | 800 ms | Cross the angled return lane. |
+| Desert | Fan Cobra | 950 ms | Stand in the missing centre rib between four rays. |
+| Desert | Hooktail | 850 ms | Only the nearest body in the shaft takes the strike. Block for a friend. |
+| Desert | Pilot Vulture | 1100 ms | Leave the wedge and its delayed landing circle. |
+| Hollows | Drill Mole | 1000 ms | Walk out of the eruption at your previous position. |
+| Hollows | Temple Tortoise | 1200 ms | Cross an edge of the square footprint. |
+| Hollows | Amethyst Bat | 900 ms | Remain beside the strip through the echo. |
+| Hollows | Chain Chest | 1050 ms | Dodge the fists and go behind the chain before it retracts. |
+| Storm | Volt Hare | 850 ms | Wait outside the zigzag and follow its spent segments. |
+| Storm | Magnet Marshal | 1100 ms | Leave the centre after the magnetic flanks strike. |
+| Storm | Arc Eel | 1000 ms | Step inside the conductive ring. |
+| Storm | Dynamo Rooster | 1200 ms | Follow the clock hand through three quarter-turn positions. |
+| Sea | Skiff Hermit | 1000 ms | Cross the broadside strip and strike from the unguarded bow or stern. |
+| Sea | Volley Puffer | 900 ms | Step from a diagonal into a spent straight ray. |
+| Sea | Cannon Claw | 950 ms | Clear the barrel and the delayed burst at its end. |
+| Sea | Deep Diver | 1200 ms | Leave the pool between the two tentacles. |
+| Mire | Blister Toad | 950 ms | Step past the first glob before the other cheek fires. |
+| Mire | Lantern Moth | 1000 ms | Back away from the two joined lobes. |
+| Mire | Glass Snail | 1150 ms | Follow the clean side of its spiral and hit after its shell opens. |
+| Mire | Pitcher Maw | 1050 ms | Retreat to the dry side of the two pads. |
+
+## Resolution and compatibility
+
+The Worker stores the fixed origin and the same rounded circles, annuli and strips the client receives. It measures player positions again at each strike and calls the combo hit path at most once per player per beat. A single strike uses 1.3 times one combo blow. Two strikes use 0.9 each and three use 0.6 each. The ordinary hit cap, roll, safe area, harvest shield, cover, stamina cost and parry still apply. A parry or stun breaks the remainder. No new persistent state, client requests or reward writes.
+
+An ice-blue rim shows the protected side of each of the four shell guards. The protection lasts until the first impact. The Worker compares the attacker's position with those same arcs before applying elemental and fracture calculations. The special attacks use stationary footprints, including the ram's bank and the hare's zigzag. They introduce no forced movement or temporary obstacles.
+
+Old clients see an enclosing ring on the existing combo event. Older Workers keep the original combo warnings on new clients. The existing monstermoves and monstercombo flags control all combos. Set fieldmoves to false to drop the new variants and keep generic combos. A switch thrown in flight cancels damage.
+
+Verify with the field-combos, field-facing, monster-moves and hit-door suites in server/test.

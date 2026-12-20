@@ -48,11 +48,11 @@
  * gold rim stays the gold rim even if the dark keyline grows past it.
  */
 
-import { isPaintedItem, originalItemId, shadePaintedItem } from './paintedItems.js';
+import { isPaintedItem, originalItemId } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
-import { recolorHairToCanvas } from '../characterPortrait.js';
+import { recolorHairToCanvas, shadePaintedItem } from '../characterPortrait.js';
 import { HAT_COLOR_CATALOG } from './hatColorCatalog.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { segmentMaterials, mainMaterial } from './traitMaterials.js';

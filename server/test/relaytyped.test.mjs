@@ -63,6 +63,8 @@ const build = (type, payload, r = room) => r._relayBuild(r.sessions.get(wa), { t
   check('2. pvp_confirmed with `died` as words and `dmg` an object: both dropped', q.died === undefined && q.dmg === undefined && q.target === 'bp_rt_b' && q.srv === true, q);
   const r = build('trade_accept', { target: 'x'.repeat(65) });
   check('2. a target past 64 characters is dropped', r.target === undefined, r);
+  const swing = build('player_swing', { el: 'x'.repeat(17), ang: 1 });
+  check('2. an oversized element is dropped, the swing kept', swing.el === undefined && swing.ang === 1, swing);
   const s = build('player_projectile', { x: 1, y: 2, ang: 0.5, lp: [1, 2, 3], gf: 'nope', tg: 7, volley: 'yes' });
   check('2. a projectile\'s lp of 3, gf as text, tg as a number, volley as a word: dropped', s.lp === undefined && s.gf === undefined && s.tg === undefined && s.volley === undefined && s.ang === 0.5, s);
   const o = build('trade_offer', { target: 'bp_rt_b', offer: { ore: 'all', _gold: 5 } });
@@ -110,6 +112,7 @@ const build = (type, payload, r = room) => r._relayBuild(r.sessions.get(wa), { t
     ['player_projectile', { ts: 1790000000001, isStaff: true, x: 1, y: 2, ang: 3, life: 40, delayMs: 200, volley: 1, pc: 1, retreat: 1, tg: 'bp_rt_b', lp: [10, 20], gf: [1, 2, 30, 4, 5] }],
     ['player_shield', { up: true }],
     ['player_swing', { ang: 0.4, wpn: 'greatsword' }],
+    ['player_swing', { ang: 0.4, wpn: 'greatsword', el: 'storm', special: true }],
     ['player_swing', { ang: 0.4, wpn: 'sword', special: true, bash: false, whirl: true, r: 140 }],
     ['pvp_confirmed', { target: 'bp_rt_b', died: false, dmg: 13.7, srv: true }],
     ['stunned', { target: 'bp_rt_b', duration: 2000 }],

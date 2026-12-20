@@ -84,7 +84,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
     // Start after the fresh-account walkthrough is dismissed. It may
     // otherwise intercept the first bag tap.
-    await P.page.getByText('Skip tutorial', { exact: true }).first().click({ timeout: 4500 }).catch(() => {});
+    await P.page.locator('[data-skip-tutorial]').first().click({ timeout: 4500 }).catch(() => {});
     await H.devOp(wsPort, 'vitals', me, { god: true, godMinutes: 30 }).catch(() => {});
     await H.devOp(wsPort, 'quests', me, {}).catch(() => {});
     await H.devOp(wsPort, 'combat', me, { skill: 'all', level: 40 }).catch(() => {});   /* no equip gate in the way of the blade */

@@ -54,6 +54,8 @@ const { mayorSpot } = await import(new URL('public/tools/world/core/placing.js',
 
 const C = { x: 5000, y: 7000 };
 const spots = ST.stallSpots(C);
+ok('the Mayor keeps his normal spawn point below the phone HUD',
+  spots.get('Mayor Bro')?.x === C.x && spots.get('Mayor Bro')?.y === C.y);
 const names = WD.WHEEL_TOWNSFOLK.map((f) => f.name).concat(['Mayor Bro']);
 
 /* ── 1 ── */
@@ -95,6 +97,25 @@ ok('2. the Mayor is in the square\'s open middle: nobody within two tap circles 
 
 /* ── 3 ── */
 const doors = ST.stallDoors(C);
+// When a Bro stands just south of a counter, his boots still belong
+// to that counter. The town board has no door prompt at the Mayor.
+const counters = doors.filter(d => d.id !== 'townhall');
+for (const d of counters) {
+  const clear = [0, 34, 52].every(down => {
+    const reach = 52 + down;
+    return reach < WD.WHEEL_DOOR_REACH && counters.every(other =>
+      other === d || Math.hypot(other.x - d.x, other.y - d.y - reach) > reach);
+  });
+  ok('3. a south approach keeps its own door at ' + d.id, clear);
+}
+// A door checks the boots, but talking checks the player centre. The
+// door prompt sits over the player's head and can intercept a click.
+for (const name of ST.STALL_FREE) {
+  const npc = spots.get(name);
+  const gap = Math.min(...doors.map(d => Math.hypot(d.x - npc.x, d.y - (npc.y + 52))));
+  ok('3. no door prompt within the 90px talk area around ' + name,
+    gap > WD.WHEEL_DOOR_REACH + 90, { gap });
+}
 const town = PL.PLAN.town;
 const plots = [];
 for (const arm of Object.keys(town.lots)) for (const side of Object.keys(town.lots[arm])) for (const l of town.lots[arm][side]) plots.push(l);

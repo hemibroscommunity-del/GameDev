@@ -76,13 +76,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`${V.id} 1. the Mayor's quest offer is up (${up}): for 3 s no big arrow (${worst.arrow}) and no coach ring (${worst.ring}) over it`,
         up && !worst.arrow && !worst.ring, { worst, last: samples[samples.length - 1] });
 
-      /* 2. ACCEPT QUEST: the window closes, no "I still need" */
+      /* 2. ACCEPT QUEST: the window closes without flashing any reminder. */
       await H.confirmQuestOffer(P).catch(() => null);
       const after = [];
       for (let i = 0; i < 12; i++) {
         after.push(await P.page.evaluate(() => ({
           dlg: !!document.querySelector('.bt-npcdlg, .bt-qoffer'),
-          need: /I still need/.test((document.querySelector('.bt-npcdlg-text') || {}).textContent || ''),
+          need: /I still need|You have \d+ of 4 Slime Remains|Bring me 4 Slime Remains in total/.test((document.querySelector('.bt-npcdlg-text') || {}).textContent || ''),
           banner: (document.querySelector('[data-quest-banner]') || {}).getAttribute ? document.querySelector('[data-quest-banner]').getAttribute('data-quest-banner') : null,
           tut1: (window._gameState.current.rpg._quests || {}).tut_1 || null,
         })));
@@ -90,7 +90,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }
       await shot('2-accepted');
       const last = after[after.length - 1];
-      rec.ok(`${V.id} 2. ACCEPT QUEST closes the window (tut_1 ${last.tut1}): no dialogue, never "I still need", QUEST ACCEPTED! shows`,
+      rec.ok(`${V.id} 2. ACCEPT QUEST closes the window (tut_1 ${last.tut1}): no dialogue or reminder, QUEST ACCEPTED! shows`,
         last.tut1 === 'active' && !last.dlg && after.every((a) => !a.need) && after.some((a) => a.banner === 'accepted'), { last, sawNeed: after.some((a) => a.need), banners: after.map((a) => a.banner) });
 
       /* 3. the next step once the card has closed */
@@ -112,7 +112,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
         line = await P.page.evaluate(() => { const t = document.querySelector('.bt-npcdlg-text'); return t ? (t.textContent || '').trim() : null; });
         if (!line) await P.page.waitForTimeout(250);
       }
-      rec.ok(`${V.id} 4. talking to him again gives his progress line ("${(line || '').slice(0, 60)}")`, !!line && /I still need/.test(line), line);
+      rec.ok(`${V.id} 4. talking to him again shows an empty bag on the first quest ("${(line || '').slice(0, 60)}")`,
+        !!line && /^You have 0 of 4 Slime Remains\b/.test(line), line);
       await H.closeNpcDialogue(P).catch(() => {});
 
       /* 5. givers with a button for their quest at once: it stays, alone */

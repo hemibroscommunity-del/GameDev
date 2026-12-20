@@ -716,10 +716,10 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
     ['characterPortrait.js', "loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`))", "loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`)", 'hand'],
     ['capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],
     ['speciesArt.js', "assetUrl(`/sprites/traits/species/${id}/${path}`)", "`/sprites/traits/species/${id}/${path}?v=2.3.3603`", 'hand'],
-    ['traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png')", "'/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version", 'hand'],
+    ['traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, opt.id, NEWBRO) + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + paintedTraitId(cat, opt.id, NEWBRO) + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
     /* the creator's tiles (the orchestrator allowed these two functions of BroTown.jsx, card LOAD's file) */
-    ['BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
-    ['BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png';", 'built'],
+    ['BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
+    ['BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + paintedTraitId(cat, id, paintedBroOn) + '/thumb.png';", 'built'],
   ];
   for (const [r, door, undone, why] of proofs) {
     const code = rd(r);

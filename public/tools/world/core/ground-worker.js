@@ -83,7 +83,7 @@ import { PLACED_SETS } from './placed.js';
 import { materialMap, composeGround, swatchesUnder, overviewPixels, overviewLands, EDGE_CLEAR, edgePiecesOn, blendsOn, blendPair, blendsUnder, waterRivers, wavesOn, calmWater, WATER_SWATCHES } from './ground.js';
 import { PIXEL } from '../../style/bible.js';
 import { piecePalette } from './piecePalette.js';   /* v2.3.3190: a piece as colour numbers */
-import { mapPixels, nearestIn, ownPalette, coloursOf } from '../../style/process.js';
+import { mapPixels, nearestIn, ownPalette, coloursOf, secondVersionIndexed } from '../../style/process.js';
 import { wheelMap, whereWords } from './wheelmap.js';
 import { stepOf, cleanSteps } from './footsteps.js';
 import { placeObjects, mayorSpot, doorSpots, objectFootprints, placingOpts } from './placing.js';
@@ -385,7 +385,7 @@ function prefetchRound(i, j) {
     if (!s) continue;
     /* v2.3.4370: not one this browser could not unpack (`failed`), as the
        pieces' own asks skip -- each copy pushed a useful file out (V11 T1-9) */
-    for (const v of ['A', 'B', 'E']) if (s.vers[v] && !decoded.has(`${id}|${v}`) && !failed.has(`${id}|${v}`) && !isCold(`${id}|${v}`)) want(`${id}|${v}`, false);
+    for (const v of s.vers.B?.fromA ? ['A', 'E'] : ['A', 'B', 'E']) if (s.vers[v] && !decoded.has(`${id}|${v}`) && !failed.has(`${id}|${v}`) && !isCold(`${id}|${v}`)) want(`${id}|${v}`, false);
   }
 }
 
@@ -411,7 +411,7 @@ function farPrefetch() {
   for (const id of swatchesUnder(bp, mm, rect)) {
     const s = swatches[id];
     if (!s) continue;
-    for (const v of ['A', 'B', 'E']) {
+    for (const v of s.vers.B?.fromA ? ['A', 'E'] : ['A', 'B', 'E']) {
       const k = `${id}|${v}`;
       if (!s.vers[v] || decoded.has(k) || isCold(k) || failed.has(k) || files.has(k) || dlJobs.has(k) || everFetched.has(k)) continue;
       dlStats.far++;
@@ -1059,6 +1059,13 @@ async function findSwatches(mm, pieces, withBlends) {
         const vers = Object.create(null);
         /* v2.3.2947: E, the swatch's edge pieces (see-through round them) */
         for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) vers[v] = { url: `${GAME_BASE}${s.id}-${v}.png${ver}` };
+        // Only the Studio marks a mirrored A. Keep B's own address for
+        // failed downloads and unindexed pictures. Untagged and local images
+        // are independent artwork, even if their file names match.
+        if (man.tool === 'brotown-ground-studio' && man.version === 1 &&
+            man.tile === TILE && vers.A && vers.B && Array.isArray(s.fromA) && s.fromA.includes('B')) {
+          vers.B.fromA = true;
+        }
         if (vers.A || vers.B || vers.E) out[s.id] = { from: 'game', vers, pal, mapped: true };
       }
       /* v2.3.2951: and the blends, each under its pair's key */
@@ -1137,6 +1144,16 @@ async function tileOf(id, ver, wait) {
     const t = await thaw(k);
     if (t) { decoded.set(k, t); usedAt.set(k, performance.now()); return t; }
   }
+  // A and B are always requested in order. A pending A already requests
+  // a repaint when its bytes arrive. A failed A may still fall back to B.
+  if (src.fromA) {
+    const ak = id + '|A', a = decoded.get(ak);
+    if (!a && !failed.has(ak) && !dlRetry.has(ak)) return null;
+    if (a && !(W.calm && WATER_SWATCHES.includes(id))) {
+      const t = secondVersionIndexed(a);
+      if (t) { decoded.set(k, t); usedAt.set(k, performance.now()); return t; }
+    }
+  }
   let blob = files.get(k) || src.blob || null;     /* the studio's are on the phone already */
   if (!blob) {
     const p = want(k, true), job = dlJobs.get(k);
@@ -1198,6 +1215,17 @@ async function tileOf(id, ver, wait) {
        game draws its own, moving (ground.js CALM WATER) */
     if (W && W.calm && WATER_SWATCHES.includes(id) && tile.idx) {
       const tc = performance.now();
+      // Derive water before calming. Its 2x2 lighting filter cannot be
+      // shifted by the odd row offset without changing the result.
+      const bk = id + '|B';
+      if (ver === 'A' && s.vers.B?.fromA && !decoded.has(bk) && !isCold(bk)) {
+        const b = secondVersionIndexed(tile);
+        if (b) {
+          decoded.set(bk, calmWater(b));
+          usedAt.set(bk, performance.now());
+          calmStats.n++;
+        }
+      }
       tile = calmWater(tile);
       calmStats.n++;
       calmStats.ms += Math.round(performance.now() - tc);
@@ -1273,7 +1301,7 @@ async function chunk(m) {
      DL_PARALLEL at a time), then those for the pieces round it */
   for (const id of ids) {
     const s = swatches[id];
-    if (s) for (const v of ['A', 'B', 'E']) if (s.vers[v] && !decoded.has(`${id}|${v}`) && !failed.has(`${id}|${v}`) && !isCold(`${id}|${v}`)) want(`${id}|${v}`, true);
+    if (s) for (const v of s.vers.B?.fromA ? ['A', 'E'] : ['A', 'B', 'E']) if (s.vers[v] && !decoded.has(`${id}|${v}`) && !failed.has(`${id}|${v}`) && !isCold(`${id}|${v}`)) want(`${id}|${v}`, true);
   }
   prefetchRound(m.i, m.j);
   /* a piece laid again (`relay`, it went back partial) waits for nothing:

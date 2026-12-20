@@ -3,12 +3,15 @@
  * chooses a drawing. One indexed page holds all actions for one heading.
  * Neither turning nor contact decodes a new strip on the render thread. */
 import { Assets, Rectangle, Texture } from 'pixi.js';
+import { destroyTextures } from './bulkTexDestroy.js';
+import { loadSetLater } from './loadSetLater.js';
+import { laterRounds } from './retryLooks.js';
+import { fieldAim, sector } from '../game/fieldFacing.js';
 import { swHas } from '../game/switches.js';
 import { wheelLandAt } from '../data/zones.js';
 import { BESTIARY, CLOCKS } from '../data/fieldArt.js';
 
 export const FIELD_ON = swHas('paintedwild') || swHas('paintedworld');
-const compass = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
 const offset = { idle: 0, move: 4, attack: 12, hit: 19, death: 23, sword: 31,
   bow: 37, staff: 43, critical: 49, 'bow-critical': 55, 'staff-critical': 61, remains: 67 };
 const byLand = Object.create(null);
@@ -19,20 +22,67 @@ let requests = 0, lastSweep = 0;
 const metrics = { failures: 0, made: 0, retired: 0 };
 const weak = new WeakMap();
 
+// A held page cannot be recycled until the last display leaves. Slots
+// count attempts, including retries, and release on timeout or zone exit.
+function releaseSlot(page) {
+  if (!page.loading) return;
+  page.loading = false;
+  requests--;
+}
 function forget(page) {
-  if (page.loading || page.refs > 0 || pages.get(page.file) !== page) return;
+  if (page.refs > 0 || (page.loading && !page.obsolete) || pages.get(page.file) !== page) return;
   pages.delete(page.file);
-  for (const frame of page.frames) if (frame) frame.destroy(false);
-  if (page.tex || page.fail) Assets.unload(page.url).catch(() => {});
+  releaseSlot(page);
+  destroyTextures(page.frames);
+  if (page.tex) Assets.unload(page.url).catch(() => {});
   metrics.retired++;
+}
+
+function requestPage(page) {
+  const later = laterRounds('retrylooks');
+  page.loader = loadSetLater({
+    files: { tex: page.url }, into: page, timeoutMs: 8000,
+    later: {
+      due(key) { return later.due(key); },
+      gaveUp(key, again) {
+        releaseSlot(page);
+        if (!page.obsolete) {
+          metrics.failures++;
+          later.gaveUp(key, again);
+        }
+      }
+    },
+    load: url => {
+      page.loading = true;
+      page.url = url;
+      requests++;
+      return Assets.load(url).then(tex => {
+        // A timed-out attempt may finish after a retry or a zone change.
+        // Pixi may also reuse a still-pending URL for a newer page.
+        const current = pages.get(page.file);
+        if (current !== page || !page.loading || page.url !== url ||
+            !tex || tex.width !== 864 || tex.height !== 768) {
+          if (tex && (current === page || current?.url !== url)) Assets.unload(url).catch(() => {});
+          return null;
+        }
+        return tex;
+      });
+    },
+    took() {
+      releaseSlot(page);
+      metrics.made++;
+      if (page.obsolete && !page.refs) forget(page);
+    },
+  });
+  page.loader.start();
 }
 
 function nearPage(file, now, turning = false) {
   let p = pages.get(file);
   if (p) {
     p.last = now;
-    if (p.fail && now > p.fail) forget(p);
-    else return p.tex ? p : null;
+    if (!p.tex && !p.loading && requests < 2) p.loader.ensure();
+    return p.tex ? p : null;
   }
   if (requests >= 2) return null;
   // Reserve the last decode for a visible creature changing direction.
@@ -45,18 +95,9 @@ function nearPage(file, now, turning = false) {
     if (!oldest || (!turning && now - oldest.last < 300)) return null;
     forget(oldest);
   }
-  p = { file, url: '/sprites/field/' + file, last: now, loading: true, refs: 0, frames: [] };
+  p = { file, url: '/sprites/field/' + file, last: now, refs: 0, frames: [] };
   pages.set(file, p);
-  requests++;
-  Assets.load(p.url).then(tex => {
-    if (!tex || tex.width !== 864 || tex.height !== 768) throw Error('Bad creature page');
-    p.tex = tex;
-    metrics.made++;
-  }).catch(() => { p.fail = Date.now() + 8000; metrics.failures++; }).finally(() => {
-    p.loading = false;
-    requests--;
-    if (p.obsolete && !p.refs) forget(p);
-  });
+  requestPage(p);
   return null;
 }
 
@@ -86,12 +127,12 @@ export function fieldProfile(m, quests) {
 function heading(a, dx, dy, last) {
   if (a.faces.ANY) return 'ANY';
   if (dx * dx + dy * dy < 0.015) return last || 'SW';
-  const angle = Math.atan2(dy, dx) * 4 / Math.PI;
-  if (last) {
-    const gap = Math.abs(angle - compass.indexOf(last));
-    if (Math.min(gap, 8 - gap) < 0.63) return last;
-  }
-  return compass[(Math.round(angle) + 8) % 8];
+  return sector(dx, dy, last, 0.63);
+}
+
+function approachPage(a, m, dx, dy, now) {
+  const shot = !a.faces.ANY && fieldAim(m, now);
+  return nearPage(a.faces[shot ? shot.face : heading(a, dx, dy)], now);
 }
 
 // The visible actor keeps its current drawing until its next one arrives.
@@ -100,7 +141,8 @@ export function dropField(d) {
   leave(d);
 }
 function leave(d) {
-  if (d._wildPage) d._wildPage.refs--;
+  if (d._wildPage && --d._wildPage.refs === 0 && d._wildPage.obsolete) forget(d._wildPage);
+  d._wildX = d._wildY = null;
   d._wildPage = null;
   d._wildArt = null;
   d._wildFace = null;
@@ -120,7 +162,20 @@ function bind(d, a, page, face) {
   }
 }
 
-export function fieldTick(S, monsters, now) {
+// A ready painted creature can stand on its own while its legacy strips
+// are still arriving. Respect the same quest and boss exclusions as draw.
+export function fieldReady(S, m, d, now) {
+  if (!m.alive || S.currentZone !== 'wheel' || !S.player) return false;
+  const a = fieldProfile(m, S.rpg?._quests);
+  if (!a) return false;
+  if (d?._wildPage && d._wildArt === a) return true;
+  const dx = S.player.x - (m.renderX ?? m.x), dy = S.player.y - (m.renderY ?? m.y);
+  const radius = Math.max(1000, Math.hypot(S._viewW || 0, S._viewH || 0) / 2 + 400);
+  if (dx * dx + dy * dy > radius * radius) return false;
+  return !!approachPage(a, m, dx, dy, now);
+}
+
+export function fieldTick(S, monsters, now, displays) {
   if (now - lastSweep < 220) return;
   lastSweep = now;
   for (const p of pages.values()) if (now - p.last > 3200) forget(p);
@@ -129,11 +184,11 @@ export function fieldTick(S, monsters, now) {
   if (pages.size >= MAX - 2) return;
   for (const m of monsters) {
     if (requests >= 2) break;
-    if (!m || !m.alive || m._paintedLook) continue;
+    if (!m || !m.alive || displays?.get(m.id)?._wildPage) continue;
     const dx = S.player.x - m.x, dy = S.player.y - m.y;
     if (dx * dx + dy * dy > 1000 * 1000) continue;
     const a = fieldProfile(m, S.rpg?._quests);
-    if (a) nearPage(a.faces[heading(a, dx, dy)], now);
+    if (a) approachPage(a, m, dx, dy, now);
   }
 }
 
@@ -187,12 +242,13 @@ export function fieldDraw(S, m, d, now) {
   d._wildX = x;
   d._wildY = y;
   const moving = vx * vx + vy * vy > 0.015;
-  const attacking = m._shootAnimEnd && m._shootAnimStart && now < m._shootAnimEnd + 360;
+  const shot = fieldAim(m, now);
+  const attacking = shot || (m._shootAnimEnd && m._shootAnimStart && now < m._shootAnimEnd + 360);
   const hit = m._hitAnimEnd && now < m._hitAnimEnd;
   const aim = attacking || (!moving && !d._wildFace);
-  const face = hit && d._wildFace ? d._wildFace : heading(a, aim ? S.player.x - x : vx, aim ? S.player.y - y : vy, d._wildFace);
+  const face = shot && !a.faces.ANY ? shot.face : hit && d._wildFace ? d._wildFace : heading(a, aim ? S.player.x - x : vx, aim ? S.player.y - y : vy, d._wildFace);
   // Two successive movement samples for a turn. During an attack face
-  // the player immediately. Keep drawing the old page while one arrives.
+  // the target immediately. Keep drawing the old page while one arrives.
   if (!d._wildPage || attacking || face === d._wildFace ||
       (face === d._wildNext && now - d._wildSince >= 90)) {
     const p = nearPage(a.faces[face], now, !!d._wildPage);
@@ -217,8 +273,8 @@ export function fieldDraw(S, m, d, now) {
     span = m._hitAnimEnd - m._hitAnimStart;
   } else if (attacking) {
     pose = 'attack';
-    elapsed = now - m._shootAnimStart;
-    span = m._shootAnimEnd - m._shootAnimStart;
+    elapsed = now - (shot ? shot.start : m._shootAnimStart);
+    span = shot ? shot.end - shot.start : m._shootAnimEnd - m._shootAnimStart;
   }
   draw(d, a, pose, elapsed, span, now - m._hitFlash < 72);
   // Two attacks can request their turns on the same tick. Until the

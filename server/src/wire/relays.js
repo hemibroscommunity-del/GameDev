@@ -229,7 +229,7 @@ export const WIRE_RELAY = [
     at: 'index.js _onMessage default > spar.js _sparSeen; phone: gameEvents processGameEvent',
     wayIn: 'socket', envelope: 'relay', phase: ['session:joined'], mayStart: 'never-helper',
     doesWhat: ['plays'], reqId: 'none',
-    trust: { special: 'look', bash: 'look', whirl: 'look', r: 'look', wpn: 'look', ang: 'look' },
+    trust: { special: 'look', bash: 'look', whirl: 'look', r: 'look', wpn: 'look', ang: 'look', el: 'look' },
     absent: 'default: no body relays the id alone, and the phone draws a plain swing', bad: ['taken'],
     answer: 'none',
     privileged: 'echo', fight: 'open:a relay', placed: 'sender', note: ['echo: a sparring clone\'s swing (spar.js); the client relay every player\'s swing rides (monsterCombat.js, abilities.js).'] },

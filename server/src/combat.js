@@ -145,6 +145,7 @@ export const STAFF_BOLT = {
 };
 export const BOW_VOLLEY_WORTH = 2;
 
+import { fieldGuard } from './fieldcombos.js';
 import { traceHitShadow } from './playtrace.js';   /* v2.3.6482: a test-mode hit judged in shadow (card WHO PR 3; the orchestrator's yes) */
 import {
   ELEMENT_STATUS, applyElementStatus, resolveElementCollision, fractureDmgMult,
@@ -1574,7 +1575,8 @@ export const combatMethods = {
     /* v2.3.2842 summed a big bolt's orbs here, one roll each.  v2.3.2849: it is
        ONE roll now (above), and summing three draws is exactly what had evened
        the staff's swing out -- see STAFF_BOLT. */
-    const _cappedDmg = rolled.dmg;
+    // The armoured side is fixed at the warning, before any player steps around it.
+    const _cappedDmg = rolled.dmg * fieldGuard(m, attackerPs);
     /* v2.3.3518: UP (elemental.js): a gem that beats the monster's element
        lands ELEM_UP.MULT harder -- beside fracture, after the ceiling, for
        the same reason: the worker's own fact about the target (its own gem
@@ -1828,6 +1830,9 @@ export const combatMethods = {
            its own at any price: another player's weapon is not knowable
            locally, so peer numbers carried no mark at all. */
         slot: _effSlot,
+        /* v2.3.7176: optional peer impact art, from the worker's weapon
+           only. Never forward a client's claim, even with weapongem off. */
+        ...(_gemEl ? { el: _gemEl.element } : null),
         /* v2.3.3518: the gem beat the monster's element (UP, above): the phone
            prints its "UP" from this, not from its own guess.  Display only. */
         ...(_up > 1 ? { up: 1 } : null),

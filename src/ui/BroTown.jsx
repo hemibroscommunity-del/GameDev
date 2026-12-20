@@ -461,6 +461,7 @@ import { renderDpr, noteCanvasCss } from '@/game/renderRes.js';   /* v2.3.3339: 
 import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/game/climbActions.js';   /* v2.3.3994: the lagoon's climb and its faces (`?climb=1`) */
 import { tickJump, landJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping (X on a keyboard; v2.3.3105: a tap on the right stick -- v2.3.3712: no longer, so triggerJump is the button's alone) */
 import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack } from '@/game/tapJump.js';   /* v2.3.3105: a tap jumps only when nothing else wants it; v2.3.3145: and is not an attack until it is one; v2.3.3712: it attacks once now, never jumps */
+import { swordTouchMode, swordDown, swordMove, swordFrame, swordLift } from '../game/swordStick.js';
 import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mcSwipeStart, mcSwipeMove, mcSwipeEnd, mcWasQuick, mcAssist, mcAskShot, mcAbort, mcMeleeAsk, mcSwingWaiting, mcSwingDone, mcReadyIn, mcTakeArmed, mcArmToggle, mcArmed, mcShoots } from '@/game/manualCombat.js';   /* v2.3.4395: manual combat (`?manual=1`): every attack is a swipe, no chosen lock */
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
@@ -5287,7 +5288,7 @@ export var BroTown = function BroTown(_ref0) {
           S._dashStrike = null;
         }
         /* v2.3.6541: the step `input` (game/frameSteps.js): the stick and the keys read, the idle clock, the name tag's facing, moved whole to game/stickZones.js stickFrame (card CT PR 2; sitting 58: its idle clock its own, the walk read only through _in) */
-        if (_steps) _steps.to(0, 2); var _in = stickFrame(S, K, _realStunned || _playerDead || _playerLootFrozen, _playerLootFrozen); var _lw = twoButtonsLive() ? discFrame(S, Date.now(), _playerDead, S.rpg && S.rpg.activeSlot, S.rpg ? (S.rpg.activeSlot === 'staff' ? mcStaffRangeMult : mcBowRangeMult)(S.rpg) : 1, S._viewW, S._viewH) : null; if (_lw !== null) S.autoAttack = _lw; if (twoButtonsLive()) thumbFrame(S, Date.now(), _playerDead); if (_steps) _steps.to(2, 0);   /* v2.3.6549: + the right thumb's phase (game/thumbGlue.js: the reach, the threat; card CT part 16) */   /* v2.3.6542: + the two buttons' sight and latch (game/latch.js latchFrame: the held attack is the latch's; card CT PR 3); v2.3.6556: + the view's size, a monster in view first (card CT part 23) */
+        if (_steps) _steps.to(0, 2); var _in = stickFrame(S, K, _realStunned || _playerDead || _playerLootFrozen, _playerLootFrozen); var _lw = twoButtonsLive() ? discFrame(S, Date.now(), _playerDead, S.rpg && S.rpg.activeSlot, S.rpg ? (S.rpg.activeSlot === 'staff' ? mcStaffRangeMult : mcBowRangeMult)(S.rpg) : 1, S._viewW, S._viewH) : null; if (_lw !== null) S.autoAttack = _lw; if (S._swordPress) swordFrame(S, Date.now(), _playerDead, rJoyRef.current); if (twoButtonsLive()) thumbFrame(S, Date.now(), _playerDead); if (_steps) _steps.to(2, 0);   /* v2.3.6549: + the right thumb's phase (game/thumbGlue.js: the reach, the threat; card CT part 16) */   /* v2.3.6542: + the two buttons' sight and latch (game/latch.js latchFrame: the held attack is the latch's; card CT PR 3); v2.3.6556: + the view's size, a monster in view first (card CT part 23) */
         var dx = _in.dx, dy = _in.dy;
 
         /* ═══ v2.3.3003: SWIMMING IN THE WHEEL ═══
@@ -10263,6 +10264,7 @@ export var BroTown = function BroTown(_ref0) {
        Melee only, off cooldown, shield down -- see maybeSwordDash. */
     /* v2.3.4395: manual combat -- the lunge is an attack like any other: a
        stroke makes it (mcMeleeSwipe), never the press */
+    if (swordTouchMode()) return false;   /* On touch, only Charge can lunge. */
     if (_mcP) return false;
     try { return maybeSwordDash(S); } catch (e) { return false; }
   }, []);
@@ -11575,7 +11577,7 @@ export var BroTown = function BroTown(_ref0) {
       /* v2.3.2258: the opening lunge REPLACES this press's swing when it
          fires -- both would bill the same thumb twice, and castAbility has
          already set the swing window and the animation. */
-      if (discPress(Sb) === 'stick') return; if (twoButtonsLive()) { twoButtonPress(Sb, Date.now(), requestTapAttack, rJoyRef.current); return; } if (handleRBtnPress() === true) return;   /* v2.3.6542: the two buttons' Attack is a latch: a press with a monster in sight locks it and attacks until an end, again lets go, with none in sight one attack the way you face (game/latch.js; card CT PR 3); v2.3.6547: the press's road is game/freeAttack.js twoButtonPress (nothing on it moves the body: item 8) */
+      if (swordDown(Sb, bSwipe.st)) return; if (discPress(Sb) === 'stick') return; if (twoButtonsLive()) { twoButtonPress(Sb, Date.now(), requestTapAttack, rJoyRef.current); return; } if (handleRBtnPress() === true) return;   /* v2.3.6542: the two buttons' Attack is a latch: a press with a monster in sight locks it and attacks until an end, again lets go, with none in sight one attack the way you face (game/latch.js; card CT PR 3); v2.3.6547: the press's road is game/freeAttack.js twoButtonPress (nothing on it moves the body: item 8) */
       /* v2.3.4395: manual combat -- the disc's press attacks nothing: a
          stroke across it swings a sword (bM), a flick off it shoots (bE) */
       if (mcSwipes(stateRef.current)) { if (stateRef.current) mcSwipeStart(stateRef.current, bSwipe.st, t.clientX, t.clientY); return; }   /* a staff: the press attacks, as it did */
@@ -11583,7 +11585,16 @@ export var BroTown = function BroTown(_ref0) {
       doSwing();
     };
     var bM = function bM(e) {
-      if (bTouchId.current === null) return; if (twoButtonsLive()) { var _tb = findT(e.touches, bTouchId.current); if (_tb && !discMove(stateRef.current, _tb.clientX - bSwipe.sx, _tb.clientY - bSwipe.sy, function (still) { (still ? rKnobFollow : rJoyAim)(_tb.clientX, _tb.clientY, bSwipe.sx, bSwipe.sy); })) twoButtonSlide(stateRef.current, rJoyRef.current, _tb.clientX - bSwipe.sx, _tb.clientY - bSwipe.sy); return; }   /* v2.3.6542: the two buttons' Attack is a button: a drag on it aims nothing, slides to nothing (card CT PR 3); v2.3.6548: a finger slid off ends its hold (game/freeAttack.js twoButtonSlide: no layout read) */
+      if (bTouchId.current === null) return;
+      if (stateRef.current && stateRef.current._swordPress) {
+        var finger = findT(e.touches, bTouchId.current);
+        if (!finger) return;
+        e.preventDefault();
+        var aimed = swordMove(stateRef.current, finger.clientX - bSwipe.sx, finger.clientY - bSwipe.sy, rJoyRef.current);
+        rKnobFollow(aimed ? finger.clientX : bSwipe.sx, aimed ? finger.clientY : bSwipe.sy, bSwipe.sx, bSwipe.sy);
+        return;
+      }
+      if (twoButtonsLive()) { var _tb = findT(e.touches, bTouchId.current); if (_tb && !discMove(stateRef.current, _tb.clientX - bSwipe.sx, _tb.clientY - bSwipe.sy, function (still) { (still ? rKnobFollow : rJoyAim)(_tb.clientX, _tb.clientY, bSwipe.sx, bSwipe.sy); })) twoButtonSlide(stateRef.current, rJoyRef.current, _tb.clientX - bSwipe.sx, _tb.clientY - bSwipe.sy); return; }   /* v2.3.6542: the two buttons' Attack is a button: a drag on it aims nothing, slides to nothing (card CT PR 3); v2.3.6548: a finger slid off ends its hold (game/freeAttack.js twoButtonSlide: no layout read) */
       var t = findT(e.touches, bTouchId.current);
       if (t) {
         e.preventDefault();
@@ -11684,25 +11695,23 @@ export var BroTown = function BroTown(_ref0) {
            range behind, which is what makes the gesture readable -- but once
            it latches, steering stops, or the aim would keep swinging while the
            guard goes up. */
-        /* ═══ v2.3.2258: THE DISC DOES NOT STEER, AND THAT IS DELIBERATE ═══
-           A first cut had the button aim as well as the zone, so a drag that
-           happened to start on the disc would rotate too.  It broke the
-           SPECIAL: mp-rbutton's flick assertion went red (usedSwipe false,
-           four swings instead), because setting autoAttack from a touchmove
-           starts swinging mid-gesture and the flick that should have ended the
-           press stopped being classified as one.  Isolated by removing this
-           one call and re-running -- 62/64 back to 63/64.
 
-           It is also unnecessary.  The two surfaces already divide cleanly:
-           the ZONE is the joystick (rM -> rJoyAim, the whole right half), the
-           DISC is the contextual button the owner asked to keep -- HARVEST,
-           ATTACK, hold, and the flick for the special.  A thumb that wants to
-           aim has the other 90% of the right half to do it in. */
       }
     };
     var bE = function bE(e) {
       if (bTouchId.current === null) return; var _bGone = !findT(e.touches || [], bTouchId.current); if (twoButtonsLive() && _bGone) twoButtonRelease(stateRef.current, rJoyRef.current);   /* v2.3.6548: Attack's finger is off the screen: its hold ends HERE, before the changedTouches lookup below (the phone run: a 150 ms tap's lift missed it there and the ring filled to auto) */
-      var t = findT(e.changedTouches, bTouchId.current); discLiftMissed(stateRef.current, _bGone, !!t, function () { handleRBtnRelease('b'); });   /* v2.3.6649: a bow's or a staff's stick lets go on EVERY lift, its touch found or missed (sitting 73's reviewer: the return below stood before the stick's release at the end, so a missed lift kept the bow shooting after the thumb was off; 6548 had moved the latch's, not the stick's: game/rangedStick.js) */
+      if (stateRef.current && stateRef.current._swordPress) {
+        var swordTouch = findT(e.changedTouches, bTouchId.current);
+        if (!swordTouch && !_bGone) return;
+        var press = stateRef.current._swordPress;
+        if (swordTouch && !press.aimed && !press.started && e.type !== 'touchcancel') swordMove(stateRef.current, swordTouch.clientX - bSwipe.sx, swordTouch.clientY - bSwipe.sy, rJoyRef.current);
+        swordLift(stateRef.current, Date.now(), !swordTouch || e.type === 'touchcancel', rJoyRef.current);
+        bTouchId.current = null;
+        handleRBtnRelease('b');
+        return;
+      }
+      var t = findT(e.changedTouches, bTouchId.current);
+      discLiftMissed(stateRef.current, _bGone, !!t, function () { handleRBtnRelease('b'); });   /* v2.3.6649: a bow's or a staff's stick lets go on EVERY lift, its touch found or missed (sitting 73's reviewer: the return below stood before the stick's release at the end, so a missed lift kept the bow shooting after the thumb was off; 6548 had moved the latch's, not the stick's: game/rangedStick.js) */
       if (!t) return;
       bTouchId.current = null; if (twoButtonsLive()) twoButtonRelease(stateRef.current, rJoyRef.current);   /* v2.3.6548: a lift or a cancel ends Attack's hold, the ring empties (before the fill it was a tap: game/freeAttack.js) */
       /* v2.3.2245: a harvest press is not a swing and its release is not a
@@ -11774,6 +11783,7 @@ export var BroTown = function BroTown(_ref0) {
        really still down is not harmed: it was never going to be heard again
        on a page that went away, and its next touch starts fresh. */
     var _releaseButton = function () {
+      swordLift(stateRef.current, 0, true, rJoyRef.current);
       bTouchId.current = null; twoButtonRelease(stateRef.current, rJoyRef.current); discLift(stateRef.current, 0, null, true);   /* v2.3.6548: the page going away ends Attack's hold too; v2.3.6648: and a stick's press, no shot */
       bSwipe.harvest = false;
       bSwipe.toShield = false;

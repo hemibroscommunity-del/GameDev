@@ -2,6 +2,7 @@ import React from 'react';
 import { BT_AUDIO } from '@/data/index.js'; /* v2.3.2637: ui-close tick */
 import { npcSpeaks } from '@/game/npcVoices.js'; /* v2.3.3462: the townsfolk's voices */
 import { acceptQuest, turnInQuest } from '@/game/quests.js';
+import { questCount } from '@/game/questCard.js';
 import { claimNext } from '@/game/questHandIn.js'; /* v2.3.4940: a refused hand-in reopens itself, not the next quest */
 import { NPC_DATA } from '@/data/gameDisplay.js';
 import { prog3Live, PROG3_SKILL_META } from '@/data/prog3.js';
@@ -314,6 +315,14 @@ export function QuestPanel(props) {
   var _speech = _isOffer
     ? questPanel.quest.dialogue.start
     : (_canTurnIn ? questPanel.quest.dialogue.complete : questPanel.quest.dialogue.progress);
+  /* v2.3.6621: at 3/4 the Mayor used to say "I still need 4".
+     Count the same bag as the pinned card and the hand-in check above.
+     Let the fourth drop replace this line even in an open conversation. */
+  if (questPanel.status === 'active' && !_canTurnIn && questPanel.quest.id === 'tut_1') {
+    const bag = stateRef.current?.rpg || rpgState;
+    const count = bag && questCount(questPanel.quest, bag);
+    if (count) _speech = say(SAY, 'questPanel.slimeProgress', count);
+  }
   /* v2.3.4166: just accepted (game/quests.js acceptQuest kept the window for
      its button): no "I still need ..." -- the button alone */
   if (questPanel.justAccepted && !_canTurnIn) _speech = '';

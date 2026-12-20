@@ -74,7 +74,7 @@ const u32 = (b, p) => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p +
  *  colours of each role taken to that role's target ([r, g, b], or null to
  *  keep it).  Null when the sheet has no roles, its palette is not theirs,
  *  or the file is not a palette PNG: the caller draws it as drawn. */
-export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT) {
+export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles) {
   const row = ROLES[sheet];
   if (!row || !buf) return null;
   const b = new Uint8Array(buf);
@@ -89,9 +89,13 @@ export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT) {
       const n = Math.min(len / 3, row.roles.length);
       for (let i = 0; i < n; i++) {
         const k = row.roles.charCodeAt(i) - 48, t = T[k];
-        if (!t) continue;
         const o = d + i * 3, lum = 0.299 * b[o] + 0.587 * b[o + 1] + 0.114 * b[o + 2];
-        for (let c = 0; c < 3; c++) out[o + c] = Math.min(255, Math.round(t[c] * lum / R[k]));
+        if (t) for (let c = 0; c < 3; c++) out[o + c] = Math.min(255, Math.round(t[c] * lum / R[k]));
+        if (roles) {
+          const rgb = (out[o] << 16) | (out[o + 1] << 8) | out[o + 2];
+          // A role collision on an especially dark palette must preserve outlines.
+          roles.set(rgb, roles.has(rgb) && roles.get(rgb) !== k ? 0 : k);
+        }
       }
       const crc = crc32(out, p + 4, d + len);
       out[d + len] = crc >>> 24; out[d + len + 1] = (crc >>> 16) & 255; out[d + len + 2] = (crc >>> 8) & 255; out[d + len + 3] = crc & 255;
@@ -129,10 +133,10 @@ function blobImage(png) {
 
 /** His sheet at `url` in a look, decoded: a promise of an Image, or of null
  *  (drawn as drawn: no roles, another palette, the file not got). */
-export function newBroLookImage(url, sheet, skinT, pantsT, shoesT) {
-  if (!newBroLookKey(skinT, pantsT, shoesT) || !ROLES[sheet]) return Promise.resolve(null);
+export function newBroLookImage(url, sheet, skinT, pantsT, shoesT, roles) {
+  if ((!roles && !newBroLookKey(skinT, pantsT, shoesT)) || !ROLES[sheet]) return Promise.resolve(null);
   return lookBytes(url).then((buf) => {
-    const png = buf && newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT);
+    const png = buf && newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles);
     return png ? blobImage(png) : null;
   }).catch(() => null);
 }
@@ -156,7 +160,7 @@ const _now = () => ((typeof performance !== 'undefined' && performance.now) ? pe
 /** A look asked for by a draw (or the loading screen): its slot (stamped
  *  now), made if there is room or an idle look to free; null: drawn in his
  *  own colours.  A new slot is handed to every loader (newBroLookOnNew). */
-export function newBroLookAsk(key, skinT, pantsT, shoesT, now = _now()) {
+export function newBroLookAsk(key, skinT, pantsT, shoesT, now = _now(), detail) {
   if (!key) return null;
   let slot = _slots.get(key);
   if (slot) { slot.asked = now; return slot; }
@@ -168,7 +172,7 @@ export function newBroLookAsk(key, skinT, pantsT, shoesT, now = _now()) {
   }
   slot = { asked: now, drops: [] };
   _slots.set(key, slot);
-  for (const fn of _onNew) { try { fn(key, skinT, pantsT, shoesT); } catch (e) { /* one loader's fault is its own */ } }
+  for (const fn of _onNew) { try { fn(key, skinT, pantsT, shoesT, detail); } catch (e) { /* one loader's fault is its own */ } }
   return slot;
 }
 /** Is the look still held? (an answer arriving after it was dropped frees itself) */
@@ -191,11 +195,18 @@ const MENU_KEEP = 10;
 const _menu = new Map();
 /** The menus' copy of his standing in a look (as newBroLookImage), the
  *  last MENU_KEEP kept. */
+export const menuRoles = new WeakMap();
 export function newBroMenuImage(url, sheet, skinT, pantsT, shoesT) {
   const key = url + '#' + newBroLookKey(skinT, pantsT, shoesT);
   let p = _menu.get(key);
   if (p) _menu.delete(key);
-  else p = newBroLookImage(url, sheet, skinT, pantsT, shoesT);
+  else {
+    const roles = sheet.startsWith('portrait/') ? new Map() : null;
+    p = newBroLookImage(url, sheet, skinT, pantsT, shoesT, roles).then((img) => {
+      if (img && roles) menuRoles.set(img, roles);
+      return img;
+    });
+  }
   _menu.set(key, p);
   while (_menu.size > MENU_KEEP) _menu.delete(_menu.keys().next().value);
   return p;

@@ -2267,6 +2267,8 @@ export function processGameEvent(type, payload, S, deps) {
                 /* v2.3.1011: weapon + angle let the remote render the full
                    sword/greatsword stand-in facing the right way. */
                 S.others[payload.id]._swingWpn = payload.wpn || null;
+                /* Optional, cosmetic, and cleared even when an older peer omits it. */
+                S.others[payload.id]._swingElem = typeof payload.el === 'string' && Object.prototype.hasOwnProperty.call(ELEMENTS, payload.el) ? payload.el : null;
                 if (typeof payload.ang === 'number') S.others[payload.id]._swingAng = payload.ang;
                 /* v2.3.1107: point the body the same way as the swing. */
                 _reconcileFacing(S.others[payload.id], payload.ang);
@@ -2926,7 +2928,7 @@ export function processGameEvent(type, payload, S, deps) {
                       : payload.slot === 'melee' ? 'sword'
                       : payload.slot === 'ranged' ? 'arrow'
                       : payload.slot === 'staff' ? 'bolt' : null;
-                    spawnHitDebris(S, hitM, _dbAng, { weapon: _dbW, crit: !!payload.isCrit });
+                    spawnHitDebris(S, hitM, _dbAng, { weapon: _dbW, crit: !!payload.isCrit, elem: payload.el || null });
                     /* ═══ v2.3.3001: ...AND IS HEARD ═══
                        These hits were silent: a teammate's blows, and your own
                        Shield Bash, Whirlwind, staff splash and bursts (rolled

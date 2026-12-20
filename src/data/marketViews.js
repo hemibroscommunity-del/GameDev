@@ -1,5 +1,6 @@
 /* The booth foot is offset from the Bro's feet. Art, counter face and
  * interaction point stay fixed when the character turns. No NPC pixels here. */
+import { sector } from '../game/fieldFacing.js';
 export const MARKET_VIEWS = Object.freeze({
   "Postmaster Pete": {"key":"post","face":"SE","dx":-40,"dy":-6,"width":132,"height":161,"frame":[2,2,259,316],"cell":0},
   "Gavel Greg": {"key":"auction","face":"S","dx":0,"dy":-12,"width":146,"height":151,"frame":[322,2,306,316],"cell":1},
@@ -16,7 +17,6 @@ export const MARKET_VIEWS = Object.freeze({
 });
 
 const DIRECTIONS = { E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest', N: 'north', NE: 'northeast' };
-const AROUND = Object.keys(DIRECTIONS);
 
 /* Use the Bro's own eight standing poses. A passing customer can turn
  * him, never the stall. Other folk keep their ordinary facing. */
@@ -34,12 +34,7 @@ export function marketFacing(home, last, dx, dy) {
   const rr = dx * dx + dy * dy;
   if (!(rr < (last && last !== home ? 148 * 148 : 128 * 128))) return home;
   if (rr < 14 * 14) return last || home;
-  const a = Math.atan2(dy, dx) * 4 / Math.PI;
-  if (last) {
-    const gap = Math.abs(a - AROUND.indexOf(last));
-    if (Math.min(gap, 8 - gap) < 0.62) return last;
-  }
-  return AROUND[(Math.round(a) + 8) % 8];
+  return sector(dx, dy, last, 0.62);
 }
 
 /* The nearest two centres can be 190 apart. Keep a gutter. If a Bro

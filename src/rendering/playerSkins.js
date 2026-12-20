@@ -707,18 +707,30 @@ function eyeBlankForSheet(sheet, eyeStyleId) {
    local player: a call site that has not been updated then loses the effect,
    which is invisible, instead of putting your eyes on a stranger's face, which
    is a bug someone would have to reproduce to understand. */
+export function paintedLook(skinT, pantsT, shoesT, eyeId, styleId, art) {
+  const base = newBroLookKey(skinT, pantsT, shoesT);
+  const style = !!styleId && styleId !== 'none', iris = style ? null : eyeColorTarget(eyeId);
+  const ink = bodyArtSeg(art);
+  if (!ink && !style && !iris) return { key: base };
+  return {
+    key: (base || '-') + '/' + (style ? 'blank' : iris || '-') + ink,
+    detail: { style, iris, forDir: (dir) => ink ? artForFacing(art, dir) : null },
+  };
+}
+
 export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId, folk) {
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
   /* ═══ v2.3.7165: ?newbro=1, his run, standing and getting hit in a
      player's look (./newBroLook.js: his palette's skin, trousers and boots
      changed; the owner: "this is the mannequin that can be recolored ...
      right?"): the skin's own target, not poseSkinTarget's (his hit is
-     drawn in his walking skin), and no eyes or drawings (placed by today's
-     frames).  `folk` (a townsperson: entityRenderer's two calls): his own
+     drawn in his walking skin), plus the chosen eyes and body art. A
+     townsperson (`folk`, entityRenderer's two calls) keeps his own
      colours, as their twenty-odd looks would hold 40 MB (newBroLook.js). */
   if (newBroPose(pose)) {
-    const sT = skinTarget(skinId), key = !folk && newBroLookKey(sT, pantsT, shoesT);
-    return key ? getNewBroLookFrame(key, sT, pantsT, shoesT, pose, dir, frameIdx) : getFrame(pose, dir, frameIdx);
+    if (folk) return getFrame(pose, dir, frameIdx);
+    const sT = skinTarget(skinId), look = paintedLook(sT, pantsT, shoesT, eyeId, eyeStyleId, art);
+    return look.key ? getNewBroLookFrame(look.key, sT, pantsT, shoesT, pose, dir, frameIdx, look.detail) : getFrame(pose, dir, frameIdx);
   }
   const eye = eyeFor(pose, dir, eyeId);
   /* v2.3.2643: LAST in the list, so the two dev harnesses that call this
@@ -1632,7 +1644,10 @@ export function preloadBodyAll() {
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
   /* v2.3.7165: ?newbro=1 -- your look's sheets of his, behind the loading screen (none for his own colours) */
-  if (NEWBRO) tasks.push(loadNewBroLook(newBroLookKey(skinT, pantsT, shoesT), skinT, pantsT, shoesT));
+  if (NEWBRO) {
+    const look = paintedLook(skinT, pantsT, shoesT, getEyeColor(), styleId, art);
+    tasks.push(loadNewBroLook(look.key, skinT, pantsT, shoesT, look.detail));
+  }
   const marksAsk = [];   /* v2.3.6966 */
   const spareAsk = [];   /* v2.3.7120 */
   const bake = (pose, dir, a) => {

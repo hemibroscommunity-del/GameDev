@@ -1,3 +1,4 @@
+import { swordAngle, swordNearest, swordSweep } from './swordStick.js';
 /* ═══ MONSTER AI + COMBAT — the per-monster simulation + player melee ═══ */
 /* v2.3.811: moved verbatim from the game loop in src/ui/BroTown.jsx
    (REBUILD-PLAN Phase 8, slice 3; behavior-frozen). This is the single
@@ -1407,7 +1408,7 @@ export function updateMonsterCombat(S, deps) {
              perimeter while you were walking past.  engagedStance is the
              intent test; the AIM POINT below still comes from the bare lock,
              because that is the target either way. */
-          if (_lkRef && (S.autoAttack || (_lkMon && bodyFacesLock(S)))) {
+          if (_lkRef && swordAngle(S, Date.now()) == null && (S.autoAttack || swordNearest(S, Date.now()) || (_lkMon && bodyFacesLock(S)))) {
             var _lkPt = lockAimPoint(_lkRef);
             if (_lkPt) {
               S._aimAngle = Math.atan2(_lkPt.y - P.y, _lkPt.x - P.x);
@@ -1877,6 +1878,7 @@ export function updateMonsterCombat(S, deps) {
                   ang: arrAngle,
                   _sn: accShot(S, isStaff ? 'staff' : 'ranged') || undefined,   /* v2.3.4545: this basic shot's number (accuracy.js) */
                   _shotTs: _shotTs,
+                  _releaseElem: _activeWpn.element1 || null,   /* v2.3.7176: keep the art through a weapon swap */
                   _lp: _shotLp || undefined,   /* v2.3.3206 */
                   _gf: _shotGf || undefined,   /* v2.3.3501: boots to its target's feet */
                   /* v2.3.937: bow shots nock at the teal grip and launch at the
@@ -1929,7 +1931,7 @@ export function updateMonsterCombat(S, deps) {
                      had no element to use, so they drew every peer's arrow tan
                      and every bolt the no-element lavender.  Additive: an older
                      client ignores it. */
-                  el: ((getActiveWeapon(S.rpg) || {}).element1) || undefined,
+                  el: _activeWpn.element1 || undefined,
                   /* v2.3.4802: a drawn bow's DRAW, whole ms (game/bowFeel.js; the worker bounds it and
                      counts its share: drawgather.js).  Only against caps.bowDraw; absent, today's arrow */
                   dr: bowFeelWire(S, isStaff),
@@ -2025,8 +2027,10 @@ export function updateMonsterCombat(S, deps) {
              would never blink because both hits are individually legal. */
           var _abilFx = S._abilitySwingUntil && Date.now() < S._abilitySwingUntil;
           if (S.isSwinging && !_abilFx && Date.now() - S.swingTimer < 400) {
-            var baseAngle;
-            if (S.lockedTarget && S.lockedTarget.ref) {
+            var baseAngle = swordSweep(S, Date.now());
+            if (baseAngle != null) {
+              S._aimAngle = baseAngle;
+            } else if (S.lockedTarget && S.lockedTarget.ref) {
               var _lt2 = S.lockedTarget.ref;
               var tx = _lt2.x || _lt2.renderX || P.x;
               var ty = _lt2.y || _lt2.renderY || P.y;
@@ -2053,7 +2057,7 @@ export function updateMonsterCombat(S, deps) {
                 var _bcWpn = getActiveWeapon(S.rpg);
                 /* v2.3.5187: through the action door (actions.js) */
                 try { act('player_swing', {
-                  id: S.myId, ts: Date.now(), wpn: (_bcWpn && _bcWpn.type) || 'sword', ang: baseAngle
+                  id: S.myId, ts: Date.now(), wpn: (_bcWpn && _bcWpn.type) || 'sword', ang: baseAngle, el: _bcWpn?.element1 || undefined
                 }); } catch (e) {}
               }
             }
@@ -2468,7 +2472,7 @@ export function updateMonsterCombat(S, deps) {
                   mine: true,   /* v2.3.3985: your blow, written down for its death (deathBlow.js) */
                   weapon: 'sword', crit: !!isCrit || !!(_sfk && _sfk.tier === 'perfect'), big: !!S._specialAttack,   /* v2.3.4800: a perfect cut throws the crit's bigger sheet */
                   heavy: (_activeWpn && _activeWpn.type) === 'greatsword',
-                  elem: (_activeWpn && _activeWpn.element1) || null,
+                  elem: hitElement || null,
                 });
 
                 /* Report attack INTENT to server for authoritative

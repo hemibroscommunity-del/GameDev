@@ -168,7 +168,9 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   check('4: ...its plate fitted back to the plates\' size on the screen', /_ui\._plateLift = 1 \/ _bossK;/.test(er));
   check('4: the plate says "Boss <name>" and is drawn as a boss\'s (`boss`, in its key)',
     /* v2.3.3906: + the monster's element after the boss flag (its icon on the plate) */
-    /\(m\.boss \? 'Boss ' : ''\) \+ wheelStageName\(/.test(er) && /_plateAlarm, _plateBand, false, !!m\.boss,\s*elemSmallKey\(m\.element\)\);/.test(er)
+    er.includes("(m.boss ? 'Boss ' : '') + (display._wildArt ? display._wildArt.name : wheelStageName(m, monsterDisplayName(")
+      && readFileSync(new URL('../../src/rendering/paintedWild.js', import.meta.url), 'utf8').includes('if (!m || m.boss) return null;')
+      && /_plateAlarm, _plateBand, false, !!m\.boss,\s*elemSmallKey\(m\.element\)\);/.test(er)
       && /\+ \(boss \? '\|b' : ''\)/.test(er) && /_drawPlateCapsule\(display, level, broId, alarm, band, party, boss, elem\);/.test(er));
   const fill = (er.match(/const PLATE_BOSS_FILL = (0x[0-9A-Fa-f]{6});/) || [])[1];
   const alarm = (er.match(/const PLATE_ALARM_FILL = (0x[0-9A-Fa-f]{6});/) || [])[1];

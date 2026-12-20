@@ -1,11 +1,14 @@
 import React from 'react';
-import { abilityStatus, maybeSwordDash } from '@/game/abilities.js';
+import { abilityStatus, maybeSwordDash, DASH_MAX_REACH_PX } from '@/game/abilities.js';
 import { drawStore, drawNow } from '@/game/drawOnChange.js';
 import { chargeLook } from '@/game/abilityLook.js';
 import { updateTargeting } from '@/game/targeting.js';
 import { twoButtonsLive } from '@/game/latch.js';
-import { chargeShown } from '@/game/controlVisibility.js';
-import { chargeLock } from '@/game/thumbSide.js';
+import { swordTouchMode } from '@/game/swordStick.js';
+import { engageGap } from '@/game/thumbGlue.js';
+import { meleeRangeMult } from '@/data/gameSystems.js';
+import { chargeShown, playerFightHoldsLock } from '@/game/controlVisibility.js';
+import { chargeLock, chargeBtnOn, reachRange } from '@/game/thumbSide.js';
 import { thumbAnchor } from './thumbSpot.js';
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
 import { ctlBottom, rightCluster } from './ShieldButton.jsx';
@@ -19,7 +22,7 @@ import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the cont
  * monster is in sight but too far for the sword: "do the recommended charge
  * button behavior".
  *
- * The two buttons only (`?manual=5`; `?chargebtn=0` none).  Shown while a
+ * Default and two-button touch controls (`?chargebtn=0` hides it).  Shown while a
  * melee weapon is in hand and a monster is in sight (or locked) but not in
  * the sword's reach (controlVisibility.js chargeShown, thumbSide.js's phase);
  * it goes otherwise -- once the dash lands the monster is in reach, Charge
@@ -46,16 +49,27 @@ let _presses = 0, _dashes = 0;   /* the probe's counts, this page's */
 export function chargePress(S) {
   if (!S || !S.rpg) return false;
   if (!chargeShowing(S)) return false;   /* v2.3.6640: the one ask, below */
-  if (chargeLock(S) == null) return false;
+  if (twoButtonsLive() && chargeLock(S) == null) return false;
   try { updateTargeting(S); } catch (e) { /* the lock comes next frame; the dash below refuses without it */ }
+  if (!twoButtonsLive() && !heldCharge(S)) return false;
   try { return maybeSwordDash(S) === true; } catch (e) { return false; }
+}
+
+// The default HUD uses the existing automatic lock. It has no latch sight phase.
+// Reserve the skateboard socket only for a living monster outside sword reach.
+function heldCharge(S, st) {
+  if (!S || !S.player || twoButtonsLive() || !swordTouchMode() || !chargeBtnOn() || playerFightHoldsLock(S)) return false;
+  const m = S.lockedTarget && S.lockedTarget.type === 'monster' && S.lockedTarget.ref;
+  if (!m || m.alive === false || m.curHp <= 0 || !chargeMelee(S, st)) return false;
+  const gap = engageGap(m, S.player);
+  return gap > reachRange('melee', 1, meleeRangeMult(S.rpg)).in && gap <= DASH_MAX_REACH_PX;
 }
 
 /** v2.3.6640: is Charge on screen now (the controller's context socket:
  *  RideButton gives the socket up to it, padSkin.js ctxFor).  The resolver's
  *  one caller stays this file (sight.test 10). */
 export function chargeShowing(S) {
-  return !!S && !!S.rpg && chargeShown(S, twoButtonsLive(), chargeMelee(S));
+  return !!S && !!S.rpg && (chargeShown(S, twoButtonsLive(), chargeMelee(S)) || heldCharge(S));
 }
 
 /** A melee weapon in hand, and the dash this character has. */
@@ -86,7 +100,7 @@ function readCharge(S, isLandscape, flashes) {
   const st = S && S.rpg ? abilityStatus(S, 'sworddash') : null;
   const now = Date.now();
   const flash = readyFlash(flashes, 'one', !!(st && st.cdLeft > 0), now);
-  if (!st || !chargeShown(S, twoButtonsLive(), chargeMelee(S, st))) return null;
+  if (!st || (!chargeShown(S, twoButtonsLive(), chargeMelee(S, st)) && !heldCharge(S, st))) return null;
   const arc = thumbAnchor('charge', isLandscape);
   const col = arc ? null : rightCluster(isLandscape);
   /* v2.3.6640: in the controller, the context socket (padSpot.js) */
@@ -125,7 +139,7 @@ export function ChargeButton(props) {
       const s2 = stateRef && stateRef.current;
       if (!s2 || !s2.rpg) return { shown: false };
       const st2 = abilityStatus(s2, 'sworddash');
-      return { shown: chargeShown(s2, twoButtonsLive(), chargeMelee(s2)), melee: chargeMelee(s2),
+      return { shown: chargeShown(s2, twoButtonsLive(), chargeMelee(s2)) || heldCharge(s2), melee: chargeMelee(s2),
         phase: s2._thumbPhase || 'calm', sight: s2._sightPhase || 'none', latch: s2._latchPhase || 'idle',
         cdLeft: st2 ? st2.cdLeft : null, presses: _presses, dashes: _dashes };
     };

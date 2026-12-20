@@ -53,9 +53,9 @@ export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE, STALL_EDGE, STAL
 export const STALL_COL = 190;
 export const STALL_ROW = 190;
 
-/* Mayor Bro, from the square's middle: in the open middle of the square, on
-   the upper of its two rows */
-export const STALL_MAYOR = Object.freeze([0, -STALL_ROW / 2]);
+/* Keep the worker's starting position. Shifting the Mayor half a row
+   north puts his face behind the XP bar on an upright phone. */
+export const STALL_MAYOR = Object.freeze([0, 0]);
 
 /* The stall's picture (public/sprites/props/market-stall.png, the one there
    is: 512 x 384) drawn `w` x `h` game px, its foot `back` px behind (north
@@ -118,8 +118,17 @@ export function stallSpots(c) {
           : (i - (cols - 1) / 2) * STALL_COL;
       // Lil Bro's cross-town race follows y=-470. Leave the north
       // straight between the counter fronts and the next row of Bros.
-      const row = j === 0 ? -600 : (j - (rows - 1) / 2) * STALL_ROW;
-      out.set(name, { x: c.x + offset, y: c.y + row });
+      // Leave the whole 90px approach to a free Bro outside the 140px
+      // door prompt, measured at the player's boots (52 below centre).
+      // Stand the northern pair between doors and set the south row back.
+      const row = j === 0 ? -600 : j === 1 ? -340 : j === rows - 1 ? 565
+        : (j - (rows - 1) / 2) * STALL_ROW;
+      // Stagger the second pair so the forge and gem counter keep
+      // their own door when approached from a step to the south.
+      const stagger = name === 'Chef Blaze' || name === 'Sheriff Buck';
+      const x = name === 'Tourist Terry' ? -142 : name === 'Beastmaster Bro' ? 142
+        : stagger ? Math.sign(offset) * 345 : offset;
+      out.set(name, { x: c.x + x, y: c.y + row + (stagger ? 10 : 0) });
     });
   });
   out.set(STALL_MAYOR_NAME, { x: c.x + STALL_MAYOR[0], y: c.y + STALL_MAYOR[1] });

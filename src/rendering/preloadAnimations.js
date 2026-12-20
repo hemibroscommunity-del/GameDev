@@ -36,6 +36,7 @@
 import { preloadLoginSpin } from './loginSpinPreload.js'; /* v2.3.4295: the login wheel's art */
 import { timeLoadGroups, markLoad } from '../game/loadTimes.js';   /* v2.3.5019: the load timer's picture groups */
 import { preloadLootIcons } from './lootIcons.js'; /* v2.3.2771 */
+import { preloadWeaponMatter } from './elementAttackFx.js';
 import { warmStormSparks } from './stormSparksFx.js'; /* v2.3.4356: the storm eye's lightning's picture */
 import { warmWaterAttack } from './waterAttackFx.js'; /* v2.3.4355: the water attack's picture */
 import { warmElemWindup } from './elemWindup.js'; /* v2.3.3619: the element wind-ups' picture */
@@ -396,6 +397,7 @@ export async function preloadWorldAnimations() {
        because a still image in a module named "strips" is exactly the kind
        of thing a later reader assumes was forgotten. */
     fxStrips: fxStripsReady(),
+    weaponMatter: preloadWeaponMatter(),   /* v2.3.7176: yours and every peer's weapon, in any zone */
     /* ═══ v2.3.5234: THE SELF-TEST AT THE DOOR (card O PR 14a) ═══
        Each of the game's own drawing programs draws a known 16 x 16 picture
        where it is warmed, as the renderer is made -- behind this loading

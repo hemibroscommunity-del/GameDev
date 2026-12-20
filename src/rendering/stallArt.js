@@ -3,7 +3,9 @@
  * the normal folk renderer. Booths sort independently at their feet.
  * The forge banner uses the existing cloth material and wind. */
 import { MARKET_VIEWS } from '../data/marketViews.js';
+import { makeMarketLife, quietMarket } from './marketJay.js';
 import { Assets, Sprite, Rectangle, Texture } from 'pixi.js';
+import { shopBus } from '../ui/mobile/shopBus.js';
 import { stallTownOn } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
 import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
@@ -28,6 +30,7 @@ function page(path) {
 function stallFiles() {
   const files = {
     booths: page('/world/objects/market-stalls.png'),
+    courier: page('/world/objects/market-jay.png'),
   };
   for (const a of Object.values(STALL_ART)) {
     if (halls[a.key]) files[a.key] = page(halls[a.key]);
@@ -52,6 +55,35 @@ export function loadStallArt() {
   if (!stallTownOn()) return Promise.resolve(null);
   if (!_set) _set = loadSetLater({ files: stallFiles(), into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
   return _set.start();
+}
+
+/* Each entity renderer owns one small performance. Only a visible stall in
+ * the preview can start one. A late or failed atlas never hides a vendor. */
+export function updateMarket(life, displays, S, now, wind, cues) {
+  if (!stallTownOn() || !displays?.size || !S.npcs?.length) return life?.destroy();
+  if (!_got.courier) {
+    _set?.ensure();
+    return;
+  }
+  const quiet = quietMarket(S, now);
+  if (quiet && !life) return;
+  const cam = S.camera;
+  const cull = cam && S._viewW > 0 && S._viewH > 0;
+  for (const npc of S.npcs) {
+    if (!npc.alive || !npc.stall) continue;
+    // The longest departure travels 331 px across, above a 161 px counter.
+    if (cull && (npc.x < cam.x - 350 || npc.x > cam.x + S._viewW + 250 ||
+        npc.y < cam.y - 100 || npc.y > cam.y + S._viewH + 260)) continue;
+    const display = displays.get(npc.id);
+    if (!display?._stall) continue;
+    if (!life) life = makeMarketLife(_got.courier, MARKET_VIEWS);
+    if (!life) return;
+    life.observe(npc, display);
+  }
+  // WorldMapOverlay updates this flag on mount and on close.
+  const map = typeof window !== 'undefined' && !!window.__btWorldMap?.open;
+  life?.finish(now / 1000, S, quiet, S._uiBusy || shopBus.open || map, map, wind, cues, shopBus);
+  return life;
 }
 
 /** His stall behind him, once its picture is in (entityRenderer _updateNPCs);

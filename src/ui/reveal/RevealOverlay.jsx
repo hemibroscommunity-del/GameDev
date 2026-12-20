@@ -1,4 +1,6 @@
+import { identifyWords } from '../../data/identifyWords.js';
 import React from 'react';
+import { loadTraitImg } from '@/rendering/traits/traitImg.js';
 import { revealBus } from './revealBus.js';
 import { armorIconFor } from '@/rendering/gearVariants.js';
 import { metalIconPath } from '@/rendering/traits/materialTints.js';
@@ -48,16 +50,16 @@ export const RevealOverlay = () => {
     const end = landsAt(item.quality);
     const start = performance.now();
     let raf, picture, shade, stage = 0, ticks = 0, last = -1, shown = false;
-    const pic = new Image();
+    let disposed = false;
     const path = iconFor(item);
     if (path) {
-      pic.onload = () => {
+      loadTraitImg(path).then(pic => {
+        if (disposed) return;
         shade = document.createElement('canvas');
         shade.width = shade.height = 192;
         shadeIcon(shade.getContext('2d'), pic, 192);
         picture = pic;
-      };
-      pic.src = path;
+      }).catch(() => {});
     }
     function frame(now) {
       raf = requestAnimationFrame(frame);
@@ -89,7 +91,7 @@ export const RevealOverlay = () => {
       active.current = revealBus.take();
       show(active.current);
     }, 1000 * (end + holdsFor(item.quality)));
-    return () => { clearTimeout(timer); cancelAnimationFrame(raf); pic.onload = null; };
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf); disposed = true; };
   }, [item]);
   if (!item) return null;
   const type = itemKind(item.itemType || item.kind);
@@ -101,7 +103,7 @@ export const RevealOverlay = () => {
       <canvas ref={canvas} width={600} height={636} aria-hidden="true"
         style={{ width: 'min(94vw, 82vh, 400px)', height: 'auto' }}/>
       <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
-        {landed ? item.quality + ' ' + item.name : 'Identifying ' + type}
+        {landed ? item.quality + ' ' + item.name : identifyWords.action + ' ' + type}
       </span>
     </div>
   );

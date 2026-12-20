@@ -390,6 +390,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `aggrogrid` | worker | switch | v2.3.3201 | 2026-10-13 | false | logic |  | no | Monsters look for targets with the full loop everywhere instead of the grid. |
 | `?crowd` | page | value | v2.3.3241 |  | a number (1 to 500), or 0, all or off for no cap | logic |  | no | Caps how many OTHER PLAYERS are drawn in full on this phone (the nearest 50 by default; your party, your target, whoever fights you and your duel always): another number, or none. Monsters are not counted (v2.3.5305: the row said monsters; the gatekeeper's low, sitting 15). |
 | `elemhits` | worker | switch | v2.3.2996 | 2026-10-03 | false | logic |  | no | Stops every new elemental status at once; a burn already burning finishes. |
+| `fieldmoves` | worker | switch | v2.3.7178 | 2026-12-20 | false | logic | `monstercombo` | no | Regional monsters use the ordinary family combo. |
 | `freezehit` | worker | switch | v2.3.3620 | 2026-10-27 | false | logic |  | no | A chill is the plain chill, not frozen a moment first. |
 | `goohold` | worker | switch | v2.3.3620 | 2026-10-27 | false | logic |  | no | The goo holds as the plain stuck hold, without its longer hold and sting. |
 | `?laddercrowd` | page | switch | v2.3.5226 | 2026-11-14 | =0, off, false | logic | `govern` | no | The crowd rungs are off: the owner's 50 other players drawn, whatever the rung (`?crowd=K` as before). |

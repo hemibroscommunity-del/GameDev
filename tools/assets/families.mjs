@@ -395,6 +395,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'unknown', draw: 'none', note: 'the fire goblin\'s 1254 px direction views (reduced in place) and the snowman\'s retired impact' }),
 
   /* ── effects: public/sprites/fx/, effects/, skills/ ── */
+  fam('fx-weapon-matter', 'supplied', 'public/sprites/fx/matter/*.png',
+    { draw: 'strip', loader: 'src/rendering/elementAttackFx.js', bundle: 'weapon-matter', px: '4 cells, 128x128', note: 'BroTown-Monsters, Matter. The ten weapon elements, read from their supplied 256-colour strips.' }),
   fam('fx-sheets-supplied', 'supplied', ['public/sprites/fx/{stun-stars-v1,whirl-vortex-v1}.png', 'public/sprites/effects/{grease,woodchips,rocks,splash}-burst-v1.webp'],
     { draw: 'none', px: 'cells 256x256', note: 'tools/import_fx_sheet.mjs, process_effect_sheets.py, import_rocks_burst.py from the owner\'s sheets, not kept; v2.3.5252: drawn from their twins (fx-sheets-twins), the originals only with ?fxsheets=0 or where pictures are not drawn as numbers (no WebGL2)' }),
   fam('fx-sheets-twins', 'made', ['public/sprites/fx/{stun-stars-v1,whirl-vortex-v1}.p256.png', 'public/sprites/effects/{grease,woodchips,rocks,splash}-burst-v1.p256.png'],

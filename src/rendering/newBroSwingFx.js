@@ -31,8 +31,8 @@
  *     over his hat, hair and beard; in the rest under them (a blade swung up
  *     behind his head stays under his hat).  It moves only when that changes.
  *   - HEAD PIECES: on his crown in each frame (NEWBRO_SWING_CROWNS), sized as
- *     on his standing (NEWBRO_SWING_TRAIT_MUL), his own beard, no eye style
- *     and no cape (as on his run and standing: newBro.js), through the
+ *     on his standing (NEWBRO_SWING_TRAIT_MUL), with the same face, eyes,
+ *     beard and accessories used for the walking player, through the
  *     effects' placer for any figure's looks (_placeSkillTraitsOnFor).
  *   - (v2.3.7165) HIS BODY IN THE PLAYER'S LOOK: skin, trousers and boots,
  *     as his run's (./newBroLook.js, HIS SWING IN A PLAYER'S LOOK below).
@@ -54,9 +54,17 @@ import { getHairColor } from './traits/hairColorCatalog.js';
 import { getFacialHair } from './traits/facialHairCatalog.js';
 import { getEyewear } from './traits/eyewearCatalog.js';
 import { getEyewearColor } from './traits/eyewearColorCatalog.js';
+import { getCape } from './traits/capeCatalog.js';
 import { getSpecies } from './traits/speciesCatalog.js';
-import { getSkin, getPants, getShoes, skinTarget, pantsTarget, shoesTarget } from './playerSkins.js';
-import { newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, newBroLookImage } from './newBroLook.js';   /* his swing in a player's look */
+import { getSkin, getPants, getShoes, skinTarget, pantsTarget, shoesTarget, paintedLook, localBodyArt } from './playerSkins.js';
+import { paintedTraitId } from './traits/paintedItems.js';
+import { getEyeColor } from './traits/eyeColorCatalog.js';
+import { getEyeStyle } from './traits/eyeStyleCatalog.js';
+import { getFacialHairColor } from './traits/facialHairColorCatalog.js';
+import { newBroShirtFrame } from './newBroGearSheets.js';
+import { sideForDir } from './traits/playerArt.js';
+import { detailBody } from './newBroDetails.js';
+import { newBroLookAsk, newBroLookHeld, newBroLookOnNew, newBroLookImage } from './newBroLook.js';   /* his swing in a player's look */
 import { releaseFrames } from './releaseCanvasTexture.js';
 import { getHeadwear } from './traits/headwearCatalog.js';
 import { getHatColor } from './traits/hatColorCatalog.js';
@@ -102,7 +110,8 @@ export function loadNewBroSwing(r, load, slice, preload, ver) {
   _art = art;
   newBroLookOnNew(_onNewLook);
   const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
-  const mine = lookOf(art, newBroLookKey(sT, pT, bT), sT, pT, bT);
+  const self = paintedLook(sT, pT, bT, getEyeColor(), getEyeStyle(), localBodyArt(false));
+  const mine = lookOf(art, self.key, sT, pT, bT, self.detail);
   if (mine) preload.push(mine.done);
   return art;
 }
@@ -112,9 +121,9 @@ export function loadNewBroSwing(r, load, slice, preload, ver) {
    tint), held while the look is (newBroLook.js: a drop frees them), asked
    by each swing drawn.  Until one is in, his own colours. */
 let _art = null;
-function _onNewLook(key, sT, pT, bT) { if (_art && !_art.r._destroyed) lookOf(_art, key, sT, pT, bT); }
-function lookOf(art, key, sT, pT, bT) {
-  const slot = art && key ? newBroLookAsk(key, sT, pT, bT) : null;
+function _onNewLook(key, sT, pT, bT, detail) { if (_art && !_art.r._destroyed) lookOf(_art, key, sT, pT, bT, detail); }
+function lookOf(art, key, sT, pT, bT, detail) {
+  const slot = art && key ? newBroLookAsk(key, sT, pT, bT, undefined, detail) : null;
   if (!slot) return null;
   let L = art.looks.get(key);
   if (L) return L;
@@ -127,9 +136,11 @@ function lookOf(art, key, sT, pT, bT) {
   });
   L.done = Promise.all(NEWBRO_SWING_FACINGS.map((src) => {
     const sh = newBroSwingSheet(src);
-    return newBroLookImage(newBroSwingUrls(src)[0] + '?v=' + art.ver, 'swing-' + src, sT, pT, bT).then((img) => {
-      if (!img || art.r._destroyed) return;
-      const out = art.r._own(art.slice(img, sh.w, sh.h, sh.n, 'newswing-' + src + '-look'));
+    const roles = detail ? new Map() : null;
+    return newBroLookImage(newBroSwingUrls(src)[0] + '?v=' + art.ver, 'swing-' + src, sT, pT, bT, roles).then((img) => {
+      if (!img || art.r._destroyed || !newBroLookHeld(key, slot)) return;
+      const body = detail ? detailBody(img, roles, 'swing', src, { ...detail, art: detail.forDir(src) }) : img;
+      const out = art.r._own(art.slice(body, sh.w, sh.h, sh.n, 'newswing-' + src + '-look'));
       if (newBroLookHeld(key, slot)) L.body[src] = out;
       else releaseFrames(out);   /* dropped while it loaded */
     }).catch(() => {});
@@ -156,8 +167,8 @@ function pick(art, facing, p, cut) {
 }
 
 /* All pieces share the body's untrimmed frame, feet and cut direction.
-   Only the body has per-look textures. Metal and tee colours use Pixi tint. */
-function place(art, at, set, x, footY, bodyH, look, eq, shirt, color) {
+   Metal and plain tees use Pixi tint. Prints already include their colour. */
+function place(art, at, set, x, footY, bodyH, look, eq, shirt, color, design) {
   const { src, fi } = at;
   const sh = newBroSwingSheet(src);
   const s = 2 * bodyH / sh.standH;
@@ -181,7 +192,11 @@ function place(art, at, set, x, footY, bodyH, look, eq, shirt, color) {
   const rgb = tee && shirtFill(shirt, color);
   put(set.legs, legs && art.legs[src], legs && gearTint(eq.legs));
   put(set.chest, chest && art.chest[src], chest && gearTint(eq.chest));
+  const printed = tee && design && newBroShirtFrame(eq.shirt, 'swing', src, fi, {
+    art: design.art?.[sideForDir(src)], pattern: design.pattern, tint: rgb, mirror: at.mirror,
+  }, art);
   put(set.shirt, tee && art.shirt[src], rgb ? (rgb[0] << 16) | (rgb[1] << 8) | rgb[2] : 0xffffff);
+  if (printed && set.shirt) { set.shirt.texture = printed; set.shirt.tint = 0xffffff; }
   return s;
 }
 
@@ -221,9 +236,12 @@ function swordOverHead(wsp, home, traits, over) {
   return now > hi ? 'over' : now < lo ? 'under' : null;
 }
 
-/* a figure's head pieces as his body wears them: his beard, no eye style, no cape */
+// Preserve both local and peer selections across the handoff from idle to swing.
 function hisLooks(l) {
-  return { ...l, facialhair: newBroBeard(l.facialhair, true), facialHairColor: null, eyeStyle: null, eyeColor: null, cape: null };
+  return { ...l, facialhair: newBroBeard(l.facialhair, true),
+    hair: paintedTraitId('hair', l.hair, true),
+    headwear: paintedTraitId('headwear', l.headwear, true),
+    eyewear: paintedTraitId('eyewear', l.eyewear, true) };
 }
 
 /** Your own swing, his (the effects' _updateSwordSwing, the switch on): `p`
@@ -239,10 +257,11 @@ export function drawNewBroSwing(r, S, p) {
   const footY = (S._swordFootY != null) ? S._swordFootY : S.player.y;
   const sp = r.swordSprite, wsp = r.swordWeaponSprite;
   const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
-  const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);   /* v2.3.7165: yours */
+  const self = paintedLook(sT, pT, bT, getEyeColor(), getEyeStyle(), localBodyArt(at.mirror));
+  const look = lookOf(r._newSwing, self.key, sT, pT, bT, self.detail);
   const set = { body: sp, weapon: wsp, legs: r.swordLegsSprite, chest: r.swordChestSprite, shirt: r.swordShirtSprite };
   const eq = { legs: getEquip('legs'), chest: getEquip('chest'), shirt: r._shirtId() };
-  const s = place(r._newSwing, at, set, S.player.x, footY, bodyH, look, eq, getShirt(), getShirtColor());
+  const s = place(r._newSwing, at, set, S.player.x, footY, bodyH, look, eq, getShirt(), getShirtColor(), r._myShirtLook?.());
   const w = S.rpg && S.rpg.weapon;
   if (wsp) wsp.tint = weaponTint(w && w.type, w && w.gearBase);
   orderGear(r, set, set.shirt, at);
@@ -250,7 +269,8 @@ export function drawNewBroSwing(r, S, p) {
   r._seatStandInTraits(r.nodeLayer);
   r._placeSkillTraitsOnFor(newBroSwingKey(at.src), sp, at.fi, at.src, at.mirror, hisLooks({
     hair: getHair(), hairColor: getHairColor(), facialhair: getFacialHair(), eyewear: getEyewear(), eyewearColor: getEyewearColor(),
-    species: getSpecies(), skin: getSkin(), headwear: getHeadwear(), hatColor: getHatColor(),
+    facialHairColor: getFacialHairColor(), eyeColor: getEyeColor(), eyeStyle: getEyeStyle(),
+    cape: getCape(), species: getSpecies(), skin: getSkin(), headwear: getHeadwear(), hatColor: getHatColor(),
   }), r.skillTraits);
   const front = newBroSwingFront(at.src, at.fi);
   const head = swordOverHead(wsp, r.swordShirtSprite, r.skillTraits, front);
@@ -280,17 +300,21 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
   const set = r._ensureRemoteSwordSet(id);
   set.jogLegs.visible = set.jogLegsGear.visible = false;
   const sT = skinTarget(o.skin), pT = pantsTarget(o.pants), bT = shoesTarget(o.shoes);
-  const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);
+  // Keep both sides until each individual cut has selected its own design.
+  const art = r._peerStandInArt?.(o, 'south', false)?.art;
+  const peer = paintedLook(sT, pT, bT, o.eyeColor, o.eyeStyle, art && { ...art, mirror: at.mirror });
+  const look = lookOf(r._newSwing, peer.key, sT, pT, bT, peer.detail);
   const eq = o.equip || {};
   const shirt = eq.shirt !== undefined ? eq.shirt : (o.shirt && o.shirt !== 'none' ? 'tshirt' : 'none');
   const bodyH = g.bodyH / newBroSize('stand', g.dir) * newBroSize('swing', at.src);
   place(r._newSwing, at, set, o.renderX ?? o.x, g.footY, bodyH, look,
-    { legs: eq.legs, chest: eq.chest, shirt }, o.shirt || 'tshirt', o.shirtColor);
+    { legs: eq.legs, chest: eq.chest, shirt }, o.shirt || 'tshirt', o.shirtColor, r._peerShirtLook?.(o));
   set.weapon.tint = weaponTint(o.wpnType, o.wpnMat);
   orderGear(r, set, set.chest, at);
   r._placeSkillTraitsOnFor(newBroSwingKey(at.src), set.body, at.fi, at.src, at.mirror, hisLooks({
     hair: o.hair, hairColor: o.hairColor, facialhair: o.facialhair, eyewear: o.eyewear, eyewearColor: o.eyewearColor,
-    species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,
+    facialHairColor: o.facialHairColor, eyeColor: o.eyeColor, eyeStyle: o.eyeStyle,
+    cape: o.cape, species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,
   }), set.traits);
   swordOverHead(set.weapon, set.chest, set.traits, newBroSwingFront(at.src, at.fi));
   active.add(id);

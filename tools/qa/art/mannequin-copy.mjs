@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const browser = await chromium.launch({ headless: true });
+const pinned = process.env.BT_CHROMIUM || '/opt/pw-browsers/chromium';
+const browser = await chromium.launch(fs.existsSync(pinned) ? { executablePath: pinned } : {});
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 },
     isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });
@@ -20,16 +21,17 @@ try {
     }
     return route.fulfill({ path: file });
   });
-  await page.goto('http://localhost/tools/mannequin/#act-armour');
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(30000);
 
   async function checkPicture(id, file) {
     const img = page.locator('#' + id);
-    const figure = img.locator('..');
+    const figure = page.locator('figure').filter({ has: img });
     assert.equal(await img.getAttribute('src'), file);
     assert.equal(await figure.locator('a[download]').getAttribute('href'), file);
     await figure.locator('[data-picture]').tap();
-    await figure.locator('.copy-result').filter({ hasText: 'copied' }).waitFor();
+    const status = figure.locator('.copy-result');
+    await status.filter({ hasText: /copied|Tap Save/ }).waitFor();
+    assert.match(await status.textContent(), /copied/, file);
     // Two directions can have identical dimensions. Compare the entire strip.
     const same = await img.evaluate(async source => {
       const [item] = await navigator.clipboard.read();
@@ -40,6 +42,7 @@ try {
         canvas.width = copy.width; canvas.height = copy.height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const pixels = image => {
+          ctx.clearRect(0, 0, copy.width, copy.height);
           ctx.drawImage(image, 0, 0);
           return ctx.getImageData(0, 0, copy.width, copy.height).data;
         };
@@ -50,22 +53,54 @@ try {
     });
     assert(same, file + ' copied at original size with matching content');
   }
-  // v2.3.7170: step 12 starts on the roomier Getting hit reference.
-  assert.equal(await page.locator('#actarm-strip').getAttribute('src'), 'hit-grid-south.jpg');
-  assert.equal(await page.locator('[data-actmotion="hit"]').getAttribute('aria-pressed'), 'true');
-  const directions = { south: 'facing the viewer', southwest: "viewer\'s left", east: 'in profile', northeast: 'up and to the right', north: 'his back to the viewer' };
-  for (const motion of ['swing', 'hit', 'run']) {
-    const run = motion === 'run', key = run ? 'run' : 'act';
-    const card = page.locator('#' + key + '-armour');
-    if (!run) await card.locator('[data-actmotion="' + motion + '"]').tap();
-    for (const dir of ['south', 'southwest', 'east', 'northeast', 'north']) {
-      await card.locator('[' + (run ? 'data-runarm' : 'data-actdir') + '="' + dir + '"]').tap();
-      assert.equal(await card.locator('.copy-result').first().textContent(), '');
-      const file = motion + (motion === 'hit' ? '-grid-' : '-strip-') + dir + '.jpg';
-      await checkPicture(key + 'arm-strip', file);
-      assert.equal(await card.locator('#' + key + 'arm-strip-save').getAttribute('download'), 'brotown-' + file);
+  // v2.3.7174: the studio now reuses one workspace for all four armor tasks.
+  async function openTask(hash, task = hash) {
+    await page.goto('http://localhost/tools/mannequin/#' + hash);
+    await page.locator('#tasks a[aria-current="page"][href="#' + task + '"]').waitFor({ state: 'attached' });
+  }
+  async function checkPrompt(id) {
+    const text = await page.locator('#' + id).textContent();
+    assert(text.length > 70);
+    await page.locator('[data-copy="' + id + '"]').tap();
+    await page.waitForFunction(id => document.querySelector('[data-copy="' + id + '"]').textContent === 'Copied', id);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text);
+    return text;
+  }
+  async function checkButtons(selector, minHeight) {
+    for (const width of [320, 390, 844, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const buttons = page.locator(selector);
+      assert.equal(await buttons.count(), 4);
+      assert(await buttons.evaluateAll((items, min) => items.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.height >= min;
+      }), minHeight), selector + ' at ' + width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+
+  await openTask('act-armour', 'hit-armor');
+  assert.equal(await page.locator('#ref-img-1').getAttribute('src'), 'hit-grid-south.jpg');
+  const directions = { south: 'facing the viewer', southwest: "viewer's left", east: 'in profile', northeast: 'up and to the right', north: 'his back to the viewer' };
+  const bowDirs = ['east', 'south', 'southwest', 'northwest', 'north'];
+  const base = { hit: 'hit-grid-', sword: 'swing-strip-', run: 'run-strip-', bow: 'bow-shot-' };
+  const ref = page.locator('#ref-img-1');
+  const save = page.locator('#ref-save-1');
+  for (const [motion, prefix] of Object.entries(base)) {
+    const bow = motion === 'bow';
+    await openTask(motion + '-armor');
+    const dirs = bow ? bowDirs : Object.keys(directions);
+    assert.deepEqual(await page.locator('#directions button').evaluateAll(items => items.map(b => b.dataset.dir)), dirs);
+    for (const dir of dirs) {
+      await page.locator('[data-dir="' + dir + '"]').tap();
+      assert.equal(await page.locator('#directions [aria-pressed=true]').getAttribute('data-dir'), dir);
+      assert.equal(await page.locator('#ref-1 .copy-result').textContent(), '');
+      const file = prefix + dir + '.jpg';
+      await checkPicture('ref-img-1', file);
+      assert.equal(await save.getAttribute('download'), 'brotown-' + file);
+      if (dir === dirs[0]) await checkPicture('ref-img-2', 'armour-design.jpg');
       if (motion === 'hit') {
-        const geometry = await page.locator('#actarm-strip').evaluate(img => {
+        const geometry = await page.locator('#ref-img-1').evaluate(img => {
           const cv = document.createElement('canvas');
           cv.width = img.naturalWidth; cv.height = img.naturalHeight;
           const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -90,66 +125,74 @@ try {
         assert(geometry.cells.every(c => c.count > 20000 && c.margin >= 126 && c.top >= 100 && c.foot < 1100), JSON.stringify(geometry));
         assert(Math.max(...geometry.cells.map(c => c.foot)) - Math.min(...geometry.cells.map(c => c.foot)) <= 3);
       }
-      if (dir === 'south') await checkPicture(key + 'arm-design', 'armour-design.jpg');
-      const prompts = await card.locator('[data-copy]').all();
-      assert.equal(prompts.length, 4);
-      for (const btn of prompts) {
-        const id = await btn.getAttribute('data-copy');
-        const prompt = await page.locator('#' + id).textContent();
-        assert(prompt.length > 70);
+      const prompts = new Set();
+      let local;
+      for (const letter of 'ABCD') {
+        const pass = page.locator('#passes [aria-label^="' + letter + ' "]');
+        await pass.tap();
+        assert.equal(await pass.getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#copy-gear').textContent(), 'Copy prompt ' + letter);
+        assert.equal(await page.locator('#ref-2').isVisible(), letter === 'A');
+        if (letter === 'A' || letter === 'D') {
+          assert.equal(await ref.getAttribute('src'), file);
+          assert.equal(await save.getAttribute('href'), file);
+        } else if (bow) {
+          // B and C share a user-selected result A only within this direction.
+          if (letter === 'B') {
+            assert.equal(await ref.getAttribute('src'), null);
+            await page.locator('#local-image').setInputFiles('public/tools/mannequin/bow-guide-' + dir + '.png');
+            await ref.waitFor();
+            local = await ref.getAttribute('src');
+            assert.match(local, /^blob:/);
+          }
+          assert.equal(await ref.getAttribute('src'), local);
+          assert.equal(await save.getAttribute('href'), local);
+          assert.equal(await save.getAttribute('download'), 'bow-guide-' + dir + '.png');
+        } else {
+          assert(await page.locator('#ref-1').isHidden());
+        }
+        const prompt = await checkPrompt('p-gear');
+        prompts.add(prompt);
         if (motion === 'hit') {
           assert(prompt.includes(directions[dir]));
           assert.match(prompt, /3 columns and 2 rows/);
           assert.match(prompt, /Frames 1 to 3.*top row.*Frames 4 to 6.*bottom row/);
           assert.doesNotMatch(prompt, /one row|sword|magenta/i);
         } else assert.doesNotMatch(prompt, /3 columns and 2 rows/);
-        await btn.tap();
-        await page.waitForFunction(id => document.querySelector('[data-copy="' + id + '"]').textContent === 'Copied', id);
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt);
+        if (bow) {
+          assert(prompt.includes(dir.toUpperCase() + ','));
+          assert.match(prompt, /original coordinates/);
+        }
       }
-      console.log('ok', motion, dir);
+      assert.equal(prompts.size, 4);
+      console.log('ok', motion, dir, 'armor A–D');
     }
   }
-  // Step 8B uses the bow's own five source directions, including NW.
+  await openTask('bow/east', 'bow');
   assert.equal(await page.locator('[data-bow="east"]').getAttribute('aria-pressed'), 'true');
-  await page.locator('#bow-gear > summary').tap();
-  for (const dir of ['east', 'south', 'southwest', 'northwest', 'north']) {
+  for (const dir of bowDirs) {
     await page.locator('[data-bow="' + dir + '"]').tap();
     assert.equal(await page.locator('[data-bow][aria-pressed="true"]').getAttribute('data-bow'), dir);
     await checkPicture('bow-look', dir === 'northwest' ? 'bow-look-northwest.png' : 'hit-look-' + dir + '.png');
     await checkPicture('bow-guide', 'bow-guide-' + dir + '.png');
-    if (dir === 'east') await checkPicture('bow-design', 'armour-design.jpg');
     const sizes = await page.locator('#bow-guide').evaluate(img => [img.naturalWidth, img.naturalHeight]);
     assert.deepEqual(sizes, [3072, 1024]);
-    const buttons = await page.locator('#bow [data-copy]').all();
-    assert.equal(buttons.length, 5);
-    for (const btn of buttons) {
-      const id = await btn.getAttribute('data-copy');
-      const prompt = await page.locator('#' + id).textContent();
-      assert(prompt.includes(dir.toUpperCase() + ','));
-      if (id === 'p-bow') {
-        assert.match(prompt, /1\. Ready.*2\. Full draw.*3\. Release/s);
-        assert.match(prompt, /No arrow/);
-        assert.match(prompt, /3072 × 1024/);
-      } else assert.match(prompt, /original coordinates/);
-      await btn.tap();
-      await page.waitForFunction(id => document.querySelector('[data-copy="' + id + '"]').textContent === 'Copied', id);
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt);
-    }
+    const prompt = await checkPrompt('p-bow');
+    assert.match(prompt, new RegExp('\\b' + dir.toUpperCase() + '\\b'));
+    assert.match(prompt, /1\. Ready.*2\. Full draw.*3\. Release/is);
+    assert.match(prompt, /No arrow/);
+    assert.match(prompt, /3072 × 1024/);
+    assert.equal(await page.locator('#dress-bow').getAttribute('href'), '#bow-armor/' + dir);
     console.log('ok bow', dir);
   }
+  await checkButtons('#bow-refs .btn', 44);
+  await openTask('hit-armor/north', 'hit-armor');
+  await page.locator('#passes [aria-label="A Full steel"]').tap();
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
-  await page.locator('[data-picture="actarm-strip"]').tap();
-  const fig = page.locator('#actarm-strip').locator('..');
-  assert.match(await fig.locator('.copy-result').textContent(), /Tap Save/);
-  assert.equal(await fig.locator('a[download]').getAttribute('href'), 'hit-grid-north.jpg');
-  for (const width of [320, 390, 844, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    assert(await page.evaluate(() => [...document.querySelectorAll('.refs .btn')].every(b => {
-      const r = b.getBoundingClientRect();
-      return r.left >= 0 && r.right <= innerWidth && r.height >= 44;
-    })));
-  }
+  await page.locator('[data-picture="ref-img-1"]').tap();
+  assert.match(await page.locator('#ref-1 .copy-result').textContent(), /Tap Save/);
+  assert.equal(await save.getAttribute('href'), 'hit-grid-north.jpg');
+  await checkButtons('#gear .actions .btn', 42);
   assert.deepEqual(errors, []);
   console.log('ok Save fallback and phone through desktop button sizes');
 } finally {

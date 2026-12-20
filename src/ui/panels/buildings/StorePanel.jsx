@@ -9,7 +9,7 @@ import { storeBrowse, storeMine, storeBuy, storeBid, storeAccept, storeCancel, s
 import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';
 import { dashMinBus } from '@/ui/mobile/dashMinBus.js';   /* v2.3.3481: "List an Item" unfolds the band (goList) */
 import { playIsLandscape } from '@/ui/mobile/playViewport.js';   /* v2.3.3481: ...or opens the column sideways */
-import { cue } from '@/game/eventSounds.js';   /* v2.3.3343: the auction house heard */
+import { cue, noteAcceptedBid } from '@/game/eventSounds.js';   /* v2.3.3343: the auction house heard */
 import { PlayerIcon } from '@/ui/PlayerIcon.jsx';   /* v2.3.2620: the same icon the player list draws */
 import { storeChatBus } from '@/ui/mobile/storeChatBus.js';   /* v2.3.2621 */
 import { StoreChatPanel } from './StoreChatPanel.jsx';   /* v2.3.2621 */
@@ -316,7 +316,11 @@ export function StorePanel(props) {
     setBusy(true);
     const r = await fn();
     setBusy(false);
-    if (r && r.ok) { say(okText, true); setBidFor(null); setBidText(''); if (snd) cue(snd); }
+    if (r && r.ok) {
+      say(okText, true); setBidFor(null); setBidText('');
+      if (snd) cue(snd);
+      if (snd === 'marketSold') noteAcceptedBid();
+    }
     else say((r && r.error) || sayWords(SAY, 'storePanel.saidNo'), false);
     refresh();
   };

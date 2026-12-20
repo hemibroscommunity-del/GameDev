@@ -1,3 +1,4 @@
+import { equipmentNames, identifyWords } from '../../data/identifyWords.js';
 /* Only a type and a silhouette leave the closed seal. Timings are seconds.
  * Rare, Elite and Godly have the same first turn. The last two share a
  * second turn. Only the worker supplies a result. */
@@ -7,9 +8,7 @@ export const landsAt = (grade) => grade === 'rare' ? TURN : 2 * TURN;
 export const holdsFor = (grade) => grade === 'godly' ? 3.5 : grade === 'elite' ? 2 : 1.8;
 export const finishCue = (grade) => grade === 'godly' ? 'revealGodly' : grade === 'elite' ? 'revealElite' : 'revealRare';
 export function itemKind(type) {
-  return ({ sword: 'Sword', greatsword: 'Greatsword', staff: 'Staff', bow: 'Bow',
-    armor: 'Chest armor', legs: 'Greaves', shield: 'Shield', cape: 'Cape', amulet: 'Amulet', jewel: 'Jewel'
-  })[type] || 'Weapon';
+  return Object.hasOwn(equipmentNames, type) ? equipmentNames[type] : equipmentNames.weapon;
 }
 export function shadeIcon(c, img, n) {
   c.clearRect(0, 0, n, n);
@@ -106,7 +105,7 @@ export function paintReveal(c, secs, item, icon, silhouette, still = false) {
     diamond(x, y, w, w * 2, high ? spectrum[i % 6] : seal);
   }
   const type = itemKind(item.itemType || item.kind);
-  const caption = open ? String(item.quality).toUpperCase() : second ? 'ELITE OR BETTER' : 'IDENTIFYING';
+  const caption = open ? String(item.quality).toUpperCase() : second ? identifyWords.elite : identifyWords.action.toUpperCase();
   const banner = c.createLinearGradient(-190, 0, 190, 0);
   banner.addColorStop(0, '#09111c00'); banner.addColorStop(.20, '#09111cf7');
   banner.addColorStop(.8, '#09111cf7'); banner.addColorStop(1, '#09111c00');

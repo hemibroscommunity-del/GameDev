@@ -18,6 +18,15 @@ let _notify = null;
 const bagViews = new Set();
 export const revealBus = {
   onBagChange(fn) { bagViews.add(fn); return () => bagViews.delete(fn); },
+  // The vault receipt can arrive before player_state. Refresh from the
+  // authoritative stack counts, and skip identical echoes while Gear is open.
+  stacksChanged(before, after) {
+    if (!bagViews.size || before === after) return false;
+    const a = before || {}, b = after || {};
+    for (const key in b) if (Object.hasOwn(b, key) && b[key] !== a[key]) return true;
+    for (const key in a) if (Object.hasOwn(a, key) && !Object.hasOwn(b, key)) return true;
+    return false;
+  },
   bagChanged() { for (const fn of bagViews) fn(); },
   /* Called from the socket handler.  Accepts the server's array verbatim. */
   push(list) {

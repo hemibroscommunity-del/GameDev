@@ -1344,6 +1344,10 @@ export function updateArrows(S, deps) {
             var pDmg = S.rpg ? calcWeaponDmg(activeWpn.type || 'greatsword', S.rpg || {}, activeWpn.tierMult || 1, activeWpn) : 10;
             /* Derive element/type early so kill logic can use them */
             var projElem = a.element || (activeWpn === null || activeWpn === void 0 ? void 0 : activeWpn.element1);
+            /* v2.3.7176: the drawing keeps the released shot's gem like
+               the watching phone, even if the shooter has swapped slots.
+               Keep the attack simulation and damage messages unchanged. */
+            var shotArtElem = a._releaseElem !== undefined ? a._releaseElem : a.element !== undefined ? a.element : projElem;
             var isStaffProj = (activeWpn === null || activeWpn === void 0 ? void 0 : activeWpn.type) === 'staff' || a.isSpecial && ((_S$rpg15 = S.rpg) === null || _S$rpg15 === void 0 ? void 0 : _S$rpg15.activeSlot) === 'staff';
             /* v2.3.937: bow arrows nock at the teal grip (S._bowGrip{X,Y},
                published each frame by the bow stand-in) and don't fly until the
@@ -2212,12 +2216,12 @@ export function updateArrows(S, deps) {
                   snap: _snapHere,
                   bolt: !!(a.isStaff || isStaffProj), staff: !!a.isStaff, big: !!a.isSpecial,
                   bigBolt: !!a.big,   /* v2.3.2842: the one-bolt staff special -- its crash runs bigger */
-                  elem: projElem || null,
-                  orbColor: projElem && ELEMENTS[projElem] ? ELEMENTS[projElem].color : '#a78bfa',
+                  elem: shotArtElem || null,
+                  orbColor: shotArtElem && ELEMENTS[shotArtElem] ? ELEMENTS[shotArtElem].color : '#a78bfa',
                   kind: (_hitMat && _hitMat.kind) || 'flesh',
                   snd: hitSoundOf(m.archetype || m.type),   /* v2.3.3001: its voice, as it was when hit */
                   stub: !a.isStaff && !a.isSpecial,
-                  stubColor: projElem && ELEMENTS[projElem] ? ELEMENTS[projElem].color : '#8B6914',
+                  stubColor: shotArtElem && ELEMENTS[shotArtElem] ? ELEMENTS[shotArtElem].color : '#8B6914',
                 };
                 if (!a.isStaff && a.isSpecial && !a.stuckIn && m.alive && m.curHp > 0) {
                   a._landFx = _lfx;   /* it sticks, below; the stuckIn branch lands it */
@@ -2629,7 +2633,7 @@ export function updateArrows(S, deps) {
                too, until it lands (the `_land` branch at the top). */
             if (hit && !a.pierce && !a.stuckIn && !a._land) return false;
             /* Store render-ready element info */
-            a._projElem = projElem;
+            a._projElem = shotArtElem;
             a._isStaffProj = isStaffProj;
             if (a._land) return true;   /* v2.3.2844: no prop stop for a shot that has already hit */
             /* v2.3.2701: the prop stop decided above the loop.  Not for a

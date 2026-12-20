@@ -252,6 +252,7 @@ import { getWeaponHandle } from '../playerAnchors.js';             /* v2.3.1864 
 import { StaffCastFx } from '../staffCastFx.js';                  /* v2.3.2841: the staff cast's charge, release, trail and crash */
 import { STAFF_BIG_BOLT_SCALE } from '@/data/gameSystems.js';     /* v2.3.2842: the one-bolt special's drawn size */
 import { HotArrowFx, HOT_LEN, buildHotArrowArt, hotArrowReady, hotArrowArt, smoulderHeat, smoulderLook } from '../hotArrowFx.js';   /* v2.3.2847: the bow special, white-hot */
+import { ElementAttackFx } from '../elementAttackFx.js';
 import { HitMaterialFx } from '../hitMaterialFx.js';              /* v2.3.2843: what a monster is made of, when it is hit */
 import { burnT0, burnLifeMs } from '@/game/bowVolley.js';           /* v2.3.2848: a volley's arrows smoulder on its clock; v2.3.2849: for its own length */
 
@@ -2773,7 +2774,8 @@ export class EffectsRenderer {
        particles layer (over the entities, under the player, v2.3.2636); behind
        it = the telegraphs layer, under the entities, so a piece thrown behind
        a monster goes behind its body. */
-    this._hitFx = new HitMaterialFx(this.particleLayer, layers.telegraphs || this.particleLayer, { artOf: (id) => monsterBodySprite(id) });   /* v2.3.2929: + the monster's own art, for its remnants */
+    this._weaponMatter = new ElementAttackFx(this.projectileLayer);
+    this._hitFx = new HitMaterialFx(this.particleLayer, layers.telegraphs || this.particleLayer, { matter: this._weaponMatter, artOf: (id) => monsterBodySprite(id) });   /* v2.3.2929: + the monster's own art, for its remnants */
     /* v2.3.2847: the white-hot bow special -- its arrow, heat, aura and sparks
        in one container on top of the projectile layer. */
     this._hotArrow = new HotArrowFx(this.projectileLayer);
@@ -5234,6 +5236,7 @@ export class EffectsRenderer {
     this._updateFootprints(S, now);   /* v2.3.2654: prints in the snow */
     this._updateGatherNodes(S, now);
     this._updateMonsterImpacts(S, now);
+    this._weaponMatter.begin(S.currentZone, now);
     this._updateDebrisBursts(S, now);   /* v2.3.2200: material hit debris */
     this._updatePropMarks(S, now);      /* v2.3.2730: slashes and arrows standing in props */
     this._updateArrowSnaps(S, now);     /* v2.3.2731: one arrow in eight breaks on what it hits */
@@ -5261,6 +5264,7 @@ export class EffectsRenderer {
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
     this._updateProjectiles(S, now);
+    this._weaponMatter.end();
     /* v2.3.2841: after the projectiles, so a bolt fired this frame has
        already been drawn leaving the crystal when its release flash lands. */
     /* Cosmetic, so it must never take the frame down -- but a throw is still
@@ -6407,6 +6411,7 @@ export class EffectsRenderer {
             drawnLenPx: +(ARROW_PINE.lenPx).toFixed(2) };
         }
       }
+      this._weaponMatter.shot(a, _angB, fadeA);
     }
 
     /* Stuck arrows — embedded in monster bodies after a hit.  Drawn
@@ -6551,6 +6556,7 @@ export class EffectsRenderer {
         if (_shotLook && !rp.isSpecial) _shotLook.push({ who: rp.ownerId != null ? String(rp.ownerId) : '?', kind: 'arrow', color: _rElemColor, alpha: +_rFade.toFixed(3), life: rp.life });   /* v2.3.2919 */
         if (rp.isSpecial) { gfx.circle(rp._renderX, rp._renderY, 9); gfx.stroke({ color: 0xfff2a8, width: 2, alpha: 0.55 }); }
       }
+      this._weaponMatter.shot(rp, rp.ang + bend, _rFade);
     }
 
     this._reapPropArrows();   /* v2.3.2730 */
@@ -10075,7 +10081,7 @@ export class EffectsRenderer {
       const _mysteryHere = !!l.mystery
         || (l.armor && l.armor.some((a) => a && a.mystery));
       const _rareStr = l.armor && l.armor.length
-        ? l.armor.map(a => a?.mystery ? (armorIconKey(a) === 'legsIron' ? 'Greaves ?' : 'Chest armor ?') : a?.name || 'Armor').join(' + ')
+        ? l.armor.map(a => a?.mystery ? itemKind(armorIconKey(a) === 'legsIron' ? 'legs' : 'armor') + ' ?' : a?.name || 'Armor').join(' + ')
         : (l.gem ? 'Rare Gem' : null);
       if (_rareStr) {
         /* A mystery pulses faster and harder than a plain rare drop — the
@@ -14839,6 +14845,7 @@ export class EffectsRenderer {
       const elapsed = now - (o._swingTs || 0);
       if (!isMelee || elapsed < 0 || elapsed >= SWORD_SWING_MS) continue;
       const ang = (typeof o._swingAng === 'number') ? o._swingAng : 0;
+      this._weaponMatter.swing(o._swingElem, o.renderX ?? o.x, o.renderY ?? o.y, ang, elapsed, SWORD_SWING_MS, o._swingSpecial);
       /* v2.3.1396: painted crescent for a remote SPECIAL swing — placed
          before the facing gates below so it shows on every aim angle
          (same rule as the local slash in _updateSwordSwing). */
@@ -15496,6 +15503,8 @@ export class EffectsRenderer {
     if (this.slashSprite) this.slashSprite.visible = false;
     if (!S || !S._swordSwinging || !S.player || !this.swordSprite) return;
     if (this._selfCorpse) return;   /* v2.3.2281: no swing on a corpse */
+    const _cutDir = swordCutDir(S);
+    this._weaponMatter.localSwing(S, now - (S.swingTimer || now), SWORD_SWING_MS, _cutDir);
     /* v2.3.1396: painted crescent over the special swing — placed before
        the facing gate below, so the slash shows on EVERY aim direction
        (the stand-in body only exists for its authored facings, but the
@@ -15533,7 +15542,6 @@ export class EffectsRenderer {
        first.  No new pose: each is a pair of facing and frames the game
        already draws.  Your own swing only (the others' relay carries no
        turn); the look before this with the feel off. */
-    const _cutDir = swordCutDir(S);
     let _cutBack = false;
     if (_cutDir && _cutDir !== (fmap[1] ? 1 : -1)) {
       if (fmap[0] === 'east') _cutBack = true;
@@ -18070,6 +18078,7 @@ export class EffectsRenderer {
     if (this._splatPool) this._splatPool = destroySpritePool(this._splatPool, null);
     /* v2.3.2843: the material hit reaction's pieces (pooled; since v2.3.3152
        the pools' sprites are destroyed here too, not only hidden) */
+    this._weaponMatter.clear();
     if (this._hitFx) this._hitFx.clear();
     /* v2.3.2760: and the cook's smoke puffs. */
     if (this._cookSmoke) this._cookSmoke = destroySpritePool(this._cookSmoke, 'sp');

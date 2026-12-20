@@ -6250,6 +6250,10 @@ body:has([data-levelup-kind]) .bt-kb-hints{display:none}
    is up; the lesson is untouched (its hit-test skips [data-coach]) and comes
    back when the window goes.  None of its controls is inside a window.
    TRAPS §220; mp-questcoach, mp-deskreach 4. */
+/* The offer can open between coach updates. Hide the previous guide
+   on the same frame so it cannot flash over the new quest card. */
+body:has(.bt-qoffer) [data-coach],
+body:has(.bt-qoffer) [data-guide-arrow],
 body:has(.bt-inspect) [data-coach],
 body:has([data-daily-rewards]) [data-coach],
 body:has([data-shop-panel]) [data-coach],
@@ -9198,3 +9202,13 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
   .bt-fishcard-line{font-size:15px}
   .bt-fishcard-sub{font-size:13px;margin-top:2px}
 }
+
+/* v2.3.6558 · Only a directed sword drag reveals the right stick. */
+.bt-rjoy-base[data-sword-aim="1"] .bt-pad-face {opacity:.22}
+.bt-rjoy-base[data-sword-aim="1"] .bt-rjoy-knob {
+  z-index:5!important; border-radius:50%; background:radial-gradient(circle at 40% 28%,#525d68,#1b212b 70%);
+  box-shadow:inset 0 0 0 2px #e6bd75, inset 0 0 0 4px #111820, 0 3px 6px #090c11ad;
+}
+.bt-rjoy-base[data-sword-aim="1"] .bt-rjoy-knob .bt-rjoy-icon {display:none!important}
+.bt-rjoy-base[data-sword-aim="1"] .bt-rjoy-knob .bt-rjoy-aim {display:block!important;opacity:1;color:#fff3cb}
+.bt-rjoy-base[data-sword-aim="1"] [data-rod="R"] {z-index:3!important;background:#eac58099}

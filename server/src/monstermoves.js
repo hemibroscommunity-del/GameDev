@@ -50,6 +50,7 @@
  * can do this; the flags ride the caps (liveops.js), so a phone also reads a
  * kind's switch there.
  */
+import { fieldNumber, fieldPattern, containsPart } from './fieldcombos.js';
 import { WHEEL_ZONE } from './wheelzone.js';
 import { slideMove } from './props.js';
 
@@ -264,6 +265,7 @@ export const monsterMoveMethods = {
   /* the move in flight's own numbers (null if its switch was thrown) */
   _moveInFlight(m) {
     if (!m || !m._mvKind) return null;
+    if (m._mvAim?.beats && !this._moveKindOn('fieldmoves')) return null;
     return this._movesFor(m).find((mv) => mv.kind === m._mvKind) || null;
   },
 
@@ -372,6 +374,27 @@ export const monsterMoveMethods = {
      From the aggro branch, with a live target in hand, ABOVE the kits and the
      basic swing (index.js): a move outranks a kit, which outranks a jab.
      Returns true when one began. */
+  /* A signature occupies the combo's slot, including its cooldown and
+     parry rules. No new attack clock. The generic family still handles
+     tier one, quest subjects, other distances and the rollback. */
+  _maybeStartFieldCombo(zoneId, m, nearest, now) {
+    if (zoneId !== WHEEL_ZONE || !(m.tier >= 2) || m._mvPhase || m._tgPhase ||
+        m._bwUntil || m._burPhase || m._burstUntil || m._projImpactAt ||
+        now <= (m.atkCd || 0) || now < (m._mvGapAt || 0) || now < (m._mvCd?.combo || 0) ||
+        !nearest || nearest.extracting || !this._moveKindOn('fieldmoves') || !this._moveKindOn('monstercombo')) return false;
+    const ps = this.playerState[nearest.id];
+    if (!ps || ps.z !== zoneId || ps.dead || ps.dying || ps.disconnected || ps._spar) return false;
+    const dx = ps.x - m.x, dy = ps.y - m.y;
+    if (!(dx * dx + dy * dy <= 145 * 145)) return false;
+    const id = fieldNumber(m, ps._quests);
+    if (!id) return false;
+    const combo = this._movesFor(m).find(mv => mv.kind === 'combo');
+    if (!combo) return false;
+    const cast = fieldPattern(id, m, ps);
+    if (!m._mvCd) m._mvCd = Object.create(null);
+    return this._startMove(zoneId, m, combo, nearest.id, ps, now, cast);
+  },
+
   _maybeStartMove(zoneId, m, nearest, now) {
     if (m._mvPhase || m._tgPhase || m._bwUntil) return false;
     /* the cheap refusals first: this runs every tick for every monster in a fight */
@@ -397,7 +420,7 @@ export const monsterMoveMethods = {
     return false;
   },
 
-  _startMove(zoneId, m, mv, pid, ps, now) {
+  _startMove(zoneId, m, mv, pid, ps, now, cast) {
     m._mvKind = mv.kind;
     m._mvPhase = 'windup';
     m._mvUntil = now + mv.windupMs;
@@ -407,7 +430,17 @@ export const monsterMoveMethods = {
     m._attackingUntil = Math.max(m._attackingUntil || 0, now + 100);
     if (typeof this._sigOnWindup === 'function') this._sigOnWindup(pid, m, now);   /* the reflex clock (botsig.js), as a kit's */
     const ex = { ms: mv.windupMs };   /* proto-ok: fixed-field payload struct */
-    if (mv.kind === 'combo') {
+    if (cast) {
+      // Older clients get an enclosing circle. New clients receive each
+      // footprint up front, even the third seed and the second cross.
+      m._mvAim = cast;
+      m._mvUntil = now + cast.beats[0][0];
+      ex.ms = cast.beats[cast.beats.length - 1][0];
+      ex.beats = cast.beats;
+      if (cast.guard) ex.guard = cast.guard;
+      ex.radius = cast.radius;
+      ex.shape = 'ring';
+    } else if (mv.kind === 'combo') {
       /* the whole combo drawn at once, round the monster (`follow`: the ring
          goes where it is shoved): the second strike is on the ground from
          the start, windup + gap ahead */
@@ -485,6 +518,7 @@ export const monsterMoveMethods = {
       m._attackingUntil = Math.max(m._attackingUntil || 0, now + 100);
       return true;
     }
+    if (m._mvAim?.beats) return this._fieldStrike(zoneId, m, mv, now);
     if (mv.kind === 'combo') return this._comboStrike(zoneId, m, mv, now);
     if (mv.kind === 'stomp' || mv.kind === 'quake') return this._ringStrike(zoneId, m, mv, now);
     if (mv.kind === 'charge') {
@@ -525,6 +559,42 @@ export const monsterMoveMethods = {
       out.push(pid);
     }
     return out;
+  },
+
+  _fieldStrike(zoneId, m, mv, now) {
+    const cast = m._mvAim;
+    const beat = cast.beats[m._mvStep];
+    // One pass through the room per beat. Intersecting strips do not
+    // double-charge a shield or deal stacked hits on the same frame.
+    const reached = this._moveReach(zoneId, m, mv, cast.x, cast.y, cast.radius, cast, now)
+      .filter(pid => {
+        const p = this.playerState[pid];
+        for (let i = 1; i < beat.length; i++) {
+          if (containsPart(beat[i], p.x - cast.x, p.y - cast.y)) return true;
+        }
+        return false;
+      });
+    if (cast.id === 15 && reached.length > 1) {
+      // Hooktail catches the first body in the line. A shield protects
+      // someone behind it.
+      const depth = id => this.playerState[id].x * cast.u + this.playerState[id].y * cast.v;
+      reached.sort((a, b) => depth(a) - depth(b));
+      reached.length = 1;
+    }
+    const step = ++m._mvStep;
+    const mult = mv.dmgMult * (cast.beats.length === 1 ? 1.3 : cast.beats.length === 3 ? .6 : .9);
+    for (const pid of reached) this._moveHit(zoneId, m, mv, pid, cast, mult);
+    this._monsterAbilityEvent(zoneId, m, 'combo', 'execute', {
+      radius: beat[1][2], hit: reached.length > 0, ax: cast.x + beat[1][0], ay: cast.y + beat[1][1], step,
+    });
+    if (!m._mvPhase) return true;   // Broken by a parry.
+    if (step === cast.beats.length) this._endMove(m, mv, now);
+    else {
+      m._mvPhase = 'strike';
+      m._mvUntil = Math.max(now + 1, m._mvUntil + cast.beats[step][0] - beat[0]);
+      m._attackingUntil = Math.max(m._attackingUntil || 0, now + 100);
+    }
+    return true;
   },
 
   /* a combo's strike: everyone in the ring round the monster, where it

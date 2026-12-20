@@ -259,9 +259,25 @@ export function requestTapAttack(S, now) {
   return true;
 }
 
+// Only tag the request made by this gesture. A refused press leaves the queue alone.
+export function tagSwordTap(S, now, zone, angle) {
+  const tap = S._tapAtk;
+  if (!tap || tap.done || tap.at !== now) return;
+  tap.swordZone = zone;
+  if (angle == null) tap.swordCenter = true;
+  else tap.swordAngle = tap.ang = angle;
+}
+
 /** Is the tap's attack still waiting for the loop to take it? */
 export function tapAttackWaiting(S, now) {
   var t = S && S._tapAtk;
+  // A sword flick buffered behind cooldown cannot turn into a ranged shot
+  // after a swap, or carry an attack through a zone transition or death.
+  if (t && !t.done && (t.swordCenter || t.swordAngle != null) &&
+      (!S.rpg || (S.rpg.activeSlot || 'melee') !== 'melee' || t.swordZone !== S.currentZone ||
+       S._zoneLoading || S._dying || S.rpg.hp <= 0)) {
+    tapAttackDone(S, now, 'cancel');
+  }
   return !!t && !t.done && now < t.until;
 }
 

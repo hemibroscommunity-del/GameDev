@@ -19,7 +19,7 @@
  * the shirt's colour a multiply over the piece (the sprite's tint: the plates
  * are a grey, the tee a grey tint base). His swing uses its own stand-in
  * and equipment loader in newBroSwingFx.js (v2.3.7169). His six hit poses
- * use the same loader and skin treatment as his run. His tee supports colour only, without a print or pattern.
+ * use the same loader and skin treatment as his run. Printed tees use the portrait compositor on the matching sheet.
  *
  * v2.3.7165: HIS RUN WEARS THEM TOO (the owner, of the standing: "Yeah those
  * look good", then offered the run or the roll next: "Run").  The mannequin
@@ -37,7 +37,11 @@
  * his standing is (15 pictures of 128).  With the switch off nothing here
  * loads or draws.
  */
-import { NEWBRO } from './newBro.js';
+import { NEWBRO, newBroSwingSheet } from './newBro.js';
+import { LOOK_IDLE_MS } from './newBroLook.js';
+import { composeShirt } from './playerDecal.js';
+import { artHash } from './traits/playerArt.js';
+import { releaseFrames } from './releaseCanvasTexture.js';
 import { FACINGS as HIT_FACINGS } from './newBroHit.js';
 import { LAYERS, FACINGS, RUN_FACINGS } from './newBroGear.js';
 import { framesOf, SPRITE_VERSION } from './playerSprites.js';
@@ -167,4 +171,51 @@ export function newBroArmsFrame(dir, look) {
 
 if (typeof window !== 'undefined' && NEWBRO) {
   window.__btNewBroGear = () => ({ layers: LAYERS, facings: FACINGS, runFacings: RUN_FACINGS, hitFacings: HIT_FACINGS, held: Object.keys(_got), ..._stats });
+}
+
+// Printed tees are shared by design, facing and motion. A plain tee never
+// allocates here. Keep active sheets while visible, just as for body looks.
+const prints = new Map();
+const PRINT_CAP = 24;
+export function newBroShirtFrame(item, pose, dir, index, look, swing) {
+  if (!item || item === 'none' || !look || (!look.art && !look.pattern)) return null;
+  const path = (pose === 'stand' ? '' : (pose === 'jog' ? 'run' : pose) + '-') + dir;
+  const key = [path, look.art && artHash(look.art), look.pattern?.id, look.pattern?.colorIdx,
+    look.tint, !!look.mirror].join('/');
+  const now = performance.now();
+  let entry = prints.get(key);
+  if (!entry) {
+    if (prints.size >= PRINT_CAP) {
+      let oldest = null;
+      for (const candidate of prints.values()) {
+        if (now - candidate.used > LOOK_IDLE_MS && (!oldest || candidate.used < oldest.used)) oldest = candidate;
+      }
+      if (!oldest) return null;
+      prints.delete(oldest.key);
+      releaseFrames(oldest.frames);
+    }
+    entry = { key, used: now };
+    prints.set(key, entry);
+    entry.loader = loadSetLater({
+      files: { frames: newBroGearUrl('shirt', path) + '?v=' + (swing ? swing.ver : SPRITE_VERSION) },
+      into: entry,
+      load: (url) => loadWebpOrPng(url).then((img) => {
+        if (prints.get(key) !== entry || entry.frames) return null;
+        const sh = swing && newBroSwingSheet(dir);
+        const cv = composeShirt(img, img.height, sh ? { ...look, frameW: sh.w } : look);
+        if (sh) return swing.slice(cv, sh.w, sh.h, sh.n, 'newswing-' + dir + '-print');
+        const frames = framesOf(cv, pose, dir);
+        cv.width = 0;
+        frames.forEach((t, i) => {
+          delete t._btNewBro;
+          t._btNewBroGear = 'shirt-' + path + (pose === 'stand' ? '' : '-' + i);
+        });
+        return frames;
+      }),
+    });
+  }
+  entry.used = now;
+  entry.loader.ensure();
+  const frames = entry.frames;
+  return frames?.length ? frames[((index % frames.length) + frames.length) % frames.length] : null;
 }

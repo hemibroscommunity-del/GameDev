@@ -2802,6 +2802,7 @@ export function setupWebSocket(ctx) {
               if (typeof msg.payload.goldBars === 'number') {
                 S.rpg.goldBars = msg.payload.goldBars;
               }
+              const beforeItems = S.rpg.inventory;
               if (msg.payload.inventory && typeof msg.payload.inventory === 'object') {
                 S.rpg.inventory = _objectSpread({}, msg.payload.inventory);
               }
@@ -3166,7 +3167,8 @@ export function setupWebSocket(ctx) {
                  A chest's or a forge's piece whose answer was lost is in the
                  bag on the next state.  `?gearadopt=0`: as before. */
               const newPieces = adoptStateGear(S, msg.payload, getEquip, sw('gearadopt'));
-              if (newPieces || (S.rpg.weaponStash?.length || 0) !== oldCount) revealBus.bagChanged();
+              if (newPieces || (S.rpg.weaponStash?.length || 0) !== oldCount ||
+                  revealBus.stacksChanged(beforeItems, S.rpg.inventory)) revealBus.bagChanged();
               /* Quest state mirror (slice 17).  Worker is authoritative
                  for chain progression + reward grants.  Quest completion
                  criteria (kill counts / item drops / NPC dialog) still

@@ -64,7 +64,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -104,6 +104,7 @@ import { getHatColor, getColoredHatTextures, coloredHatReady } from '../traits/h
 import { getFacialHairColor, getColoredFacialHairTextures, coloredFacialHairReady } from '../traits/facialHairColorCatalog.js';
 import { getShirt } from '../traits/shirtCatalog.js';
 import { getShirtColor, shirtFill } from '../traits/shirtColorCatalog.js';
+import { newBroShirtFrame } from '../newBroGearSheets.js';
 import { getGearFrame, getGearFramePhased, getShirtLookFrame, drawGearFrame, loadCroppedStrip, subTexture, frameBounds, packTrimmed, preloadBeltSheets, gearSheetLoad } from '../gearSheets.js';   /* v2.3.1938; v2.3.1941 renamed — it bakes colour + pattern + print now */
 import { gearDrawFrame, gearDrawFramePhased, gearPieceFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers; v2.3.7165: + the piece drawn (his, ?newbro=1) */
 import { gearNumbersKey } from '../gearNumbers.js';   /* v2.3.5000: the bakes read the armour's numbers */
@@ -1614,8 +1615,7 @@ function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, b
   const colored = getColoredEyeStyleTextures(esId, esColorId);
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex };
   const tune = (entry && entry.meta && entry.meta.poseFit) ? null : hairPoseTune(pose, dir);
-  /* v2.3.7165: ?newbro=1 -- no eye style on his run or standing: painted for today's face (newBro.js); no entry hides it */
-  _placeTrait(display._eyeStyleSprite, newBroDrawn(pose, display) ? null : entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
+  _placeTrait(display._eyeStyleSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
 /* ═══ v2.3.2682: SPECIES (the monkey) ═══
    Eyewear's twin with two additions, both data (speciesArt.js,
@@ -1880,7 +1880,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
   if (!spr) return;
   const back = display._capeBackSprite || null;              /* v2.3.2186 */
   const sb = display._spriteBody;
-  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose] || newBroDrawn(pose, display));   /* v2.3.7165: ?newbro=1 -- a cape is fitted to today's standing: none over his */
+  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose]);
   const tex = off ? null : getCapeTexture(capeId, dir);
   /* ═══ v2.3.2516: THE SOUTH BLOCK IS STILL A BODY ═══
    * Owner (backlog triage 2026-09-14, art item 9): "no cape on the south shield
@@ -1971,12 +1971,19 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
    * while the body moves under it.
    * Mirrored facings flip the X term, for the same reason the body's own
    * scale.x carries its sign. */
-  const nowTop = _lookupBodyTop(pose, dir, frameIdx);
+  const nowTop = _lookupBodyTop(newBroKeyPose(pose, display), dir, frameIdx);
   const standTop = _lookupBodyTop('stand', dir, 0);
+  const painted = newBroDrawn(pose, display);
+  const turn = newBroHitHead(pose, dir, frameIdx, display);
   let dx = 0, dy = 0;
   if (nowTop && standTop) {
-    dx = (nowTop[0] - standTop[0]) * Math.abs(spr.scale.x) * (mirror ? -1 : 1);
-    dy = (nowTop[1] - standTop[1]) * Math.abs(spr.scale.y);
+    // Fit to the same crown as headwear. The cape art includes the full
+    // standing frame, so scale about its original crown, not the frame centre.
+    const fit = painted ? newBroHeadFit(newBroKeyPose(turn ? 'stand' : pose, display), dir) : 1;
+    dx = (nowTop[0] - 128 - (standTop[0] - 128) * fit) * Math.abs(spr.scale.x) * (mirror ? -1 : 1);
+    dy = (nowTop[1] - 128 - (standTop[1] - 128) * fit) * Math.abs(spr.scale.y);
+    spr.scale.x *= fit;
+    spr.scale.y *= fit;
   }
   /* v2.3.2024: swing it from the shoulders while running.  The anchor moves off
      centre so the rotation pivots there, and y is compensated by the same
@@ -1991,7 +1998,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      matching entry. A cape one pixel out of place is a bug you can see; a
      cape at NaN is a bug that looks like the feature was never built. */
   const _tuneDx = Number(tune.dx) || 0;
-  const jogging = (pose === 'jog');
+  const jogging = pose === 'jog' && (!painted || split);
   /* THE PANELS' motion: the tilt and the slide, exactly as tuned in
      v2.3.2024-2127.  Nothing about these two numbers changes. */
   const panelTilt = jogging ? (tune.tilt * (mirror ? -1 : 1)) : 0;
@@ -2041,7 +2048,10 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      are arguments. */
   const seat = (s, tiltVal, slideVal) => {
     s.scale.x = spr.scale.x; s.scale.y = spr.scale.y;
-    if (s.anchor.y !== tune.pivotY) s.anchor.set(0.5, tune.pivotY);
+    if (turn && split && s !== back && nowTop && standTop) {
+      return newBroSeatHood(s, sb, turn, mirror, nowTop, standTop, DISPLAY_DS);
+    }
+    if (s.anchor.y !== tune.pivotY || s.anchor.x !== 0.5) s.anchor.set(0.5, tune.pivotY);
     if (s.rotation !== tiltVal) s.rotation = tiltVal;
     s.x = sb.x + dx + slideVal;
     s.y = sb.y + dy - (0.5 - tune.pivotY) * drawnH;
@@ -2125,13 +2135,13 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       });
       if (_lt) { tex = _lt; _shirtBaked = true; }
     }
-    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook && !tex._btNewBroGear) {
+    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook) {
       /* Mirroring never changes WHICH side shows: every mirror pair stays in
          the same hemisphere (east/west and southwest/southeast are both front,
          northeast/northwest both back), so the base dir decides the side and
          the mirror flag only pre-flips the print. */
       const _L = display._shirtLook;
-      const dressed = getShirtLookFrame(item, _gPose, dir, _gFrame, {
+      const dressed = (tex._btNewBroGear ? newBroShirtFrame : getShirtLookFrame)(item, _gPose, dir, _gFrame, {
         art: _L.art ? _L.art[sideForDir(dir)] : null,
         pattern: _L.pattern, tint: _L.tint, mirror: display._shirtArtMirror,
       });
@@ -7830,8 +7840,7 @@ export class EntityRenderer {
     /* v2.3.2989: in the Wheel its monsters' looks load as you walk toward
        them (wheelMonsterArt.js): which are wanted, loaded and let go is
        decided here, before any monster is drawn */
-    wheelArtTick(S, monsters, now);
-    if (field) field.fieldTick(S, monsters, now);
+    wheelArtTick(S, monsters, now, field?.fieldTick, this.monsterDisplays);
     const _artOn = wheelArtOn(S.currentZone);
     let _artWait = 0;
     const SLIME_DEATH_MS = 400; /* v7 sprite: 15-frame burst (windup pre-trimmed in
@@ -7939,7 +7948,7 @@ export class EntityRenderer {
          how long they wait says whether the loads keep ahead of you. */
       if (field && !m.alive && (m._paintedFinished || field.fieldDefeat(m, this.monsterDisplays.get(m.id), now, activeIds))) continue;
       if (field && m.alive && m._paintedFinished) m._paintedFinished = false;
-      if (_artOn && !wheelArtReady(arch)) {
+      if (_artOn && !wheelArtReady(arch) && !field?.fieldReady(S, m, this.monsterDisplays.get(m.id), now)) {
         const _ad = this.monsterDisplays.get(m.id);
         if (_ad) {
           if (_ad._deathFx) clearMonsterDeath(_ad);
@@ -12444,7 +12453,7 @@ export class EntityRenderer {
        same predicate or the sprite faces the target while the movement code
        does not.  A bare lock is automatic now — see targeting.engagedStance. */
     const lockFacing = bodyFacesLock(S);   /* v2.3.6551: the same rule as _lkFace (game/lockFace.js) */
-    const aimAttackActive = S._aimAngle != null && (lockFacing || S._backpedaling || (!isMoving && S.autoAttack));
+    const aimAttackActive = S._aimAngle != null && ((S._swordPress && S._swordPress.angle != null) || lockFacing || S._backpedaling || (!isMoving && S.autoAttack));
     /* useAimDirection drives the slowed + reverse jog animation —
        still want it true during a swing window so the legs stay in
        sync with the attack-locked body. */

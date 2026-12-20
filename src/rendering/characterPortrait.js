@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadePaintedItem } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -60,7 +60,8 @@ import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept 
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
-import { newBroMenuImage } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
+import { detailBody } from './newBroDetails.js';
+import { newBroMenuImage, menuRoles } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
 import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, NEWBRO_FISTS_HI, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, his beard and his fist over the grip (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
@@ -257,6 +258,18 @@ function loadBodyTops() {
 /* ── recolor helpers (return a 256-canvas) ──
    Body (skin + pants + shoes) reuses playerSkins.recolorBodyToCanvas so the
    preview matches the in-game recolor exactly. */
+// Use the same scratch canvas as the original recolour. The four in-game
+// colour caches keep the resulting texture as an image, like the base art.
+export function shadePaintedItem(img, id, target) {
+  if (!target) return img;
+  const cv = recolorHairToCanvas(img, null);
+  const ctx = cv.getContext('2d');
+  const p = ctx.getImageData(0, 0, cv.width, cv.height);
+  shadeItemPixels(p.data, id, target);
+  ctx.putImageData(p, 0, 0);
+  return cv;
+}
+
 export function recolorHairToCanvas(img, hairColor, refOverride) {
   const cv = document.createElement('canvas');
   cv.width = img.width; cv.height = img.height;
@@ -611,13 +624,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   /* ═══ v2.3.7165: ?newbro=1, HIS STANDING (card ART; newBro.js newBroPortrait) ═══
      The figure is his standing as the world draws it: his own picture (the
      menus' 256 copy) on his crown and feet, the head pieces sized by his
-     head, a weapon in his fist; the pieces fitted to today's standing frame
-     (today's recolour, the shirt, the armour, the cape, the drawings, the
-     eye style, the species) not loaded and not drawn, as the world leaves
-     them off him; his picture comes in your skin, trousers and boots, as
-     the world's (_newBroBody: newBroLook.js), and his own armour and tee
-     where laid in (newBroGearSheets.js; WORN ARMOUR below).  Off, not a
-     byte of this changes. */
+     head, and the same eye, ink and clothing choices as the world. */
   const _nb = newBroPortrait(opts);
   const hair = paintedTraitId('hair', _hairWorn, _nb);
   const headwear = paintedTraitId('headwear', _hatWorn, _nb);
@@ -628,8 +635,8 @@ export async function drawCharacterPortrait(canvas, opts) {
   const wantFh = facialHair && facialHair !== 'none';
   const wantHw = headwear && headwear !== 'none';
   const wantEw = eyewear && eyewear !== 'none';   /* v2.3.2361 */
-  const wantEs = !_nb && eyeStyle && eyeStyle !== 'none';   /* v2.3.2643; v2.3.7165 not on him */
-  const wantSp = !_nb && species && species !== 'none';   /* v2.3.2682; v2.3.7165 not on him */
+  const wantEs = eyeStyle && eyeStyle !== 'none';
+  const wantSp = species && species !== 'none';
   /* v2.3.2645: hoisted above the batch below, which now needs it -- the eye
      colour drives the STYLE's recolour as well as the painted-in iris (see
      eyeStyleColorCatalog.js: one control, not two).  Still read again at its
@@ -651,8 +658,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      plate silhouette is not a strict superset of the tee's. */
   /* v2.3.7165: on him, none of today's pieces (fitted to today's standing) but his
      own where laid in (newBroGearSheets.js: greaves, a plate, a tee), from their
-     menus' 256 copies, coloured as today's below (the metal's multiply; the tee's
-     colour, no pattern or print on his yet) */
+     menus' 256 copies, coloured and printed below. */
   const _g = gear || {};
   const _his = (slot, it) => !_nb || (newBroGearHas(slot, DIR) && !!gearArtSafe(slot, it));
   const _wornChest = (_g.chest && _g.chest !== 'none' && _his('chest', _g.chest)) ? _g.chest : null;
@@ -721,6 +727,10 @@ export async function drawCharacterPortrait(canvas, opts) {
        the world recolours them (speciesArt.js). */
     wantSp ? speciesCanvases(species, skin).catch(() => null) : null,
   ]);
+  // If a damaged or stale sheet has no palette, keep drawing tools usable.
+  if (_nb && opts?.reportGrids && !menuRoles.has(bodyImg)) {
+    return drawCharacterPortrait(canvas, { ...opts, todaysBody: true });
+  }
   const crown = (_nb && newBroStandTop(DIR)) || (bodyTops && bodyTops[`stand-${DIR}-0`]) || [FRAME / 2, 33];   /* v2.3.7165: his crown */
   /* v2.3.7165: his feet row (newBroStand.js ROWS), where FOOT_ROW is today's */
   const _footRow = _nb ? newBroRows('stand', DIR).feet : (FOOT_ROW[DIR] || 221);
@@ -759,7 +769,16 @@ export async function drawCharacterPortrait(canvas, opts) {
      the local player's equip screen live for free while an inspect card of
      SOMEONE ELSE cannot borrow your cape -- the v2.3.1930 eye-colour lesson. */
   const _capeId = (opts && opts.cape !== undefined) ? opts.cape : getCape();
-  const _wantCape = !_nb && !!(_capeId && _capeId !== 'none');   /* v2.3.7165: no cape on him (the world's _placeCape) */
+  const _wantCape = !!(_capeId && _capeId !== 'none');
+  // Both panels and the hair mask are registered to the old standing crown.
+  // Anchor the whole set to the new crown, at the same scale as headwear.
+  const capeOrigin = _nb && bodyTops?.[`stand-${DIR}-0`];
+  const drawCape = (target, img) => {
+    const x = capeOrigin ? crown[0] - capeOrigin[0] * _hf : 0;
+    const y = capeOrigin ? crown[1] - capeOrigin[1] * _hf : 0;
+    const size = capeOrigin ? FRAME * _hf : FRAME;
+    target.drawImage(img, 0, 0, FRAME, FRAME, x, y, size, size);
+  };
   const _capeSplit = _wantCape && CAPE_SPLIT_DIRS.includes(DIR);
   const [wpnImg, shieldImg, capeImg, capeHoodImg, capeHoodMaskImg] = await Promise.all([
     _wpnUrl ? loadImage(_wpnUrl).catch(() => null) : null,
@@ -921,7 +940,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      the figure reads as a slab.  On north / northeast there is no hood frame,
      the full garment is this one layer, and drawing it BEHIND is wrong -- see
      the front-side draw further down, which handles that case. */
-  if (capeImg && _capeSplit) ctx.drawImage(capeImg, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
+  if (capeImg && _capeSplit) drawCape(ctx, capeImg);
   /* v2.3.1928: eye colour.  The portrait is where this feature actually reads
      -- the world figure is ~77px tall, so the iris is about one screen pixel
      there, and this draws at the full 256 frame.
@@ -999,6 +1018,11 @@ export async function drawCharacterPortrait(canvas, opts) {
     _bodyKeep.delete(_bodyKey);
     if (_stillThere(_kept)) { _bodyKeep.set(_bodyKey, _kept); _bodyCv = _kept.cv; _portraitStats.bodyKept++; }
     else { _portraitStats.bodyEmptied++; try { _kept.cv.width = 0; _kept.cv.height = 0; } catch (e) { /* gone */ } }
+  }
+  if (_nb && (_bodyArt || wantEs || eyeColorTarget(_eyeId))) {
+    _bodyCv = detailBody(bodyImg, menuRoles.get(bodyImg), 'stand', DIR, {
+      art: _bodyArt && { ..._bodyArt, mirror: !!_mirror }, style: !!(esImg && esMeta), iris: eyeColorTarget(_eyeId),
+    });
   }
   if (!_bodyCv && !_nb) {   /* v2.3.7165: not on him: his picture comes in its look (_newBroBody) */
     _bodyCv = recolorBodyToCanvas(bodyImg, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes), null, FRAME,
@@ -1108,7 +1132,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     }
   };
   if (_wpnBehind) _drawWeapon();   /* v2.3.7165: behind him */
-  ctx.drawImage(_nb ? bodyImg : _bodyCv, 0, 0);   /* v2.3.7165: his picture, 256 as today's sheet */
+  ctx.drawImage(_bodyCv || bodyImg, 0, 0);   /* v2.3.7165: his picture, 256 as today's sheet */
   /* ═══ v2.3.2986: WHERE THIS FIGURE STANDS, FOR A FIGURE DRAWN ELSEWHERE ═══
      StatDemo's hero plays his ATTACKS from frames the world's own stand-in
      renderer photographs (fighterCapture.js), and between them stands as this
@@ -1145,7 +1169,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      canvas back into a cell. */
   if (opts && opts.reportGrids) {
     try {
-      canvas.__btGrids = (_bodyCv && _bodyCv.__btGrids) || null;   /* v2.3.7165: no body canvas for his */
+      canvas.__btGrids = (_bodyCv && _bodyCv.__btGrids) || null;
       const _m = ctx.getTransform();
       canvas.__btGridXform = { a: _m.a, b: _m.b, c: _m.c, d: _m.d, e: _m.e, f: _m.f };
     } catch (e) { /* no DOMMatrix (very old Safari): the caller falls back */ }
@@ -1184,8 +1208,8 @@ export async function drawCharacterPortrait(canvas, opts) {
        touched -- the same arrangement the body regions have. */
     const _shirtRep = (opts && opts.reportGrids) ? [] : null;
     const layer = composeShirt(shirtUp, FRAME, {
-      tint: shirtColor || null, pattern: _nb ? null : parsePattern(_shirtPat, 'shirt'),   /* v2.3.7165: his tee, its colour only */
-      art: _nb ? null : _art, mirror: false, report: _shirtRep,
+      tint: shirtColor || null, pattern: parsePattern(_shirtPat, 'shirt'),
+      art: _art, mirror: _nb && !!_mirror, report: _shirtRep,
     });
     ctx.drawImage(layer, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
     if (_shirtRep && _shirtRep.length) {
@@ -1291,7 +1315,7 @@ export async function drawCharacterPortrait(canvas, opts) {
          thing it exists to show. */
       const hctx = hairCv.getContext('2d');
       hctx.globalCompositeOperation = 'destination-in';
-      hctx.drawImage(capeHoodMaskImg, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
+      drawCape(hctx, capeHoodMaskImg);
     }
     ctx.drawImage(hairCv, 0, 0);
   }
@@ -1305,7 +1329,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      hood frame exists precisely on the facings that split. */
   {
     const _capeFront = _capeSplit ? capeHoodImg : capeImg;
-    if (_capeFront) ctx.drawImage(_capeFront, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
+    if (_capeFront) drawCape(ctx, _capeFront);
   }
   /* v2.3.2643: the eye style -- under the eyewear, for the reason
      eyeStyleCatalog.js gives (glasses go over your eyes whatever your eyes
@@ -1324,8 +1348,8 @@ export async function drawCharacterPortrait(canvas, opts) {
      order in effectsRenderer, and this).  The stand pose has no baked
      per-frame overlays, so the portrait is always the crown-anchored piece. */
   if (!(await _turn())) return;   /* v2.3.5042 */
-  if (spArt && spArt.canvases[DIR]) placeTrait(ctx, spArt.canvases[DIR], spArt.meta, crown, DIR);
-  if (esImg && esMeta) placeTrait(ctx, _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR);
+  if (spArt && spArt.canvases[DIR]) placeTrait(ctx, spArt.canvases[DIR], spArt.meta, crown, DIR, 0, 1, _hf);
+  if (esImg && esMeta) placeTrait(ctx, _esColor ? recolorHairToCanvas(esImg, _esColor, esRef) : esImg, esMeta, crown, DIR, 0, 1, _hf);
   /* v2.3.2361: eyewear -- after the hair (frames sit in front of a fringe) and
      before the hat (a brim crosses the top of the frames), the same order the
      world renderer builds its sprites in.  Plain placeTrait: no recolour, no
@@ -1421,12 +1445,12 @@ export function prewarmPortraitDirs(opts) {
   const hair = paintedTraitId('hair', _hairWorn, _nb);
   const headwear = paintedTraitId('headwear', _hatWorn, _nb);
   const eyewear = paintedTraitId('eyewear', _ewWorn, _nb);
-  if (!_nb && species && species !== 'none') loadSpeciesArt(species);   /* v2.3.2682: every facing's art in one go */
+  if (species && species !== 'none') loadSpeciesArt(species);   /* v2.3.2682: every facing's art in one go */
   /* v2.3.2516: the cape too.  ANIMATION PRELOADING IS LAW (CLAUDE.md): a cape
      that fetched on the first rotate would pop in over a figure the player is
      already looking at, which is the first-use hitch the law exists to stop.
      Same opts-or-store rule the draw uses. */
-  const _cape = _nb ? null : (opts && opts.cape !== undefined) ? opts.cape : getCape();
+  const _cape = (opts && opts.cape !== undefined) ? opts.cape : getCape();
   loadBodyTops();
   for (const DIR of ['east', 'north', 'south', 'northeast', 'southwest']) {
     (_nb ? _newBroBody(DIR, opts && opts.skin, opts && opts.pants, opts && opts.shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`)).catch(() => {});   /* v2.3.7165: in the look */
@@ -1440,7 +1464,7 @@ export function prewarmPortraitDirs(opts) {
     if (hair && hair !== 'none') loadTraitBest('hair', hair, DIR);
     if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', newBroBeard(facialHair, _nb), DIR);   /* v2.3.7165: his beard, on him */
     if (eyewear && eyewear !== 'none') loadTraitBest('eyewear', eyewear, DIR);   /* v2.3.2361 */
-    if (!_nb && eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
+    if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
       loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});

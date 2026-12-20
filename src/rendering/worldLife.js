@@ -63,6 +63,8 @@ import { windAt, dayPhase, lightingAt, gustAt } from '@/game/timeOfDay.js';   /*
 import { PROP_PARTS, PROP_PART_SHEETS } from '@/data/propParts.js';
 import { propsForZone, foregroundForZone } from '@/data/worldProps.js';
 import { PROP_LIGHTS } from './worldFx.js';
+import { cueStats } from '@/game/eventSounds.js';
+import { updateMarket } from './stallArt.js';
 import { SHADE, formShadeOn } from './formShade.js';
 import { readArtBottoms } from './propGround.js';
 import { npcArtUrl } from './npcSprites.js';
@@ -343,6 +345,8 @@ export class WorldLife {
   constructor(layers) {
     this.layers = layers || {};
     this._t = 0;
+    // The stall atlas belongs to the loader. Release only this layer's views.
+    this.layers.entities?.once?.('destroyed', () => this._market?.destroy());
     this._last = 0;
     this._sway = new WeakMap();          /* display object -> spring */
     this._riders = new Map();            /* prop id -> building rider */
@@ -476,6 +480,7 @@ export class WorldLife {
     try { this._updatePropSway(S, t, dt, wind, er, calm, probe); } catch (e) { this._err('props', e); }
     try { this._updateCanopies(S, t, dt, wind, er, calm, probe); } catch (e) { this._err('canopy', e); }
     try { this._updateBuildings(S, t, dt, wind, er, calm, lamp, probe); } catch (e) { this._err('buildings', e); }
+    try { this._market = updateMarket(this._market, er?.npcDisplays, S, now, wind, cueStats); } catch (e) { this._err('market', e); }
     try { this._updateBreathing(S, t, dt, er, calm, probe); } catch (e) { this._err('breath', e); }
     try { this._updateGlints(S, t, dt, fx, calm, lamp, probe); } catch (e) { this._err('glints', e); }
     try { this._stepSparks(dt, wind, calm, probe); } catch (e) { this._err('sparks', e); }

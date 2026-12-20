@@ -10,11 +10,11 @@
  * native color (no recolor).
  */
 
-import { isPaintedItem, shadePaintedItem } from './paintedItems.js';
+import { isPaintedItem } from './paintedItems.js';
 import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
-import { recolorHairToCanvas } from '../characterPortrait.js';
+import { recolorHairToCanvas, shadePaintedItem } from '../characterPortrait.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */

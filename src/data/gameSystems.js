@@ -6821,7 +6821,9 @@ export const QUEST_CHAINS = {
          it.  Diego's three lines and Farmer Bro's hand-in are PR G1's
          (v2.3.3924), word for word.  docs/specs/plain-words.md. */
       start: "Welcome to BroTown! I'm Mayor Bro, and I take care of this town and everyone in it. Here's a sword and a shield to start you off. Go to the Earth Forest, defeat the blue slimes there, and bring me 4 Slime Remains.",
-      progress: "I still need 4 Slime Remains. Defeat the blue slimes in the Earth Forest to collect them, then bring all 4 to me at the Town Hall.",
+      /* v2.3.6621: this line can appear without a bag, in a speech
+         bubble or the journal. Give the total, never a stale remainder. */
+      progress: "Bring me 4 Slime Remains in total at the Town Hall. If you need more, defeat blue slimes in the Earth Forest.",
       /* v2.3.2237 (owner: "add something clever from mayor bro after
          finishing the quest ... watch out they explode ... then him
          acknowledging his advice was too late").  The chunks split on a

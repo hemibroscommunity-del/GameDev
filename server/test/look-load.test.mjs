@@ -18,6 +18,7 @@
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { isPaintedItem } from '../../src/rendering/traits/paintedItems.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -155,7 +156,7 @@ for (const [label, file] of TRAITS) {
   const cache = {};
   const ctx = vm.createContext({
     _cache: cache, _building: Object.create(null), _refCache: Object.create(null),
-    _pooledProfile: () => ({}),
+    isPaintedItem, _pooledProfile: () => ({}),
     DIRS: ['south', 'east', 'north', 'northeast'], dirsFor: () => ['south', 'east', 'north', 'northeast'],
     TRAIT_VER: 1,
     loadImg: (url) => Promise.resolve({ url }),
@@ -188,7 +189,7 @@ for (const [label, file, fn, getter] of [
   const cache = {};
   const ctx = vm.createContext({
     _cache: cache, _building: Object.create(null), _refCache: Object.create(null),
-    _pooledProfile: () => ({}),
+    isPaintedItem, _pooledProfile: () => ({}),
     DIRS: ['south', 'east'], dirsFor: () => ['south', 'east'],
     TRAIT_VER: 1,
     loadImg: (url) => gate.then(() => ({ url })),

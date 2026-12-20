@@ -528,6 +528,15 @@ export const telegraphMethods = {
      does not see the warning.  That is what makes it deploy-order safe with
      no caps flag (the monster_projectile precedent). */
   _monsterAbilityEvent(zoneId, m, kind, phase, extra) {
+    // Broadcast a heading only. No target identity or player coordinates.
+    if (phase === 'windup' || phase === 'telegraph') {
+      const id = phase === 'windup' ? m._bwTarget : (m._mvTarget || m._tgTarget);
+      const aim = id && this.playerState[id];
+      if (aim && aim.z === zoneId) {
+        const face8 = (8 + Math.round(Math.atan2(aim.y - m.y, aim.x - m.x) * 4 / Math.PI)) % 8;
+        extra = { ...extra, face8 };
+      }
+    }
     this.eventBuffer.push({
       type: 'monster_ability',
       payload: {

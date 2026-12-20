@@ -18,6 +18,7 @@
  *
  * Gated on the worker's cap: an event no worker of today sends draws nothing.
  * And `moveColor`: a move's warning is in its monster's element colour. */
+import { noteFieldAim } from '../game/fieldFacing.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { cueAt } from '@/game/eventSounds.js';
 import { movesCapOn, volleyBalls, MOVE_KINDS } from '@/game/monsterMoves.js';
@@ -59,6 +60,9 @@ export function monsterMoveEvent(S, payload) {
   if (!payload) return false;
   /* this socket's worker (the noted caps are the same object, moveKindOn) */
   const can = !!(S && S._serverCaps && S._serverCaps.monstermoves === true) && movesCapOn();
+  if (payload.phase === 'windup' || payload.phase === 'telegraph') {
+    noteFieldAim(monsterOf(S, payload.monsterId), payload, Date.now());
+  }
   if (payload.ability === 'enrage') {
     if (!can || !S.player) return true;
     const m = monsterOf(S, payload.monsterId);
