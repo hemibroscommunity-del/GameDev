@@ -414,6 +414,23 @@ export function latchReach() { return _range.out; }
 /** Attack pressed (the disc, mode 5): sights afresh -- never the 400 ms
  *  hold's kept id (the gatekeeper's sitting 56: a press locks only what is in
  *  sight now) -- and presses (latchPress).  'lock' | 'unlock' | 'once'. */
+// A centered sword press may turn all the way around. The bow and staff
+// still use the sight cone, as does the passive target preview.
+function nearestSwordTarget(S) {
+  if (!S.player || !Array.isArray(S.monsters)) return null;
+  let best = null, closest = _range.in * _range.in;
+  for (const m of S.monsters) {
+    if (!monUp(m) || m.id == null) continue;
+    const dx = m.x - S.player.x, dy = m.y - S.player.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < closest || (!best && d2 === closest)) {
+      best = m;
+      closest = d2;
+    }
+  }
+  return best;
+}
+
 export function latchAttackPress(S) {
   /* v2.3.6542 (the gatekeeper's sitting 60): off the two buttons' one gate (a
      mouse on a touch screen, or the mode not chosen) a press latches nothing:
@@ -421,7 +438,12 @@ export function latchAttackPress(S) {
      latch, runs only on the same gate, so a press it could not see must never
      begin one. */
   if (!twoButtonsLive()) return null;
-  const pk = sightNow(S, _range);
+  const pk = S._swordPress ? nearestSwordTarget(S) : sightNow(S, _range);
+  // Re-evaluate the nearest threat for a new centered sword press. Leave
+  // auto's second-press cancel and all directed gestures alone.
+  if (pk && S._swordPress && holdAutoOn() && latchPhase(S) === 'active' && pk.id !== S._latchId) {
+    latchTo(S, 'active', pk.id);
+  }
   return latchPress(S, pk ? pk.id : null, holdAutoOn());
 }
 

@@ -306,8 +306,10 @@ export function rimSprint(S, share, now, say, lines) {
     rim.ready = true;
     return rimSprinting(S) && stopSprint(S, 'rim', now) ? 'stop' : null;
   }
-  if (!rim.ready || (S._sprint && S._sprint.on) || rimHeld(S)) return null;
+  if (!rim.ready) return null;
+  // A blocked push is spent too. A refill or the end of a swing is never a fresh push.
   rim.ready = false;
+  if ((S._sprint && S._sprint.on) || rimHeld(S)) return null;
   if (startSprint(S, now, 'rim')) { rim.hush = false; return 'start'; }
   if (S._sprint && S._sprint.why === 'tired') {
     /* v2.3.6647: once each time the bar empties (a sprint that starts
