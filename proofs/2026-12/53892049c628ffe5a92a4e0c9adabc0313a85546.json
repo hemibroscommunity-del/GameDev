@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "53892049c628ffe5a92a4e0c9adabc0313a85546",
+  "tree": "fb0b0c4616cc76ff9166d04928c0f5021b85ecae",
+  "committedAt": "2026-12-19T21:24:12-08:00",
+  "subject": "Keep painted armor and shirts on through sword swings and hit reactions (v2.3.7169) (#2694)",
+  "files": 10740,
+  "bytes": 1310190643,
+  "listingSha256": "0de614645c88becae430fcd53688741234c79bc35a18e064b32626a9574ad724",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
