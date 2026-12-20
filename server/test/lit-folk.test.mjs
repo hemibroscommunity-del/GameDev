@@ -49,6 +49,18 @@ function fnText(src, head) {
 {
   const i = ER.indexOf('  _drawFolk(S, now, npc, display) {');
   const draw = i >= 0 ? ER.slice(i, ER.indexOf('\n  _updateNPCs(', i)) : '';
+  const make = fnText(ER, 'export function createFolkFigure(');
+  const build = new Function(make.replace('export ', '') + '\nreturn createFolkFigure;')();
+  class Group { children = []; addChild(child) { this.children.push(child); } }
+  class Layer { anchor = { set: (x, y) => { this.center = [x, y]; } }; }
+  const figure = build(Group, Layer, 'shade');
+  check('vendors keep their dress layers and share body shading without a second set of combat displays',
+    draw.includes('createFolkFigure(') && !draw.includes('createOtherPlayerDisplay(') &&
+    figure._vShadeRef === figure._spriteBody && figure._vShadeKids === 'shade' &&
+    figure._spriteBody.center.join() === '0.5,0.5' && figure.children.length === 12 &&
+    figure.children.every(s => !s.visible) && !figure._uiLayer && !figure._weaponContainer &&
+    figure.children.indexOf(figure._gearShirt) > figure.children.indexOf(figure._spriteBody) &&
+    figure.children.at(-1) === figure._headwearSprite);
   const lt = fnText(ER, 'export function folkLookTex(');
   check('§1a lit and refused: the numbers\' frame with his drawings over it (getLookMarksFrame), only where the numbers refuse him whole',
     /folk\._fmk = \(!lookTex && FOLK_MARKS\) \? getLookMarksFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, look\.eyeColor, art, look\.eyeStyle\) : null;/.test(lt)

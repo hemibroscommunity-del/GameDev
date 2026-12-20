@@ -209,8 +209,9 @@ function loadImage(url) {
   }
   const p = new Promise((res, rej) => {
     const im = new Image();
-    im.onload = () => res(im);
+    im.onload = () => { im.onload = im.onerror = null; res(im); };
     im.onerror = (err) => {
+      im.onload = im.onerror = null;
       if (_imgCache.get(url) === p) _imgCache.delete(url);
       rej(err);
     };

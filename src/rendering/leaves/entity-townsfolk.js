@@ -15,6 +15,35 @@ import { getLookBodyFrame, getLookMarksFrame, folkMarksAsk } from '../playerSkin
 import { lookPaletteWanted } from '../lookPalette.js';   /* v2.3.7123 */
 
 /* ── v2.3.6200: level 0 ── */
+/* v2.3.7179: townsfolk dress and turn like peers, but each already has a
+   plate of his own. Keep the same layer order and anchors without creating
+   a second plate, duel bars, weapons or block/armor art for every vendor. */
+export function createFolkFigure(Container, Sprite, shade) {
+  const folk = new Container();
+  folk.label = 'npc_folk';
+  function layer(key, centered = false) {
+    const sprite = new Sprite();
+    if (centered) sprite.anchor.set(0.5, 0.5);
+    sprite.visible = false;
+    folk[key] = sprite;
+    folk.addChild(sprite);
+  }
+  layer('_capeBackSprite', true);
+  layer('_spriteBody', true);
+  layer('_gearShirt', true);
+  layer('_facialHairSprite');
+  layer('_hairSprite');
+  layer('_hairMask', true);
+  layer('_capeSprite', true);
+  layer('_capeHoodMask', true);
+  layer('_speciesSprite');
+  layer('_eyeStyleSprite');
+  layer('_eyewearSprite');
+  layer('_headwearSprite');
+  folk._vShadeRef = folk._spriteBody;
+  folk._vShadeKids = shade;
+  return folk;
+}
 export const NPC_BRO_MULT = PLAYER_SIZE_MULT;
 export const NPC_SCALE_MULT = Object.assign(Object.create(null), {
   '/sprites/npc/mayor-bro.webp': NPC_BRO_MULT * 1.10,

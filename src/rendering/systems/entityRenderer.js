@@ -185,7 +185,7 @@ import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   
 import { _hideExceptDeep, drawnAsContent, _PEER_STANDIN_HIDE_KEYS, _LOCAL_STANDIN_HIDE_KEYS, _findFrontRefIdx, _hideStandInDisplay, _freshSet } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
 import { _chatBubbleUp } from '../leaves/entity-social.js';   /* v2.3.6200: its leaves (card EN) */
-import { CAPTURE_SHEET, NPC_BRO_MULT, NPC_SCALE_MULT, _drawQuestBadge, _folkBodyPx, folkSheetsStep, FOLK_MARKS, folkLookTex, folkPrewarmMarks, npcDirFromDelta, npcFigureHeight, npcFigureSize, npcSpriteScale, npcStandFrame, npcWalkCell } from '../leaves/entity-townsfolk.js';   /* v2.3.6200: its leaves (card EN) */
+import { CAPTURE_SHEET, createFolkFigure, NPC_BRO_MULT, NPC_SCALE_MULT, _drawQuestBadge, _folkBodyPx, folkSheetsStep, FOLK_MARKS, folkLookTex, folkPrewarmMarks, npcDirFromDelta, npcFigureHeight, npcFigureSize, npcSpriteScale, npcStandFrame, npcWalkCell } from '../leaves/entity-townsfolk.js';   /* v2.3.6200: its leaves (card EN) */
 import { RES_BAR_MAX_W, RES_BLOCK_H, RES_FADE_MS, RES_HOLD_MS, RES_SRC_CELL, RES_SRC_PITCH, _barScaleX, _barSrcW, _barWidth, _drawResourceBar, _hexOf, _resGlideProgress, _setPillType, plateBandFor, resBarBoxes, threatSkullPhase } from '../leaves/entity-ui.js';   /* v2.3.6200: its leaves (card EN) */
 import { keepTell } from '../../game/bakeKeep.js';   /* v2.3.6761: the bakes kept on the disk (card LOAD PR 2) */
 import { userAgent } from '@/game/deviceProfile.js';   /* v2.3.6761: the bake's version names the browser */
@@ -15727,11 +15727,7 @@ export class EntityRenderer {
     if (!look) return false;
     let folk = display._folk;
     if (!folk) {
-      folk = createOtherPlayerDisplay();
-      folk.label = 'npc_folk';
-      /* a peer's plate, bars and skull are not his: his display has its own */
-      if (folk._uiLayer) folk._uiLayer.visible = false;
-      folk._vShadeRef = folk._spriteBody;
+      folk = createFolkFigure(Container, Sprite, SHADE.figure);
       display.addChildAt(folk, 0);   /* behind his bars and labels, as the photograph was */
       display._folk = folk;
     }

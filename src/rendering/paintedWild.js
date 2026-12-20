@@ -32,12 +32,27 @@ function releaseSlot(page) {
   page.loading = false;
   requests--;
 }
+// Pixi removes the cached promise *after* awaiting it. A new visit to
+// the same heading must not inherit a source that is being destroyed.
+// Only these field pages own their URL aliases, including retry URLs.
+const retiring = new Map();
+function retire(url) {
+  if (retiring.has(url)) return;
+  const done = () => {
+    Assets.resolver?.removeAlias(url);
+    retiring.delete(url);
+  };
+  retiring.set(url, Assets.unload(url).then(done, done));
+}
+
 function forget(page) {
   if (page.refs > 0 || (page.loading && !page.obsolete) || pages.get(page.file) !== page) return;
   pages.delete(page.file);
   releaseSlot(page);
   destroyTextures(page.frames);
-  if (page.tex) Assets.unload(page.url).catch(() => {});
+  page.frames.length = 0;
+  if (page.tex) retire(page.url);
+  page.tex = page.loader = null;
   metrics.retired++;
 }
 
@@ -55,24 +70,39 @@ function requestPage(page) {
         }
       }
     },
-    load: url => {
+    load: async url => {
       page.loading = true;
       page.url = url;
       requests++;
-      return Assets.load(url).then(tex => {
+      const previous = retiring.get(url);
+      if (previous) await previous;
+      if (!page.loading || page.url !== url) return null;
+      try {
+        const tex = await Assets.load(url);
         // A timed-out attempt may finish after a retry or a zone change.
         // Pixi may also reuse a still-pending URL for a newer page.
         const current = pages.get(page.file);
         if (current !== page || !page.loading || page.url !== url ||
-            !tex || tex.width !== 864 || tex.height !== 768) {
-          if (tex && (current === page || current?.url !== url)) Assets.unload(url).catch(() => {});
+            !tex || tex.destroyed || tex.source?.destroyed || tex.width !== 864 || tex.height !== 768) {
+          if (tex && (current === page || current?.url !== url)) retire(url);
           return null;
         }
         return tex;
-      });
+      } catch (error) {
+        const current = pages.get(page.file);
+        if (current === page || current?.url !== url) Assets.resolver?.removeAlias(url);
+        throw error;
+      }
     },
     took() {
       releaseSlot(page);
+      page.loader = null;
+      // clearField can run between the load resolving and this callback.
+      if (pages.get(page.file) !== page) {
+        if (pages.get(page.file)?.url !== page.url) retire(page.url);
+        page.tex = null;
+        return;
+      }
       metrics.made++;
       if (page.obsolete && !page.refs) forget(page);
     },
@@ -140,10 +170,17 @@ function approachPage(a, m, dx, dy, now) {
 
 // The visible actor keeps its current drawing until its next one arrives.
 export function dropField(d) {
-  if (d._wildPage && d._spriteBody) d._spriteBody.texture = Texture.EMPTY;
+  if (d._wildPage && d._spriteBody && !d._spriteBody.destroyed) d._spriteBody.texture = Texture.EMPTY;
   leave(d);
 }
 function leave(d) {
+  // The hit glow borrows the body's frame. A hidden glow can outlive a
+  // turn or a cull, and a death skips the normal glow update altogether.
+  const glow = d._whirlGlow;
+  if (d._wildPage && glow && !glow.destroyed && glow.texture?.source === d._wildPage.tex.source) {
+    glow.visible = false;
+    glow.texture = Texture.EMPTY;
+  }
   if (d._wildPage && --d._wildPage.refs === 0 && d._wildPage.obsolete) forget(d._wildPage);
   d._wildX = d._wildY = null;
   d._wildPage = null;
@@ -233,10 +270,11 @@ function draw(d, a, pose, elapsed, span, flash) {
 }
 
 export function fieldDraw(S, m, d, now) {
-  if (!d._spriteBody || S.currentZone !== 'wheel' || !S.player) return false;
-  const a = fieldProfile(m, S.rpg?._quests);
+  const a = d._spriteBody && S.currentZone === 'wheel' && S.player && fieldProfile(m, S.rpg?._quests);
+  // A changed profile may not yet have a replacement picture. Remove the
+  // stale sprite's reference before this page becomes eligible for eviction.
+  if (d._wildPage && d._wildArt !== a) dropField(d);
   if (!a) {
-    if (d._wildPage) dropField(d);
     if (m._paintedLook) m._paintedLook = null;
     return false;
   }
@@ -261,7 +299,7 @@ export function fieldDraw(S, m, d, now) {
     d._wildNext = face;
     d._wildSince = now;
   }
-  if (d._wildArt !== a || !d._wildPage) { if (d._wildPage) leave(d); return false; }
+  if (!d._wildPage) return false;
   d._wildPage.last = now;
   if (d._wildDeath != null) d.alpha = 1;
   d._wildDeath = null;

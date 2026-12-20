@@ -63,7 +63,16 @@ import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the
 export function keepPackedAsImage(src) {
   if (!src || KEEP_GPU_COPIES) return;
   try { if (typeof window !== 'undefined' && window.__btTrimVerify === true) return; } catch (e) { /* kept */ }
-  keepAsImage(src, Cache, { quiet: true });
+  const cv = src.resource;
+  const base = cv?.toBlob && Cache.has(cv) ? Cache.get(cv) : null;
+  const kept = keepAsImage(src, Cache, { quiet: true });
+  /* Only the slices are used. Texture.from(canvas) also made a full-sheet
+     texture that keeps the old canvas in its destroy handler, even after
+     Cache.remove. Detach it from the source's resize event once the PNG
+     replaces the canvas. The slices still own the source. */
+  if (base?.noFrame && base.source === src) kept.then((ok) => {
+    if (ok && !base.destroyed && base.source === src) base.destroy(false);
+  });
 }
 
 /* v2.3.5014: FRAME_W / FRAME_H moved to gearBake.js with the steps that read them */
@@ -446,7 +455,13 @@ export function loadCroppedStrip(url, n, opts) {
        a request that never settles left a head piece's facing bald for the
        page (TRAPS §257).  The image is told to stop. */
     let settled = false, timer = 0;
-    const finish = (f, v) => { if (settled) return; settled = true; if (timer) clearTimeout(timer); f(v); };
+    const finish = (f, v) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      im.onload = im.onerror = null;
+      f(v);
+    };
     im.onload = () => finish(res, im);
     im.onerror = (e) => finish(rej, e);
     if (opts && opts.timeoutMs > 0) {
@@ -494,12 +509,14 @@ export function loadCroppedStrip(url, n, opts) {
     }
     const src = numSrc || Texture.from(packed ? packed.canvas : from).source;
     src.scaleMode = 'linear';
-    const frames = [];
+    /* All slices of a packed strip have the same immutable original
+       bounds. Only frame and trim vary from cell to cell. */
+    const frames = [], orig = packed ? new Rectangle(0, 0, fw, H) : null;
     for (let i = 0; i < k; i++) {
       if (packed) {
         const c = packed.cells[i];
         frames.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, H), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+          orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
       } else {
         frames.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, H) }));
       }
@@ -565,13 +582,13 @@ export function sliceCropped(cv, fw, fh, n) {
   } catch (e) { verify = null; }
   const packed = packTrimmed(cv, fw, fh, n);
   const src = Texture.from(packed ? packed.canvas : cv).source;
-  const out = [];
+  const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
     let t;
     if (packed) {
       const c = packed.cells[i];
       t = new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-        orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
+        orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
     } else {
       t = new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) });
     }
@@ -725,6 +742,14 @@ function _noteWait(W, ms) {
 }
 if (typeof window !== 'undefined') window.__btGearWorkerWait = () => ({ ..._workerWait, last: _workerWait.last.slice(), work: _workerWait.work.slice(), page: { ..._pageWait, last: _pageWait.last.slice() } });
 export function shirtWorkerOff() { return _SHIRT_WORKER_OFF; }   /* effectsRenderer.js's stand-ins ask too */
+/* Only the image and URL need to outlive the worker job. A destroy handler
+   that closes over the result would also keep its crop cells and job data. */
+export function workerSheetSource(img, url) {
+  const src = Texture.from(img).source;
+  src.scaleMode = 'linear';
+  try { src.once('destroy', () => { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
+  return src;
+}
 /* v2.3.5014: a sheet's job while it is on its way.  Ten drawings on screen
    and eight kept (MAX_ART_KEYS): a sheet let go of while it waited was asked
    for again as its player came back (40 sheets, 230 asks in the crowd tour's
@@ -755,17 +780,15 @@ function _buildShirtOnWorker(key, slot, item, pose, dir, stampArt) {
     const fw = r.fw, fh = r.fh;
     if (r.cells) { _trimStats.sheets++; _trimStats.fullBytes += r.fullW * fh * 4; _trimStats.packedBytes += r.W * r.H * 4; }
     else { _trimStats.uncropped++; }
-    const src = Texture.from(r.img).source;
-    src.scaleMode = 'linear';
+    const src = workerSheetSource(r.img, r.url);
     src.autoGenerateMipmaps = true;   /* v2.3.1385, as the page's */
     try { src.label = String(r.src || ''); } catch (e) { /* label is QA-only */ }
-    try { src.once('destroy', () => { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
-    const out = [];
+    const out = [], orig = r.cells ? new Rectangle(0, 0, fw, fh) : null;
     for (let i = 0; i < r.frames; i++) {
       if (r.cells) {
         const c = r.cells[i];
         const t = new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
+          orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
         t.__btIx = i;
         out.push(t);
         continue;
@@ -823,14 +846,14 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
        the file it came from. */
     try { src.label = String(rawImg.currentSrc || rawImg.src || ''); } catch (e) { /* label is QA-only */ }
     const frames = packed ? packed.cells.length : Math.max(1, Math.floor(img.width / fw));
-    const out = [];
+    const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
     for (let i = 0; i < frames; i++) {
       if (packed) {
         const c = packed.cells[i];
         const t = new Texture({
           source: src,
           frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, fh),
+          orig,
           trim: new Rectangle(c.tx, c.ty, c.w, c.h),
         });
         t.__btIx = i;   /* v2.3.2791: the frame number the probes read (see sliceCropped) */

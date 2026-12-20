@@ -37,15 +37,11 @@ export function preloadWeaponMatter() {
 const PIECES = 128, CONTACTS = 16;
 export class ElementAttackFx {
   constructor(layer) {
-    const group = new Container();
-    layer.addChild(group);
-    this.sprites = Array.from({ length: PIECES }, () => {
-      const sprite = new Sprite(Texture.EMPTY);
-      sprite.anchor.set(.5);
-      sprite.alpha = 0;
-      group.addChild(sprite);
-      return sprite;
-    });
+    // Retain only the high-water mark of simultaneous elemental effects.
+    // Most early fights need none. A full arena keeps the same hard cap.
+    this.group = layer.addChild(new Container());
+    this.group.eventMode = 'none';
+    this.sprites = [];
     this.contacts = Array.from({ length: CONTACTS }, () => ({}));
     this.cursor = this.used = this.previous = 0;
   }
@@ -65,8 +61,13 @@ export class ElementAttackFx {
 
   place(cell, x, y, angle, width, height, opacity) {
     if (this.used >= PIECES || !Number.isFinite(x + y + angle + opacity)) return;
-    const s = this.sprites[this.used++];
     const tex = this.row[cell];
+    let s = this.sprites[this.used++];
+    if (!s) {
+      s = this.group.addChild(new Sprite(tex));
+      s.anchor.set(.5);
+      this.sprites.push(s);
+    }
     if (s.texture !== tex) s.texture = tex;
     s.position.set(x, y);
     s.scale.set(width / 128, height / 128);

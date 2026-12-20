@@ -125,8 +125,13 @@ function blobImage(png) {
   const u = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
   return new Promise((res) => {
     const im = new Image();
-    im.onload = () => { URL.revokeObjectURL(u); res(im); };
-    im.onerror = () => { URL.revokeObjectURL(u); res(null); };
+    const finish = (result) => {
+      im.onload = im.onerror = null;
+      URL.revokeObjectURL(u);
+      res(result);
+    };
+    im.onload = () => finish(im);
+    im.onerror = () => finish(null);
     im.src = u;
   });
 }

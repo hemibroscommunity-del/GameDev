@@ -102,12 +102,12 @@ function _sliceStandIn(cv, fw, fh, n, statKey, keepCanvas) {
   const packed = packTrimmed(cv, fw, fh, n);
   const src = Texture.from(packed ? packed.canvas : cv).source;
   src.scaleMode = 'linear';
-  const arr = [];
+  const arr = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
     if (packed) {
       const c = packed.cells[i];
       arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-        orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+        orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
     } else {
       arr.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
     }
@@ -206,7 +206,7 @@ import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402:
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
 import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
-import { shirtWorkerOff } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
+import { shirtWorkerOff, workerSheetSource } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1535 generalised */
@@ -14210,12 +14210,12 @@ export class EffectsRenderer {
            walking layers (v2.3.2750) -- the packed canvas has no URL of its
            own.  mp-sheenall finds the metal on screen by it.  QA-only. */
         try { src.label = _url; } catch (e) { /* label is QA-only */ }
-        const arr = [];
+        const arr = [], orig = packed ? new Rectangle(0, 0, w, H) : null;
         for (let i = 0; i < n; i++) {
           if (packed) {
             const c = packed.cells[i];
             arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-              orig: new Rectangle(0, 0, w, H), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+              orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
           } else {
             arr.push(new Texture({ source: src, frame: new Rectangle(i * w, 0, w, H) }));
           }
@@ -14348,12 +14348,12 @@ export class EffectsRenderer {
       this._bakes.add(src);
       src.scaleMode = 'linear';
       try { src.label = 'dressed:' + _url; } catch (er) { /* QA-only */ }
-      const arr = [];
+      const arr = [], orig = packed ? new Rectangle(0, 0, w, H) : null;
       for (let i = 0; i < n; i++) {
         if (packed) {
           const c = packed.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, w, H), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * w, 0, w, H) }));
         }
@@ -17063,15 +17063,13 @@ export class EffectsRenderer {
       if (!w) { this._peerWorker.set(key, 'page'); return; }   /* the next ask bakes here, as before */
       this._peerWorker.delete(key);
       const t0 = performance.now();
-      const src = Texture.from(w.img).source;
-      src.scaleMode = 'linear';   /* as _sliceStandIn */
-      try { src.once('destroy', () => { try { URL.revokeObjectURL(w.url); } catch (e) { /* gone */ } }); } catch (e) { /* kept */ }
-      const arr = [];
+      const src = workerSheetSource(w.img, w.url);
+      const arr = [], orig = w.cells ? new Rectangle(0, 0, job.fw, job.fh) : null;
       for (let i = 0; i < w.frames; i++) {
         if (w.cells) {
           const c = w.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, job.fw, job.fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * job.fw, 0, job.fw, job.fh) }));
         }
@@ -17104,17 +17102,15 @@ export class EffectsRenderer {
       if (this._destroyed || D.get(key) !== e || (w && w.dropped)) { if (w && w.url) { try { URL.revokeObjectURL(w.url); } catch (er) { /* gone */ } } return; }
       if (!w) { this._dressedPage.add(key); D.delete(key); return; }   /* the next ask dresses it here, as before (a job dropped unwanted never gets here: D had let go of it) */
       const t0 = performance.now();
-      const src = Texture.from(w.img).source;
+      const src = workerSheetSource(w.img, w.url);
       this._bakes.add(src);
-      src.scaleMode = 'linear';
       try { src.label = 'dressed:' + url; } catch (er) { /* QA-only */ }
-      try { src.once('destroy', () => { try { URL.revokeObjectURL(w.url); } catch (er) { /* gone */ } }); } catch (er) { /* kept */ }
-      const arr = [];
+      const arr = [], orig = w.cells ? new Rectangle(0, 0, w.fw, w.fh) : null;
       for (let i = 0; i < w.frames; i++) {
         if (w.cells) {
           const c = w.cells[i];
           arr.push(new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-            orig: new Rectangle(0, 0, w.fw, w.fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
+            orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) }));
         } else {
           arr.push(new Texture({ source: src, frame: new Rectangle(i * w.fw, 0, w.fw, w.fh) }));
         }

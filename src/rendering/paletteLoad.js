@@ -111,7 +111,7 @@ export function paletteFileFor(url) {
   const p = pathOf(url);
   // Transient turns retire quickly. Keep their indices without an extra
   // worker copy for compression, unlike the persistent market and FX.
-  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page' };
+  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true };
   if (/^\/sprites\/fx\/matter\/[a-z]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
@@ -159,14 +159,28 @@ function restIdle() {
   if (_idle) clearTimeout(_idle);
   _idle = setTimeout(() => { _idle = 0; if (!_wait.size) stop(); }, IDLE_MS);
 }
-function readPng8(file, shape) {
+function readPng8(file, shape, field) {
   const w = worker();
   if (!w) return Promise.resolve(null);
   if (_idle) { clearTimeout(_idle); _idle = 0; }
   const id = ++_seq;
-  return new Promise((resolve) => {
-    _wait.set(id, resolve);
-    try { w.postMessage({ id, png: file, shape: shape || null }); } catch (e) { _wait.delete(id); resolve(null); }
+  return new Promise((resolve, reject) => {
+    // A timed-out field heading will be retried by paintedWild. Release
+    // its pending Pixi promise and let the worker stop if no reads remain.
+    // Do not fall through to a second, full-colour fetch on a stalled URL.
+    const timer = field && setTimeout(() => {
+      if (!_wait.delete(id)) return;
+      if (!_wait.size) restIdle();
+      reject(new Error('field page timed out'));
+    }, 8000);
+    _wait.set(id, (message) => { if (field) clearTimeout(timer); resolve(message); });
+    try { w.postMessage({ id, png: file, shape: shape || null }); }
+    catch (e) {
+      if (field) clearTimeout(timer);
+      _wait.delete(id);
+      if (!_wait.size) restIdle();
+      resolve(null);
+    }
   });
 }
 
@@ -237,7 +251,7 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file)) : null;
+    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field) : null;
     const src = m && m.ok ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
