@@ -1,7 +1,7 @@
 {
   "tool": "brotown-ground-studio",
   "version": 1,
-  "made": "2026-10-01T19:51:25.074Z",
+  "made": "2026-12-20T02:41:46.016Z",
   "plan": {
     "id": "brotown-world",
     "version": 3
@@ -22,7 +22,14 @@
         "B"
       ],
       "brief": "short green grass with a few small wildflowers",
-      "madeFrom": "short green grass with a few small wildflowers"
+      "madeFrom": "short green grass with a few small wildflowers",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "town-yard",
@@ -33,7 +40,14 @@
         "B"
       ],
       "brief": "packed earth with patchy short grass and a few pebbles",
-      "madeFrom": "packed earth with patchy short grass and a few pebbles"
+      "madeFrom": "packed earth with patchy short grass and a few pebbles",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "street",
@@ -44,7 +58,14 @@
         "B"
       ],
       "brief": "hard-packed dirt street, trodden smooth and a little darker in soft patches, with a few scattered pebbles and wisps of straw lying every which way",
-      "madeFrom": "hard-packed dirt street, trodden smooth and a little darker in soft patches, with a few scattered pebbles and wisps of straw lying every which way"
+      "madeFrom": "hard-packed dirt street, trodden smooth and a little darker in soft patches, with a few scattered pebbles and wisps of straw lying every which way",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "boardwalk",
@@ -55,7 +76,14 @@
         "B"
       ],
       "brief": "weathered wooden decking: straight boards of about equal width laid side by side, with thin dark gaps between them, a few knots and nail heads, and here and there two boards butted end to end",
-      "madeFrom": "weathered wooden decking of short boards in a basket weave: small square blocks of three or four boards, each block turned a quarter turn from its neighbours"
+      "madeFrom": "weathered wooden decking of short boards in a basket weave: small square blocks of three or four boards, each block turned a quarter turn from its neighbours",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "plaza",
@@ -66,7 +94,14 @@
         "B"
       ],
       "brief": "packed pale gravel with a few flat flagstones",
-      "madeFrom": "packed pale gravel with a few flat flagstones"
+      "madeFrom": "packed pale gravel with a few flat flagstones",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "road",
@@ -77,7 +112,14 @@
         "B"
       ],
       "brief": "the surface of a worn dirt road: packed earth worn evenly all over, with scattered pebbles and a few tiny tufts of grass",
-      "madeFrom": "the surface of a worn dirt road: packed earth worn evenly all over, with scattered pebbles and a few tiny tufts of grass"
+      "madeFrom": "the surface of a worn dirt road: packed earth worn evenly all over, with scattered pebbles and a few tiny tufts of grass",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "gravel",
@@ -88,7 +130,14 @@
         "B"
       ],
       "brief": "coarse grey ballast gravel",
-      "madeFrom": "coarse grey ballast gravel"
+      "madeFrom": "coarse grey ballast gravel",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "frost-1",
@@ -99,7 +148,14 @@
         "B"
       ],
       "brief": "patchy snow melting over wet brown grass and mud",
-      "madeFrom": "patchy snow melting over wet brown grass and mud"
+      "madeFrom": "patchy snow melting over wet brown grass and mud",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "frost-2",
@@ -110,7 +166,14 @@
         "B"
       ],
       "brief": "deep, soft snow in gentle rounded drifts, shaded pale blue in the hollows",
-      "madeFrom": "deep, soft snow in gentle rounded drifts, shaded pale blue in the hollows"
+      "madeFrom": "deep, soft snow in gentle rounded drifts, shaded pale blue in the hollows",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "frost-3",
@@ -121,7 +184,14 @@
         "B"
       ],
       "brief": "blue-white glacier ice with fine cracks, under a thin, patchy crust of snow",
-      "madeFrom": "blue-white glacier ice with fine cracks, under a thin, patchy crust of snow"
+      "madeFrom": "blue-white glacier ice with fine cracks, under a thin, patchy crust of snow",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "frost-4",
@@ -132,7 +202,14 @@
         "B"
       ],
       "brief": "hard rime ice and packed snow glittering with frost crystals",
-      "madeFrom": "hard rime ice and packed snow glittering with frost crystals"
+      "madeFrom": "hard rime ice and packed snow glittering with frost crystals",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "ember-1",
@@ -143,7 +220,14 @@
         "B"
       ],
       "brief": "scorched yellow grass with patches of grey ash",
-      "madeFrom": "scorched yellow grass with patches of grey ash"
+      "madeFrom": "scorched yellow grass with patches of grey ash",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "ember-2",
@@ -154,7 +238,14 @@
         "B"
       ],
       "brief": "black volcanic ash over cracked basalt, with a few faint glowing embers",
-      "madeFrom": "black volcanic ash over cracked basalt, with a few faint glowing embers"
+      "madeFrom": "black volcanic ash over cracked basalt, with a few faint glowing embers",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "ember-3",
@@ -165,7 +256,14 @@
         "B"
       ],
       "brief": "cracked black basalt with thin glowing orange seams",
-      "madeFrom": "cracked black basalt with thin glowing orange seams"
+      "madeFrom": "cracked black basalt with thin glowing orange seams",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "ember-4",
@@ -176,7 +274,14 @@
         "B"
       ],
       "brief": "rough black cooled lava with drifts of grey ash",
-      "madeFrom": "rough black cooled lava with drifts of grey ash"
+      "madeFrom": "rough black cooled lava with drifts of grey ash",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "sky-1",
@@ -187,7 +292,14 @@
         "B"
       ],
       "brief": "cracked dry earth with tufts of sage and tough grass",
-      "madeFrom": "cracked dry earth with tufts of sage and tough grass"
+      "madeFrom": "cracked dry earth with tufts of sage and tough grass",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "sky-2",
@@ -198,7 +310,14 @@
         "B"
       ],
       "brief": "fine golden sand in soft, rounded hummocks, with a few small pebbles",
-      "madeFrom": "fine golden sand in soft, rounded hummocks, with a few small pebbles"
+      "madeFrom": "fine golden sand in soft, rounded hummocks, with a few small pebbles",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "sky-3",
@@ -209,7 +328,14 @@
         "B"
       ],
       "brief": "red sandstone rock with drifts of red sand",
-      "madeFrom": "red sandstone rock with drifts of red sand"
+      "madeFrom": "red sandstone rock with drifts of red sand",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "sky-4",
@@ -220,7 +346,14 @@
         "B"
       ],
       "brief": "wind-polished pale rock with small pockets of blown sand",
-      "madeFrom": "wind-polished pale rock with small pockets of blown sand"
+      "madeFrom": "wind-polished pale rock with small pockets of blown sand",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "hollows-1",
@@ -231,7 +364,14 @@
         "B"
       ],
       "brief": "packed grey gravel and stone dust with chips of cut stone",
-      "madeFrom": "packed grey gravel and stone dust with chips of cut stone"
+      "madeFrom": "packed grey gravel and stone dust with chips of cut stone",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "hollows-2",
@@ -242,7 +382,14 @@
         "B"
       ],
       "brief": "cracked grey flagstone rock with loose rubble and pale moss",
-      "madeFrom": "cracked grey flagstone rock with loose rubble and pale moss"
+      "madeFrom": "cracked grey flagstone rock with loose rubble and pale moss",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "hollows-3",
@@ -253,7 +400,14 @@
         "B"
       ],
       "brief": "smooth grey granite with thin glowing crystal veins",
-      "madeFrom": "smooth grey granite with thin glowing crystal veins"
+      "madeFrom": "smooth grey granite with thin glowing crystal veins",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "hollows-4",
@@ -264,7 +418,14 @@
         "B"
       ],
       "brief": "dark slate-grey cave stone, smooth and cold",
-      "madeFrom": "dark slate-grey cave stone, smooth and cold"
+      "madeFrom": "dark slate-grey cave stone, smooth and cold",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "thunder-1",
@@ -275,7 +436,14 @@
         "B"
       ],
       "brief": "trampled dark dirt with coal dust and flecks of slag",
-      "madeFrom": "trampled dark dirt with coal dust and flecks of slag"
+      "madeFrom": "trampled dark dirt with coal dust and flecks of slag",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "thunder-2",
@@ -286,7 +454,14 @@
         "B"
       ],
       "brief": "dark, square iron floor plates joined by brass seams",
-      "madeFrom": "dark, square iron floor plates joined by brass seams"
+      "madeFrom": "dark, square iron floor plates joined by brass seams",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "thunder-3",
@@ -297,7 +472,14 @@
         "B"
       ],
       "brief": "scorched iron plating and cracked slate, with loose loops of copper wire",
-      "madeFrom": "scorched iron plating and cracked slate, with loose loops of copper wire"
+      "madeFrom": "scorched iron plating and cracked slate, with loose loops of copper wire",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "thunder-4",
@@ -308,7 +490,14 @@
         "B"
       ],
       "brief": "black iron plate spattered with fused glass where lightning struck",
-      "madeFrom": "black iron plate spattered with fused glass where lightning struck"
+      "madeFrom": "black iron plate spattered with fused glass where lightning struck",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "tidal-1",
@@ -319,7 +508,14 @@
         "B"
       ],
       "brief": "pale sand with tufts of dune grass",
-      "madeFrom": "pale sand with tufts of dune grass"
+      "madeFrom": "pale sand with tufts of dune grass",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "tidal-2",
@@ -330,7 +526,14 @@
         "B"
       ],
       "brief": "wet pale sand with small tide pools",
-      "madeFrom": "wet pale sand with small tide pools"
+      "madeFrom": "wet pale sand with small tide pools",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "tidal-3",
@@ -341,7 +544,14 @@
         "B"
       ],
       "brief": "dark wet rock with barnacles and faintly glowing teal algae",
-      "madeFrom": "dark wet rock with barnacles and faintly glowing teal algae"
+      "madeFrom": "dark wet rock with barnacles and faintly glowing teal algae",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "tidal-4",
@@ -352,7 +562,14 @@
         "B"
       ],
       "brief": "pale coral rubble and wet sand",
-      "madeFrom": "pale coral rubble and wet sand"
+      "madeFrom": "pale coral rubble and wet sand",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "mist-1",
@@ -363,7 +580,14 @@
         "B"
       ],
       "brief": "sickly yellow grass and patchy clumps of withered crops on grey soil",
-      "madeFrom": "sickly yellow grass and patchy clumps of withered crops on grey soil"
+      "madeFrom": "sickly yellow grass and patchy clumps of withered crops on grey soil",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "mist-2",
@@ -374,7 +598,14 @@
         "B"
       ],
       "brief": "murky green moss over black bog mud",
-      "madeFrom": "murky green moss over black bog mud"
+      "madeFrom": "murky green moss over black bog mud",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "mist-3",
@@ -385,7 +616,14 @@
         "B"
       ],
       "brief": "dark mud laced with tangled roots and green scum",
-      "madeFrom": "dark mud laced with tangled roots and green scum"
+      "madeFrom": "dark mud laced with tangled roots and green scum",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "mist-4",
@@ -396,7 +634,14 @@
         "B"
       ],
       "brief": "a spongy purple fungal mat dusted with glowing spores",
-      "madeFrom": "a spongy purple fungal mat dusted with glowing spores"
+      "madeFrom": "a spongy purple fungal mat dusted with glowing spores",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "verdant-1",
@@ -407,7 +652,14 @@
         "B"
       ],
       "brief": "tall green grass with fallen leaves and small wildflowers",
-      "madeFrom": "tall green grass with fallen leaves and small wildflowers"
+      "madeFrom": "tall green grass with fallen leaves and small wildflowers",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "verdant-2",
@@ -418,7 +670,14 @@
         "B"
       ],
       "brief": "dark green jungle floor of ferns and moss with fallen petals",
-      "madeFrom": "dark green jungle floor of ferns and moss with fallen petals"
+      "madeFrom": "dark green jungle floor of ferns and moss with fallen petals",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "verdant-3",
@@ -429,7 +688,14 @@
         "B"
       ],
       "brief": "wet mossy stone and fern-covered earth",
-      "madeFrom": "wet mossy stone and fern-covered earth"
+      "madeFrom": "wet mossy stone and fern-covered earth",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "verdant-4",
@@ -440,7 +706,14 @@
         "B"
       ],
       "brief": "deep moss and root-laced earth scattered with glowing petals",
-      "madeFrom": "deep moss and root-laced earth scattered with glowing petals"
+      "madeFrom": "deep moss and root-laced earth scattered with glowing petals",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "lava",
@@ -451,7 +724,14 @@
         "B"
       ],
       "brief": "molten lava in bright orange and yellow under a cracked black crust (its own bright colours, with no glow spilling onto anything)",
-      "madeFrom": "molten lava in bright orange and yellow under a cracked black crust (its own bright colours, with no glow spilling onto anything)"
+      "madeFrom": "molten lava in bright orange and yellow under a cracked black crust (its own bright colours, with no glow spilling onto anything)",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "sea",
@@ -461,7 +741,10 @@
         "A"
       ],
       "brief": "deep, calm open sea in rich blues: soft, broad patches of darker and lighter blue, with small, short glints of light scattered all over",
-      "madeFrom": "deep, calm open sea in rich blues: soft, broad patches of darker and lighter blue, with small, short glints of light scattered all over"
+      "madeFrom": "deep, calm open sea in rich blues: soft, broad patches of darker and lighter blue, with small, short glints of light scattered all over",
+      "pairCut": [
+        "A"
+      ]
     },
     {
       "id": "shallows",
@@ -471,7 +754,10 @@
         "A"
       ],
       "brief": "clear, shallow sea water over pale sand: light turquoise water through which the sandy bottom and a few small pebbles show, with small, soft glints of light scattered all over",
-      "madeFrom": "clear, shallow sea water over pale sand: light turquoise water through which the sandy bottom and a few small pebbles show, with small, soft glints of light scattered all over"
+      "madeFrom": "clear, shallow sea water over pale sand: light turquoise water through which the sandy bottom and a few small pebbles show, with small, soft glints of light scattered all over",
+      "pairCut": [
+        "A"
+      ]
     },
     {
       "id": "fresh",
@@ -482,7 +768,14 @@
         "B"
       ],
       "brief": "clear, calm fresh water in blue-green, with a hint of the dark bed showing through, a few small rings and glints of light scattered all over",
-      "madeFrom": "clear, calm fresh water in blue-green, with a hint of the dark bed showing through, a few small rings and glints of light scattered all over"
+      "madeFrom": "clear, calm fresh water in blue-green, with a hint of the dark bed showing through, a few small rings and glints of light scattered all over",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-ember-frost",
@@ -493,7 +786,14 @@
         "B"
       ],
       "brief": "wet black rock and slushy melting snow, with small steaming puddles",
-      "madeFrom": "wet black rock and slushy melting snow, with small steaming puddles"
+      "madeFrom": "wet black rock and slushy melting snow, with small steaming puddles",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-ember-sky",
@@ -504,7 +804,14 @@
         "B"
       ],
       "brief": "grey volcanic ash drifted over golden sand",
-      "madeFrom": "grey volcanic ash drifted over golden sand"
+      "madeFrom": "grey volcanic ash drifted over golden sand",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-hollows-sky",
@@ -515,7 +822,14 @@
         "B"
       ],
       "brief": "red sand scattered over grey granite gravel",
-      "madeFrom": "red sand scattered over grey granite gravel"
+      "madeFrom": "red sand scattered over grey granite gravel",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-hollows-thunder",
@@ -526,7 +840,14 @@
         "B"
       ],
       "brief": "trampled grey spoil and ore dust with flakes of rusty iron",
-      "madeFrom": "trampled grey spoil and ore dust with flakes of rusty iron"
+      "madeFrom": "trampled grey spoil and ore dust with flakes of rusty iron",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-thunder-tidal",
@@ -537,7 +858,14 @@
         "B"
       ],
       "brief": "dark sand spattered with grey slag and flecks of rust",
-      "madeFrom": "dark sand spattered with grey slag and flecks of rust"
+      "madeFrom": "dark sand spattered with grey slag and flecks of rust",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-mist-tidal",
@@ -548,7 +876,14 @@
         "B"
       ],
       "brief": "wet grey-green mud with patches of sickly dune grass",
-      "madeFrom": "wet grey-green mud with patches of sickly dune grass"
+      "madeFrom": "wet grey-green mud with patches of sickly dune grass",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-mist-verdant",
@@ -559,7 +894,14 @@
         "B"
       ],
       "brief": "wilting grey-green grass and fallen grey petals over dark soil",
-      "madeFrom": "wilting grey-green grass and fallen grey petals over dark soil"
+      "madeFrom": "wilting grey-green grass and fallen grey petals over dark soil",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     },
     {
       "id": "border-frost-verdant",
@@ -570,9 +912,17 @@
         "B"
       ],
       "brief": "short alpine grass with small white and purple flowers and patches of old snow",
-      "madeFrom": "short alpine grass with small white and purple flowers and patches of old snow"
+      "madeFrom": "short alpine grass with small white and purple flowers and patches of old snow",
+      "pairCut": [
+        "A",
+        "B"
+      ],
+      "fromA": [
+        "B"
+      ]
     }
   ],
   "blends": [],
-  "forGame": true
+  "forGame": true,
+  "groundPairColours": 96
 }
