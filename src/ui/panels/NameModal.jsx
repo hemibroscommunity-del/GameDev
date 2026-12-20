@@ -17,7 +17,7 @@ import { getInk, getBrush, setInk, setBrush, onToolsChange } from './paintTools.
 /* v2.3.1947: the designer shows the character wearing what you are making, and
    it has to be the SAME character the stage behind it is showing -- so it gets
    the look from the one function that builds it, not a second copy. */
-import { portraitLook, categoryCrops } from '@/game/characterCreatorEffects.js';
+import { portraitLook, categoryCrops, wireCharacterPortrait, releaseCreatorPortrait } from '@/game/characterCreatorEffects.js';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { BT_AUDIO } from '@/data/index.js';   /* v2.3.4323: the creator has the session music */
 import { joinBlockReason } from '@/data/joinGate.js';   /* v2.3.2388 */
@@ -200,7 +200,6 @@ export function NameModal(props) {
     joinTown = props.joinTown,
     nameInput = props.nameInput,
     pantsSel = props.pantsSel,
-    previewCanvasRef = props.previewCanvasRef,
     previewDir = props.previewDir,
     randomizeWithFlair = props.randomizeWithFlair,
     resetLook = props.resetLook,          /* v2.3.2036 */
@@ -778,6 +777,32 @@ export function NameModal(props) {
   /* v2.3.1951: lifted to BroTown — it now also drives the preview camera, and
      that wiring lives up there beside activeCat. */
   var previewZoom = props.previewZoom, setPreviewZoom = props.setPreviewZoom;
+  /* v2.3.7172: the first open waits for this panel’s chunk. A parent
+     effect keyed on bootPhase could run while only the loading card was
+     mounted, leaving an empty platform until the first trait change.
+     Subscribe with the actual canvas. Release its shared composite only
+     on unmount, never between picks (TRAPS §345). */
+  const previewCanvasRef = React.useRef(null);
+  React.useEffect(function () {
+    return wireCharacterPortrait(previewCanvasRef, {
+      previewDir: previewDir,
+      skinSel: skinSel, pantsSel: pantsSel, shoesSel: shoesSel,
+      hairSel: hairSel, hairColorSel: hairColorSel,
+      facialHairSel: facialHairSel, beardColorSel: beardColorSel,
+      headwearSel: headwearSel, hatColorSel: hatColorSel, eyeColor: eyeColorSel,
+      eyewearColor: eyewearColorSel,   /* v2.3.2424 */
+      eyewearSel: eyewearSel,   /* v2.3.2361 */
+      eyeStyleSel: eyeStyleSel,   /* v2.3.2643 */
+      speciesSel: speciesSel,   /* v2.3.2682 */
+      shirtSel: shirtSel, shirtColorSel: shirtColorSel,
+      buildHeight: heightSel, buildFrame: frameSel,   /* v2.3.1953 */
+      /* v2.3.1951: which tab is open drives where the preview camera looks,
+         and the tap-zoom overrides it with the whole figure. */
+      activeCat: activeCat, zoomedOut: previewZoom,
+    });
+  }, [previewDir, skinSel, pantsSel, shoesSel, hairSel, hairColorSel, facialHairSel, beardColorSel, headwearSel, hatColorSel, shirtSel, shirtColorSel, eyeColorSel, eyeStyleSel /* v2.3.2643 */, speciesSel /* v2.3.2682 */, eyewearSel, eyewearColorSel /* v2.3.2424 */, heightSel, frameSel, activeCat, previewZoom]);
+  React.useEffect(() => releaseCreatorPortrait, []);
+
   /* v2.3.2393: the spin cue's resting opacity, named because two places care
      -- the style below, and tools/qa/mp/mp-ccspin.mjs, which pins it. */
   var SPIN_CUE_OPACITY = 0.5;
@@ -1034,23 +1059,7 @@ export function NameModal(props) {
   return /*#__PURE__*/React.createElement("div", {
     className: "bt-name-modal" + (TOUCH_FLOOR_ON ? " bt-tf" : ""),   /* v2.3.7380: the touch floor's rules hang on bt-tf */
     ref: _modalRef   /* v2.3.2391: the keyboard-height effect writes to this */
-  }, /*#__PURE__*/React.createElement("video", {
-    /* v2.3.824: animated splash backdrop — the owner's painted vista as a
-       seamless 4.5s crossfade loop (built from the 6s source so its end
-       frame matches its start, no visible cut).  bg.webp stays the
-       poster + the modal's CSS fallback, so a blocked-autoplay or
-       decode-failure path still shows the painted still.  Muted +
-       playsInline + loop is the iOS inline-autoplay contract.
-       NOTE (CLAUDE.md / v2.3.736): iOS Safari's video compositor once
-       cyan-tinted a behind-character clip — that was a must-be-black
-       starfield; a full-colour vista tolerates a slight shift, but this
-       is the surface to eyeball on iPhone. */
-    className: "bt-cc-bgvideo",
-    src: '/ui/welcome/bg-loop.mp4',
-    poster: '/ui/welcome/bg.webp',
-    autoPlay: true, muted: true, playsInline: true, loop: true, preload: 'auto',
-    "aria-hidden": true
-  }), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
     /* v2.3.1524: the creator is one SHELL now — a title band across the top,
        then two columns under it: the character (and everything that commits
        you: name, ENTER, login key) on the left, the pickers on the right.
@@ -1094,10 +1103,8 @@ export function NameModal(props) {
        ceiling — see that padding in game.css and the guards in mp-ccstand. */
     className: "bt-cc-logo-wrap"
   }, /*#__PURE__*/React.createElement("img", {
-    /* No ?v= cache-bust on purpose: this is a NEW path, so there is no stale
-       edge copy to defeat — and the <link rel=preload> in index.html has to
-       match this URL exactly or it adds a request instead of saving one
-       (docs/TRAPS.md §52). */
+    /* v2.3.7172: the creator's lockup loads here on demand. The login
+       screen uses its own, separate logo. */
     src: '/ui/welcome/title/brotown-lockup.png', alt: say(SAY, 'nameModal.logoAlt'), className: "bt-cc-logo"
   }), /*#__PURE__*/React.createElement("div", {
     className: "bt-cc-logo-shine", "aria-hidden": true

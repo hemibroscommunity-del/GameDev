@@ -122,22 +122,6 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
   });
   /* v2.3.1923: the "this device is full" gate — see the Create button. */
   const [warnFull, setWarnFull] = React.useState(false);
-  /* v2.3.4283, the owner: "there's a 'play' button ... near the continue button
-     on the splash screen that wasn't there before": iOS Safari's own start-
-     playback button on the background <video> when it refuses to autoplay (Low
-     Power Mode).  game.css hides the native button; and when play() is refused
-     the still frame (the poster) stands in for the video, so nothing is left
-     to tap */
-  const bgVideo = React.useRef(null);
-  const [bgStill, setBgStill] = React.useState(false);
-  React.useEffect(() => {
-    const v = bgVideo.current;
-    if (!v || typeof v.play !== 'function') return undefined;
-    let p;
-    try { p = v.play(); } catch (e) { setBgStill(true); return undefined; }
-    if (p && typeof p.catch === 'function') p.catch(() => setBgStill(true));
-    return undefined;
-  }, []);
   /* No roster count is held here on purpose.  The picker owns the list while
      it is open and mutates it (delete); a second copy on this screen would
      only exist to go stale.  The one question this screen asks — is the
@@ -195,47 +179,12 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
     return () => { cancelled = true; };
   }, []);
 
-  /* Cache-busted on the build version: these are new files at a new path,
-     but they will be re-cut from the sheet again and a CDN edge holding the
-     old crop is exactly the "it looks fine for me" report. */
-  /* v2.3.2209 (owner: "there's still a static shine on the Hemi bros logo and
-     diamonds framing 'bro town' that I want gone"). The marks were painted
-     into the sheet, so the page loads CLEANED cuts -- logo-plain / banner-plain,
-     built by tools/ui/clean-title-marks.mjs from the slicer's own output. The
-     original names stay free for the slicer; see that tool's header. */
-  const art = (n) => `/ui/welcome/title/${n}.png?v=${BUILD_INFO.version}`;
-  /* v2.3.2333 (docs/TRAPS.md §52): the shimmer's mask must NOT reuse the
-     <img>'s URL.  A CSS mask is a different resource destination from an
-     image, so it never shares the <img>'s cache entry -- logo-plain.png
-     (373 KB of gold lettering) was downloaded a SECOND time on every cold
-     load so a highlight could learn where the letters are.  A mask only
-     reads alpha, so it points at a white-on-transparent silhouette cut of
-     the same art (tools: sharp, alpha copied verbatim, lossy RGB is
-     irrelevant) -- 38 KB instead of 373 KB, and one request instead of two.
-     Not a <link rel=preload>: a preload that does not match its consumer
-     adds a request rather than saving one (§52 again). */
-  const mask = (n) => `/ui/welcome/title/${n}-mask.webp?v=${BUILD_INFO.version}`;
-
+  /* v2.3.7172: the HTML loader and this screen use the same CSS painting
+     and the same literal logo address. The build stamps both by content.
+     The shine still has its own mask, a separate fetch destination (§52). */
+  const mask = '/ui/welcome/title/logo-full-mask.webp';
   return (
     <div className="bt-name-modal bt-login-modal">
-      {/* The SAME painted backdrop the creator uses — same element, same
-          loop, same iOS inline-autoplay contract (muted + playsInline).
-          The owner asked to reuse the splash screen, and reusing the class
-          rather than re-describing it is what keeps that true when the art
-          or the gradient is next retouched. */}
-      {bgStill ? (
-        <div className="bt-cc-bgvideo bt-cc-bgstill" aria-hidden style={{ backgroundImage: 'url("/ui/welcome/bg.webp")' }} />
-      ) : (
-        <video
-          ref={bgVideo}
-          className="bt-cc-bgvideo"
-          src="/ui/welcome/bg-loop.mp4"
-          poster="/ui/welcome/bg.webp"
-          autoPlay muted playsInline loop preload="auto"
-          controls={false} disablePictureInPicture
-          aria-hidden
-        />
-      )}
       {/* v2.3.1823: gold motes drifting past the title.  Six empty <i>s
           because the animation is entirely CSS — this screen has no game
           loop, and a rAF here would compete with the portrait prewarm below
@@ -243,7 +192,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
       <div className="bt-login-motes" aria-hidden>
         <i /><i /><i /><i /><i /><i />
       </div>
-      <div className="bt-login-shell">
+      <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
         {/* v2.3.1823: the logo, its atmospheric backing and the BRO TOWN
             banner are ONE unit — the haze is sized off this box, so wrapping
             them is what keeps it tracking the logo's clamp instead of needing
@@ -278,7 +227,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
               first cut was 760x638, and 145 KB where it was 486 KB). */}
           <span className="bt-login-logowrap">
             <img
-              src={art('logo-full')}
+              src="/ui/welcome/title/logo-full.png" width="760" height="628"
               alt={say(SAY, 'loginScreen.logoAlt')}
               draggable={false}
               className="bt-login-logo"
@@ -291,7 +240,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
             <div
               className="bt-login-shine"
               aria-hidden
-              style={{ '--lg-logo': `url("${mask('logo-full')}")` }}
+              style={{ '--lg-logo': `url("${mask}")` }}
             />
           </span>
         </div>
@@ -400,7 +349,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
                 <button
                   type="button"
                   className="bt-chisel bt-chisel--chip"
-                  style={{ minHeight: 40, fontSize: 13, fontWeight: 800, color: '#B6C1BE' }}
+                  style={{ minHeight: 44, fontSize: 13, fontWeight: 800, color: '#B6C1BE' }}
                   onClick={() => setWarnFull(false)}
                 >
                   {say(SAY, 'loginScreen.fullNeverMind')}
@@ -414,7 +363,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
             account, and a player who does not know that loses a character
             to a cleared browser.  The creator never had a good place for
             it — by then you are already halfway through making someone. */}
-        <div className="bt-login-note">
+        <div className="bt-login-note" role="status">
           {say(SAY, checking
             ? 'loginScreen.checking'
             /* v2.3.1823: the owner's own wording, off their art sheet — the

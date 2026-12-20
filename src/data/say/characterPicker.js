@@ -17,7 +17,7 @@ export const SAY = Object.freeze({
   /* the list */
   'characterPicker.title': 'CHOOSE YOUR BRO',
   'characterPicker.slotCount': '{n} / {max}',
-  'characterPicker.empty': 'No bros on this device yet. Use Create Character on the screen behind this one, or bring an existing bro over with its Login Key.',
+  'characterPicker.empty': 'No bros saved on this device. Use your Login Key below, or go back and choose Create Character.',
   'characterPicker.unnamed': 'Unnamed bro',
   'characterPicker.rowLevel': 'LEVEL {level}',
   'characterPicker.rowLevelPending': '· · ·',

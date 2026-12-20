@@ -177,7 +177,8 @@ Screens: login-door, more-account
 - In game: More → "Login Key" tile ("Save it — it is your only way back"), promoted from three taps deep in Settings (v2.3.2038; owner: "is the character key retrievable once inside the game?") and named for the key, which is what someone about to wipe a browser looks for. The page: the key with Copy, "This Login Key is the only way to get your character back ... There is no email recovery.", then a form to continue another bro, which here asks "Continue as your Lv N character?" because it signs this one out.
 - The in-world exit says what it does: one bro, "Leave the world?" / Log Out (red); two or more, "Switch bro?" / Switch Bro, not red, "This one is saved", opening onto the bro list (v2.3.2421). **Since v2.3.4123 it always logs out** (the owner, 2026-11-03: "Change just the exit door icon on top left to "logout" (bring to splash screen) not switch character"): **since v2.3.4221 a pill that says LOGOUT** (the owner, 2026-11-04: "The top left button needs to just say 'logout' as a pill button."; the dashboard CLOSE pill's font, weight, tracking and colour, no door picture; aria-label "Log out" and the hook `.bt-zone-header__logout` kept), labelled "Log out", the same confirm ("Leave the world?", red Log Out, "Your bro is saved"), and it lands on the splash screen whatever number of bros the device holds. A device with several bros picks another there: Continue opens the list of bros.
 - Nothing pops up at login: the daily chest is gone (owner: "I find the login page with the chest intrusive", v2.3.3140).
-- On a computer the painting is one picture across the window (v2.3.3836; owner: "The loading screen (ocean scene) and the splash page both look like they have effects that only suit the portrait mode"): the dark castle on the left, the golden one on the right, the river under the buttons, and the gold motes across all of it. The logo and the buttons keep the phone's column. Before, the column showed the whole painting small, over the same painting twice the size: two hard seams and two of every castle. The creator behind the door shares the backdrop and changed with it. A phone is unchanged.
+- The first paint and the login screen share the Bro Town market chase and the same logo (v2.3.7172). At a width of 6/5 the height or more, a wide painting puts the action on the right, clear of the buttons. Each screen loads only the painting it shows. The options button beside each bro has its own tap area. On short landscape phones, two columns keep more of the list in reach.
+- The normal loading movie stays. The live progress bar also works over a still shoreline for players who prefer reduced motion or when the movie fails to play. Entering the world still waits on the same assets, server and arrival checks.
 
 **Tried before, and changed:**
 - The creator used to be the front door, with an "Already have a character?" link (until v2.3.1814).
@@ -202,6 +203,8 @@ Sources: docs/specs/account-login.md, docs/specs/login-keys.md, docs/specs/devic
 
 ## The character creator
 Screens: creator, creator-tab-*, creator-paint, creator-paint-designs
+
+The creator has a separate painted market workshop, with the player alone on the pedestal (v2.3.7172). Start drawing the preview when its canvas mounts. Tying it to the earlier change of screen left the pedestal empty on first open while the creator code downloaded. The welcome phone test delays that download and checks for visible pixels before any trait change.
 
 **What it is for:** Making a new bro: a look and a name, then ENTER BRO TOWN. The look is made only here and stays with the character, so the screen puts the bro first and keeps every picker in view beside him.
 

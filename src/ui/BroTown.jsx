@@ -362,7 +362,7 @@ import { SHIRT_COLOR_CATALOG, getShirtColor, setShirtColor } from '@/rendering/t
 import { getEquip, setEquip, reconcileGearStash, migrateTier1Armor } from '@/rendering/gearCatalog.js';
 import { wireGearWornSync } from '@/game/gearWornSync.js';
 import { wireTorchCrackle, wireThemeMusic } from '@/game/splashAudio.js';
-import { wireCharacterPortrait, wireSplashPrewarm, clampLongHairColor } from '@/game/characterCreatorEffects.js';
+import { wireSplashPrewarm, clampLongHairColor } from '@/game/characterCreatorEffects.js';
 import { wireTownMusic } from '@/game/townMusic.js';
 import { nextWeaponSlot } from '@/game/weaponSlots.js'; /* v2.3.1845: one weapon-cycle rotation */
 import { prevWeaponSlot } from '@/game/weaponSlots.js'; /* v2.3.3711: the mouse wheel turned up, one weapon back */
@@ -2538,13 +2538,8 @@ export var BroTown = function BroTown(_ref0) {
      objOpen/colOpen + markObjPicked) is retired — the approved mockup
      always shows the full option strip with the colors directly below,
      so nothing collapses and colors need no reveal gate. */
-  /* Live character preview on the login screen -- redraws whenever any
-     cosmetic selection (or the preview angle) changes. */
-  var previewCanvasRef = useRef(null);
-  /* v2.3.1951: the tap-zoom moved up here from NameModal.  It was local while
-     it only resized a box inside that component; it now also tells the preview
-     camera to pull back to the whole figure, and that wiring lives in this
-     file beside activeCat, which was lifted for the same reason. */
+  /* v2.3.7172: the lazy creator owns the canvas, its first draw and its
+     release. Only the selected look, facing and zoom live here. */
   /* ═══ v2.3.1994: THE CREATOR OPENS ON THE WHOLE CHARACTER ═══
      Owner: "When first getting to the character design screen have the
      character zoomed out normally instead of zooming in by default for his
@@ -2592,45 +2587,6 @@ export var BroTown = function BroTown(_ref0) {
      __btBootRoute and __btInkAim are, and for the same reason: a probe cannot
      ask a ref. */
   try { if (typeof window !== 'undefined') window.__btPreviewDir = previewDir; } catch (e) {}
-  useEffect(function () {
-    return wireCharacterPortrait(previewCanvasRef, {
-      previewDir: previewDir,
-      skinSel: skinSel, pantsSel: pantsSel, shoesSel: shoesSel,
-      hairSel: hairSel, hairColorSel: hairColorSel,
-      facialHairSel: facialHairSel, beardColorSel: beardColorSel,
-      headwearSel: headwearSel, hatColorSel: hatColorSel, eyeColor: eyeColorSel,
-      eyewearColor: eyewearColorSel,   /* v2.3.2424 */
-      eyewearSel: eyewearSel,   /* v2.3.2361 */
-      eyeStyleSel: eyeStyleSel,   /* v2.3.2643 */
-      speciesSel: speciesSel,   /* v2.3.2682 */
-      shirtSel: shirtSel, shirtColorSel: shirtColorSel,
-      buildHeight: heightSel, buildFrame: frameSel,   /* v2.3.1953 */
-      /* v2.3.1951: which tab is open drives where the preview camera looks,
-         and the tap-zoom overrides it with the whole figure. */
-      activeCat: activeCat, zoomedOut: previewZoom,
-    });
-    /* ═══ v2.3.1818: showNameModal IS A DEPENDENCY ═══
-       Owner: "loading character assets seems slow (no char in image)."
-
-       Not slow — never drawn, and this was my own regression from
-       v2.3.1814.  wireCharacterPortrait opens with
-       `if (!previewCanvasRef.current) return;`, which was harmless while the
-       creator WAS the landing screen: the canvas existed on mount, so the
-       first run of this effect always found it.  Putting a login screen in
-       front of the creator made it mount LATER, so this effect ran against a
-       null ref, returned, and — with only the trait selections in its
-       dependency list — never ran again.  The stage sat empty until the
-       player happened to change a trait.
-
-       Diagnosed rather than guessed: the preview canvas was still 300x150
-       (the HTML default, so nothing had ever sized it) and carried no
-       `__pseq`, the counter drawCharacterPortrait stamps on its FIRST call.
-       No throw, no error — the draw simply never happened, which is why it
-       reads as a slow load.
-
-       Listing the mount flag is the whole fix: the effect re-runs when the
-       creator appears, the ref is attached by then, and the portrait draws. */
-  }, [showNameModal, previewDir, skinSel, pantsSel, shoesSel, hairSel, hairColorSel, facialHairSel, beardColorSel, headwearSel, hatColorSel, shirtSel, shirtColorSel, eyeColorSel, eyeStyleSel /* v2.3.2643 */, speciesSel /* v2.3.2682 */, eyewearSel, eyewearColorSel /* v2.3.2424 */, heightSel, frameSel, activeCat, previewZoom]);
   /* v2.3.715: the welcome modal is dead network time -- start pulling the
      heavy in-game sheets (network/decode only; the CPU bakes still run
      behind the intro overlay via preloadPlayerAssets in joinTown) and warm
@@ -12750,7 +12706,7 @@ export var BroTown = function BroTown(_ref0) {
     });
   }
   if (showNameModal) {
-    return /*#__PURE__*/React.createElement(NameModal, { onBack: backToMenu, /* v2.3.2219 */ _dragRotX: _dragRotX, _swatchTile: _swatchTile, _thumbTile: _thumbTile, _buildTile: _buildTile, activeCat: activeCat, heightSel: heightSel, setHeightSel: setHeightSel, frameSel: frameSel, setFrameSel: setFrameSel, beardColorSel: beardColorSel, facialHairSel: facialHairSel, hairColorSel: hairColorSel, hairSel: hairSel, hatColorSel: hatColorSel, eyeColorSel: eyeColorSel, setEyeColorSel: setEyeColorSel, headwearSel: headwearSel, eyewearSel: eyewearSel, setEyewearSel: setEyewearSel, /* v2.3.2361 */ eyeStyleSel: eyeStyleSel, setEyeStyleSel: setEyeStyleSel, /* v2.3.2643 */ speciesSel: speciesSel, setSpeciesSel: setSpeciesSel, /* v2.3.2682 */ eyewearColorSel: eyewearColorSel, setEyewearColorSel: setEyewearColorSel, /* v2.3.2424 */ joinTown: joinTown, nameInput: nameInput, pantsSel: pantsSel, previewCanvasRef: previewCanvasRef, previewDir: previewDir, previewZoom: previewZoom, setPreviewZoom: setPreviewZoom, randomizeWithFlair: randomizeWithFlair, resetLook: resetLook, rollRandomName: rollRandomName, rotatePreview: rotatePreview, setActiveCat: pickPreviewCat, setBeardColorSel: setBeardColorSel, setFacialHairSel: setFacialHairSel, setHairColorSel: setHairColorSel, setHairSel: setHairSel, setHatColorSel: setHatColorSel, setHeadwearSel: setHeadwearSel, setNameInput: setNameInput, setPantsSel: setPantsSel, setShirtColorSel: setShirtColorSel, setShirtSel: setShirtSel, setShoesSel: setShoesSel, setSkinSel: setSkinSel, shirtColorSel: shirtColorSel, shirtSel: shirtSel, shoesSel: shoesSel, skinSel: skinSel });
+    return /*#__PURE__*/React.createElement(NameModal, { onBack: backToMenu, /* v2.3.2219 */ _dragRotX: _dragRotX, _swatchTile: _swatchTile, _thumbTile: _thumbTile, _buildTile: _buildTile, activeCat: activeCat, heightSel: heightSel, setHeightSel: setHeightSel, frameSel: frameSel, setFrameSel: setFrameSel, beardColorSel: beardColorSel, facialHairSel: facialHairSel, hairColorSel: hairColorSel, hairSel: hairSel, hatColorSel: hatColorSel, eyeColorSel: eyeColorSel, setEyeColorSel: setEyeColorSel, headwearSel: headwearSel, eyewearSel: eyewearSel, setEyewearSel: setEyewearSel, /* v2.3.2361 */ eyeStyleSel: eyeStyleSel, setEyeStyleSel: setEyeStyleSel, /* v2.3.2643 */ speciesSel: speciesSel, setSpeciesSel: setSpeciesSel, /* v2.3.2682 */ eyewearColorSel: eyewearColorSel, setEyewearColorSel: setEyewearColorSel, /* v2.3.2424 */ joinTown: joinTown, nameInput: nameInput, pantsSel: pantsSel, previewDir: previewDir, previewZoom: previewZoom, setPreviewZoom: setPreviewZoom, randomizeWithFlair: randomizeWithFlair, resetLook: resetLook, rollRandomName: rollRandomName, rotatePreview: rotatePreview, setActiveCat: pickPreviewCat, setBeardColorSel: setBeardColorSel, setFacialHairSel: setFacialHairSel, setHairColorSel: setHairColorSel, setHairSel: setHairSel, setHatColorSel: setHatColorSel, setHeadwearSel: setHeadwearSel, setNameInput: setNameInput, setPantsSel: setPantsSel, setShirtColorSel: setShirtColorSel, setShirtSel: setShirtSel, setShoesSel: setShoesSel, setSkinSel: setSkinSel, shirtColorSel: shirtColorSel, shirtSel: shirtSel, shoesSel: shoesSel, skinSel: skinSel });
   }
   return /*#__PURE__*/React.createElement(React.Fragment, null, /* v2.3.1925: the mystery-reveal ceremony.  Mounted at the top of the in-world fragment and ALWAYS mounted — it renders null until a hidden grade arrives on the loot credit, and mounting it conditionally would mean the queue it subscribes to could fill before anyone was listening. */ /*#__PURE__*/React.createElement(RevealOverlay, null), showIntro && /*#__PURE__*/React.createElement(IntroVideo, {
     waitFor: introWaitRef.current,

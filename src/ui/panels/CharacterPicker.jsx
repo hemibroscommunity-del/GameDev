@@ -86,16 +86,17 @@ function ago(t) {
 }
 
 const SHEET = {
-  width: 'min(360px, 100%)',
-  background: '#1E2E34',
-  border: '1px solid rgba(229, 237, 233, 0.16)',
+  width: 'min(380px, 100%)',
+  maxHeight: '100%', overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y',
+  background: 'linear-gradient(160deg, #213a50, #101f31 66%)',
+  border: '1px solid #c8a064',
   borderRadius: 12,
   boxShadow: '0 16px 34px rgba(4,7,9,.45)',
   fontFamily: 'Source Sans 3, sans-serif',
   color: '#F4F0E7',
 };
 
-const PORTRAIT_PX = 60;
+const PORTRAIT_PX = 64;
 
 /* ═══ v2.3.2193b: THE CARDS ARE A DIFFERENT COLOUR FROM THE SHEET ═══
  * Owner: "Add some color to differentiate the buttons from the background
@@ -124,7 +125,6 @@ const PORTRAIT_PX = 60;
  * is what sells the bevel. */
 const STEEL = {
   face: 'linear-gradient(180deg, #35506A 0%, #2A4058 55%, #24374C 100%)',
-  faceLit: 'linear-gradient(180deg, #3D5B78 0%, #314A64 55%, #2A4058 100%)',
   edge: 'rgba(150, 179, 209, 0.46)',
   edgeQuiet: 'rgba(150, 179, 209, 0.26)',
   lip: '0 2px 0 rgba(3,6,10,.45), inset 0 1px 0 rgba(197, 220, 244, .18)',
@@ -172,8 +172,8 @@ function Portrait({ entry }) {
   const box = {
     flex: 'none', width: PORTRAIT_PX, height: PORTRAIT_PX,
     borderRadius: 8, overflow: 'hidden',
-    background: '#1B2836',
-    border: '1px solid rgba(150, 179, 209, .22)',
+    background: 'radial-gradient(ellipse at 50% 80%, #577288, #172c42 82%)',
+    border: '1px solid #91a9bd',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   };
   if (url) {
@@ -193,7 +193,7 @@ function Portrait({ entry }) {
   const letter = (entry.name || '?').trim().charAt(0).toUpperCase() || '?';
   return (
     <span style={box} data-tut="char-portrait" data-portrait="letter">
-      <span style={{ fontSize: 22, fontWeight: 800, color: '#7F8C8A' }}>{letter}</span>
+      <span style={{ fontSize: 22, fontWeight: 800, color: '#e2edf7' }}>{letter}</span>
     </span>
   );
 }
@@ -352,33 +352,21 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
 
   return (
     <div
-      className="bt-login-warn-scrim"
+      className="bt-login-warn-scrim bt-bro-picker"
       data-tut="char-picker"
       onPointerDown={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 9600,
-        /* v2.3.2193: darker, and blurred.  Owner: "The huge HEMI BROS lettering
-           and underlying CREATE CHARACTER button are fighting the foreground
-           panel."  They are the loudest things on the screen behind this one,
-           and at .62 they read straight through it. */
-        background: 'rgba(4, 7, 10, 0.82)',
-        backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 20,
-      }}
     >
       <div
+        role="dialog" aria-modal="true" aria-labelledby="bt-picker-title"
+        inert={menuFor || askFor ? '' : undefined}
         onPointerDown={function (e) { e.stopPropagation(); }}
-        style={{ ...SHEET, maxHeight: '86vh', display: 'flex', flexDirection: 'column', padding: '14px 14px 12px' }}
+        className="bt-picker-sheet"
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flex: 'none' }}>
+        <div className="bt-picker-top">
           {/* Owner: "Change Your characters to something more game-like. I like
               CHOOSE YOUR BRO here." */}
-          <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '.06em' }}>{say(SAY, 'characterPicker.title')}</div>
-          {/* The cap, shown always rather than only when it bites: it is the
-              reason the Create card disappears, and a limit you only meet at
-              the moment it stops you reads as a bug. */}
-          <div style={{ fontSize: 13, color: '#8B9895', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>
+          <div id="bt-picker-title">{say(SAY, 'characterPicker.title')}</div>
+          <div className="bt-picker-count">
             {say(SAY, 'characterPicker.slotCount', { n: roster.length, max: ROSTER_MAX })}
           </div>
         </div>
@@ -387,17 +375,16 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
             Scrolls rather than growing the sheet, so ten cards fit a phone the
             same way four do (owner: "Let that character area scroll when there
             are more than ~4-5 characters, rather than growing the modal"). */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', margin: '10px -4px 0', padding: '0 4px' }}>
+        <div className="bt-picker-list">
           {roster.length === 0 && (
-            <div style={{ fontSize: 14, color: '#B6C1BE', lineHeight: 1.45, padding: '4px 2px 12px' }}>
+            <div style={{ fontSize: 14, color: '#dae6f1', lineHeight: 1.5, padding: '4px 2px 12px' }}>
               {say(SAY, 'characterPicker.empty')}
             </div>
           )}
           {roster.map(function (e) {
             return (
-              <div key={e.phrase} style={{ position: 'relative', marginBottom: 9 }}>
-                {/* THE WHOLE CARD IS THE BUTTON.  One tap to play, which is the
-                    only thing anyone opens this window to do. */}
+              <div key={e.phrase} className="bt-picker-row">
+                {/* Play and options have separate touch targets. */}
                 <button
                   type="button"
                   data-tut="char-row"
@@ -413,7 +400,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                      row sorts first. */
                   data-char-active={(function () { try { return localStorage.getItem('bt_passphrase') === e.phrase ? '1' : '0'; } catch (er) { return '0'; } })()}
                   onClick={function () { onPlay(e.phrase); }}
-                  style={CARD}
+                  className="bt-picker-play"
                 >
                   <Portrait entry={e} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -426,23 +413,19 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                         lookup above is still in flight. */}
                     <span style={{
                       fontSize: 13, fontWeight: 800, letterSpacing: '.08em',
-                      color: e.level > 0 ? '#E7C46A' : '#7F8C8A',
+                      color: e.level > 0 ? '#ffda81' : '#bccbd9',
                       fontVariantNumeric: 'tabular-nums',
                     }}>
                       {e.level > 0 ? say(SAY, 'characterPicker.rowLevel', { level: e.level }) : say(SAY, 'characterPicker.rowLevelPending')}
                     </span>
-                    <span style={{ fontSize: 12, color: '#96A4A1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span style={{ fontSize: 12, color: '#cbdae7', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {ago(e.at)}
                     </span>
                   </span>
-                  {/* Says the card goes somewhere, which is what makes a second
-                      Continue button unnecessary. */}
-                  <span aria-hidden="true" style={{ flex: 'none', fontSize: 20, color: '#93A7BC', marginLeft: 2 }}>›</span>
+                  <span className="bt-picker-arrow" aria-hidden="true" />
                 </button>
-                {/* v2.3.2194: the options road.  Out of the card's flow so the
-                    card still reads as ONE thing you press, and it stops the
-                    card's click — otherwise opening the menu would launch the
-                    character you were about to act on. */}
+                {/* v2.3.7172: a separate full-height target. The old 34 by
+                    30 hit box was on top of Play. A near miss started play. */}
                 <button
                   type="button"
                   aria-label={say(SAY, 'characterPicker.optionsFor', { name: e.name || say(SAY, 'characterPicker.optionsForUnnamed') })}
@@ -450,14 +433,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                   data-tut="char-menu"
                   onClick={function (ev) { ev.stopPropagation(); setMenuFor(e); }}
                   onPointerDown={function (ev) { ev.stopPropagation(); }}
-                  style={{
-                    position: 'absolute', top: 4, right: 2,
-                    width: 34, height: 30, padding: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: 'none', border: 'none', cursor: 'pointer',
-                    color: '#93A7BC', fontSize: 17, lineHeight: 1, letterSpacing: '.10em',
-                    WebkitTapHighlightColor: 'transparent',
-                  }}
+                  className="bt-picker-more"
                 >
                   <span aria-hidden="true">•••</span>
                 </button>
@@ -467,10 +443,10 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
 
         </div>
 
-        <div style={{ height: 1, background: 'rgba(229,237,233,.12)', margin: '10px 0 10px', flex: 'none' }} />
+        <div className="bt-picker-divider" />
 
         {/* ═══ THE OTHER ROAD IN, ONE LINE UNTIL IT IS WANTED ═══ */}
-        <div style={{ flex: 'none' }}>
+        <div className="bt-picker-key">
           {keyOpen ? (
             <AccountLoginForm immediate />
           ) : (
@@ -490,7 +466,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                 WebkitTapHighlightColor: 'transparent',
               }}
             >
-              <span style={{ fontSize: 12, color: '#8B9895' }}>{say(SAY, 'characterPicker.keyAsk')}</span>
+              <span style={{ fontSize: 12, color: '#c7d6e4' }}>{say(SAY, 'characterPicker.keyAsk')}</span>
               <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: '.08em', color: '#E7C46A' }}>
                 {say(SAY, 'characterPicker.keyButton')}
               </span>
@@ -501,11 +477,12 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
         {/* A text button: the cards should carry the weight, not the way out. */}
         <button
           type="button"
+          data-tut="char-back"
           onClick={onClose}
           style={{
-            marginTop: 10, minHeight: 34, padding: 0, flex: 'none',
+            marginTop: 2, minHeight: 44, padding: 0, flex: 'none',
             background: 'none', border: 'none', cursor: 'pointer',
-            fontSize: 14, fontWeight: 700, color: '#8B9895',
+            fontSize: 14, fontWeight: 700, color: '#c7d6e4',
             WebkitTapHighlightColor: 'transparent',
           }}
         >
@@ -525,10 +502,10 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
           style={{
             position: 'fixed', inset: 0, zIndex: 9700,
             background: 'rgba(5, 9, 12, 0.72)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12,
           }}
         >
-          <div onPointerDown={function (e) { e.stopPropagation(); }} style={{ ...SHEET, padding: '16px 16px 14px' }}>
+          <div role="dialog" aria-modal="true" aria-label={say(SAY, 'characterPicker.unnamedTitle')} onPointerDown={function (e) { e.stopPropagation(); }} style={{ ...SHEET, padding: '16px 16px 14px' }}>
             <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'center' }}>
               {menuFor.name || say(SAY, 'characterPicker.unnamedTitle')}
             </div>
@@ -563,9 +540,9 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                 data-tut="char-menu-cancel"
                 onClick={function () { setMenuFor(null); }}
                 style={{
-                  minHeight: 40, marginTop: 2, padding: 0,
+                  minHeight: 44, marginTop: 2, padding: 0,
                   background: 'none', border: 'none', cursor: 'pointer',
-                  fontSize: 14, fontWeight: 700, color: '#8B9895', fontFamily: 'inherit',
+                  fontSize: 14, fontWeight: 700, color: '#c7d6e4', fontFamily: 'inherit',
                 }}
               >
                 {say(SAY, 'characterPicker.menuCancel')}
@@ -591,10 +568,10 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
           style={{
             position: 'fixed', inset: 0, zIndex: 9800,
             background: 'rgba(5, 9, 12, 0.80)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12,
           }}
         >
-          <div onPointerDown={function (e) { e.stopPropagation(); }} style={{ ...SHEET, padding: '16px 16px 14px' }}>
+          <div role="dialog" aria-modal="true" aria-label={say(SAY, 'characterPicker.confirmTitle')} onPointerDown={function (e) { e.stopPropagation(); }} style={{ ...SHEET, padding: '16px 16px 14px' }}>
             <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'center' }}>{say(SAY, 'characterPicker.confirmTitle')}</div>
             <div style={{ fontSize: 13.5, color: '#B6C1BE', marginTop: 8, lineHeight: 1.4 }}>
               {askFor.action === 'restart' ? (
@@ -658,7 +635,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                 style={{
                   minHeight: 40, padding: 0,
                   background: 'none', border: 'none', cursor: 'pointer',
-                  fontSize: 14, fontWeight: 700, color: '#8B9895', fontFamily: 'inherit',
+                  fontSize: 14, fontWeight: 700, color: '#c7d6e4', fontFamily: 'inherit',
                 }}
               >
                 {say(SAY, 'characterPicker.confirmKeep')}

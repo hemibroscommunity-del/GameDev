@@ -39,6 +39,11 @@ import { onDrawn } from '../game/framePacer.js';   /* v2.3.6765: the game loop's
 export const LOADBAR_ON = typeof location === 'undefined' || !sw('loadbar');
 export const loadBarOn = () => LOADBAR_ON;
 
+/* v2.3.7172: the creator’s warm-up and the loading screen agree on a
+   still for reduced motion. The legacy clip carries its own progress bar. */
+export const stillIntro = () => LOADBAR_ON && typeof matchMedia === 'function'
+  && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let _bar = null;
 let _undo = [];
 let _seen = null;      /* addresses that had arrived before the screen began: a later ask of one is kept */
