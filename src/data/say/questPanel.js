@@ -1,5 +1,7 @@
 /* v2.3.6350: the quest talk's words, its button and the claim's choosers (src/ui/panels/QuestPanel.jsx; docs/specs/player-words.md, wave W1) */
 export const SAY = Object.freeze({
+  /* v2.3.6621: the first collection quest, while still gathering */
+  'questPanel.slimeProgress': 'You have {have} of {n} Slime Remains. Defeat blue slimes in the Earth Forest for the rest, then meet me at the Town Hall.',
   /* the XP chooser */
   'questPanel.xpPayout': '+{xp} XP',
   'questPanel.xpHow': 'Choose where to train it',
