@@ -56,7 +56,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode } from '../png.mjs';
 import { BODY_TOPS, HEAD_FIT } from '../../src/rendering/newBroStand.js';
-import { paintedItems } from '../../src/rendering/traits/paintedItems.js';
+import { paintedItems, hatHasMask } from '../../src/rendering/traits/paintedItems.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HW = path.join(REPO, 'public/sprites/traits/headwear');
@@ -436,6 +436,11 @@ ok('there are hats with hairmasks to check at all (guard: an empty sweep passes 
 for (const id of paintedItems.headwear) {
   const hid = 'painted-' + id;
   const meta = JSON.parse(fs.readFileSync(path.join(HW, hid, 'meta.json'), 'utf8'));
+  if (!hatHasMask(hid)) {
+    ok(hid + ' leaves the scalp open', meta.painted && !meta.clipsHair && !hats.includes(hid)
+      && DIRS.every((d) => fs.existsSync(path.join(HW, hid, d + '.png'))));
+    continue;
+  }
   ok(hid + ' has five painted frames with exact indexed hair masks', meta.painted && meta.clipsHair && hats.includes(hid)
     && DIRS.every((d) => {
       const root = path.join(HW, hid);

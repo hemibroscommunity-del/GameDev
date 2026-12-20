@@ -7,6 +7,7 @@
  * IMPORT_CYCLE_FILES has no room).  The census: part 5 of
  * docs/plan/census/M-tables.md (tools/dev/render-code-census.mjs).
  */
+import { bandOffsetX } from '../traits/bandFit.js';
 import { MIRROR_SCREEN_DIR } from '../tables/look.js';
 import { clipHair } from '../hairClip.js';
 
@@ -54,7 +55,7 @@ export function _placeStandaloneTrait(sprite, entry, dir, mirror, cwx, cwy, scal
   const W = 256;
   const norm = W / (tex.width || W);
   sprite.anchor.set(anchorPx[0] / W, anchorPx[1] / W);
-  sprite.x = cwx + nudge[0] * scaleVal * m;
+  sprite.x = cwx + (nudge[0] + bandOffsetX(meta, dir, mulX)) * scaleVal * m;
   /* v2.3.1561: liftY is the float-above-hair clearance (256-space, same
      units as crownNudge) — the stand-in poses composite through here, so
      without it the halo would sink back onto the hair mid-chop/mid-swing. */

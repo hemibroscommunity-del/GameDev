@@ -1189,7 +1189,7 @@ export function NameModal(props) {
       transition: 'height .18s ease, bottom .18s ease',
       aspectRatio: '1 / 1',
       objectFit: 'contain',
-      imageRendering: 'pixelated',
+      imageRendering: 'auto',
       borderRadius: 8,
       display: 'block',
       touchAction: 'none',

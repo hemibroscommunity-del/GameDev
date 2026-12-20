@@ -87,7 +87,8 @@ const CODE_FILES = ['src/rendering/characterPortrait.js', 'src/rendering/traits/
   'src/rendering/traits/eyeStyleColorCatalog.js', 'src/rendering/traits/recolorOptions.js',
   'src/rendering/traits/hairCatalog.js', 'src/rendering/traits/headwearCatalog.js',
   'src/rendering/traits/facialHairCatalog.js', 'src/rendering/traits/eyewearCatalog.js',
-  'src/rendering/traits/eyeStyleCatalog.js', 'src/rendering/traits/pendingTraits.js'];
+  'src/rendering/traits/eyeStyleCatalog.js', 'src/rendering/traits/pendingTraits.js',
+  'src/rendering/traits/paintedItems.js', 'src/data/paintedStyles.js'];
 export function codeHash() {
   const h = crypto.createHash('sha1');
   for (const f of CODE_FILES) h.update(fs.readFileSync(path.join(REPO, f)));
@@ -118,6 +119,7 @@ async function pageList() {
   const ES = await import('/rendering/traits/eyeStyleColorCatalog.js');
   const EWC = await import('/rendering/traits/eyewearCatalog.js');
   const ESC = await import('/rendering/traits/eyeStyleCatalog.js');
+  const { paintedFace } = await import('/rendering/traits/paintedItems.js');
   const ids = (c) => c.map((e) => e.id).filter((i) => i && i !== 'none');
   return [
     /* long hair is always drawn native (hairColorCatalog getColoredHairTextures) */
@@ -126,7 +128,12 @@ async function pageList() {
     ...ids(F.FACIALHAIR_CATALOG).map((id) => ({ cat: 'facialhair', id })),
     ...ids(EWC.EYEWEAR_CATALOG).filter((i) => EW.eyewearPaints(i)).map((id) => ({ cat: 'eyewear', id })),
     ...ids(ESC.EYE_STYLE_CATALOG).filter((i) => ES.eyeStylePaints(i)).map((id) => ({ cat: 'eyestyle', id })),
-  ];
+  ].filter(({ cat, id }) => {
+    // Painted eyes and beards use shadePaintedItem on every body. Baking
+    // them as 128 px recolorHairToCanvas sheets would bypass the masks.
+    // Leave the new 3D frame swatch on its per-image recolour path too.
+    return !paintedFace(cat, id) && !(cat === 'eyewear' && id === '3d-glasses');
+  });
 }
 
 /* ── in the page: one piece ── */

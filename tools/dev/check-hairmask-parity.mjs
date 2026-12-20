@@ -32,11 +32,10 @@
  * for a floating hat, is a one-line content change — the trap this pins is
  * for whoever makes it.
  *
- * So the case is built here: a REAL band id (so bandFit's real hairSwell.json
- * numbers apply — a made-up id is not in the catalog and would refit by 1.0,
- * testing nothing) wearing a MANUFACTURED meta that turns on `clipsHair` and
- * `floatsAboveHair` together, over the afro.  No art and no meta.json on disk
- * is touched; the meta is served to the renderer by the stubbed fetch.
+ * Test a real band first. For the portrait, mark a real masking hat as
+ * a band in memory so its actual loader will request the mask. Serve it
+ * manufactured metadata with both clipsHair and floatsAboveHair over an
+ * afro. Neither the catalog nor the sprites change on disk.
  *
  * ═══ WHY THE PORTRAIT IS DRIVEN AND THE WORLD RENDERER IS NOT ═══
  * characterPortrait.js is a 2D-canvas compositor over plain ES modules, so
@@ -79,15 +78,20 @@ const info = (msg) => console.log('     ' + msg);
 const HW_DIR = join(ROOT, 'public/sprites/traits/headwear');
 const catalogSrc = readFileSync(join(ROOT, 'src/rendering/traits/headwearCatalog.js'), 'utf8');
 const BAND_IDS = [...catalogSrc.matchAll(/\{\s*id:\s*'([^']+)'[^}]*\bband:\s*true/g)].map((m) => m[1]);
+const { originalItemId, hatHasMask } = await import('../../src/rendering/traits/paintedItems.js');
 const reachable = [];
+const mismatch = [];
 for (const id of readdirSync(HW_DIR)) {
   const metaPath = join(HW_DIR, id, 'meta.json');
   if (!existsSync(metaPath)) continue;
   const m = JSON.parse(readFileSync(metaPath, 'utf8'));
   const hasMask = existsSync(join(HW_DIR, id, 'hairmask'));
+  if (hatHasMask(id) !== !!m.clipsHair || hasMask !== !!m.clipsHair) mismatch.push(id);
   if (!(m.clipsHair && hasMask)) continue;
-  if (m.floatsAboveHair || BAND_IDS.includes(id)) reachable.push(id);
+  if (m.floatsAboveHair || BAND_IDS.includes(originalItemId(id))) reachable.push(id);
 }
+ok('the loader requests masks exactly for the masking legacy and painted hats on disk',
+  !mismatch.length, mismatch.join(', '));
 info(`band hats in the catalog: ${BAND_IDS.join(', ') || '(none)'}`);
 info(`shipped hats that clip hair AND float or band: ${reachable.length ? reachable.join(', ') : '(none — the bug is unreachable from content, hence the manufactured case below)'}`);
 
@@ -185,10 +189,19 @@ globalThis.fetch = async (url) => {
 };
 
 const { drawCharacterPortrait } = await import(pathToFileURL(join(ROOT, 'src/rendering/characterPortrait.js')).href);
+const { HEADWEAR_CATALOG } = await import('../../src/rendering/traits/headwearCatalog.js');
+const fixture = HEADWEAR_CATALOG.find(h => h.id === 'cowboy-hat');
 const out = makeCanvas();
-await drawCharacterPortrait(out, { headwear: BAND_ID, hair: 'afro', dir: DIR });
+const band = fixture.band;
+try {
+  fixture.band = true;
+  await drawCharacterPortrait(out, { headwear: fixture.id, hair: 'afro', dir: DIR, todaysBody: true });
+} finally {
+  if (band === undefined) delete fixture.band;
+  else fixture.band = band;
+}
 
-const hat = draws.find((d) => d.src && d.src.includes(`/headwear/${BAND_ID}/`) && !d.src.includes('hairmask'));
+const hat = draws.find((d) => d.src && d.src.includes(`/headwear/${fixture.id}/`) && !d.src.includes('hairmask'));
 const mask = draws.find((d) => d.src && d.src.includes('/hairmask/'));
 ok('the portrait drew the hat', !!hat);
 ok('the portrait drew the hair mask (the manufactured meta clips hair)', !!mask);

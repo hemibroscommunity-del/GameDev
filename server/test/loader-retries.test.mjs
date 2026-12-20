@@ -296,24 +296,29 @@ await section(5, async () => {
   const door = [cut(AU, 'assetUrl'), cut(AU, 'withBust'), cut(TU, 'hairMaskUrl')].join('\n');
   check('5a\' the mask\'s address door is found (hairMaskUrl, assetUrl, withBust)', /function hairMaskUrl/.test(door) && /function assetUrl/.test(door) && /function withBust/.test(door));
   const V = '0a1b2c3d4e';
-  const TABLE = { '/sprites/traits/headwear/cowboy/hairmask/': ['east', 'north', 'northeast', 'south', 'southwest'].map((d) => `/${d}.png/${V}`).join('') + '/' };
+  const { hatHasMask, paintedTraitId } = await import('../../src/rendering/traits/paintedItems.js');
+  const hat = paintedTraitId('headwear', 'cowboy-hat', true);
+  const TABLE = { [`/sprites/traits/headwear/${hat}/hairmask/`]: ['east', 'north', 'northeast', 'south', 'southwest'].map((d) => `/${d}.png/${V}`).join('') + '/' };
   const clock = fakeClock();
   const L = handLoads();
   const unloaded = [];
   const ctx = context(clock, '', { Assets: { load: L.load, unload: (u) => { unloaded.push(u); return Promise.resolve(); } },
-    TABLE, TRAIT_LOAD_TIMEOUT_MS: 20000, TRAIT_RETRY_LATER_MS: [5000, 10000, 20000, 40000, 60000], _traitRetryOn: true, _looksRetryOn: true });
+    TABLE, hatHasMask, TRAIT_LOAD_TIMEOUT_MS: 20000, TRAIT_RETRY_LATER_MS: [5000, 10000, 20000, 40000, 60000], _traitRetryOn: true, _looksRetryOn: true });
   vm.runInContext(RETRY + '\n' + door + '\nconst _hairMaskCache = {};\nconst HAIR_MASK_ROUNDS = 10;\n' + code + '\n;globalThis.__h = { _ensureHairMaskLoaded };', ctx);
   const h = ctx.__h;
-  const e = h._ensureHairMaskLoaded('cowboy');
+  check('5a open headwear never requests nonexistent masks on either body',
+    ['none', 'halo', 'bandana-2', 'painted-halo', 'painted-bandana-2'].every(id => h._ensureHairMaskLoaded(id) === null)
+      && L.asked.length === 0);
+  const e = h._ensureHairMaskLoaded(hat);
   let gate = 'waiting';
   e.ready.then(() => { gate = 'open'; });
   check('5a\'\' each facing\'s mask is asked for at its file\'s version, no hand key (v2.3.6747)',
-    L.asked.length === 5 && L.asked.every((a) => new RegExp(`/sprites/traits/headwear/cowboy/hairmask/[a-z]+\\.png\\?v=${V}$`).test(a.url)), L.asked.map((a) => a.url));
+    L.asked.length === 5 && L.asked.every((a) => new RegExp(`/sprites/traits/headwear/painted-cowboy-hat/hairmask/[a-z]+\\.png\\?v=${V}$`).test(a.url)), L.asked.map((a) => a.url));
   for (const a of L.asked) if (!/north\.png/.test(a.url)) a.res({ source: {}, n: a.url });
   await clock.advance(20000);
   check('5b a north mask that never answers has failed at its limit: the loading screen goes on', gate === 'open' && !e.tex.north, gate);
   await clock.advance(5000);
-  h._ensureHairMaskLoaded('cowboy');
+  h._ensureHairMaskLoaded(hat);
   const again = L.asked.filter((a) => new RegExp(`north\\.png\\?v=${V}&g=1$`).test(a.url));
   check('5c ...and it is asked for again on the head pieces\' rounds (&g=1)', again.length === 1, L.asked.map((a) => a.url));
   again[0].res({ source: {}, n: 'round1' });

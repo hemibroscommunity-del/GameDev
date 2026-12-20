@@ -1,5 +1,6 @@
 import { getShirt, onShirtChange } from '@/rendering/traits/shirtCatalog.js';
 import { wornShirt } from '@/rendering/traits/shirtStyles.js';
+import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '@/rendering/traits/eyewearColorCatalog.js';
 import React from 'react';
 import { drawCharacterPortrait } from '@/rendering/characterPortrait.js';
@@ -125,10 +126,7 @@ export function localPortraitOpts(dir, weapon, shield, extra) {
     dir: dir || 'southwest',
     skin: getSkin(), pants: getPants(), shoes: getShoes(),
     hair,
-    /* 'long' opts out of hair recolour in the creator's own wiring
-       (characterCreatorEffects) — matched here so the two views cannot
-       disagree about the same head. */
-    hairColor: hair === 'long' ? null : hairColorTarget(getHairColor()),
+    hairColor: !paintedBroOn && hair === 'long' ? null : hairColorTarget(getHairColor()),
     facialHair: getFacialHair(), facialHairColor: facialHairColorTarget(getFacialHairColor()),
     headwear: getHeadwear(), hatColor: hatColorTarget(getHatColor(), getHeadwear()), /* v2.3.1927 */
     eyeColor: getEyeColor(),
