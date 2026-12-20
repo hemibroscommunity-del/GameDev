@@ -126,6 +126,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       let s = await note('ONE click on him');
       if (V.openFirst) {
         rec.ok(`${V.id} 2. at 3 of 4, his reminder ("${s.dlg}", button ${s.next})`, !!s.dlg && !!s.next && !/claim reward/i.test(s.next), s);
+        /* v2.3.6621: the bag count must be visible before the fourth arrives. */
+        rec.ok(V.id + ' 2. the reminder shows how many are in the bag', /3 of 4 Slime Remains/.test(s.dlg), s);
         await H.grant(wsPort, me, 'item', { invKey: 'slime-remnants', count: 1 });
         await P.page.waitForTimeout(2500);
         s = await note('the 4th granted, the window still open');
