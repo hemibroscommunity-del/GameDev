@@ -74,7 +74,7 @@ const T = await import('../../src/game/wheelTrial.js?page');
   P.wheelRendererSaid();   /* said again (a rebuilt renderer): no second init */
   await tick(0);
   check('3. the renderer\'s word sends the init at once, with its answers (moving water, colour numbers), once',
-    before === 0 && got.length === 1 && got[0].moving === true && got[0].palette === true && inits(w).length === 1
+    before === 0 && got.length === 1 && got[0].painted === true && got[0].moving === true && got[0].palette === true && inits(w).length === 1
       && typeof P.wheelSayStats.waited === 'number', { before, got, waited: P.wheelSayStats.waited });
   P.wheelStop();
   const p2 = P.wheelStart();
@@ -120,9 +120,9 @@ const T = await import('../../src/game/wheelTrial.js?page');
   const pal = R.indexOf('setPaletteRenderer(app.renderer)'), water = R.indexOf('setWheelWaterRenderer(app.renderer)');
   const said = R.indexOf('wheelRendererSaid();');
   const W = src('src/game/wheelTrial.js');
-  check('7. the renderer says after both of its setters, and the init carries search, moving, palette and size as before',
+  check('7. the renderer says after both of its setters, and the init carries search, painted map choice, moving, palette and size',
     pal > 0 && water > 0 && said > pal && said > water && /import \{ wheelObjectsOn, wheelRendererSaid \} from '\.\.\/game\/wheelTrial\.js'/.test(R)
-      && /postMessage\(\{ type: 'init', search, moving: _waterMoves, palette: _palette, size \}\)/.test(W)
+      && /postMessage\(\{ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size \}\)/.test(W)
       && /rendererSaid\(RENDERER_WAIT_MS\)\.then/.test(W) && /if \(_w !== w\) return;/.test(W), { pal, water, said });
 }
 

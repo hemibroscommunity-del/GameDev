@@ -46,6 +46,21 @@ function ok(name, cond, detail) {
 const ROOT = new URL('../../', import.meta.url);
 const src = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 
+// At the quest walk-up point Diego's torso and the store's Enter button
+// must be separate targets. Use the same 34px approach as the real clicks.
+{
+  const prompt = src('src/ui/doorPrompt.js');
+  const lift = new Function(prompt.slice(prompt.indexOf('function stallPromptLift'), prompt.indexOf('function placeOverHeadNow')) + '\nreturn stallPromptLift;')();
+  for (const scale of [0.474, 0.8, 1, 1.4]) {
+    const state = { _nearNpc: { stall: true, y: 100 }, player: { y: 134 }, _worldScaleY: scale };
+    const edge = 52 + lift(state);
+    ok('the stall prompt clears the talk point and torso at ' + scale,
+      prompt.includes('Math.min(stallPromptLift(S)') && edge >= 34 * scale + Math.max(26, 30 * scale) + 23.99);
+    state._nearNpc.stall = false;
+    ok('regular doors keep their placement at ' + scale, lift(state) === 0);
+  }
+}
+
 const ST = await import(new URL('src/game/stallTown.js', ROOT).href);
 const WD = await import(new URL('src/data/wheelBuildingDoors.js', ROOT).href);
 const PL = await import(new URL('public/tools/world/plan.js', ROOT).href);

@@ -20,6 +20,38 @@ let _root = null;
 /** pixiApp.js, for each new stage (a rebuilt renderer's too). */
 export function setDrawListRoot(stage) { _root = stage || null; }
 
+/* v2.3.7179: a creature turns from sheet A to B, another already uses
+   B. Pixi 8.17 can update the first sprite in place and keep BOTH slots
+   in the batch. Binding the now unused A after it is freed throws in
+   updateStyle, although every sprite on the stage has a live texture.
+   Check active batch slots only on retirement. Rebuild just the affected
+   groups on the next draw, including the separate shadow pass. */
+const extraPasses = new Set();
+export function trackDrawPass(container) {
+  extraPasses.add(container);
+  container.once('destroyed', () => extraPasses.delete(container));
+}
+function retireFrom(group, source) {
+  if (!group?.renderGroupChildren) return;
+  const list = group.instructionSet;
+  if (!group.structureDidChange && list) {
+    for (let i = 0; i < list.instructionSize; i++) {
+      const slots = list.instructions[i]?.textures;
+      const index = slots?.ids?.[source.uid];
+      if (index != null && index < slots.count && slots.textures[index] === source) {
+        group.structureDidChange = true;
+        break;
+      }
+    }
+  }
+  for (const child of group.renderGroupChildren) retireFrom(child, source);
+}
+export function retireBatchSource(source, group = _root?.renderGroup) {
+  if (source._batchTick < 0) return;
+  retireFrom(group, source);
+  for (const pass of extraPasses) retireFrom(pass.renderGroup, source);
+}
+
 /** Every render group under `root` (the stage by default) rebuilds its draw
  *  list on the next frame.  Returns how many were marked. */
 export function rebuildDrawLists(root) {
