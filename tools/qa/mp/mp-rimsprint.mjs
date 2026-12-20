@@ -64,6 +64,9 @@ const DISC = (P) => P.page.evaluate(() => {
   const z = document.querySelector('[data-joyzone="L"]');
   if (!el || !z) return null;
   const b = el.getBoundingClientRect(), zb = z.getBoundingClientRect();
+  // v2.3.7024: A hidden stick still has a box. Both thumb landings must reach its input layer.
+  const y = Math.round(b.top + b.height / 2);
+  if (![Math.round(b.left + b.width / 2), Math.round(zb.left) + 20].every(x => document.elementFromPoint(x, y) === z)) return null;
   return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, vw: innerWidth, bandTop: zb.bottom, zoneLeft: zb.left };
 });
 /* the sprint as the phone and its (absent) button see it */
@@ -170,6 +173,8 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
   mkdirSync(OUT, { recursive: true });
   try {
     for (const [label, viewport] of SCREENS) {
+      // Each viewport is a separate playthrough. Release the previous WebGL page.
+      if (players.length) await players.pop().ctx.close();
       const P = await H.newPlayer(browser, { name: 'Rim' + label.replace(/\D/g, ''), wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'sprint=push' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
@@ -193,8 +198,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       const words = await tourMove(P);
       rec.ok(`r2. ${label}: the controls tour's move step: "${words}"`, words === TOUR['controlsTutorial.moveBodyEdge'], words);
 
+      // v2.3.7024: On a sideways phone the open Gear panel hides the controls until Close.
+      if (viewport.width > viewport.height) await H.foldBand(P);
       const D = await DISC(P);
-      rec.ok(`${label}: the left disc and its zone are drawn (guard)`, !!D && D.w > 40 && D.bandTop > D.y, D);
+      rec.ok(`${label}: the left zone receives touches on the disc and near the edge (guard)`, !!D && D.w > 40 && D.bandTop > D.y, D);
       if (!D) continue;
       const R = D.w / 2;
 
