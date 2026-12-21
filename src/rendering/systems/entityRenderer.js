@@ -121,7 +121,7 @@ import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, ba
 import { sideForDir, getShirtArt, sanitizeShirtArt, artHasInk } from '../traits/playerArt.js';   /* v2.3.1938 */
 import { getPattern, parsePattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.1941 */
 import { bandOffsetX } from '../traits/bandFit.js';
-import { hatHairFit } from '../traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
+import { hatHairFit, hairMaskApplies, hairUnderHat, paintedHairTune } from '../traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { AIM_CARET, AIM_CARET_EDGE, AIM_CARET_HOT } from '../aimCaret.js'; /* v2.3.1799 */
 import { BLOCK_ARM_ENABLED, BLOCK_ARM_FACING, BLOCK_ARM_CUT, blockArmTexture, blockArmSleeveTexture } from '../blockArm.js'; /* v2.3.1785, sleeve v2.3.1789, ENABLED v2.3.1798 */
 import { gearTint, gearArt, gearMaterial, gearIdFor } from '../gearVariants.js'; /* v2.3.1757: material recolor; v2.3.2872: + owned pieces -> art */
@@ -185,7 +185,7 @@ import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preloa
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
 import { jogPlant } from '../jogPlant.js';
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, profileLift, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, orderStandInHead, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, profileLift, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -4609,8 +4609,9 @@ function _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bod
   if (!hair || !maskSprite) return;
   const helmet = display._headwearSprite?.visible && !display._btHatBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
-  const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
+  const maskEntry = (meta?.clipsHair && hairMaskApplies(hatId, dir)) ? _ensureHairMaskLoaded(hatId) : null;
   if (!(meta && meta.clipsHair && hair.visible && maskEntry && traitPictureReady(maskEntry.tex[dir]))) {
+    if (maskEntry) hair.visible = false; // Avoid flashing uncut hair while the mask loads.
     maskSprite.visible = false;
     /* ═══ v2.3.2186: THE HOOD CLIPS HAIR TOO ═══
      * Owner: "Hair sticking out."  The hood already draws over the hair
@@ -4658,7 +4659,8 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   const colored = getColoredHairTextures(hairId, hairColorId);
   const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
-    isPaintedItem(hairId) ? null : hairPoseTune(pose, dir)); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
+    isPaintedItem(hairId) ? paintedHairTune(display._headwearSprite?.visible && !display._btHatBorrowed
+      ? paintedTraitId('headwear', hatId, true) : null, hairId, dir) : hairPoseTune(pose, dir));
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
   _orderHairOverHat(display, hatId);
 }
@@ -4893,7 +4895,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
   if (!hair || !maskSprite) return;
   const helmet = sprites.hat?.visible && !sprites.hat._btBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
-  const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
+  const maskEntry = (meta?.clipsHair && hairMaskApplies(hatId, dir)) ? _ensureHairMaskLoaded(hatId) : null;
   /* The probe records at BOTH exits.  Recording only where the clip is applied
      left it reporting the last hat that DID clip — so taking a helmet off read
      as still-clipped, which is the failure the test caught in the instrument
@@ -4901,7 +4903,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
   const _rec = () => {
     if (typeof window === 'undefined') return;
     _standInHairClip.hat = hatId || null;
-    _standInHairClip.clipsHair = !!(meta && meta.clipsHair);
+    _standInHairClip.clipsHair = !!maskEntry;
     _standInHairClip.masked = hairClippedBy(hair, maskSprite);   /* v2.3.3459 */
     _standInHairClip.maskVisible = !!maskSprite.visible;
     const _hm = sprites.capeHoodMask;                          /* v2.3.2192 */
@@ -4910,6 +4912,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
     _standInHairClip.hairVisible = !!hair.visible;
   };
   if (!(meta && meta.clipsHair && hair.visible && maskEntry && traitPictureReady(maskEntry.tex[dir]))) {
+    if (maskEntry) hair.visible = false; // Avoid flashing uncut hair while the mask loads.
     maskSprite.visible = false;
     /* v2.3.2190: ...but a HOOD clips hair too, and on a stand-in the cape is
        placed just before this runs.  Same fallback the walking path grew at
@@ -4978,7 +4981,8 @@ export function placeSkillTraitsFor(sprites, worn, cwx, cwy, dir, mirror, scaleV
   const looks = actionLook(worn);
   const hairEntry = traitFacing(_ensureHairLoaded(looks.hair),
     getColoredHairTextures(looks.hair, looks.hairColor), dir);
-  _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal);
+  _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal, 0,
+    hairUnderHat(looks.headwear, looks.hair, dir));
 
   const fhEntry = traitFacing(_ensureFacialHairLoaded(looks.facialhair),
     getColoredFacialHairTextures(looks.facialhair, looks.facialHairColor), dir);
@@ -4999,8 +5003,10 @@ export function placeSkillTraitsFor(sprites, worn, cwx, cwy, dir, mirror, scaleV
   const hwFit = _hatHairFit(looks.headwear, hwEntry && hwEntry.meta, looks.hair, 'stand', dir, mirror);
   /* v2.3.5462: + a townsperson's own hat nudge (`looks.hatDy256`: Farmer
      Bro's bucket hat down on his brow, folkSkill.js); no player has one */
-  _placeStandaloneTrait(sprites.hat, hwEntry, dir, mirror, cwx, cwy, scaleVal,
-    (hwFit.dy256 || 0) + (+looks.hatDy256 || 0), hwFit.mulX); /* v2.3.1561; v2.3.1943 */
+  /* v2.3.7171: use the adjusted fit for the mask too. */
+  hwFit.dy256 += +looks.hatDy256 || 0;
+  _placeStandaloneTrait(sprites.hat, hwEntry, dir, mirror, cwx, cwy, scaleVal, hwFit.dy256, hwFit.mulX);
+  orderStandInHead(sprites, originalItemId(looks.headwear), dir);
   _clipStandInHair(sprites, looks.headwear, dir, mirror, cwx, cwy, scaleVal, hwFit); /* v2.3.1776 */
 }
 

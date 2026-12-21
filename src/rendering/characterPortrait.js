@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, hatHasMask, traitPlacementMeta } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, traitPlacementMeta } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -38,9 +38,9 @@ import { SPRITE_VERSION } from './playerSprites.js';
 import { getHatRef } from './traits/hatColorCatalog.js';
 import { eyewearColorTarget, getEyewearRef } from './traits/eyewearColorCatalog.js';   /* v2.3.2424 */
 import { materialIndex } from './traits/traitMaterials.js'; /* v2.3.1926 */
-import { headwearIsSolid, headwearBehindBeard } from './traits/headwearCatalog.js';   /* v2.3.1934 */
+import { headwearIsSolid, headwearBehindBeard, headwearUnderHair } from './traits/headwearCatalog.js';
 import { bandOffsetX } from './traits/bandFit.js';
-import { hatHairFit } from './traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
+import { hatHairFit, hairMaskApplies, hairUnderHat } from './traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { buildScale, getBuildHeight, getBuildFrame, DEFAULT_HEIGHT, DEFAULT_FRAME, PORTRAIT_FIT } from './traits/buildCatalog.js';   /* v2.3.1953 */
 import { SOLID_ONLY_HAT_COLOR } from './traits/recolorOptions.js'; /* v2.3.1109: shared per-hat recolour reference (call-time use; cyclic import is safe) */
 import { upscaleToFrameHeight } from './spriteScale.js'; /* v2.3.1110: restore downscaled shirt sheet to 256 frame */
@@ -712,7 +712,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     wantHw ? loadMeta('headwear', headwear) : null,
     /* hat's hair-clip mask (downward-filled helmet silhouette) -- present
        only for hats with clipsHair; 404 -> null -> no clipping. */
-    wantHw && hatHasMask(headwear) ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
+    wantHw && hairMaskApplies(headwear, DIR) ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
     /* v2.3.1109: one shared recolour reference across the hat's facings so the
        preview's hat shade is identical per angle AND matches the in-game hat. */
     (wantHw && !isPaintedItem(headwear) && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
@@ -1297,7 +1297,8 @@ export async function drawCharacterPortrait(canvas, opts) {
      front of (headwearBehindBeard).  Drawn after the hat in that case -- see
      the drawBeard call below the headwear line. */
   if (!(await _turn())) return;   /* v2.3.5042 */
-  const _beardOverHat = wantHw && headwearBehindBeard(_hatWorn);
+  /* v2.3.7171: from behind, the drape covers the beard. */
+  const _beardOverHat = wantHw && !DIR.startsWith('north') && headwearBehindBeard(_hatWorn);
   const drawBeard = () => {
     if (fhImg && fhMeta) placeTrait(ctx, facialHair !== _fhWorn || paintedFace('facialhair', facialHair) ? shadePaintedItem(fhImg, facialHair, facialHairColor) : facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
@@ -1308,12 +1309,23 @@ export async function drawCharacterPortrait(canvas, opts) {
      placement line below, which is how the mask ended up landing somewhere
      the hat was not. */
   const _hwFit = hatHairFit(headwear, hwMeta, hair, hairMeta, 'stand', DIR, DIR);
+  /* v2.3.7171: the hair falls over the headphones. Read the catalog ID,
+     because both art styles use the same layering rule. */
+  const _underHair = wantHw && headwearUnderHair(_hatWorn);
+  const drawHat = () => {
+    if (!hwImg || !hwMeta) return;
+    const tint = hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear));
+    const art = isPaintedItem(headwear) ? shadePaintedItem(hwImg, headwear, hatColor)
+      : tint ? recolorHairToCanvas(hwImg, hatColor, hatRef) : hwImg;
+    placeTrait(ctx, art, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);
+  };
+  if (_underHair) drawHat();
   if (hairImg && hairMeta) {
     /* Render hair to its own canvas so it can be clipped to the hat's
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, hairUnderHat(hwImg && hwMeta?.clipsHair ? headwear : null, hair, DIR), _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
       const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
@@ -1377,14 +1389,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      label was added to avoid: a control that says what it paints and then
      paints nothing. */
   if (ewImg && ewMeta) placeTrait(ctx, isPaintedItem(eyewear) ? shadePaintedItem(ewImg, eyewear, eyewearColor) : eyewearColor ? recolorHairToCanvas(ewImg, eyewearColor, ewRef) : ewImg, ewMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
-  /* v2.3.1493: same `solid` gate as getColoredHatTextures -- without it the
-     creator preview would still show a recolored hat the game refuses to
-     render, which is worse than not offering the color at all. */
-  const _hwCol = hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear));
-  /* v2.3.1943: the band refit, same numbers the world renderer uses — and
-     since v2.3.1959 the same object the hair mask above was placed with. */
-  if (hwImg && hwMeta) placeTrait(ctx, isPaintedItem(headwear) ? shadePaintedItem(hwImg, headwear, hatColor) : _hwCol ? recolorHairToCanvas(hwImg, hatColor, hatRef) : hwImg, hwMeta, crown, DIR,
-    _hwFit.dy256, _hwFit.mulX, _hf); /* v2.3.1561; v2.3.1943; v2.3.7165 _hf */
+  if (!_underHair) drawHat();
   /* v2.3.1934: the beard goes on LAST for draping headwear.  Deliberately
      after the hair-clip block as well, so the beard is not clipped to the
      hat's silhouette the way hair is -- it is in front of the hat, not under
@@ -1484,7 +1489,7 @@ export function prewarmPortraitDirs(opts) {
     if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', paintedTraitId('eyestyle', eyeStyle, _nb), DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
-      if (hatHasMask(headwear)) loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
+      if (hairMaskApplies(headwear, DIR)) loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
     }
   }
 }

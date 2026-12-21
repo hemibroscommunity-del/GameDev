@@ -24,6 +24,8 @@ export function paintedFace(group, id) {
 }
 const openHats = new Set(['axe-head', 'headphones', 'cat-ears', 'new-idea', 'bandana-2', 'naruto-headband', 'bandana-blue', 'halo']);
 export function hatHasMask(id) {
+  // v2.3.7171: only the painted axe has a leather cap beneath the blade.
+  if (id === 'painted-axe-head') return true;
   return !!id && id !== 'none' && !openHats.has(originalItemId(id));
 }
 export function frontOnly(group, id) {

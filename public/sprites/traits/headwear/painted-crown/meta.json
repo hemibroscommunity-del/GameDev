@@ -34,23 +34,23 @@
   "crownNudge": {
     "south": [
       0.9,
-      -1.5
+      0
     ],
     "southwest": [
       0.9,
-      -1.5
+      0
     ],
     "east": [
       0,
-      -1.5
+      0
     ],
     "northeast": [
       1,
-      -1.5
+      0
     ],
     "north": [
       1,
-      -1.5
+      0
     ]
   },
   "poseNudge": {
@@ -77,6 +77,6 @@
       ]
     }
   },
-  "openTop": true,
-  "clipsHair": true
+  "clipsHair": true,
+  "enclosed": true
 }

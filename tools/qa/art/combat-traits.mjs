@@ -44,13 +44,17 @@ assert(!peerAttackPose(peer, 410, 250, 400, ready));
 
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
-    import { Sprite, Container } from 'pixi.js';
+    import { Assets, Sprite, Container } from 'pixi.js';
     import { EffectsRenderer } from './src/rendering/systems/effectsRenderer.js';
     import { _STAND_IN_TRAIT_KEYS } from './src/rendering/tables/look.js';
     import { NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL, newBroSwingFacing } from './src/rendering/newBro.js';
     import { FRAMES } from './src/rendering/newBroRun.js';
-    import { _placeHeadwear, _placeHair, _placeFacialHair, _placeEyeStyle, _placeEyewear, _ensureBodyData } from './src/rendering/systems/entityRenderer.js';
+    import { _orderTraitsAndWeapon } from './src/rendering/leaves/entity-look.js';
+    import { hairClippedBy } from './src/rendering/hairClip.js';
+    import { placeSkillTraitsFor, _placeHeadwear, _placeHair, _placeFacialHair, _placeEyeStyle, _placeEyewear, _ensureBodyData } from './src/rendering/systems/entityRenderer.js';
+    Assets.setPreferences({ preferWorkers: false });
     window.check = { Sprite, Container, EffectsRenderer, _STAND_IN_TRAIT_KEYS, NEWBRO_SWING_CROWNS,
+      _orderTraitsAndWeapon, hairClippedBy, placeSkillTraitsFor,
       NEWBRO_SWING_TRAIT_MUL, newBroSwingFacing, FRAMES, _ensureBodyData,
       _placeHeadwear, _placeHair, _placeFacialHair, _placeEyeStyle, _placeEyewear };
   ` },
@@ -146,6 +150,58 @@ async function verify() {
   return checks;
 }
 
+// v2.3.7171: reuse the sprites. Rendering each item on a fresh character
+// misses the stale layer order left behind after taking a headset off.
+async function verifyHeadwear() {
+  const q = window.check;
+  const d = new q.Container(), action = new q.Container();
+  d._animPose = 'stand';
+  for (const field of ['_spriteBody', '_facialHairSprite', '_hairSprite', '_hairMask', '_eyeStyleSprite', '_eyewearSprite', '_headwearSprite']) {
+    d[field] = d.addChild(new q.Sprite());
+  }
+  const walk = { beard: d._facialHairSprite, hair: d._hairSprite, hairMask: d._hairMask,
+    eyestyle: d._eyeStyleSprite, eyewear: d._eyewearSprite, hat: d._headwearSprite };
+  const attack = Object.fromEntries(q._STAND_IN_TRAIT_KEYS.map(k => [k, action.addChild(new q.Sprite())]));
+  const facings = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
+  let checks = 0;
+  for (const [index, facing] of facings.entries()) {
+    const [dir, mirror] = q.newBroSwingFacing(facing);
+    for (const headwear of ['crown', 'headphones', 'axe-head', 'arabian-robe', 'spartan-helmet']) {
+      const worn = { headwear, hair: 'afro', facialhair: 'beard', eyeStyle: 'sleepy', eyewear: 'goggles', hatDy256: 7 };
+      const phones = headwear === 'headphones';
+      const deadline = performance.now() + 5000;
+      while (true) {
+        const args = ['stand', dir, mirror, 0, 0.5];
+        q._placeHeadwear(d, headwear, 'default', ...args, worn.hair);
+        q._placeHair(d, worn.hair, 'default', headwear, ...args);
+        q._placeFacialHair(d, worn.facialhair, 'default', ...args);
+        q._placeEyeStyle(d, worn.eyeStyle, 'default', ...args);
+        q._placeEyewear(d, worn.eyewear, 'default', ...args);
+        q._orderTraitsAndWeapon(d, index, headwear);
+        q.placeSkillTraitsFor(attack, worn, 120, 180, dir, mirror, 0.5);
+        if (!d._btHatBorrowed && !attack.hat._btBorrowed && [walk, attack].every(t =>
+          t.hat.visible && t.hair.visible && (phones || q.hairClippedBy(t.hair, t.hairMask)))) break;
+        if (performance.now() > deadline) throw Error('Missing headwear or hair mask ' + headwear + '/' + facing);
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      for (const [layer, t] of [[d, walk], [action, attack]]) {
+        const at = key => layer.getChildIndex(t[key]);
+        const label = headwear + '/' + facing + (layer === d ? '/walk' : '/action');
+        const over = headwear === 'arabian-robe' && index < 5;
+        if (at('hair') >= at('eyestyle') || at('eyestyle') >= at('eyewear') ||
+            (phones ? at('hat') >= at('hair') : at('hat') <= at('eyewear')) ||
+            (at('beard') > at('hat')) !== over) throw Error('Wrong layer order ' + label);
+        const h = t.hat, m = t.hairMask;
+        if (phones ? t.hair.mask : ['x', 'y'].some(axis =>
+          h[axis] !== m[axis] || h.anchor[axis] !== m.anchor[axis] ||
+          h.scale[axis] * h.texture.width !== m.scale[axis] * m.texture.width)) throw Error('Wrong hair mask ' + label);
+        checks++;
+      }
+    }
+  }
+  return checks;
+}
+
 const root = resolve('public');
 const browser = process.env.BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
 try {
@@ -159,13 +215,16 @@ try {
     return path.startsWith(root + sep) && existsSync(path)
       ? route.fulfill({ path }) : route.fulfill({ status: 404, body: '' });
   });
-  await page.goto('http://local.test/?newbro=1&paintedworld');
+  // The standalone harness has no GPU palette initialization. Load the
+  // original masks directly and decode them in the browser.
+  await page.goto('http://local.test/?newbro=1&paintedworld&hairmasks=0');
   await page.evaluate(() => {
     for (const [k, v] of Object.entries({ hair:'wavy', headwear:'halo', facialhair:'beard', eyestyle:'sleepy', eyewear:'goggles' })) localStorage.setItem('bt-' + k, v);
   });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   assert.deepEqual(errors, []);
   const checked = await page.evaluate(verify);
+  const layers = await page.evaluate(verifyHeadwear);
   assert.deepEqual(errors, []);
-  console.log(checked + ' combat trait checks passed on eight facings.');
+  console.log(checked + ' combat trait checks and ' + layers + ' headwear checks passed on eight facings.');
 } finally { await browser.close(); }
