@@ -274,12 +274,12 @@ export function attackFace(rstate, ricon) {
 
 /** A weapon well's look: `slot` its slot (melee, ranged, staff), `active`
  *  the slot in hand, `has` whether the slot holds a weapon.  { ring, icon }:
- *  the lit ring on the one in hand, the weapon's icon inside; an empty slot
- *  the plain well. */
+ *  v2.3.6652. Keep the weapon visible even before it is available.
+ *  Only an available weapon can light its ring. */
 export const WEAPON_SLOTS = Object.freeze(['melee', 'ranged', 'staff']);
 const SLOT_ICON = Object.freeze({ melee: 'icon-sword', ranged: 'icon-bow', staff: 'icon-staff' });
 export function weaponWell(slot, active, has) {
-  return { ring: slot === active && has === true ? 'slot-on' : 'slot', icon: has === true ? SLOT_ICON[slot] || null : null };
+  return { ring: slot === active && has === true ? 'slot-on' : 'slot', icon: SLOT_ICON[slot] || null };
 }
 
 /** Whether a point (px, y over the band) at radius r sits inside the
