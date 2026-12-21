@@ -18,6 +18,7 @@ const app = await build({
     import { WeaponPill } from '@/ui/panels/WeaponPill.jsx';
     import { nextWeaponSlot, prevWeaponSlot } from '@/game/weaponSlots.js';
     import { rideGround } from '@/game/rideGround.js';
+    import { rideApply, rideCheck } from '@/game/ride.js';
     import { thumbTo } from '@/game/thumbSide.js';
     import { setAbilitiesEnabled } from '@/data/abilities.js';
     setAbilitiesEnabled(true);
@@ -31,10 +32,17 @@ const app = await build({
       rpg.activeSlot = (dir === -1 ? prevWeaponSlot : nextWeaponSlot)(rpg);
       swaps.push(rpg.activeSlot);
     }
-    window.qa = { swaps, rpg, arm() {
+    window.qa = { swaps, rpg, equip() {
       rpg.rangedWeapon = { type: 'bow' };
       rpg.staffWeapon = { type: 'staff' };
       rpg.shield = { type: 'shield' };
+    }, ride() {
+      rideApply(S, { on: true }, Date.now());
+    }, town(inside) {
+      const ground = rideGround(S);
+      S.player.x = inside ? x : x + ground.safeR + 1;
+      return rideCheck(S, Date.now(), ground);
+    }, arm() {
       S.lastDamageTaken = Date.now();
       thumbTo(S, 'reach');
     }, charge() {
@@ -73,14 +81,16 @@ try {
   const slot = key => page.locator('[data-wpill-slot="' + key + '"]');
   const check = async (width, mode) => {
     const full = mode !== 'one';
-    await page.locator({ one: '[data-ride]', full: '[data-special]', charge: '[data-charge]' }[mode]).waitFor();
-    if (full) {
-      await page.locator('[data-ride]').waitFor({ state: 'hidden' });
-      await page.locator('[data-shield]').waitFor();
-    }
+    const town = mode === 'town' || mode === 'one';
+    await page.locator('[data-ride]').waitFor({ state: town ? 'visible' : 'hidden' });
+    if (full) await page.locator('[data-shield]').waitFor();
+    if (mode === 'full') await page.locator('[data-special]').waitFor();
+    if (mode === 'charge') await page.locator('[data-charge]').waitFor();
     await page.locator('[data-pad-well="w3"][data-wpill-owned="' + Number(full) + '"]').waitFor();
     await page.locator('[data-weapon-tray]').filter({ hasText: /equip/i }).waitFor();
     await page.locator('[data-wpill-on="1"] [data-equipped]').waitFor();
+    // Chromium can keep :active's tap scale for a moment after touchend.
+    await page.waitForFunction(() => !document.querySelector('.bt-wpill-well:active,.bt-wpill-well[data-pressed]'));
     await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('[data-pad-well] img, .bt-pad-face img'), i => i.decode())));
     if (shots) await page.locator('.bt-pad-shell').screenshot({ path: resolve(shots, width + '-' + mode + '.png') });
     const buttons = await page.locator('[data-pad-well]').evaluateAll(list => list.map(b => {
@@ -111,6 +121,16 @@ try {
       for (const q of rects.slice(i+1)) assert.ok(r.left >= q.right || q.left >= r.right || r.top >= q.bottom || q.top >= r.bottom,
         'overlapping touch targets ' + JSON.stringify(boxes));
     }
+    if (town) {
+      const { ride, jump } = boxes;
+      const gap = jump.left - ride.right;
+      assert.ok(gap >= 2 && gap < 14, 'Skate immediately left of Jump at ' + width);
+      assert.ok(Math.abs(ride.y + ride.height/2 - jump.y - jump.height/2) <= 1, 'Skate on the Jump row');
+      assert.ok(await page.locator('[data-ride]').evaluate(b => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+      }), 'Skate receives touches');
+    }
     if (mode === 'charge') {
       // On narrow phones the charge face sits just over the label.
       const label = await page.locator('[data-weapon-tray] span').boundingBox();
@@ -118,10 +138,8 @@ try {
       assert.ok(label.x >= face.x + face.width || face.x >= label.x + label.width ||
         label.y + label.height/2 >= face.y + face.height + 3, 'Charge covers Equip');
     }
-    return ['melee', 'ranged', 'staff'].map(k => {
-      assert.ok(boxes[k].left >= boxes.stick.right);
-      return boxes[k];
-    });
+    for (const k of ['melee', 'ranged', 'staff']) assert.ok(boxes[k].left >= boxes.stick.right);
+    return boxes;
   };
   for (const [width, height] of [[430,932], [390,844], [360,800], [320,568], [844,390]]) {
     await page.setViewportSize({ width, height });
@@ -129,15 +147,33 @@ try {
     await page.addStyleTag({ content: app.outputFiles.find(f => f.path.endsWith('.css')).text });
     await page.addScriptTag({ content: app.outputFiles.find(f => f.path.endsWith('.js')).text });
     const before = await check(width, 'one');
-    const centre = i => ({ x: before[i].x + before[i].width/2, y: before[i].y + before[i].height/2 });
-    const bow = centre(1);
+    const centre = box => ({ x: box.x + box.width/2, y: box.y + box.height/2 });
+    const bow = centre(before.ranged), staff = centre(before.staff);
     await page.touchscreen.tap(bow.x, bow.y);
-    await page.touchscreen.tap(centre(2).x, centre(2).y);
+    await page.touchscreen.tap(staff.x, staff.y);
     assert.deepEqual(await page.evaluate(() => window.qa.swaps), []);
     assert.equal(await page.locator('[data-wpill-note]').count(), 0);
+    // v2.3.6653. An equipped shield coexists with Skate in town. Crossing
+    // the actual safe radius hides only the board, even before a fight.
+    const stable = (a, b) => {
+      for (const k of Object.keys(a)) {
+        if (k === 'ride' && !b.ride) continue;
+        assert.deepEqual(b[k], a[k], k + ' moved at ' + width);
+      }
+    };
+    await page.evaluate(() => window.qa.equip());
+    const town = await check(width, 'town');
+    stable(before, town);
+    await page.evaluate(() => window.qa.ride());
+    await page.locator('[data-ride="on"]').waitFor();
+    assert.equal(await page.evaluate(() => window.qa.town(false)), 'edge');
+    stable(town, await check(width, 'edge'));
+    await page.evaluate(() => window.qa.town(true));
+    await page.locator('[data-ride="off"]').waitFor();
     await page.evaluate(() => window.qa.arm());
-    assert.deepEqual(await check(width, 'full'), before);
-    for (const [type, touchPoints] of [['touchStart', [bow]], ['touchMove', [centre(2)]], ['touchEnd', []]]) {
+    const fight = await check(width, 'full');
+    stable(town, fight);
+    for (const [type, touchPoints] of [['touchStart', [bow]], ['touchMove', [staff]], ['touchEnd', []]]) {
       await touch.send('Input.dispatchTouchEvent', { type, touchPoints });
     }
     assert.deepEqual(await page.evaluate(() => window.qa.swaps), []);
@@ -147,7 +183,7 @@ try {
     }
     assert.deepEqual(await page.evaluate(() => window.qa.swaps), ['staff', 'ranged', 'melee']);
     await page.evaluate(() => window.qa.charge());
-    assert.deepEqual(await check(width, 'charge'), before);
+    stable(fight, await check(width, 'charge'));
     // Dropping the sword doesn't change the list of owned slots. The
     // still-selectable melee slot should update to reflect bare hands.
     await page.evaluate(() => { window.qa.rpg.weapon = null; });

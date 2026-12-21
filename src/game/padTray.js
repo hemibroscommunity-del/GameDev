@@ -23,7 +23,8 @@ export function padTray(base, visible, shown) {
   // Keep the stick and combat cluster at their own edge on tablets.
   const left = Math.min(14, start);
   const mid = width - 2 * left - stick - pitch * cols;
-  const centre = i => left + stick + pitch * (i + .5) + (i >= cols - 3 ? mid : 0);
+  const rightStart = cols - (wide ? 5 : 3);
+  const centre = i => left + stick + pitch * (i + .5) + (i >= rightStart ? mid : 0);
   const put = (k, x, y, size, face) => {
     x = Math.round(x - size / 2) + size / 2;
     y = Math.round(y - size / 2) + size / 2;
@@ -43,22 +44,24 @@ export function padTray(base, visible, shown) {
       // v2.3.6652. Leave room for Equip even with a charge above the
       // bow or the staff folded up. Preserve every target's full size.
       const weapon = key === 'w1' || key === 'w2' || key === 'w3';
-      const inset = !wide && (weapon || key === (compact ? 'skate' : 'charge'));
+      const inset = !wide && (weapon || key === 'charge');
       const dy = inset ? (y === bottom ? -2 : 2) : 0;
       put(key === 'jump' ? 'big' : key, x, y + dy, size, inset ? face - 3 : face);
       if (y > h && !ledge) ledge = { left: Math.floor(x - size / 2 - 9), rise: size + 2 };
     });
   };
+  // v2.3.6653. Skate belongs immediately left of Jump. Reserve a separate
+  // Shield spot even in town so neither control moves at the safe boundary.
   if (wide) {
-    row(['w1', 'w2', 'w3', 'skate', 'charge', 'sprint', 'whirl', 'bash', 'special', 'block', 'jump', 'attack'], bottom);
+    row(['w1', 'w2', 'w3', 'charge', 'sprint', 'whirl', 'bash', 'special', 'block', 'skate', 'jump', 'attack'], bottom);
   } else if (compact) {
-    row(['w1', 'w2', 'block', 'jump', 'attack'], bottom);
-    row(['w3', 'skate', 'charge', 'whirl', 'special'], top);
+    row(['w1', 'w2', 'skate', 'jump', 'attack'], bottom);
+    row(['w3', 'charge', 'block', 'whirl', 'special'], top);
     row(['sprint', 'bash'], top + small + 2, cols - 2);
   } else {
-    row(['w1', 'w2', 'w3', 'block', 'jump', 'attack'], bottom);
-    row(['skate', 'charge', 'sprint', 'bash', 'whirl', 'special'], top);
+    row(['w1', 'w2', 'w3', 'skate', 'jump', 'attack'], bottom);
+    row(['sprint', 'charge', 'bash', 'block', 'whirl', 'special'], top);
   }
-  const shell = { ...base.shell, w: width, h, cutL: left + stick, cutR: width - (ledge?.left ?? centre(cols - 3) - pitch / 2) };
+  const shell = { ...base.shell, w: width, h, cutL: left + stick, cutR: width - (ledge?.left ?? centre(rightStart) - pitch / 2) };
   return { ...base, shell, wells, tray: { ledge, abilities } };
 }

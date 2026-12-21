@@ -7,7 +7,7 @@ import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { RIDE_KEY } from '@/game/deskKeys.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { Skin, pressOn, pressOff } from './controlSkin.jsx';
-import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
+import { padAnchor, padLive, usePadWidth } from './padSpot.js';
 import { ctxFor } from '@/game/padSkin.js';
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the face held down while riding (card OG part 25) */
 import { chargeShowing } from './ChargeButton.jsx';
@@ -30,24 +30,15 @@ import { act } from '@/game/actions.js';   /* v2.3.5190: the page's requests lea
  *
  * WHEN: only against a worker that carries boards (caps.ride), in the Wheel
  * on its safe ground -- BroTown and its commons -- alive and dry
- * (rideButtonWanted).  On foot, NEVER while a fight is near: the shield up,
- * the Block button live, or a monster targeted.  v2.3.4411: ON THE BOARD only
+ * (rideButtonWanted). On foot it hides in a fight. Equipping a shield in
+ * town still leaves the board available. v2.3.4411: ON THE BOARD only
  * the shield up hides it (game/ride.js rideFightHides): a locked monster or a
  * monster near does not step a rider off (rideCheck), so hiding the button
  * then left a rider rolling with no way off (the state-machine sweep, P3-8).
- * Keep it so.  That is what lets it share a place with the fight's buttons
- * without ever lying on one:
  *
- * WHERE: Shield Bash's place (ctlColumn, CTL_SLOT.bash) -- upright beside
- * Sprint, up and left of the attack disc (v2.3.3740), sideways and on a
- * computer beside the disc, level with its middle.  Bash shows only with the
- * shield up, TRAP only with a monster targeted (its own place, CTL_SLOT.trap),
- * Block only with a fight near (its own place, below and left of the disc).
- * The only button ever drawn HERE besides this one is Bash, and Bash needs the
- * shield up -- exactly when this hides, on foot or riding (and the shield
- * steps a rider off that same frame).  So a rider's button kept beside a
- * TRAP or a Block button never lies on either.  Nothing else is ever drawn
- * there.
+ * v2.3.6653. The controller leaves a place just left of Jump for Skate
+ * (padTray.js). On the older floating controls Skate still uses Bash's
+ * place, which is free while the shield is down.
  *
  * IT MUST SWALLOW ITS OWN TOUCHES (SprintButton's way): it lies on
  * [data-joyzone="R"], where a touch begins an attack; every touch is stopped
@@ -124,9 +115,8 @@ export function RideButton(props) {
   if (!view) return null;
 
   var col = ctlColumn(isLandscape);
-  /* v2.3.6640: in the controller the board shares the context socket with
-     Charge, and the game's own rule picks one: Charge when it shows (a
-     fight's), never both (padSkin.js ctxFor) */
+  /* The board and Charge have separate positions. Charge still takes
+     priority when a fight starts (padSkin.js ctxFor). */
   if (padLive() && ctxFor(true, chargeShowing(S)) !== 'skate') return null;
   var at = padAnchor('skate', isLandscape, { size: col.size, right: col.right, bottomPx: col.bottomPx(CTL_SLOT.bash) });
   var size = at.size;
