@@ -68,11 +68,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Press+Start+2P&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Press+Start+2P&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap"></noscript>
-<!-- v2.3.7172: match the CSS breakpoint, warm just the visible painting.
-     The creator fetches its own art if that door is chosen. -->
-<link rel="preload" as="image" href="/ui/welcome/realms-phone.webp" media="not all and (min-aspect-ratio:4/5)">
-<link rel="preload" as="image" href="/ui/welcome/realms-square.webp" media="(4/5 <= aspect-ratio < 6/5)">
-<link rel="preload" as="image" href="/ui/welcome/realms-wide.webp" media="(min-aspect-ratio:6/5)">
+<!-- v2.3.7222. Use the original kingdoms on first paint and at login. -->
+<link rel="preload" as="image" href="/ui/welcome/bg.webp">
 <link rel="preload" as="image" href="/ui/welcome/title/gold.webp">
 </head>
 <body>

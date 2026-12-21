@@ -9,9 +9,8 @@
  *      percentage only rises, reads 100 once and only as the screen lifts;
  *      the MB left falls to 0 with files really downloaded; ONE picture of the
  *      bar mid-way (deviceScaleFactor 2: loadbar-midway.png).
- *   2. THE CLIP'S FRAMES carry no bar (dodge 6): the bar's box read off the
- *      playing clip is not the baked brass (and the same read of the baked
- *      clip, part 4, IS: the read can tell).
+ *   2. v2.3.7222: the static painting of Bro, one real meter and no
+ *      running scene, even with the previous run preference.
  *   3. A SECOND VISIT in the same browser (dodge 4): (almost) nothing left to
  *      download -- the files come from the phone's cache.  The test box's
  *      server keeps nothing, so this run's pages go through a door that keeps
@@ -19,7 +18,7 @@
  *      and /assets/: a year, public/_headers and card KEEP).
  *   4. `?loadbar=0`: today's clip with its baked bar, no bar drawn by the
  *      page; ONE picture of it for the owner to compare (loadbar-today.png).
- *   5. A BROKEN CLIP (dodge 7, v2.3.1868): the clip refused, the bar still
+ *   5. A MISSING PAINTING (v2.3.7222): the image refused, the bar still
  *      drawn, and the screen held until the pictures were ready.
  *   6. No page errors.
  *
@@ -45,11 +44,14 @@ const SHOTS = process.env.BT_QA_SHOTS || join(process.cwd(), 'qa-shots', 'loadba
 /* the real host's keep, in front of the test box's server: a versioned file
    and the build's scripts kept a year (public/_headers), anything else asked
    again (Cloudflare's default for the rest is 4 hours: card KEEP) */
-function keepDoor(port, upstream, { breakClip = false } = {}) {
+function keepDoor(port, upstream, { refuseArt } = {}) {
   const srv = http.createServer((q, s) => {
-    /* part 5: the clip refused at the door (a route in the browser would slow
+    /* part 5: the painting refused at the door (a route in the browser would slow
        every one of the screen's ~1,800 requests on this box) */
-    if (breakClip && /^\/ui\/welcome\/run\/road\.webp/.test(q.url)) { s.writeHead(404); s.end(); return; }
+    if (refuseArt && /^\/ui\/welcome\/journey\.webp(?:\?|$)/.test(q.url)) {
+      refuseArt();
+      s.writeHead(404); s.end(); return;
+    }
     const f = http.request({ host: '127.0.0.1', port: upstream, path: q.url, method: q.method, headers: q.headers }, (r) => {
       const h = { ...r.headers };
       if (r.statusCode === 200 || r.statusCode === 206) {
@@ -69,8 +71,13 @@ function keepDoor(port, upstream, { breakClip = false } = {}) {
    the baked bar's brass (its segments and frame) */
 const FRAME_READ = () => {
   const v = document.querySelector('.bt-intro video');
-  if (document.querySelector('.bt-intro .bt-run-scene[data-ready="1"]')) {
-    return {src:'runner', bars:document.querySelectorAll('.bt-intro [role="progressbar"]').length, movie:!!v};
+  const art = document.querySelector('.bt-intro--journey .bt-intro-fallback');
+  if (art) {
+    return {
+      src: getComputedStyle(art).backgroundImage,
+      bars: document.querySelectorAll('.bt-intro [role="progressbar"]').length,
+      moving: !!v || !!document.querySelector('.bt-intro canvas') || art.getAnimations().length > 0,
+    };
   }
   if (!v || v.readyState < 2 || !v.videoWidth) return null;
   const c = document.createElement('canvas');
@@ -99,7 +106,7 @@ async function watchScreen(P, { shotFile = null, wantBar = true } = {}) {
       return {
         up: !!document.querySelector('.bt-intro'),
         bar: !!document.querySelector('.bt-ldb'),
-        fallback: !!document.querySelector('.bt-intro-fallback') && !document.querySelector('.bt-intro canvas[data-ready]'),
+        fallback: !!document.querySelector('.bt-intro--journey .bt-intro-fallback'),
         pct: last ? last.pct : null,
       };
     }).catch(() => null);
@@ -167,7 +174,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const errs = [];
   try {
     /* ── 1-3. a first visit, then a second in the same browser ── */
-    const A = await H.newPlayer(browser, { name: 'Loadbro', wsPort, webPort: port, world: 'wheel', viewport: PHONE, touch: true, dpr: 2 });
+    const A = await H.newPlayer(browser, { name: 'Loadbro', wsPort, webPort: port, world: 'wheel', viewport: PHONE, touch: true, dpr: 2,
+      init: () => {
+        localStorage.setItem('bt_title_scene', 'run');
+        performance.setResourceTimingBufferSize(12000);
+      },
+    });
     const stopA = H.keepAlive(A);
     let first = null;
     const prof = process.env.BT_LB_HOLDS === '1' ? await profileStart(A).catch((e) => { console.log('    (no profile: ' + e.message + ')'); return null; }) : null;
@@ -205,8 +217,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`1e. the steps came in after the downloads: the words went from loading to ready (${[...new Set(log.map((e) => e.stage))].join(' > ')})`,
         log.length > 0 && log[0].stage === 'download' && last.stage === 'ready', log.map((e) => e.stage).filter((s, i, a) => i === 0 || s !== a[i - 1]));
       rec.ok(`1f. the picture of the bar mid-way (${w.shotPct}%): ${w.shot}`, !!w.shot, w);
-      rec.ok('2. loading uses the running title and a single live meter',
-        w.frames.some(f=>f.src==='runner' && f.bars===1 && !f.movie),w.frames);
+      const art = await A.page.evaluate(() => performance.getEntriesByType('resource')
+        .map(e => new URL(e.name).pathname).filter(p => p.startsWith('/ui/welcome/')));
+      rec.ok('2. the static Bro and one live meter load without the runner animation',
+        w.frames.length > 0 && w.frames.every(f => f.src.includes('/ui/welcome/journey.webp') && f.bars === 1 && !f.moving)
+          && art.includes('/ui/welcome/journey.webp') && !art.some(p => p.includes('/run/') || p.includes('/realms-')),
+        { frames: w.frames, art });
 
       /* the same browser, again: a second visit */
       await A.page.reload({ waitUntil: 'domcontentloaded' });
@@ -239,9 +255,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await T.ctx.close().catch(() => {});
     }
 
-    /* ── 5. a broken clip ── */
+    /* ── 5. the loading painting fails to load ── */
     const port2 = await H.freePort();
-    const door2 = await keepDoor(port2, webPort, { breakClip: true });
+    let refused = 0;
+    const door2 = await keepDoor(port2, webPort, { refuseArt: () => { refused++; } });
     const B = await H.newPlayer(browser, { name: 'Brokenbro', wsPort, webPort: port2, world: 'wheel', viewport: PHONE, touch: true });
     try {
       const [, w] = await Promise.all([H.enterWorld(B, 240000), watchScreen(B)]);
@@ -250,11 +267,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const fin = seen.intro.find((e) => e.ev === 'finish');
       /* v2.3.1868: the screen lifts when the pictures are loaded, or at its
          20 s limit (which stays), whichever comes first -- never sooner for
-         a clip that will not play */
+         a missing painting */
       const due = mount ? mount.at + Math.min(20000, seen.steps.loads ? seen.steps.loads - mount.at : 20000) : null;
       console.log('    BROKEN ' + JSON.stringify({ sawBar: w.sawBar, fallback: w.sawFallback, mount, fin, steps: seen.steps }));
-      rec.ok(`5. a missing road texture: the bar still drawn (${w.sawBar}), the fallback shown (${w.sawFallback}), and the screen held (lifted ${fin && mount ? ((fin.at - mount.at) / 1000).toFixed(1) : '?'} s after it came up; the pictures ${seen.steps.loads && mount ? ((seen.steps.loads - mount.at) / 1000).toFixed(1) + ' s' : 'not by then'}, its limit 20 s)`,
-        w.sawBar && w.sawFallback && !!fin && !!mount && fin.ready === true && fin.at >= due - 50, { mount, fin, steps: seen.steps });
+      rec.ok(`5. a missing Bro painting: the bar still drawn (${w.sawBar}), the fallback shown (${w.sawFallback}), and the screen held (lifted ${fin && mount ? ((fin.at - mount.at) / 1000).toFixed(1) : '?'} s after it came up; the pictures ${seen.steps.loads && mount ? ((seen.steps.loads - mount.at) / 1000).toFixed(1) + ' s' : 'not by then'}, its limit 20 s)`,
+        refused > 0 && w.sawBar && w.sawFallback && !!fin && !!mount && fin.ready === true && fin.at >= due - 50, { refused, mount, fin, steps: seen.steps });
     } finally {
       door2.close();
       errs.push(...B.logs.filter((l) => l.startsWith('pageerror')));

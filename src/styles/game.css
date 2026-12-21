@@ -6725,7 +6725,6 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
      window's foot so the server's words (.bt-intro-status) sit under it
      rather than across the painted bar.  A phone, upright or sideways, keeps
      both screens as they were (this block is a computer's). */
-  html.bt-desk-wide .bt-name-modal > .bt-run-scene{max-width:none;margin-left:0;margin-right:0}
   html.bt-desk-wide .bt-intro::before{content:"";position:absolute;top:-48px;left:-48px;right:-48px;bottom:-48px;pointer-events:none;
     background:url('/intro/loading-ashore-poster.webp') center/cover no-repeat;filter:blur(22px) brightness(.45) saturate(1.1)}
   html.bt-desk-wide .bt-intro video{background:transparent;height:calc(100% - 52px)}   /* a height, not `bottom`: the base rule's height:100% would win over it */
@@ -6934,20 +6933,19 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-coach-ring{ animation: none; opacity: 1; transform: none }
 }
 
-/* v2.3.7439. The studio name sits above the game. The subtitle and button
-   labels are live text so their size stays readable on the smallest phones.
-   v2.3.7172: the first HTML paint and the live login share one scene.
-   A phone keeps the title above Dark and Light and the plates below the
-   bridge. A wider screen puts them in the shade to the left. Only the
-   matching composition loads. */
+/* v2.3.7222. Keep the original two kingdoms in view on first paint
+   and at login. Shade the edges for text, leaving the castles
+   on either side of the river clear. */
+#bt-loading,.bt-login-modal{
+  background:
+    linear-gradient(180deg,#060d2699,transparent 33% 60%,#0610206b 75%,#061020f5),
+    url('/ui/welcome/bg.webp') center 46%/cover no-repeat,#0b1532
+}
 #bt-loading,.bt-login-modal{
   position:fixed;inset:0;height:100dvh;z-index:9999;box-sizing:border-box;
   display:flex;flex-direction:column;overflow:hidden;
   padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
     max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  background:
-    linear-gradient(180deg,rgba(3,14,39,.13),transparent 34% 61%,rgba(3,11,24,.24) 74%,#061020 100%),
-    url('/ui/welcome/realms-phone.webp') 50% 66%/cover no-repeat,#0b2344
 }
 .bt-login-shell{
   position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;
@@ -7011,46 +7009,17 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   padding-top:3px;font-size:11px;letter-spacing:.05em;
   font-variant-numeric:tabular-nums;color:#9baec7
 }
-.bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell,
-.bt-login-modal:has([data-tut="char-picker"]) .bt-run-scene{visibility:hidden}
+.bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell{visibility:hidden}
 @media (min-aspect-ratio:2/3) and (max-aspect-ratio:6/5){
   .bt-login-logo{width:min(36dvh,53vw)}
-  #bt-loading,.bt-login-modal{background-position:center,50% 62%}
-}
-/* v2.3.7439. The extra landscape keeps the logo off the hero on a square display. */
-@media (min-aspect-ratio:4/5){
-  #bt-loading,.bt-login-modal{
-    background:
-      linear-gradient(180deg,rgba(3,14,39,.13),transparent 34% 61%,rgba(3,11,24,.24) 74%,#061020 100%),
-      url('/ui/welcome/realms-square.webp') center 72%/cover no-repeat,#0b2344
-  }
 }
 @media (min-aspect-ratio:6/5){
-  #bt-loading,.bt-login-modal{
-    background:
-      linear-gradient(90deg,rgba(3,10,23,.77),rgba(5,14,26,.56) 31%,transparent 53%),
-      url('/ui/welcome/realms-wide.webp') 83% 59%/cover no-repeat,#0a1928
-  }
-  /* Explicitly override the desktop rule that centres the creator. */
-  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{
-    width:min(39vw,70dvh);max-width:none;margin:0;
-    padding:0 4px;justify-content:center
-  }
-  .bt-login-logo{width:min(36vw,61dvh,550px)}
-  .bt-login-actions{width:min(100%,51dvh,390px);margin-top:clamp(6px,4dvh,56px);gap:1dvh}
-  .bt-login-start{margin:5dvh 0}
-  .bt-login-note{padding-top:clamp(5px,2dvh,24px)}
-  .bt-login-tag{margin-top:1dvh}
-}
-@media (min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){
-  #bt-loading,.bt-login-modal{background-position:center,72% 59%}
-  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:31vw}
-  .bt-login-logo{width:min(30vw,53dvh)}
+  .bt-login-logo{width:min(36vw,49dvh,500px)}
+  .bt-login-actions{width:min(100%,44dvh,390px);gap:1dvh}
 }
 @media (min-aspect-ratio:6/5) and (max-height:500px){
-  .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:min(39vw,88dvh)}
   .bt-login-logo{width:min(34vw,54dvh)}
-  .bt-login-actions{width:min(98%,60dvh);margin-top:2dvh;gap:3px}
+  .bt-login-actions{width:min(98%,60dvh);gap:3px}
   .bt-login-genre{font-size:clamp(10px,3dvh,14px)}
   .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;margin:0;line-height:1.2}
   .bt-login-ver{padding-top:1px;font-size:10.5px}
@@ -7131,28 +7100,20 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-picker-row + .bt-picker-row{margin:0}
   .bt-picker-list > :only-child{grid-column:1/-1}
 }
-/* v2.3.7175. The same scene fills the title and the real loading gate. */
-.bt-run-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.bt-title-switch{
-  position:absolute;z-index:2;display:grid;place-items:center;
-  -webkit-tap-highlight-color:transparent;
-  top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));
-  width:44px;height:44px;padding:0;border-radius:50%;touch-action:manipulation;
-  color:#ffe3a0;border:1px solid #e9bf73aa;cursor:pointer;
-  background:linear-gradient(#223151ed,#0d132bef);
-  box-shadow:0 2px 6px #03081988,inset 0 0 0 3px #070b1e77;
+html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
+/* v2.3.7222. Use the still illustration only when joining the world.
+   Preserve the sword on tall phones and leave the sky for the logo. */
+.bt-intro--journey .bt-intro-fallback{
+  background:
+    linear-gradient(#090e24,transparent 25% 65%,#070c20 91%),
+    url('/ui/welcome/journey.webp') center / cover no-repeat,#090e24
 }
-.bt-title-switch:focus-visible{outline:2px solid #ffedba;outline-offset:2px}
-.bt-title-switch:active{background:#334268}
-.bt-login-modal:has(.bt-login-warn-scrim) .bt-title-switch{visibility:hidden}
-@media (min-aspect-ratio:6/5){
-  .bt-login-modal:has(.bt-run-scene)::after{
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(90deg,#050b24b8,#060e2c88 28%,transparent 49%)
+@media (max-aspect-ratio:11/20){
+  .bt-intro--journey .bt-intro-fallback{
+    background-size:100% 100%,184vw auto;
+    background-image:linear-gradient(#090e24 12%,transparent 30% 69%,#070c20 88%),url('/ui/welcome/journey.webp')
   }
 }
-html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
-.bt-intro--journey .bt-intro-fallback{background:#0b1532 url('/ui/welcome/realms-phone.webp') center 58%/cover no-repeat;justify-content:flex-start}
 /* v2.3.7221: flow the real progress and server wait together. The long
    connection message can wrap without climbing on top of the byte count.
    The legacy video with baked progress retains its own status position. */
@@ -7174,16 +7135,16 @@ html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
 .bt-intro--journey .bt-ldb .bt-ldb-track{height:22px}
 .bt-intro--journey .bt-ldb-pct{font-size:13px}
 .bt-intro--journey .bt-intro-status{position:static;z-index:1;flex:none}
-/* A wide join has the title screen's two columns. Keep the entire readout
-   to the left of the cast in RunningTitle, including the raised sword. */
-@media (min-aspect-ratio:6/5){
+/* In landscape the loading column sits beside the painted figure. */
+@media (min-aspect-ratio:4/3){
   .bt-intro--journey{
     justify-content:center;gap:clamp(6px,3dvh,32px);
     padding:max(6px,env(safe-area-inset-top)) 59% max(6px,env(safe-area-inset-bottom)) max(3%,env(safe-area-inset-left))
   }
-  .bt-intro--journey .bt-intro-fallback{background-image:url('/ui/welcome/realms-wide.webp')}
-  .bt-intro--journey .bt-intro-fallback::after{
-    content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040c23ca,#07142c99 32%,transparent 55%)
+  .bt-intro--journey .bt-intro-fallback{
+    background:
+      linear-gradient(90deg,#090e24 max(26vw,100vw - 188dvh),transparent max(48vw,100vw - 140dvh)),
+      url('/ui/welcome/journey.webp') right center / min(76vw,190dvh) auto no-repeat,#090e24
   }
   .bt-journey-logo{width:min(100%,67dvh,480px)}
   .bt-intro--journey .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{
