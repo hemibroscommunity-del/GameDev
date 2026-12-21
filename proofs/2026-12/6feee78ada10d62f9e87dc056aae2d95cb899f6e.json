@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6feee78ada10d62f9e87dc056aae2d95cb899f6e",
+  "tree": "bda29b2ae0a00bd58c8c194bd29b8f0a593b1322",
+  "committedAt": "2026-12-21T10:56:26-08:00",
+  "subject": "Keep combat outfits visible, stabilize controls and match loot to each monster (v2.3.6226) (#2713)",
+  "files": 12113,
+  "bytes": 1369194979,
+  "listingSha256": "4433e28c4603143c6d3af8715b75f2551bb03379364e48e706c455f07ee15818",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
