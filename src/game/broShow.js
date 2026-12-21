@@ -53,15 +53,10 @@
  * for the picture. Its level is always a corner badge, including on the
  * Points shortcuts (broShowLevels: kept for `?flatlevels=0`).
  *
- * v2.3.7281 (card UIF, lane BDG; the owner, 2026-12-16, on #2669: "I want the
- * change with tweaks: remove the visible separators and turn all of the icons
- * horizontal so there's more room for the number"): no line between, or
- * around, the three; each weapon's art turned 45 degrees so it lies level,
- * point to the right (the files are drawn on the diagonal; turned, not
- * redrawn: the art law), in a short wide band at the top of its cell, and
- * its level under it in #2669's gold-rimmed plate, as large as the cell
- * allows (broShowFlat, broShowArt).  A row under 26 px tall (a short
- * sideways band on a small phone) puts the plate beside the art.
+ * v2.3.7282 (card UIF): three equally spaced cells, one frame per weapon
+ * and level. Keep the horizontal art from v2.3.7281 and reserve room
+ * inside each frame without changing the size of the row or the stage.
+ * A row under 26 px tall puts the level beside the art.
  * `?flatlevels=0`: #2669.
  *
  * Pure numbers from the card's box (cw, bodyH: handed in, never measured).
@@ -70,7 +65,7 @@ import { readerFor, sw } from './switches.js';
 
 /** Wanted: not turned off by `?broshow=0` (on by default). */
 export function broShowWanted(search) { return !(typeof search === 'string' ? readerFor(search).sw('broshow') : sw('broshow')); }
-/** v2.3.7281: the weapons lying level, no lines (the owner's tweaks to #2669); `?flatlevels=0` #2669's badges. */
+/** Horizontal weapons with levels. `?flatlevels=0` restores #2669's badges. */
 export function flatLevelsWanted(search) { return !(typeof search === 'string' ? readerFor(search).sw('flatlevels') : sw('flatlevels')); }
 
 /* v2.3.7281: the three weapons' art turned level.  Each file (public/icons/ui/hero/*.webp, 256 px) is drawn on
@@ -87,14 +82,15 @@ export const FLAT_ART = Object.freeze({
 export const FLAT = Object.freeze({
   DIGITS: 3,          /* the widest level, 100 (PROG3.LEVEL_CAP) */
   DIGIT_PER_PX: 0.62, /* a bold tabular digit's width per px of its size (the wider of the two fonts; v2.3.7116's) */
-  PAD: 1,             /* the plate's side padding at three digits (wider below) */
-  RIM: 2,             /* the plate's gold rim, both sides (a 1 px ring drawn outside it) */
+  PAD: 1,             /* space on each side of a three-digit level */
+  RIM: 2,             /* the cell's inset gold rim, both sides */
   FONT_MAX: 22,
   BAND: 0.42,         /* the art's share of a stacked cell's height, before the number takes what it can use */
   BAND_MIN: 10,
   STACK_MIN: 26,      /* a row this tall stacks art over number; shorter, side by side */
   AIR: 1,             /* between the art and the plate */
-  EDGE: 2,            /* each side of the art inside its cell: the air that replaces the lines */
+  EDGE: 3,            /* side gutter, rim and a pixel of clearance */
+  TOP: 2,             /* stacked art clears the top rim by a pixel */
   ART_MIN: 24,        /* beside: the sword's length at the least before the number gives way */
 });
 
@@ -189,9 +185,7 @@ export function broShowInfo(cw, bodyH, stats = false) {
 }
 
 /**
- * v2.3.7281: the three weapons lying level, no lines (the owner: "remove the visible separators and turn all of
- * the icons horizontal so there's more room for the number").  The row's width split three ways, nothing
- * between; in each cell the art's band and the level's plate:
+ * v2.3.7282: the three weapons divide the row evenly. Each cell includes its own frame and spacing.
  *   stack (a row STACK_MIN tall or more: the upright card, the left side panel, a tablet, a computer, the short
  *     sideways band at 844 x 390): the band
  *     across the top, EDGE clear at each side, the plate centred under it, AIR between; the number as large as
@@ -204,7 +198,7 @@ export function broShowInfo(cw, bodyH, stats = false) {
  */
 export function broShowFlat(rowW, rowH, n = 3) {
   const W = whole(rowW), H = whole(rowH), k = Math.max(1, whole(n));
-  const { DIGITS, DIGIT_PER_PX, PAD, RIM, FONT_MAX, BAND, BAND_MIN, STACK_MIN, AIR, EDGE, ART_MIN } = FLAT;
+  const { DIGITS, DIGIT_PER_PX, PAD, RIM, FONT_MAX, BAND, BAND_MIN, STACK_MIN, AIR, EDGE, TOP, ART_MIN } = FLAT;
   const cell = Math.floor(W / k);
   const plateOf = (f) => Math.ceil(DIGITS * DIGIT_PER_PX * f) + 2 * PAD + RIM;
   const byWidth = (w) => Math.floor((w - 2 * PAD - RIM) / (DIGITS * DIGIT_PER_PX));
@@ -216,7 +210,7 @@ export function broShowFlat(rowW, rowH, n = 3) {
     /* the band is the sword's box: no taller than the sword at the cell's width (else the near-square bow
        outgrows the other two on a narrow cell), no wider than the sword at the room's height (else the staff
        outgrows the sword on a wide one); what is left is air, the cell's content centred */
-    const room = Math.max(0, H - plateH - AIR);
+    const room = Math.max(0, H - TOP - plateH - AIR);
     const bandW = Math.max(0, Math.min(cell - 2 * EDGE, Math.floor(room * sw0 / sh0)));
     return { mode: 'stack', cell, font, plateW: Math.min(cell, plateOf(font)), plateH, bandW, bandH: Math.min(room, Math.ceil(bandW * sh0 / sw0)) };
   }

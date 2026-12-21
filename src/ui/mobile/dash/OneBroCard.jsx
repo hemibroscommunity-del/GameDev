@@ -88,7 +88,7 @@ import { charLevel } from './gearStats.js';
 const FONT = 11;            /* the owner's floor for anything in the card */
 const MID_CARD_ON = midCardWanted();   /* v2.3.7113: the owner's mockup; `?midcard=0` the bro with badges, as before */
 const SHOW_ON = broShowWanted();       /* v2.3.7116: the showcase mockup; `?broshow=0` the card of v2.3.7115 */
-const FLAT_ON = flatLevelsWanted();    /* v2.3.7281: the weapons lying level, no lines; `?flatlevels=0` #2669's badges */
+const FLAT_ON = flatLevelsWanted();    /* horizontal weapons and levels; `?flatlevels=0` #2669's badges */
 const TAB_H = 20;           /* the folder tabs */
 const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
 /* v2.3.7381. The regular side panel has the room for a full switch.
@@ -523,15 +523,11 @@ function Pill({ st, skillsDot, h, roomy }) {
   );
 }
 
-/* v2.3.7281 (card UIF, lane BDG; the owner, 2026-12-16, on #2669: "I want the change with tweaks: remove the
-   visible separators and turn all of the icons horizontal so there's more room for the number"): the three
-   with nothing drawn between or around them, each weapon's own art turned 45 degrees to lie level (point to
-   the right) in a short band, its level under it in #2669's gold-rimmed plate, large and clear of the art
-   (broShow.js broShowFlat, broShowArt).  The whole cell is still the one button to that weapon's Points. */
+/* v2.3.7282 (card UIF): frame each weapon and level as one cell. The transparent side borders give
+   two pixels of visible space between cells without taking any width away from the tap targets. */
 function FlatLevels({ R, h, w }) {
   const L = broShowFlat(w, h, ONE_BRO_CHIPS.length);
   const stack = L.mode === 'stack';
-  const dotSize = L.plateH < 18 ? 5 : 6;
   return (
     <div data-onebro-chips="" data-onebro-levels="1" data-onebro-show="1" data-onebro-flat={L.mode} style={{ flex: 'none', display: 'flex', alignItems: 'center', height: h, minWidth: 0 }}>
       {chipStates(R).map(({ cat, w: wp, s, k }) => {
@@ -544,7 +540,9 @@ function FlatLevels({ R, h, w }) {
             aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: wp.label, n: lvl, pts: k ? k.unspent : 0 })}
             onClick={stop(() => openWeaponChip(cat))}
             style={{
-              ...btn, position: 'relative', flex: '1 1 0', minWidth: 0, height: h, padding: 0, border: 'none', background: 'transparent', borderRadius: 6,
+              ...btn, position: 'relative', flex: '1 1 0', height: h, padding: stack ? `${BRO_FLAT.TOP}px 0 0` : 0,
+              borderStyle: 'solid', borderWidth: '0 1px', borderColor: 'transparent', borderRadius: 7,
+              background: 'linear-gradient(#283E55, #0C1929) padding-box', boxShadow: 'inset 0 0 0 1px #B39762',
               display: 'flex', flexDirection: stack ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: BRO_FLAT.AIR,
             }}>
             {/* the band: the turned art's drawn part fills its box (a pixel of slack each side for rounding) */}
@@ -559,11 +557,10 @@ function FlatLevels({ R, h, w }) {
             </span>
             <span data-onebro-lvtag="" style={{
               flex: 'none', display: 'grid', placeItems: 'center', minWidth: L.plateH, maxWidth: L.plateW, height: L.plateH,
-              padding: lvl >= 100 ? `0 ${BRO_FLAT.PAD}px` : '0 3px', boxSizing: 'border-box', borderRadius: L.plateH,
-              background: 'linear-gradient(#223448, #0A111C)', boxShadow: '0 0 0 1px #C9A360', color: SHOW.cream,
+              color: SHOW.cream, textShadow: '0 1px 2px #000',
               fontSize: L.font, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', pointerEvents: 'none',
             }}>{lvl}</span>
-            {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 1, width: dotSize, height: dotSize, borderRadius: '50%', background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+            {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 1, left: 1, width: 5, height: 5, borderRadius: '50%', background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
           </button>
         );
       })}
