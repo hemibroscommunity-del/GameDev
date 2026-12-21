@@ -45,6 +45,7 @@
  * silently produce a wrong clip.
  */
 import { bandFit } from './bandFit.js';
+import { hatHasMask, isPaintedItem, originalItemId } from './paintedItems.js';
 
 /* v2.3.1561, moved here v2.3.1959 (owner: "make the halo appear higher above
    the player's head — it looks like it's almost laying flat on the hair").
@@ -103,4 +104,31 @@ export function hatHairFit(hatId, hatMeta, hairId, hairMeta, pose, dir, screenDi
     dy256: floatAboveHairLift(hatMeta, hairMeta, pose, dir, screenDir),
     mulX: bandFit(hatId, hairId, dir),
   };
+}
+
+// v2.3.7171. Both profiles share the east sprite. These two bands
+// only cross the front of the head in profile, leaving the back open.
+export function hairMaskApplies(hatId, dir) {
+  return hatHasMask(hatId) && !(dir === 'east' &&
+    (hatId === 'painted-devil-horns' || hatId === 'painted-mickey-ears'));
+}
+
+// Narrow bulky styles at the temples so they fit under a brim without
+// cutting a horizontal shelf. Keep the anchor and length at the nape.
+const paintedTuck = {
+  afro: { south: { mulX: .78 }, southwest: { mulX: .79 }, east: { mulX: .81 }, northeast: { mulX: .83 }, north: { mulX: .81 } },
+  long: { south: { mulX: .94 }, southwest: { mulX: .93 }, east: { mulX: .96 } },
+  wavy: { south: { mulX: .95 }, southwest: { mulX: .94 } },
+  'split-hair': { south: { mulX: .94 }, southwest: { mulX: .94 }, east: { mulX: .94 }, northeast: { mulX: .96 }, north: { mulX: .93 } },
+  'dirty-blonde': { southwest: { mulX: .96 }, east: { mulX: .94 } },
+  'blonde-hair': { southwest: { mulX: .95 } },
+};
+// v2.3.7171. Sprite placement can reuse the same fixed tune across
+// players and frames. Portraits and action sprites use its width directly.
+export function paintedHairTune(hatId, hairId, dir) {
+  if (!isPaintedItem(hairId) || !hairMaskApplies(hatId, dir)) return null;
+  return paintedTuck[originalItemId(hairId)]?.[dir] || null;
+}
+export function hairUnderHat(hatId, hairId, dir) {
+  return paintedHairTune(hatId, hairId, dir)?.mulX ?? 1;
 }

@@ -340,17 +340,27 @@ export function _takeHairMask(e, dir, t, url) {
   e.tex[dir] = t;
   if (t.source) t.source.scaleMode = 'linear';
 }
+/* v2.3.7171: move the hat. Raising the hair over the headphones also
+   raised it over the eyes and glasses. Swapping back to a helmet left
+   those layers buried under the hair. Pixi removes before inserting, so
+   the index of the reference is correct in either direction on a swap. */
+function orderLayer(sprite, reference, above) {
+  const parent = sprite?.parent;
+  if (!parent || reference?.parent !== parent) return;
+  const ref = parent.getChildIndex(reference);
+  if ((parent.getChildIndex(sprite) > ref) !== above) parent.setChildIndex(sprite, ref);
+}
 export function _orderHairOverHat(display, hatId) {
-  const hair = display && display._hairSprite;
-  const hat = display && display._headwearSprite;
-  if (!hair || !hat || !hair.parent || hair.parent !== hat.parent) return;
-  const parent = hair.parent;
-  const want = headwearUnderHair(hatId);
-  const hairIdx = parent.getChildIndex(hair);
-  const hatIdx = parent.getChildIndex(hat);
-  const hairIsOver = hairIdx > hatIdx;
-  if (want === hairIsOver) return;
-  try { parent.setChildIndex(hair, want ? hatIdx : Math.max(0, hatIdx - 1)); } catch (e) { /* order is cosmetic */ }
+  const under = headwearUnderHair(hatId);
+  orderLayer(display._headwearSprite, under ? display._hairSprite : display._eyewearSprite, !under);
+}
+/* Stand-ins share their sprites between actions. Restore the plain order
+   when the player changes from a drape to a helmet or headphones. */
+export function orderStandInHead({ hair, hat, beard, eyewear }, hatId, dir) {
+  const under = headwearUnderHair(hatId);
+  orderLayer(hat, under ? hair : eyewear, !under);
+  const over = !dir.startsWith('north') && headwearBehindBeard(hatId);
+  orderLayer(beard, over || under ? hat : hair, over);
 }
 /* v2.3.354: per-frame beard z-order.  The beard is on the face, so it
    needs a direction-dependent layer just like the weapon + shield:
@@ -465,12 +475,18 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
          the exception the owner hit -- it was covering the beard on southwest.
          Joining this list rather than getting its own pass means the beard
          still lands above the gear it already had to clear. */
-      if (headwearBehindBeard(hatId)) {
-        const hw = display._headwearSprite;
+      const hw = display._headwearSprite;
+      const over = headwearBehindBeard(hatId);
+      if (over) {
         if (hw && hw.visible && hw.parent === display) ref = Math.max(ref, display.getChildIndex(hw));
       }
       const fhIdx = display.getChildIndex(beard);
       if (fhIdx < ref) display.setChildIndex(beard, ref);
+      else if (!over) {
+        /* v2.3.7171: undo a previous drape's lift without going under gear. */
+        const front = headwearUnderHair(hatId) ? hw : display._hairSprite;
+        if (front?.parent === display && display.getChildIndex(front) > ref) orderLayer(beard, front, false);
+      }
     }
   }
   /* --- Weapon in front of ALL body traits on the toward-camera facings

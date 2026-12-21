@@ -34,23 +34,23 @@
   "crownNudge": {
     "south": [
       0.7,
-      -13
+      -10
     ],
     "southwest": [
-      -4,
-      -14
+      -1,
+      -10
     ],
     "east": [
       0,
-      -12
+      -9.5
     ],
     "northeast": [
-      0.5,
-      -13
+      1,
+      -9
     ],
     "north": [
       0.5,
-      -13
+      -9
     ]
   },
   "clipsHair": true
