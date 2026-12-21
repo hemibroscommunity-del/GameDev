@@ -227,13 +227,20 @@ if (rareSrc) {
 /* v2.3.7190: draw a kill before the zone sheet arrives, after it arrives,
    and after it is freed while the loot is still on the ground. */
 {
-  const select = cut(fx, 'const _zoneVarMap = ZONE_VARIANT_MAP[S.currentZone]', 'if (remnTex)');
+  const select = cut(fx, 'const field = fieldRemains(l.skull);', 'if (remnTex)');
+  const { fieldRemains } = await import('../../src/data/remains.js');
   const { MONSTER_VARIANTS, ZONE_VARIANT_MAP } = await import('../../src/data/monsterVariants.js');
-  let zoneBones = null;
-  const context = { MONSTER_VARIANTS, ZONE_VARIANT_MAP, LOOT_ICONS: { skeletonRemains: 'small bones' },
+  let zoneBones = null, ready = null, requested = null;
+  const context = { fieldRemains, Texture: { EMPTY: 'empty' },
+    acquireDropIcon: url => { requested = url; },
+    dropIconTexture: url => url === ready ? 'painted remains' : null,
+    MONSTER_VARIANTS, ZONE_VARIANT_MAP, LOOT_ICONS: { skeletonRemains: 'small bones' },
     variantSpritesFor: key => key === 'skeleton' ? { remnants: { get: () => zoneBones } } : null,
     hasRecoloredState: () => false, hasSlimeState: () => true, getSlimeFrame: () => 'green slime' };
-  const choose = vm.runInNewContext('(function (l, S) { do {' + select + ' return remnTex; } while (false); })', context);
+  const choose = vm.runInNewContext(`(function (l, S) {
+    const isFodder = l.skull === 'fodder' || !!MONSTER_VARIANTS[l.skull];
+    do { ${select} return remnTex; } } while (false);
+  })`, context);
   const pick = (skull, zone = 'wheel') => choose({ skull }, { currentZone: zone });
   check('7a. mummy and skeleton kills draw bones before their zone picture arrives', pick('mummy') === 'small bones' && pick('skeleton') === 'small bones');
   zoneBones = 'zone bones';
@@ -242,6 +249,11 @@ if (rareSrc) {
   check('7c. after the zone picture is freed bones stay bones, while ordinary slime drops keep their own picture', pick('skeleton') === 'small bones' && pick('fodder') === 'green slime');
   delete context.LOOT_ICONS.skeletonRemains;
   check('7d. even if both bone pictures are missing the renderer never borrows a slime', !pick('skeleton'));
+  check('7e. a field drop waits for its own picture instead of drawing the old slime',
+    pick('M022') === context.Texture.EMPTY && requested === fieldRemains('M022').icon);
+  ready = requested;
+  check('7f. the loaded Storm Eye picture belongs only to its own pile',
+    pick('M022') === 'painted remains' && pick('M021') === context.Texture.EMPTY);
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

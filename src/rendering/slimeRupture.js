@@ -8,12 +8,15 @@ import { showDeathFrame } from '../game/frameFoot.js';
 const SWELL = 7, SPRAY = 9, SPRAY_MS = 400, SIDE = 256;
 const BASE = 60 / 218; // the painted idle is about 60 world px before its parent scale
 const FOOT = 220, CENTRE = 130;
+// The spray's white core carries the warning's blue. This is the base
+// colour of the spray art, including on chips copied from that frame.
+const SPRAY_TINT = 0x66c4ed;
 
 function show(d, tex, exploding) {
   const body = d._spriteBody;
   if (exploding) showDeathFrame(body, tex);
   else if (body.texture !== tex) body.texture = tex;
-  body.tint = body._btBaseTint = 0xffffff;
+  body.tint = body._btBaseTint = exploding ? SPRAY_TINT : 0xffffff;
   body.visible = true;
   if (d._body) d._body.visible = false;
   if (d._emoji) d._emoji.visible = false;
@@ -69,9 +72,6 @@ export function drawSlimeRupture(m, d, now, active, frame) {
   const tex = frame('rupture', SWELL + Math.floor(t * SPRAY));
   if (!tex || tex.destroyed || tex.source?.destroyed) return finish(m); // the server shockwave still plays
   show(d, tex, true);
-  // The first two spray cells have a solid white centre. Keep the blue
-  // warning's colour through the break, especially at full blast size.
-  d._spriteBody.tint = 0x66c4ed;
   const peak = BASE * (fired ? m._burstScale || 3.5 : 1);
   const body = d._spriteBody;
   // Expand around the swollen centre, not the feet. Gravity pulls the

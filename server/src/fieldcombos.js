@@ -20,7 +20,12 @@ export function fieldNumber(m, player, firstStretch = false) {
     if (m.tier >= 2 || m.home === 'verdant' || !m.id.startsWith('wm-' + m.home + '-') ||
         !/^\d+$/.test(m.id.slice(4 + m.home.length))) return 0;
   } else if (!(m.tier >= 2) || !m.id.startsWith('wm-' + m.home + '-t')) return 0;
-  return Math.max(0, fieldIndex(m, player?._quests));
+  // Only the four Mayor states affect the visible target. Keep the
+  // worker's mutable quest map private to its owner.
+  const q = player?._quests;
+  return Math.max(0, fieldIndex(m, q && {
+    tut_1: q.tut_1, tut_2: q.tut_2, tut_3: q.tut_3, tut_4: q.tut_4,
+  }));
 }
 
 /* A beat is [impact ms, shape, ...]. Shapes are relative to the rounded
