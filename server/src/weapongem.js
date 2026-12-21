@@ -91,7 +91,7 @@ const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /* v2.3.7431: both Floral Shards work on weapons. The legacy meadow
    shard still has no crack recipe. Only the worker picks the element. */
-const SHARD_ELEMENTS = Object.freeze({ ...SHARD_CRACK.LANDS, meadow: 'flora' });
+const SHARD_ELEMENTS = Object.freeze({ ...SHARD_CRACK.LANDS, meadow: 'flora', lesson: 'flora' });
 
 /* The fight lock echoes the same bounded fields as an ordinary refusal.
    A shard request omits gem so a pre-shard worker cannot spend a gem. */
@@ -171,6 +171,17 @@ export function weaponGemName(w) {
   return [metal, el, w && w.shardLand && 'Shard', type].filter(Boolean).join(' ');
 }
 
+/* v2.3.5097: a forced PvP loss still moves the whole weapon and any
+   separately paid gem. The free lesson alone stays out of the payout. */
+export function withoutShardLesson(w) {
+  if (w?.shardLand !== 'lesson') return w;
+  const out = { ...w, element1: w.element2 || null, element2: null, isVolatile: false,
+    tier: w.element2 ? 'elemental' : 'common' };
+  delete out.shardLand;
+  out.name = weaponGemName(out);
+  return out;
+}
+
 /* The element a hit with this weapon carries, from the worker's own copy: the
    first gem, or on a special the second gem when there is one (the
    Enchanter's "Slot 2" -- the special's element, as the game has always
@@ -187,6 +198,10 @@ export const weaponGemMethods = {
   _weaponGemOff() {
     const f = this._liveFlags;
     return !!(f && typeof f === 'object' && hasOwn(f, 'weapongem') && !f.weapongem);
+  },
+
+  _shardLessonOn() {
+    return !this._weaponGemOff() && !this._weaponShardOff() && this._liveFlags?.shardlesson !== false;
   },
 
   _weaponShardOff() {
@@ -308,9 +323,17 @@ export const weaponGemMethods = {
       if (isVolatilePair(e1, gem) && WEAPON_GEM.FUSION_BASES.indexOf(w.gearBase) < 0) return refuse('volatile');
     }
     if (fromShard) {
-      const key = 'shard_' + shard;
-      if (bagCount(ps.inventory, key) < 1) return refuse('no_shard');
-      bagTake(ps.inventory, key, 1, 'weapon_shard');
+      if (shard === 'lesson') {
+        // v2.3.5097: a separate request value, never a fall-through to
+        // spending a real Floral Shard. All weapon and lock gates passed.
+        if (!this._shardLessonOn()) return refuse('off');
+        if (ps.lifeSkills?.shardLesson !== 'ready' || ps._quests?.tut_1 !== 'turnedIn') return refuse('no_shard');
+        ps.lifeSkills.shardLesson = 'spent';
+      } else {
+        const key = 'shard_' + shard;
+        if (bagCount(ps.inventory, key) < 1) return refuse('no_shard');
+        bagTake(ps.inventory, key, 1, 'weapon_shard');
+      }
       /* Keep this on the weapon through stash, trade, fusion and relog.
          Take out and salvage must never mint a polished gem for slot one. */
       w.shardLand = shard;

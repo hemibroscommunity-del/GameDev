@@ -32,7 +32,34 @@ As of v2.3.7433, small bag cards show **Apply**. For shards that can be
 cracked, the picker also shows the current Gem Cutting chance before spending.
 The picker waits for a weapon ID and only confirms the matching weapon's reply.
 The Exchange asks you to clear a shard first because buyers can recover
-a polished gem from a listed weapon. Shard weapons can still go to auction.
+a polished gem from a listed weapon. Weapons with ordinary shards can still go to auction.
+
+## First Mayor lesson (v2.3.5097)
+
+A newly created character starts with `lifeSkills.shardLesson` set to
+`waiting`. The first positive shard receipt through the bag changes it
+to `received`, even for a gift or a purchase. This works with economy
+counts disabled, includes receipts before the bag's first save and
+survives spending, trading, dropping and reconnecting. Existing saves
+without a marker have unknown history and stay ineligible.
+
+The worker transitions `waiting` to `ready` on the first successful
+`tut_1` turn-in, in the same save as the Mayor's payout. No drop rate
+changes. The player gets a notice and a free Floral Shard lesson button
+at the Blacksmith in both layouts. The credit remains usable after a
+later ordinary drop. `shardlesson: false` closes new grants on hand-in,
+hides the button and suspends spending without consuming existing credits.
+Weapon gems and direct shard application must also be enabled.
+
+The picker sends `weapon_gem` with `shard: 'lesson'`, slot and weapon ID.
+The worker requires the completed quest, a ready credit, an eligible
+equipped weapon with the same ID and an empty socket. It marks the lesson
+`spent` in the same save as the infusion. There is no loose item, Gem
+Setter progress, XP, bonus sale value or recoverable gem. Clear the effect
+at the normal price to trade or list the weapon. Forced PvP loss transfers
+the weapon and any genuine second gem, clearing only the lesson.
+`server/test/quests.test.mjs` exercises the server flow and
+`tools/qa/weapon-shard-picker.mjs` exercises confirmation on a phone.
 
 ## What a player sees
 

@@ -814,6 +814,7 @@ export const storeMethods = {
       // Rule 16: the server's own copy by index — body.item is ignored.
       weapon = this._sanitizeWeapon(ps.weaponStash[idx]);
       if (!weapon) return { ok: false, settled: true, error: 'Item not in stash' };
+      if (weapon.shardLand === 'lesson') return { ok: false, settled: true, error: 'Remove the lesson shard at the Gem Works first' };
       stashTake(ps, 'weaponStash', idx, 'store_list');
       this._saveRpg(playerId, ps);
       this._queuePlayerStateFlush(playerId);

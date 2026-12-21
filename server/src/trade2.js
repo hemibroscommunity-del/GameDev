@@ -730,6 +730,7 @@ export const trade2Methods = {
     // way on delivery/refund).
     const weapon = this._sanitizeWeapon(stash[idx]);
     if (!weapon) return;
+    if (weapon.shardLand === 'lesson') return this._t2Send(session.id, 'trade2_state', Object.assign(this._t2Wire(s), { reason: 'bound-shard' }));
     stashTake(ps, 'weaponStash', idx, 'trade_put');
     const seq = (this._t2WpnSeq = (this._t2WpnSeq || 0) + 1);
     /* v2.3.3294: the escrow record and the stash it left in ONE write.  The

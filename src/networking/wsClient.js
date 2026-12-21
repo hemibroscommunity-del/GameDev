@@ -255,7 +255,7 @@ import { notRecipientRetry } from '@/game/lootAsk.js';   /* v2.3.4364: an early 
 import { applyItemReveal, afterReveal } from '@/game/revealBag.js'; /* v2.3.4012: a mystery piece opened in the bag */
 import { onPointsResetResult } from '@/game/pointsReset.js'; /* v2.3.3541: the free points reset's answer */
 import { applyShieldGemResult, adoptShieldGem } from '@/game/shieldGem.js'; /* v2.3.3187: the shield's gem, put in by the worker */
-import { applyWeaponGemResult, noteWeaponsArrived } from '@/game/weaponGem.js'; /* v2.3.3513: the weapon's gem, put in by the worker */
+import { applyWeaponGemResult, noteWeaponsArrived, noteShardLesson } from '@/game/weaponGem.js'; /* v2.3.3513: the weapon's gem, put in by the worker */
 import { healedSlot } from '@/game/weaponSlots.js'; /* v2.3.4154: a saved slot you cannot fill (an empty bow slot) is taken as melee */
 import { applyShardCrackResult, applyGemCombineResult } from '@/game/shardCrack.js'; /* v2.3.3516: shards cracked and raw gems combined by the worker */
 import { deathVol } from '@/game/hitSounds.js'; /* v2.3.3248: a far monster's death heard by distance */
@@ -2841,6 +2841,7 @@ export function setupWebSocket(ctx) {
                   });
                 }
                 if (!S.rpg.lifeSkills) S.rpg.lifeSkills = {};
+                noteShardLesson(S, msg.payload.lifeSkills.shardLesson);
                 Object.keys(msg.payload.lifeSkills).forEach(function (k) {
                   /* v2.3.767: preserve the VALUE SHAPE.  _objectSpread({},v)
                      turned ARRAYS into plain objects ({0:..,1:..}) and null

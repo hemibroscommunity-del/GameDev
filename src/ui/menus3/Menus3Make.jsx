@@ -42,6 +42,7 @@ import { cue } from '@/game/eventSounds.js';
 import { essenceIcon } from '@/data/salvage.js';
 import { isGearOnLevel } from '@/data/oneFormula.js';
 import { hardenTierOf, hardenCost, hardenLevelFor } from '@/data/hardenCosts.js';
+import { FirstShardLesson } from '@/ui/mobile/dash/ShardWeaponPicker.jsx';
 import { forgeLevelFor, forgeOffered, forgeStatReq } from '@/data/forgeLadder.js';
 import { OWNER_ICON } from '@/data/ownerIcons.js';
 import { C, COIN, XP, HardenOdds, Icon, Chip, Lock } from '../panels/buildings/BenchParts.jsx';
@@ -264,6 +265,7 @@ const BLACKSMITH = Object.freeze({
     const stashFull = !!R.weapon && (R.weaponStash || []).length >= WEAPON_STASH_MAX;
     return (
       <>
+        <FirstShardLesson S={S} />
         {cur ? (
           <div className="m3-line m3-make-holding">
             <Icon {...weaponIcon(cur.type, cur.gearBase)} size={18} />

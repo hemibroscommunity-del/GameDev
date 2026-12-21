@@ -1359,6 +1359,9 @@ export const joinMethods = {
           (msg.data && typeof msg.data.rpgCoins === 'number') ? Math.floor(msg.data.rpgCoins) : NEW_CHARACTER_COINS)), 'join_new'); /* v2.3.4670: the gold door */
         this.playerState[msg.id].inventory = _cappedInv;
         this.playerState[msg.id].lifeSkills = (msg.data && msg.data.rpgLifeSkills && typeof msg.data.rpgLifeSkills === 'object') ? { ...msg.data.rpgLifeSkills } : freshLifeSkills();
+        // v2.3.5097: only a character created here has known shard history.
+        // Never infer eligibility from an empty bag on an older save.
+        this.playerState[msg.id].lifeSkills.shardLesson = 'waiting';
         // v2.3.1152: boundary heal.  Migration v1 fixes STORED
         // blobs once, but a pre-v2.3.769 client can hand us a
         // freshly re-corrupted lifeSkills payload right here --
@@ -2105,6 +2108,7 @@ export const joinMethods = {
         /* v2.3.7431: weapon_gem also accepts one shard for an empty weapon. */
         weaponshard: this._weaponGemOff() || this._weaponShardOff() ? undefined : 1,
         hardenlimit: this._hardenLimitOn() ? 1 : undefined,
+        shardlesson: this._shardLessonOn() ? 1 : undefined,
         /* v2.3.4520: THE FREE-SWING TRIAL (freeswing.js): a phone that asked in its join (`fs`) swings its sword as often as it likes, each swing's damage its share of a full one; un-advertised under `freeswing: false` */
         freeSwing: this._freeSwingOn() ? 1 : undefined,
         /* v2.3.4615: THE PERFECT STRIKE (freeswing.js): on the trial, an attack timed to the full cycle is judged here (the sword's swing, the bow's arrow at its relay) and told as `pf: 1`; the phone draws its timing bar only against a worker that judges it */

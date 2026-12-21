@@ -20,6 +20,7 @@ import { SALVAGE, GRADE_LABEL, armourMetal, weaponMetal, weaponSig, parseEssence
 import { salvageBus, salvageReasonText } from '@/game/salvage.js'; /* v2.3.3141 */
 import { isGearOnLevel } from '@/data/oneFormula.js'; /* v2.3.3544: armour asks your level */
 import { hardenTierOf, hardenCost, hardenLevelFor } from '@/data/hardenCosts.js'; /* v2.3.3139: bars and a doubling gold ladder; v2.3.3524: the level that makes the tier */
+import { FirstShardLesson } from '@/ui/mobile/dash/ShardWeaponPicker.jsx';
 import { forgeLevelFor, forgeOffered, forgeStatReq } from '@/data/forgeLadder.js'; /* v2.3.3524: the forge's ladder */
 import { OWNER_ICON } from '@/data/ownerIcons.js'; /* v2.3.3524: the Upgrade tab's hammer */
 import { amuletTabShown } from '@/game/forgeTabs.js'; /* v2.3.3535: the Amulet tab only with gold for it */
@@ -202,6 +203,7 @@ export function SmithyPanel({ rpgState, stateRef }) {
         ))}
       </div>
       <div data-craft-list="" className="ls-scrollbody" style={{ overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, padding: '0 12px 12px' }}>
+        <FirstShardLesson S={S} />
         {tab === 'smelt' && <SmeltTab {...{ S, inv, lvl, ask, busy }} />}
         {tab === 'forge' && <ForgeTab {...{ S, R, inv, coins, lvl, ask, busy }} />}
         {tab === 'armor' && <ArmorTab {...{ S, inv, lvl, ask, busy }} />}

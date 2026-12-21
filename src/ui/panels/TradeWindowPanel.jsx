@@ -1229,7 +1229,7 @@ export function TradeWindowPanel(props) {
      at the max the click is taken and nothing is staged, as the chips are
      disabled there (the lane header says "max"). */
   weaponTapRef.current = (i, w) => {
-    if (!weaponLane) return false;
+    if (!weaponLane || stash[i]?.shardLand === 'lesson') return false;
     if (myWpn.length < T2_WPN_MAX) send('trade2_stage_weapon', { stashIdx: i, expectName: (w && w.name) || (stash[i] && stash[i].name) });
     return true;
   };
@@ -1611,7 +1611,7 @@ export function TradeWindowPanel(props) {
               {stash.map((w, i) => (w && w.unrevealed) ? null /* v2.3.4012: a "?" is revealed before it is traded (game/revealBag.js) */ : (
                 <button
                   key={i}
-                  disabled={myWpn.length >= T2_WPN_MAX}
+                  disabled={w.shardLand === 'lesson' || myWpn.length >= T2_WPN_MAX}
                   onClick={() => { if (myWpn.length < T2_WPN_MAX) send('trade2_stage_weapon', { stashIdx: i, expectName: w.name }); }}
                   style={{
                     padding: '3px 8px', borderRadius: 8, fontSize: 11,
@@ -1621,7 +1621,8 @@ export function TradeWindowPanel(props) {
                     /* v2.3.1235: batch-4 rollout — corrected disabled token. */
                     color: myWpn.length >= T2_WPN_MAX ? '#667875' : '#9A76D3',
                   }}
-                >⚔️ {w.name || say(SAY, 'tradeWindow.weaponFallback')}</button>
+                >⚔️ {w.name || say(SAY, 'tradeWindow.weaponFallback')}
+                  {w.shardLand === 'lesson' && say(SAY, 'tradeWindow.boundLesson')}</button>
               ))}
             </div>
           </div>

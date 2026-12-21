@@ -28,6 +28,7 @@ export const SAY = Object.freeze({
   'enchant.takingOut': 'Taking out…',
   'enchant.takeOut': 'Take out',
   'enchant.badShard': 'That shard cannot be applied',
+  'enchant.lessonReady': 'Free shard lesson at the Blacksmith!',
   'enchant.noShard': 'No shards of that kind left',
   'enchant.weaponChanged': 'Weapon changed. Choose it again',
   'enchant.shardApplied': '{element} applied!',

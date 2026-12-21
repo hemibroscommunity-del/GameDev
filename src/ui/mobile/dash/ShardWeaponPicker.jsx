@@ -2,9 +2,10 @@
    The three slots are independent of the weapon in hand. The server owns
    the item, the count and the effect. An answer never edits a local weapon. */
 import React, { useEffect, useReducer, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { WindowShell, useShellMode } from '@/ui/kit/WindowShell.jsx';
 import { shellSize } from '@/game/shellLayout.js';
-import { applyWeaponShard, canUseWeaponShard, weaponShardReady, weaponGemBus, weaponGemReasonText, WEAPON_GEM_WAIT_MS } from '@/game/weaponGem.js';
+import { applyWeaponShard, canUseWeaponShard, canUseShardLesson, weaponShardReady, weaponGemBus, weaponGemReasonText, WEAPON_GEM_WAIT_MS } from '@/game/weaponGem.js';
 import { shardByKey, shardIconPath, shardWeaponElement, SHARD_GEM_ELEMENT, shardCrackChance } from '@/data/shards.js';
 import { gemElementName } from '@/data/gems.js';
 import { weaponGemEffect, weaponGemBeats } from '@/data/weaponGems.js';
@@ -17,7 +18,26 @@ import { SAY } from '@/data/say/itemDetail.js';
 const slots = [['weapon', 'sword'], ['rangedWeapon', 'bow'], ['staffWeapon', 'staff']];
 const same = (w, pick) => weaponShardReady(w) && w.gid === pick.gid;
 
-export function ShardWeaponPicker({ stateRef, itemKey, onClose }) {
+/** v2.3.5097: the two Blacksmith layouts share this entrance. Keep the
+    confirmation open until dismissed even after the worker spent the credit. */
+export function FirstShardLesson({ S }) {
+  const [open, setOpen] = useState(false);
+  const stateRef = useRef(S);
+  stateRef.current = S;
+  if (!open && !canUseShardLesson(S)) return null;
+  return <>
+    <button type="button" data-shard-lesson="" className="bt-chisel bt-chisel--brass"
+      style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, marginBottom: 8 }}
+      onClick={() => setOpen(true)}>
+      <img src={shardIconPath('shard_verdant')} alt="" width={30} height={30} />
+      {say(SAY, 'itemDetail.shardLesson')}
+    </button>
+    {open && createPortal(<ShardWeaponPicker stateRef={stateRef} itemKey="shard_verdant" lesson
+      onClose={() => setOpen(false)} />, document.body)}
+  </>;
+}
+
+export function ShardWeaponPicker({ stateRef, itemKey, onClose, lesson = false }) {
   const { mode, w, h } = useShellMode(true, false);
   const size = shellSize(mode, w, h, 342);
   const [pick, setPick] = useState(null);
@@ -27,12 +47,12 @@ export function ShardWeaponPicker({ stateRef, itemKey, onClose }) {
   const sent = useRef(null);
   const shell = useRef(null);
   useEffect(() => { shell.current?.focus({ preventScroll: true }); }, []);
-  const land = itemKey.slice(6);
+  const land = lesson ? 'lesson' : itemKey.slice(6);
   const shard = shardByKey(itemKey);
-  const element = shardWeaponElement(land);
+  const element = shardWeaponElement(itemKey.slice(6));
   const S = stateRef?.current;
   const R = S?.rpg;
-  const count = R?.inventory?.[itemKey] || 0;
+  const count = lesson ? Number(canUseShardLesson(S)) : R?.inventory?.[itemKey] || 0;
   const caps = S?._serverCaps || {};
   const pending = weaponGemBus.pending();
 
@@ -74,7 +94,7 @@ export function ShardWeaponPicker({ stateRef, itemKey, onClose }) {
       setError(weaponGemReasonText('changed'));
       return;
     }
-    if (!canUseWeaponShard(live) || !(live.rpg.inventory?.[itemKey] > 0)) { redraw(); return; }
+    if (!canUseWeaponShard(live) || (lesson ? !canUseShardLesson(live) : !(live.rpg.inventory?.[itemKey] > 0))) { redraw(); return; }
     sent.current = { slot: pick.slot, gid: pick.gid, previous: weaponGemBus.get() };
     if (!applyWeaponShard(live, pick.slot, land)) {
       sent.current = null;
@@ -92,8 +112,8 @@ export function ShardWeaponPicker({ stateRef, itemKey, onClose }) {
       <div>{say(SAY, 'itemDetail.shardWeak', { element: gemElementName(weak) })}</div>
     </div>}
     {!done && <div style={{ color: COL.text2 }}>
-      <b style={{ color: COL.text }}>{say(SAY, 'itemDetail.shardCost', { count })}</b>
-      <div>{say(SAY, 'itemDetail.shardSpent')}</div>
+      <b style={{ color: COL.text }}>{lesson ? say(SAY, 'itemDetail.lessonCost') : say(SAY, 'itemDetail.shardCost', { count })}</b>
+      <div>{say(SAY, lesson ? 'itemDetail.lessonSpent' : 'itemDetail.shardSpent')}</div>
       {caps.shardcrack && SHARD_GEM_ELEMENT[land] && <div style={{ marginTop: 5 }}>
         {say(SAY, 'itemDetail.shardAlternative', { chance: shardCrackChance(R?.lifeSkills?.gemCutting?.level), element: gemElementName(element) })}
       </div>}
@@ -140,8 +160,8 @@ export function ShardWeaponPicker({ stateRef, itemKey, onClose }) {
       </button>}
   </>;
   return <div className="bt-noselect" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center',
-    zIndex: 50, background: 'rgba(4,7,9,.52)', pointerEvents: 'auto' }} onClick={onClose}>
-    <WindowShell mode={mode} shellRef={shell} tabIndex={-1} title={shard.label} onClose={onClose} data-shard-picker={land}
+    zIndex: lesson ? 9500 : 50, background: 'rgba(4,7,9,.52)', pointerEvents: 'auto' }} onClick={onClose}>
+    <WindowShell mode={mode} shellRef={shell} tabIndex={-1} title={lesson ? say(SAY, 'itemDetail.shardLesson') : shard.label} onClose={onClose} data-shard-picker={land}
       onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}
       a={info} b={choices} foot={foot}
       style={{ position: 'relative', width: size.w, maxHeight: size.maxH, background: COL.bgStrong, color: COL.text,

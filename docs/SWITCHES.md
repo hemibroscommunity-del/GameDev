@@ -114,6 +114,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `pvpbrew` | worker | switch | v2.3.3133 | 2026-10-07 | false | logic |  | no | Un-advertises the brew in PvP: a new page folds it into its claims as before. |
 | `pvpextras` | worker | switch | v2.3.3264 | 2026-10-15 | false | logic | `oneformula`, `pvpbalance` | no | Takes every PvP extra off players at once. |
 | `pvplunge` | worker | switch | v2.3.3262 | 2026-10-15 | false | logic |  | no | No lunge at a player: caps.pvplunge false and the dazed gates off. |
+| `shardlesson` | worker | switch | v2.3.5097 | 2026-12-21 | false | logic |  | no | Stops new lesson grants and hides the Blacksmith lesson. Outstanding credits and bound effects stay intact. |
 | `?shieldaim` | page | value | v2.3.3845 |  | =mouse | logic |  | no | On a computer, the shield's guard always follows the pointer. |
 | `shieldclaim` | worker | switch | v2.3.5812 | 2026-11-18 | false | logic |  | no | A join merges the phone's shield and cosmetic claims whatever they are (shape-checked only), as before (SEC-F2: a modified phone can give a character a shield the worker never handed out). |
 | `shieldgem` | worker | switch | v2.3.3187 | 2026-10-12 | false | logic |  | no | Un-advertises the shield gem and refuses every ask. |

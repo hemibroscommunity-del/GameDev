@@ -261,6 +261,18 @@ function roadFor(road, dir) {
  * world's sum read what waits. */
 const ECON_BAD = new Set(['__proto__', 'constructor', 'prototype']);
 const econOwner = new WeakMap();     /* bag -> the record that holds it (named at its save) */
+/* v2.3.5097: a lesson is only for a character who has never received a
+   shard. Catch every actual receipt (including gifts and purchases) at the
+   bag, independent of economy telemetry. Remember a new bag's receipts
+   until its first save, even if a shard is spent before then. */
+const shardReceipts = new WeakSet();
+function noteShard(rec) {
+  if (rec?.lifeSkills?.shardLesson === 'waiting') rec.lifeSkills.shardLesson = 'received';
+}
+export function bagSawShard(ps) {
+  const bag = ps?.inventory;
+  return !!bag && (shardReceipts.has(bag) || Object.keys(bag).some(k => k.startsWith('shard_') && bagCount(bag, k) > 0));
+}
 const econWaiting = new WeakMap();   /* bag -> { key: {m, b} } counted before its record was named */
 function econTarget(bag) {
   const rec = econOwner.get(bag);
@@ -303,6 +315,7 @@ function econBag(bag, k, cls, d) {
 export function bagEconOwn(bag, rec) {
   if (!bag || typeof bag !== 'object' || !rec || typeof rec !== 'object') return;
   econOwner.set(bag, rec);
+  if (shardReceipts.has(bag)) noteShard(rec);
   const w = econWaiting.get(bag);
   if (!w) return;
   econWaiting.delete(bag);
@@ -325,6 +338,11 @@ export function bagEconPending(bag) {
 
 /* Write `v` under `k` by the row's empty rule; the count left (undefined: gone). */
 function put(bag, k, v, empty) {
+  if (typeof k === 'string' && k.startsWith('shard_') && (wholeCount(v) || bagCount(bag, k))) {
+    const rec = econOwner.get(bag);
+    if (rec?.inventory === bag) noteShard(rec);
+    else shardReceipts.add(bag);
+  }
   if (empty === 'gtZero') {
     if (v > 0) bag[k] = v; else delete bag[k];
   } else {
