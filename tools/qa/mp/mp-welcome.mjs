@@ -18,8 +18,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
       .map(e => new URL(e.name).pathname).filter(p => p.startsWith('/ui/welcome/')));
     const first = await art();
     rec.ok('one phone painting, no background movie or creator art at login',
-      first.filter(p => /market-chase/.test(p)).length === 1 &&
-      !first.some(p => /market-(wide|workshop)|\.mp4$/.test(p)), first);
+      first.filter(p => /realms-phone/.test(p)).length === 1 &&
+      !first.some(p => /realms-(square|wide)|market-workshop|\.mp4$/.test(p)), first);
+    const tracks = () => page.evaluate(() => [...document.querySelectorAll('.bt-login-motes')]
+      .flatMap(el => el.getAnimations({ subtree: true }).map(a => [a.animationName, a.effect.getTiming().duration])));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const loop = await tracks();
+    rec.ok('four looks share a seamless period with the blade, armor and lights',
+      loop.filter(([name]) => /Look$/.test(name)).length === 4 &&
+      loop.some(([name]) => name === 'btRealmSteel') && loop.every(([, ms]) => 16000 % ms === 0), loop);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    rec.ok('reduced motion leaves both doors usable without a moving layer',
+      !(await tracks()).length && await tut('login-key').isEnabled() && await tut('login-create').isEnabled());
+    await page.emulateMedia({ reducedMotion: null });
     await page.route('**/NameModal-*.js*', async route => {
       await new Promise(resolve => setTimeout(resolve, 350));
       await route.continue();

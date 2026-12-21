@@ -8,8 +8,8 @@
  * scenario tested until now.)  A fresh character in the world:
  *   phone upright: holding a second weapon BEFORE Mayor Bro's first quest is
  *     handed in, no swap lesson; handed in (a real turn-in), the big arrow
- *     points at the weapon pill with "Tap a weapon to switch"; a tap on a grey
- *     well ends it; after a reload it never comes again;
+ *     points at another equipped weapon with "Tap a weapon to switch"; a tap
+ *     on that well ends it; after a reload it never comes again;
  *   computer (wide): the same moment says "Click a weapon or press 1 2 3",
  *     and a key press ends it.
  * The weapon and points lessons are marked done for these characters first,
@@ -27,14 +27,15 @@ const look = (P) => P.page.evaluate(() => {
   const q = window.__btGuideArrow || {};
   const a = document.querySelector('[data-guide-arrow]');
   const ar = a ? a.getBoundingClientRect() : null;
-  const pill = document.querySelector('[data-weapon-pill]');
-  const pr = pill ? pill.getBoundingClientRect() : null;
+  const well = q.lesson === 'swap' && q.sel && document.querySelector(q.sel);
+  const wr = well && well.matches('[data-pad-well][data-wpill-owned="1"][data-wpill-on="0"]') && well.getBoundingClientRect();
+  const x = wr && wr.left + wr.width / 2, y = wr && wr.top + wr.height / 2;
   const S = window._gameState.current;
   return {
     lesson: q.lesson || null, sel: q.sel || null, side: q.side || null, n: q.n || 0, done: Object.assign({}, q.done || {}),
     words: a ? a.textContent : null,
     arrow: ar ? { l: Math.round(ar.left), t: Math.round(ar.top), r: Math.round(ar.right), b: Math.round(ar.bottom) } : null,
-    pill: pr ? { l: Math.round(pr.left), t: Math.round(pr.top), r: Math.round(pr.right), b: Math.round(pr.bottom) } : null,
+    well: wr ? { slot: well.dataset.wpillSlot, x, y, top: wr.top, reachable: document.elementFromPoint(x, y)?.closest('[data-wpill-slot]') === well } : null,
     slot: S.rpg && (S.rpg.activeSlot || 'melee'), tut1: S.rpg && S.rpg._quests && S.rpg._quests.tut_1,
   };
 });
@@ -86,15 +87,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
       before.tut1 === 'active' && before.lesson !== 'swap' && !before.done.swap, before);
     const t = await handIn(A, wsPort, id);
     rec.ok('phone: the first quest handed in for real (guard)', t === 'turnedIn', t);
-    const on = await waitLesson(A, true, 10000);
+    await waitLesson(A, true, 10000);
+    await A.page.waitForTimeout(250); // allow the arrow's 200 ms glide to settle
+    const on = await look(A);
     await A.page.screenshot({ path: join(OUT, 'swaphint-phone.png') }).catch(() => {});
-    const overPill = !!on.arrow && !!on.pill && on.arrow.b <= on.pill.t && on.arrow.l < on.pill.r && on.arrow.r > on.pill.l;
-    rec.ok(`phone: right after the hand-in the big arrow points at the weapon pill (${on.sel}, ${on.side}) saying "${on.words}"`,
-      on.lesson === 'swap' && on.sel === '[data-weapon-pill]' && overPill && /Tap a weapon to switch/.test(on.words || ''), on);
-    /* a tap on the other weapon's grey well */
-    const other = on.slot === 'ranged' ? 'melee' : 'ranged';
-    const box = await A.page.evaluate((s) => { const b = document.querySelector('[data-wpill-slot="' + s + '"]'); const r = b && b.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, other);
-    if (box) await A.page.touchscreen.tap(box.x, box.y);
+    const other = on.well?.slot;
+    const overWell = on.arrow && on.well?.reachable && other !== on.slot && on.arrow.b <= on.well.top
+      && Math.abs((on.arrow.l + on.arrow.r) / 2 - on.well.x) < 2;
+    rec.ok(`phone: after hand-in the arrow points at a usable ${other} button saying "${on.words}"`,
+      on.lesson === 'swap' && !!overWell && /Tap a weapon to switch/.test(on.words || ''), on);
+    if (overWell) await A.page.touchscreen.tap(on.well.x, on.well.y);
     const off = await waitLesson(A, false, 6000);
     rec.ok(`phone: a tap on the ${other} well switches (${off.slot}) and the lesson ends (lesson ${off.lesson}, done ${JSON.stringify(off.done)})`,
       off.slot === other && off.lesson !== 'swap' && off.done.swap === 1, off);

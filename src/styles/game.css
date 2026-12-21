@@ -6679,7 +6679,9 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
    own shape with its band -- and an ultra-wide monitor gets bars at the
    sides, never more world. */
 @media (pointer:fine) and (min-width:1000px) {
-  html.bt-desk-wide #root {
+  /* v2.3.7439. The HTML splash appears before deskWide.js runs. Give
+     it the same canvas as the login screen so the two realms stay put. */
+  html.bt-desk-wide #root, #root:has(> #bt-loading) {
     aspect-ratio:auto;
     width:100%;
     height:100%;
@@ -6932,31 +6934,11 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-coach-ring{ animation: none; opacity: 1; transform: none }
 }
 
-/* ═══ v2.3.1814 / v2.3.1823: THE TITLE SCREEN ═══
-   Owner (v2.3.1814): "a new login screen needs to be made (re use the same
-   splash screen).  It should have button for Login (put in key) or create
-   new character."
-   Owner (v2.3.1823), after seeing it: "the title feels game-like but the
-   buttons feel like standard mobile-app controls... your background and
-   title currently say fantasy RPG, while the buttons say website login
-   form" — with a painted sheet attached, and then: "I had that art already
-   attached."
-
-   So the chrome on this screen is ART, not CSS: logo, BRO TOWN banner and
-   both button plates are slices of the owner's sheet
-   (tools/gear/slice-splash-art.mjs -> /ui/welcome/title/*.png), labels and
-   glow included.  What is left here is layout, the atmospheric backing the
-   brief asked for, and the restrained motion — the things a PNG cannot do.
-
-   THE LABELS ARE IN THE ART.  Each button is a real <button> with an
-   aria-label and a visually-hidden text node, so the accessible name and
-   the QA hooks survive; the plate is a background-image.  That is the trade
-   the sheet makes, and it is only acceptable because these two labels are
-   fixed strings that never localise or reflow.
-
+/* v2.3.7439. The studio name sits above the game. The subtitle and button
+   labels are live text so their size stays readable on the smallest phones.
    v2.3.7172: the first HTML paint and the live login share one scene.
-   A phone keeps the title above the clock tower and the plates below the
-   chase. A wider screen puts them in the shade to the left. Only the
+   A phone keeps the title above Dark and Light and the plates below the
+   bridge. A wider screen puts them in the shade to the left. Only the
    matching composition loads. */
 #bt-loading,.bt-login-modal{
   position:fixed;inset:0;height:100dvh;z-index:9999;box-sizing:border-box;
@@ -6965,7 +6947,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
     max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
   background:
     linear-gradient(180deg,rgba(3,14,39,.13),transparent 34% 61%,rgba(3,11,24,.24) 74%,#061020 100%),
-    url('/ui/welcome/market-chase.webp') 50% 66%/cover no-repeat,#0b2344
+    url('/ui/welcome/realms-phone.webp') 50% 66%/cover no-repeat,#0b2344
 }
 .bt-login-shell{
   position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;
@@ -6974,150 +6956,49 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   padding:clamp(4px,2dvh,24px) 0 0;
 }
 .bt-login-title{position:relative;flex:none}
+.bt-login-brand{
+  display:block;font:700 clamp(10px,1.5dvh,15px)/1.25 Georgia,"Times New Roman",serif;
+  text-transform:uppercase;letter-spacing:.32em;padding-left:.32em;
+  color:#ffdfa1;text-shadow:0 1px 4px #051027;margin-bottom:.24em
+}
 .bt-login-logo{
   position:relative;z-index:1;display:block;
-  width:min(74vw,27dvh,390px);height:auto;
+  width:min(90vw,44dvh,540px);height:auto;
   filter:drop-shadow(0 4px 7px rgba(4,12,28,.55))
 }
 .bt-login-start{
   margin:auto 0 clamp(10px,6dvh,66px);font-size:16px;font-weight:700;
   letter-spacing:.05em;color:#ffe5a7;text-shadow:0 2px 5px #000
 }
-/* The shimmer uses the LOGO as its own mask, so the highlight can only ever
-   fall on the lettering — a gradient laid over the box would wash the sky
-   beside it.  One slow pass, then a long wait: "an occasional faint
-   shimmer", not a loop you notice. */
-/* ═══ v2.3.2208: THE SHIMMER WAS FALLING 22px BELOW THE LETTERING ═══
-   The comment above says the height is pinned to the logo "so the mask does
-   not stretch over the banner below it" -- and it is, to `--lg-logoh`, which
-   NOTHING IN THE REPO EVER SETS.  So the fallback ran: 100% of
-   .bt-login-title, which is the logo PLUS the gap PLUS the BRO TOWN banner.
-   Measured at 390x844: the box is 312x245.7 while the logo is 312x201.5, and
-   `mask-size:contain` centres the mask in the taller box -- so the highlight
-   swept a mask sitting 22px low, clipping the bottom of the lettering and
-   spilling onto the banner.  Found while looking at the title for the
-   sparkle work, not reported; it is subtle because the shimmer is faint and
-   passes once every 8.5s.
-
-   The fix is to stop guessing the logo's box and USE it: the img gets a
-   wrapper that shrink-wraps it, and the shimmer is `inset:0` inside that
-   wrapper.  Whatever the img's box turns out to be, the shimmer's is the
-   same one, and `mask-size:contain` inside it then reproduces the img's own
-   `object-fit:contain` exactly -- including the letterboxing that happens on
-   a short screen, where `max-height:30vh` binds and the art is narrower than
-   its element.
-
-   An earlier attempt used `aspect-ratio:700/452` instead, and it was wrong in
-   that second case: it assumed the logo is always width-driven.  The test
-   below caught it at the QA harness's own 1000x780, where 30vh caps the logo
-   at 234px tall while the aspect gave the shimmer 245.4 -- so the guard is
-   worth more than the rule it guards. */
-.bt-login-logowrap{position:relative;display:block}
-.bt-login-shine{
-  position:absolute;inset:0;z-index:2;pointer-events:none;
-  -webkit-mask-image:var(--lg-logo);mask-image:var(--lg-logo);
-  -webkit-mask-size:contain;mask-size:contain;
-  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-  -webkit-mask-position:center;mask-position:center;
-  background:linear-gradient(105deg,transparent 40%,rgba(255,246,214,.55) 47%,
-    rgba(255,255,255,.8) 50%,rgba(255,246,214,.55) 53%,transparent 60%);
-  background-size:300% 100%;background-repeat:no-repeat;
-  animation:btLoginShine 8.5s ease-in-out infinite;
+.bt-login-genre{
+  display:block;
+  font:700 clamp(14px,2.25dvh,23px)/1.25 Georgia,"Times New Roman",serif;
+  letter-spacing:.105em;text-transform:uppercase;color:#ffedbe;
+  text-shadow:0 1px 3px #030811,0 0 10px #c5793559;
+  margin:.16em auto 0;white-space:nowrap
 }
-@keyframes btLoginShine{
-  0%,76%{background-position:160% 0;opacity:0}
-  78%{opacity:1}
-  97%{background-position:-80% 0;opacity:1}
-  100%{background-position:-80% 0;opacity:0}
-}
-/* v2.3.2458: .bt-login-banner is gone with the second <img> -- BRO TOWN is
-   inside the lockup now, so there is nothing left to size against the logo.
-   The rule is deleted rather than left empty: a selector that matches nothing
-   is the kind of thing a later edit re-points at something else. */
-
-/* ── the buttons ── */
 .bt-login-actions{
-  flex:none;display:flex;flex-direction:column;gap:clamp(0px,.4dvh,6px);
-  width:min(88vw,37dvh,370px);margin-top:auto
+  flex:none;display:flex;flex-direction:column;container-type:inline-size;
+  gap:clamp(5px,1.2dvh,12px);width:min(86vw,38dvh,370px);margin-top:auto
 }
-/* The plate IS the button.  aspect-ratio comes from the slice so the art
-   never squashes; the slices are cut so both plates land at the same 94% of
-   their box and dead-centred (slice-splash-art.mjs), which is what keeps the
-   two painted edges in line under one CSS width. */
 .bt-login-btn{
-  position:relative;display:block;width:100%;
-  padding:0;border:0;background:transparent;border-radius:0;
-  background-repeat:no-repeat;background-position:center;background-size:contain;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;
-  transition:transform .09s ease-out,filter .18s ease-out;
+  display:grid;place-items:center;width:100%;position:relative;
+  padding:0;border:0;background:transparent center/contain no-repeat;
+  aspect-ratio:850/190;min-height:44px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:filter .16s ease-out
 }
-/* v2.3.1954 (owner: "change the label from login with your key to just
-   'Continue' on splash screen").  The label is painted INTO the plate, so the
-   rename is the change: this stylesheet cannot append the build version the
-   way the JSX art() helper does, and an edit in place would be served from
-   cache to every returning player — on the one screen where the stale word is
-   the whole bug.  Same plate, same size, new word.  See
-   tools/ui/relabel-login-plate.mjs for how the lettering was recomposed. */
-/* v2.3.2005: the ?v= is the plate's ART version, and it has to move WITH the
-   art.  v2.3.1954 avoided a cache-bust by giving the repainted plate a new
-   FILENAME, which works once; this repaint keeps the name (same word, moved
-   205px left to centre it) so a returning browser would otherwise serve the
-   off-centre plate from cache forever.  Same failure TRAPS §27 records for
-   characterPortrait's hardcoded ?v=2.3.760, which silently withheld every
-   shirt re-bake from the creator preview.  Bump this whenever the PNG is
-   regenerated. */
-/* v2.3.2161 (owner: "change the continue button on splash page to use these
-   assets instead"): the plate is the owner's own art now — the C-and-arrow
-   emblem beside the gold pixel CONTINUE wordmark, composed into one PNG by
-   tools/ui/compose-continue-plate.mjs (emblem 1.2x the letter height,
-   vertically centred).  The aspect-ratio and the ?v bump move with the PNG,
-   per the cache note above. */
-/* v2.3.2162 (owner: "Put it on same button frame"): the mark sets into the
-   same framed plate Create wears — see compose-continue-plate.mjs.  Aspect
-   returns to the frame's own, so the two plates match exactly. */
-/* MERGE NOTE (#515 over #514): #514's v2.3.2151 recut of the OLD lettering
-   (recut-continue-plate.py, 815/259) is superseded here — the owner supplied
-   new emblem + wordmark art after that work and iterated this plate four
-   times ("same button frame" → "align left" → "center just the label"), so
-   the owner's-art plate wins the merge.  The recut tool stays on disk. */
-/* v2.3.7172: only the painting breathes. The hit area stays still for
-   taps, keyboard focus and the actor pressing Continue in phone tests. */
-.bt-login-btn--key{aspect-ratio:799/212}
-.bt-login-btn--key::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:url('/ui/welcome/title/btn-continue.png?v=2.3.2167') center/contain no-repeat
-} /* v2.3.2167: label centred, emblem left (owner) */
-/* v2.3.2207 (owner: "remove the diamonds framing create character ... it's a
-   dead giveaway of AI produced content").  The diamonds were painted into
-   the plate, so the fix is a new plate, not a rule -- tools/ui/deframe-
-   create-plate.mjs.  New FILENAME, not a ?v= query, because btn-create.png
-   is the slicer's output name (tools/gear/slice-splash-art.mjs) and must
-   stay free for it; a re-slice regenerating the diamonds under a name the
-   page loads is exactly the trap this avoids. */
-.bt-login-btn--new{background-image:url('/ui/welcome/title/btn-create-plain.png');aspect-ratio:799/212}
-.bt-login-btn:active{transform:translateY(1px) scale(.995)}
-.bt-login-btn:disabled{opacity:.55;cursor:default;animation:none}
-/* Focus ring hugs the painted plate, not the transparent glow margin. */
-.bt-login-btn:focus-visible{outline:2px solid #FFEAAC;outline-offset:-8px;border-radius:10px}
-/* "a gentle 2-3% breathing glow on the primary button."  A drop-shadow on
-   the plate rather than a box-shadow on the element, so the halo follows the
-   painted silhouette instead of drawing a rectangle around the glow margin. */
-@media (prefers-reduced-motion:no-preference){
-  .bt-login-btn--key:enabled::before{animation:btLoginBreathe 3.8s ease-in-out infinite}
-}
-@keyframes btLoginBreathe{
-  0%,100%{transform:scale(1);opacity:1}
-  50%    {transform:scale(1.018);opacity:.93}
-}
-.bt-login-btn--key{filter:drop-shadow(0 3px 8px rgba(3,6,10,.5))}
-.bt-login-btn--new{filter:drop-shadow(0 3px 8px rgba(3,6,10,.5))}
-/* The label lives in the art; this keeps the accessible name and the QA
-   hooks without painting anything. */
+.bt-login-btn--key{background-image:url('/ui/welcome/title/light.webp');color:#35180a}
+.bt-login-btn--new{background-image:url('/ui/welcome/title/dark.webp');color:#fff1cb}
 .bt-login-btn span{
-  position:absolute;width:1px;height:1px;overflow:hidden;
-  clip-path:inset(50%);white-space:nowrap;
+  font:700 clamp(13px,5.35cqw,21px)/1.1 Georgia,"Times New Roman",serif;
+  white-space:nowrap;letter-spacing:.035em;text-transform:uppercase;
+  text-shadow:0 2px 3px #100526,0 0 8px #a571ff7a
 }
-
+.bt-login-btn--key span{font-size:clamp(16px,6.6cqw,26px);letter-spacing:.055em;text-shadow:0 1px 1px #fff9cf}
+.bt-login-btn:disabled{opacity:.55;cursor:default}
+.bt-login-btn:focus-visible{outline:2px solid #fff0b0;outline-offset:1px;border-radius:12px}
+@media(hover:hover){.bt-login-btn:enabled:hover{filter:brightness(1.13)}}
+.bt-login-btn:enabled:active{filter:brightness(.83)}
 /* v2.3.7172: keep the key explanation attached to the plates. */
 .bt-login-note,.bt-login-tag,.bt-login-ver{
   text-wrap:balance;line-height:1.3;text-shadow:0 1px 4px #020814;
@@ -7132,21 +7013,29 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 .bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell,
 .bt-login-modal:has([data-tut="char-picker"]) .bt-login-motes{visibility:hidden}
 @media (min-aspect-ratio:2/3) and (max-aspect-ratio:6/5){
-  .bt-login-logo{width:min(23dvh,30vw)}
+  .bt-login-logo{width:min(36dvh,53vw)}
   #bt-loading,.bt-login-modal{background-position:center,50% 62%}
+}
+/* v2.3.7439. The extra landscape keeps the logo off the hero on a square display. */
+@media (min-aspect-ratio:4/5){
+  #bt-loading,.bt-login-modal{
+    background:
+      linear-gradient(180deg,rgba(3,14,39,.13),transparent 34% 61%,rgba(3,11,24,.24) 74%,#061020 100%),
+      url('/ui/welcome/realms-square.webp') center 72%/cover no-repeat,#0b2344
+  }
 }
 @media (min-aspect-ratio:6/5){
   #bt-loading,.bt-login-modal{
     background:
       linear-gradient(90deg,rgba(3,10,23,.77),rgba(5,14,26,.56) 31%,transparent 53%),
-      url('/ui/welcome/market-wide.webp') 83% 59%/cover no-repeat,#0a1928
+      url('/ui/welcome/realms-wide.webp') 83% 59%/cover no-repeat,#0a1928
   }
   /* Explicitly override the desktop rule that centres the creator. */
   .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{
     width:min(39vw,70dvh);max-width:none;margin:0;
     padding:0 4px;justify-content:center
   }
-  .bt-login-logo{width:min(30vw,44dvh,420px)}
+  .bt-login-logo{width:min(36vw,61dvh,550px)}
   .bt-login-actions{width:min(100%,51dvh,390px);margin-top:clamp(6px,4dvh,56px);gap:1dvh}
   .bt-login-start{margin:5dvh 0}
   .bt-login-note{padding-top:clamp(5px,2dvh,24px)}
@@ -7155,17 +7044,18 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 @media (min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){
   #bt-loading,.bt-login-modal{background-position:center,72% 59%}
   .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:31vw}
-  .bt-login-logo{width:min(28vw,40dvh)}
+  .bt-login-logo{width:min(30vw,53dvh)}
 }
 @media (min-aspect-ratio:6/5) and (max-height:500px){
   .bt-login-modal > .bt-login-shell,html.bt-desk-wide .bt-login-modal > .bt-login-shell{width:min(39vw,88dvh)}
-  .bt-login-logo{width:min(27vw,36dvh)}
-  .bt-login-actions{width:min(98%,63dvh);margin-top:2dvh;gap:0}
+  .bt-login-logo{width:min(34vw,54dvh)}
+  .bt-login-actions{width:min(98%,60dvh);margin-top:2dvh;gap:3px}
+  .bt-login-genre{font-size:clamp(10px,3dvh,14px)}
   .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;margin:0;line-height:1.2}
   .bt-login-ver{padding-top:1px;font-size:10.5px}
 }
 @media (max-height:360px) and (min-aspect-ratio:6/5){
-  .bt-login-logo{width:30dvh}
+  .bt-login-logo{width:46dvh}
   .bt-login-actions{width:min(100%,59dvh)}
 }
 @media (max-height:650px) and (max-aspect-ratio:2/3){
@@ -7261,33 +7151,93 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
   .bt-intro--shore{transition:none}
   .bt-name-modal:not(.bt-login-modal) .bt-cc-stage *{animation:none!important}
 }
-/* ── gold motes ── */
-/* "slow gold dust/motes drifting around the title."  Pure CSS, no JS and no
-   canvas: this screen has no game loop running yet, and a rAF here would be
-   the one thing on it competing with the portrait prewarm. */
-.bt-login-motes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.bt-login-motes i{
-  position:absolute;bottom:-8px;width:3px;height:3px;border-radius:50%;
-  background:#FFEAAC;opacity:0;
-  box-shadow:0 0 6px 1px rgba(242,193,78,.7);
-  animation:btLoginMote linear infinite;
+/* v2.3.7439. The light layer matches the painting's cover scale and
+   position. Each spark, halo and glint moves independently, under the UI. */
+.bt-login-motes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;container-type:size}
+.bt-realms-fx{
+  position:absolute;left:50%;top:66%;transform:translate(-50%,-66%);
+  width:max(100cqw,50cqh);aspect-ratio:1/2;
+  --night:22.2%;--day:78.9%;--sky:31.95%;--orb:33%
 }
-@keyframes btLoginMote{
-  0%{transform:translateY(0) translateX(0);opacity:0}
-  12%{opacity:.8}
-  70%{opacity:.55}
-  100%{transform:translateY(-46vh) translateX(16px);opacity:0}
+@media(min-aspect-ratio:2/3){.bt-realms-fx{top:62%;transform:translate(-50%,-62%)}}
+@media(min-aspect-ratio:4/5){.bt-realms-fx{
+  top:72%;transform:translate(-50%,-72%);width:max(100cqw,100cqh);aspect-ratio:1;
+  --night:34.8%;--day:65.7%;--sky:30.55%;--orb:17%
+}}
+@media(min-aspect-ratio:6/5){.bt-realms-fx{
+  top:59%;left:83%;transform:translate(-83%,-59%);width:max(100cqw,200cqh);aspect-ratio:2;
+  --night:54.1%;--day:89%;--sky:7.9%;--orb:20%
+}}
+@media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.bt-realms-fx{left:72%;transform:translate(-72%,-59%)}}
+.bt-realms-fx span{
+  position:absolute;display:block;top:var(--sky);width:var(--orb);aspect-ratio:1;
+  translate:-50% -50%;border-radius:50%;animation:btRealmLight 8s ease-in-out infinite
 }
-.bt-login-motes i:nth-child(1){left:16%;animation-duration:13s;animation-delay:0s}
-.bt-login-motes i:nth-child(2){left:31%;animation-duration:17s;animation-delay:2.5s;width:2px;height:2px}
-.bt-login-motes i:nth-child(3){left:49%;animation-duration:11s;animation-delay:5s}
-.bt-login-motes i:nth-child(4){left:66%;animation-duration:19s;animation-delay:1.2s;width:2px;height:2px}
-.bt-login-motes i:nth-child(5){left:79%;animation-duration:14s;animation-delay:7s}
-.bt-login-motes i:nth-child(6){left:90%;animation-duration:16s;animation-delay:3.7s;width:2px;height:2px}
-@media (prefers-reduced-motion:reduce){
-  .bt-login-motes{display:none}
-  .bt-login-shine{animation:none;opacity:0}
+.bt-realms-eclipse{
+  left:var(--night);background:radial-gradient(circle,transparent 14%,#eddcff8c 20%,#b155ff69 26%,transparent 68%)
 }
+.bt-realms-fx .bt-realms-sun{
+  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-4s
+}
+/* One sixteen-second cycle. All shorter accents divide it evenly. Colour
+   only the metal so skin, cape, highlights and the two realms stay intact. */
+.bt-realms-fx svg{position:absolute;inset:0;width:100%;height:100%;display:none;overflow:visible}
+.bt-realms-fx .bt-realms-phone{display:block}
+@media(min-aspect-ratio:4/5){
+  .bt-realms-fx .bt-realms-phone{display:none}
+  .bt-realms-fx .bt-realms-square{display:block}
+}
+@media(min-aspect-ratio:6/5){
+  .bt-realms-fx .bt-realms-square{display:none}
+  .bt-realms-fx .bt-realms-wide{display:block}
+}
+.bt-realms-metal{mix-blend-mode:color}
+.bt-metal-ink{fill:currentColor;animation:btRealmSteel 16s ease-in-out infinite}
+@keyframes btRealmSteel{
+  0%,4%,100%{color:#ffb537;opacity:0}
+  10%,19%{color:#ff4b0d;opacity:.82}
+  26%,36%{color:#37cfff;opacity:.89}
+  44%,62%{color:#993cff;opacity:.87}
+  72%,91%{color:#ffb512;opacity:.94}
+}
+.bt-realms-fx image{opacity:0;animation:16s ease-in-out infinite}
+.bt-realms-fx .bt-fire-look{animation-name:btFireLook}
+.bt-realms-fx .bt-frost-look{animation-name:btFrostLook}
+.bt-realms-fx .bt-dark-look{animation-name:btDarkLook}
+.bt-realms-fx .bt-light-look{animation-name:btLightLook}
+@keyframes btFireLook{4%,23%{opacity:0}9%,19%{opacity:1}}
+@keyframes btFrostLook{22%,40%{opacity:0}26%,36%{opacity:1}}
+@keyframes btDarkLook{39%,67%{opacity:0}44%,62%{opacity:1}}
+@keyframes btLightLook{66%,98%{opacity:0}72%,91%{opacity:1}}
+.bt-realm-stream path{
+  fill:none;stroke-linecap:round;stroke-dasharray:13 87;stroke-width:3;
+  stroke:#fff9ce;animation:btWindThread 4s ease-in-out infinite
+}
+.bt-realm-stream .bt-blade-glow{stroke-width:6;stroke:#fff;stroke-dasharray:18 82;animation-delay:-2s}
+.bt-realm-stream .bt-dusk-stream{stroke:#f3ceff;animation-delay:-.4s}
+@keyframes btWindThread{
+  0%{opacity:0;stroke-dashoffset:13}
+  20%{opacity:.84}62%{opacity:.96}90%,100%{opacity:0;stroke-dashoffset:-87}
+}
+@keyframes btRealmLight{0%,100%{opacity:.1;transform:scale(.9)}50%{opacity:.84;transform:scale(1.19)}}
+.bt-realms-fx i{
+  position:absolute;top:67%;left:35%;width:3px;height:3px;border-radius:50%;
+  background:currentColor;color:#ffe9a3;box-shadow:0 0 6px 1px currentColor;opacity:0;
+  animation:btRealmSpark 8s ease-out infinite
+}
+.bt-realms-fx i:nth-of-type(2){left:27%;top:57%;color:#cf95ff;animation-delay:-3s}
+.bt-realms-fx i:nth-of-type(3){left:61%;animation-delay:-5s}
+.bt-realms-fx i:nth-of-type(4){left:70%;top:52%;color:#d5a4ff;animation-delay:-1s}
+.bt-realms-fx i:nth-of-type(5){left:43%;top:60%;animation-delay:-4s}
+.bt-realms-fx i:nth-of-type(6){left:80%;top:58%;animation-delay:-6s}
+.bt-realms-fx i:nth-of-type(7){left:53%;top:68%;color:#d4b5ff;animation-delay:-7s}
+.bt-realms-fx i:nth-of-type(8){left:59%;top:48%;animation-delay:-2s}
+@keyframes btRealmSpark{
+  0%,100%{opacity:0}0%{transform:translate(0,0) scale(.45)}
+  22%{opacity:.9}54%{transform:translate(10px,-8dvh) scale(1.05);opacity:.58}
+  100%{transform:translate(-7px,-18dvh) scale(.48)}
+}
+@media(prefers-reduced-motion:reduce){.bt-login-motes{display:none}}
 
 /* ═══ v2.3.1820: THE NPC MESSAGE WINDOW AND THE OFFER THAT FOLLOWS ═══
    Owner: "an NPC message window that has a larger picture of him on the left

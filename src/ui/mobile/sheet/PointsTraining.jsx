@@ -8,11 +8,11 @@ import { say } from '@/game/say.js';
 import { act } from '@/game/actions.js';
 import {
   PROG3, prog3ActiveCat, prog3AtkMeta, prog3BodyMeta, prog3CharLevel, prog3FreeBy,
-  prog3PoolAny, prog3PoolBy, prog3Shared, prog3SharedSpendCat, prog3SkillLevel, prog3StatCap,
+  prog3PoolAny, prog3PoolBy, prog3SharedSpendCat, prog3SkillLevel, prog3StatCap,
 } from '@/data/prog3.js';
 import { getActiveWeapon, weaponForCat } from '@/data/gameSystems.js';
 import { firstPointTab, planPoints, pointCount, pointSource, removePoint, samePlan } from '@/game/pointDraft.js';
-import { pointsTipCalm } from '@/game/pointsTips.js';
+import { pointsTipCalm, pointsWaiting } from '@/game/pointsTips.js';
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '@/game/pointsReset.js';
 import { slimeDamagePreview } from './statSim.js';
 import { POINTS_ICONS } from './statWindow.jsx';
@@ -88,23 +88,30 @@ function Wallet({ before, only, flex, initialFlex }) {
   </b>;
 }
 
-function PointTab({ tab, R, left, active, onClick, planned }) {
-  const body = tab === 'shared', w = pointNames[tab];
-  const only = body ? prog3Shared(left) : prog3PoolBy(left, tab);
-  const flex = body ? 0 : prog3FreeBy(left, tab);
-  const initialFlex = body ? 0 : prog3FreeBy(R, tab);
-  const before = body ? prog3Shared(R) : prog3PoolBy(R, tab) + initialFlex;
-  const sub = body ? say(SAY, 'pointsTraining.every') :
-    say(SAY, 'pointsTraining.level', { n: prog3SkillLevel(R, tab) });
+function PointTab({ tab, R, left, bodyFunds, active, onClick, planned }) {
+  const w = pointNames[tab];
+  if (tab === 'shared') return <button type="button" data-point-tab={tab} data-prog3-lane={tab}
+    aria-pressed={active} aria-label={say(SAY, 'pointsTraining.bodyAvailable', { n: bodyFunds })}
+    data-planned={planned} data-ready={bodyFunds > 0} onClick={onClick} className="pt-tab pt-body">
+    {icon(POINTS_ICONS.shared)}
+    <strong>{w}</strong>
+    <b className="pt-wallet" data-empty={!bodyFunds} data-count={String(bodyFunds).length}
+      data-body-available={bodyFunds}>{bodyFunds}</b>
+    <small>{say(SAY, 'pointsTraining.every')}</small>
+  </button>;
+  const only = prog3PoolBy(left, tab);
+  const flex = prog3FreeBy(left, tab);
+  const initialFlex = prog3FreeBy(R, tab);
+  const before = prog3PoolBy(R, tab) + initialFlex;
+  const sub = say(SAY, 'pointsTraining.level', { n: prog3SkillLevel(R, tab) });
   const detail = only && flex ? say(SAY, 'pointsTraining.both', { n: only, f: flex })
     : say(SAY, flex ? 'pointsTraining.flexCount' : 'pointsTraining.sourceCount', { n: only + flex, w });
   return <button type="button" data-point-tab={tab} data-prog3-lane={tab}
-    aria-pressed={active} aria-label={[w, sub, (!body || before) && detail].filter(Boolean).join(', ')}
+    aria-pressed={active} aria-label={[w, sub, detail].join(', ')}
     data-planned={planned} data-wide={before >= 100 || (initialFlex > 0 && before > initialFlex) || (before < 10 && before !== only + flex)}
     onClick={onClick} className="pt-tab">
     {icon(POINTS_ICONS[tab])}<span><strong>{w}</strong><small>{sub}</small></span>
-    {(!body || before > 0) &&
-      <Wallet before={before} only={only} flex={flex} initialFlex={initialFlex} />}
+    <Wallet before={before} only={only} flex={flex} initialFlex={initialFlex} />
   </button>;
 }
 
@@ -322,6 +329,10 @@ export function PointsTraining({ R, S, requested, onClose }) {
   const count = pointCount(R, target);
   const plan = planPoints(R, changes);
   const { rows, left, costs } = plan || planPoints(R, []);
+  // Body can use the same gold points as their earning weapons. Count
+  // each point once in the footer, even when two tabs can spend it.
+  const { shared, free, total } = pointsWaiting(left);
+  const bodyFunds = shared + free + prog3PoolAny(left);
   const row = rows.find(r => r.stat === st.key && r.cat === cat);
   const n = row?.n || 0;
   const { apply, saving, notice, setNotice } = useApply(S, changes, plan, () => {
@@ -365,7 +376,7 @@ export function PointsTraining({ R, S, requested, onClose }) {
     <header data-bro-popup-head="Build">
       <button type="button" className="pt-back" data-bro-popup-close="Build" data-esc={demo ? undefined : ''}
         onClick={() => changes.length ? setView('review') : onClose()} aria-label={say(SAY, 'pointsTraining.close')}>‹</button>
-      {[...PROG3.SKILLS, 'shared'].map(c => <PointTab key={c} tab={c} R={R} left={left} active={tab === c}
+      {[...PROG3.SKILLS, 'shared'].map(c => <PointTab key={c} tab={c} R={R} left={left} bodyFunds={bodyFunds} active={tab === c}
         planned={rows.some(r => (r.cat || 'shared') === c)}
         onClick={() => { setTab(c); setNotice(''); back(); }} />)}
     </header>
@@ -398,6 +409,7 @@ export function PointsTraining({ R, S, requested, onClose }) {
         onClick={() => needsReview ? setView('review') : apply()}>
         {changes.length ? say(SAY, needsReview ? 'pointsTraining.review' : 'pointsTraining.applyN', { n: changes.length })
           : say(SAY, 'pointsTraining.apply')}
+        <small data-point-balance={total}>{say(SAY, 'pointsTraining.left', { n: total })}</small>
       </button>
     </footer>
   </div>;

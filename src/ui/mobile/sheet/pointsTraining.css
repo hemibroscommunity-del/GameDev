@@ -80,6 +80,23 @@
 .pt-wallet[data-count="3"] span { font-size:.77em; letter-spacing:-.065em }
 .pt-wallet[data-count="4"] span { font-size:.72em }
 .pt-wallet[data-empty=true] { background:#09172466; border-color:#3b5265; color:#93aabd; box-shadow:inset 0 1px 2px #06101b82; text-shadow:none }
+/* The count shares the name row, so even on narrow phones the character
+   and the scope of Body upgrades stay visible together. */
+.pt-grid .pt-body {
+  display:grid; grid-template-columns:auto auto auto; align-content:center;
+  row-gap:1px; line-height:1.05;
+}
+.pt-body img { grid-row:span 2 }
+.pt-body small { grid-column:2 / 4 }
+.pt-body .pt-wallet { height:1.25em; padding:0 .16em; font-size:.98em }
+.pt-grid .pt-body[data-ready=true][aria-pressed=false] {
+  background:linear-gradient(165deg,#285953,#123334);
+  border-color:#69c8af; box-shadow:inset 0 1px 1px #c1ffea33;
+}
+.pt-body[data-ready=true][aria-pressed=false] small { color:#c2f2df }
+.pt-body[data-ready=true] .pt-wallet {
+  background:linear-gradient(#ffeda6,#ebb04e); color:#41290a; border-color:#ffdc83;
+}
 .pt-cells, .pt-demo {
   min-height:0; padding:var(--gap) var(--pad); background:radial-gradient(ellipse at 88% 0%,#1d4056,transparent 62%);
 }
@@ -118,6 +135,9 @@
   background:linear-gradient(162deg,#20b774,#097b55); border-color:#57dc9f;
   font-size:clamp(13px,4.2cqw,20px); letter-spacing:-.02em; font-weight:800;
 }
+.pt-grid [data-point-confirm] { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px }
+.pt-grid [data-point-balance] { font-size:clamp(11px,3.2cqw,15px); font-weight:700; color:#f1fff8; letter-spacing:0 }
+.pt-grid :disabled [data-point-balance] { color:var(--pt-gold) }
 .pt-dock button:disabled { cursor:default; background:#263c4b; border-color:#375365; color:#91aabb; box-shadow:none }
 .pt-read { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; line-height:1.06; gap:1px; min-width:0; font-size:clamp(11px,min(3.15cqw,5.2cqh),15px) }
 .pt-read :is(small,.pt-source) { font-size:1em; white-space:nowrap; color:var(--pt-muted) }
@@ -190,12 +210,12 @@ body:has([data-points-demo]) [data-guide-arrow] { visibility:hidden!important }
 .pt-rules div:nth-child(2) :is(i,b) { color:#deebf7 }
 .pt-rules strong { text-align:center }
 @container point (width < 570px) {
-  .pt-tab[data-point-tab=shared]:has(.pt-wallet) img { display:none }
-  .pt-tab[data-point-tab=shared]:has(.pt-wallet) small { font-size:.72em }
   .pt-tab[data-wide=true] img { width:4cqw }
 }
 @container point (width < 420px) {
   .pt-grid .pt-tab[data-wide=true] { gap:2px; font-size:3.26cqw }
+  .pt-body .pt-wallet[data-count="3"] { font-size:.88em; padding:0 .1em }
+  .pt-body .pt-wallet[data-count="4"] { font-size:.81em; padding:0 .08em }
 }
 @container point (width < 365px) {
   .pt-grid .pt-tab { font-size:3.55cqw; gap:1.5px }
@@ -203,7 +223,8 @@ body:has([data-points-demo]) [data-guide-arrow] { visibility:hidden!important }
   .pt-tab img { width:4.7cqw }
   .pt-tab small { font-size:10px }
   .pt-tab[data-wide=true] img { width:3.65cqw }
-  .pt-tab[data-point-tab=shared] small { font-size:9px }
+  .pt-tab.pt-body img { width:4.3cqw }
+  .pt-tab.pt-body small { font-size:9px }
   .pt-grid footer { gap:3px }
   .pt-grid footer .pt-apply { font-size:4.03cqw }
   .pt-read { letter-spacing:-.025em }
@@ -234,7 +255,9 @@ body:has([data-points-demo]) [data-guide-arrow] { visibility:hidden!important }
   .pt-read .pt-source { grid-column:1/-1; text-align:center }
   .pt-read .pt-change { font-size:clamp(12px,1.7cqw,16px) }
   .pt-grid footer :is(.pt-play,.pt-apply) { grid-column:span 2; font-size:clamp(13px,1.95cqw,17px) }
-  .pt-grid footer .pt-apply { grid-column:1/-1 }
+  .pt-grid footer .pt-apply { grid-column:1/-1; flex-direction:row; gap:8px }
+  .pt-grid [data-point-balance] { font-size:clamp(11px,1.6cqw,14px) }
+  .pt-grid .pt-body { row-gap:0 }
   .pt-tracks { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); column-gap:4px }
   .pt-tracks[data-lanes="1"] { grid-template-columns:1fr }
   .pt-track { grid-template-columns:22% 1fr 24% }
@@ -255,6 +278,15 @@ body:has([data-points-demo]) [data-guide-arrow] { visibility:hidden!important }
   .pt-grid .pt-read { font-size:11px }
   .pt-tab small { font-size:9px }
   .pt-grid .pt-back { font-size:24px }
+}
+/* At 568 × 320 the stepper shares the top row with the tabs. Keep a
+   three-digit count inside the tab without narrowing its hit area. */
+@container point (height < 190px) and (width < 520px) {
+  .pt-grid .pt-tab { column-gap:1px }
+  .pt-tab img { width:13px }
+  .pt-tab[data-wide=true] img { width:11px }
+  .pt-tab[data-wide=true] .pt-split { font-size:.74em }
+  .pt-body .pt-wallet { font-size:.89em; padding:0 .1em }
 }
 .pt-reminder {
   display:flex; gap:8px; align-items:center; position:fixed; z-index:32;

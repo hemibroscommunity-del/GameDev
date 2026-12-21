@@ -956,7 +956,7 @@ export function spawnHitDebris(S, m, angle, opts) {
     x: (typeof m.renderX === 'number') ? m.renderX : m.x,
     y: gy - h,
     gy: gy, h: h,
-    ang: (typeof angle === 'number') ? angle : -Math.PI / 2,
+    ang: (typeof angle === 'number') ? angle : -Math.PI / 2, side: o.side,
     t0: Date.now(),
     weapon: o.weapon || null, crit: !!o.crit, big: !!o.big, heavy: !!o.heavy, elem: o.elem || null,
     hitX: (typeof o.hitX === 'number' && isFinite(o.hitX)) ? o.hitX : undefined,

@@ -92,7 +92,7 @@ import { markStakePlaced, dropRefusedStake } from '@/game/arenaStakes.js';   /* 
 import { noteWard } from '@/game/trapping.js';   /* v2.3.3123: a hit the pet out with you softened */
 import { sparkLine } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's spark, drawn */
 import { moveGeometry } from '@/game/monsterMoves.js';   /* v2.3.4011: the moves' warnings' shapes */
-import { markThrowLanding } from '../game/fieldWarnings.js';
+import { abilityPoint, cancelWindup, markThrowLanding } from '../game/fieldWarnings.js';
 import { monsterMoveEvent, moveColor } from '@/networking/monsterMoveEvents.js';   /* v2.3.4011: an enrage, a volley's balls */
 
 /* ═══ v2.3.2232: THE DAMAGE NUMBER NAMES THE WEAPON THAT DEALT IT ═══
@@ -1236,6 +1236,7 @@ export function processGameEvent(type, payload, S, deps) {
                 if (window.__btProbe) { try { (window.__btPvpExtras || (window.__btPvpExtras = [])).push({ parriedBy: payload.targetId, ms: _stgMs, at: Date.now() }); } catch (e) { /* probe only */ } }
                 break;
               }
+              cancelWindup(S._telegraphZones, payload.monsterId);
               if (payload.targetId && S.myId && payload.targetId !== S.myId) {
                 /* v2.3.3343: another player's parry is heard where they stand,
                    at their share by distance (it was silent) */
@@ -1651,8 +1652,7 @@ export function processGameEvent(type, payload, S, deps) {
               }
               var _maLabel = _maLabels[payload.ability];
               if (!_maLabel) break; /* never render an arbitrary wire string */
-              var _maX = typeof payload.x === 'number' ? payload.x : S.player.x;
-              var _maY = typeof payload.y === 'number' ? payload.y : S.player.y;
+              var { x: _maX, y: _maY } = abilityPoint(payload, S.player);
               if (payload.phase === 'telegraph') {
                 /* v2.3.4026: no word over it (the owner: "Remove all text announcing what attacks or things the monsters are doing. It's lame.") -- the table stays the whitelist; the ring, wind-up, shake and sound stay */
                 /* The ground marker is the readable half of the tell: it
@@ -1662,7 +1662,7 @@ export function processGameEvent(type, payload, S, deps) {
                 if (typeof payload.ax === 'number' && typeof payload.ay === 'number') {
                   if (!S._telegraphZones) S._telegraphZones = [];
                   S._telegraphZones.push({
-                    x: payload.ax, y: payload.ay, r: payload.radius || 55,
+                    x: payload.ax, y: payload.ay, r: payload.radius || 55, mid: payload.monsterId,
                     ts: Date.now(), duration: payload.ms || 800,
                     color: moveColor(S, payload, _maColors[payload.ability] || '#fbbf24'),   /* v2.3.4011: a move's in its monster's element colour */
                     geo: moveGeometry(payload),   /* v2.3.4011: a lane, a fan, two rings (telegraphShapes.js); null for a ring */

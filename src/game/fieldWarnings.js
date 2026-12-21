@@ -34,6 +34,25 @@ export function readGuard(p) {
 const SWING_REACH = 72 * 1.3;
 const BALL_REACH = 40;
 
+// A telegraph's sound begins at the caster. A released move has its own
+// point of contact, which can be well beyond that caster (Furnace Blast).
+export function abilityPoint(p, player) {
+  if (p.phase === 'execute' && Number.isFinite(p.ax) && Number.isFinite(p.ay)) {
+    return { x: p.ax, y: p.ay };
+  }
+  return Number.isFinite(p.x) && Number.isFinite(p.y) ? p : player;
+}
+
+// A parry breaks the whole cast, even when a teammate caught the hit.
+// Released throws and a dead slime's fuse have their own lifetimes.
+export function cancelWindup(zones, mid) {
+  if (mid == null || !zones) return;
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const z = zones[i], g = z.geo;
+    if ((z.mid ?? g?.mid) === mid && g?.shape !== 'landing' && g?.shape !== 'burst') zones.splice(i, 1);
+  }
+}
+
 function forgetWindup(zones, mid) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const g = zones[i].geo;
@@ -77,6 +96,19 @@ export function markThrowLanding(S, p, travelMs, stopped, now = Date.now()) {
       !Number.isFinite(travelMs) || travelMs < 1 || travelMs > 4000) return;
   zones.push({ x: p.tx, y: p.ty, r: BALL_REACH, ts: now, duration: travelMs,
     color: '#ff582a', geo: { shape: 'landing', mid } });
+}
+
+// A volley changes from a fan to separate landing circles on release.
+// Its splash radius comes from the move, not from an ordinary throw.
+export function markVolleyLandings(S, p, balls, travelMs, now = Date.now()) {
+  const mid = p.monsterId, r = p.radius;
+  if (mid == null || !Number.isFinite(r) || r < 4 || r > 120 || !balls.length) return;
+  const zones = S._telegraphZones ||= [];
+  cancelWindup(zones, mid);
+  for (const b of balls) {
+    zones.push({ x: b.tx, y: b.ty, r, ts: now, duration: travelMs,
+      color: '#ff582a', geo: { shape: 'landing', mid } });
+  }
 }
 
 // Rejoining halfway through a death fuse can miss the swell event.

@@ -207,7 +207,13 @@ export function guideTargets(id, rpg, shown) {
     if (shown('[data-smithy-tab="forge"][data-on="1"]')) return [];
     return ['[data-smithy-tab="forge"]'];
   }
-  if (id === 'swap') return ['[data-weapon-pill]'];   /* v2.3.4130: the pill */
+  if (id === 'swap') {
+    // On touch the pill spans the whole controller. Point to a usable
+    // alternative, preferring the raised staff so the arrow clears the bow.
+    if (!shown('[data-weapon-pill][data-pad]')) return ['[data-weapon-pill]'];
+    const other = '[data-pad-well][data-wpill-owned="1"][data-wpill-on="0"]';
+    return [other + '[data-wpill-slot="staff"]', other];
+  }
   /* v2.3.4343: CLOSE (the open band's fold button) / the harvest's gesture pad / the phone's special and shield buttons */
   if (id === 'close') return ['[data-dash-close="open"]', '[data-land-fold="open"]'];   /* the CLOSE word (BandGrip.jsx), not the grip's [data-dash-fold] bar over it */
   if (id === 'harvest') return ['.bt-rjoy-base'];
@@ -233,7 +239,7 @@ export function guideWords(id, sel, computer) {
   if (id === 'harvest') return 'Press E to collect, or drag here';
   if (id === 'combat') return /data-shield/.test(sel) ? deskWords('Tap to raise your shield', computer) : deskWords(_armsSpecial() ? 'Tap, then attack: your special' : 'Tap for a special attack', computer);
   let s = 'Tap here';
-  if (/data-smithy-tab/.test(sel)) s = 'Tap Forge';   /* v2.3.4196 */
+  if (/data-smithy-tab/.test(sel)) s = say(GUIDE, sel === '[data-smithy-tab="armor"]' ? 'dashGuide.arrowArmor' : 'dashGuide.arrowForge');
   else if (/data-dash-fold|data-land-fold/.test(sel)) s = 'Tap to open';
   else if (/data-nav="hero"/.test(sel) || (id === 'points' && sel === oneBroNavSel(true))) s = 'Tap Bro: points to spend';   /* v2.3.6932: the one tab's button is Bro's (card OG part 12) */
   else if (/data-nav="dashboard"/.test(sel)) s = 'Tap Gear';

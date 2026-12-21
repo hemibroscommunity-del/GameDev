@@ -1,4 +1,5 @@
 import React from 'react';
+import { RealmLight } from './RealmLight.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
@@ -179,88 +180,19 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
     return () => { cancelled = true; };
   }, []);
 
-  /* v2.3.7172: the HTML loader and this screen use the same CSS painting
-     and the same literal logo address. The build stamps both by content.
-     The shine still has its own mask, a separate fetch destination (§52). */
-  const mask = '/ui/welcome/title/logo-full-mask.webp';
+  /* v2.3.7439. Same wordmark and genre as the first HTML paint. Keep
+     effects out of the layout and unmount them under the character list. */
   return (
     <div className="bt-name-modal bt-login-modal">
-      {/* v2.3.1823: gold motes drifting past the title.  Six empty <i>s
-          because the animation is entirely CSS — this screen has no game
-          loop, and a rAF here would compete with the portrait prewarm below
-          for the one thing that actually matters on it. */}
-      <div className="bt-login-motes" aria-hidden>
-        <i /><i /><i /><i /><i /><i />
-      </div>
+      {!showPicker && <RealmLight />}
       <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
-        {/* v2.3.1823: the logo, its atmospheric backing and the BRO TOWN
-            banner are ONE unit — the haze is sized off this box, so wrapping
-            them is what keeps it tracking the logo's clamp instead of needing
-            its own hand-kept numbers.  Both marks are slices of the owner's
-            sheet (tools/gear/slice-splash-art.mjs). */}
         <div className="bt-login-title">
-          {/* v2.3.2208: the shimmer lives INSIDE a wrapper that shrink-wraps
-              the logo, so `inset:0` gives it the image's own box. It used to
-              be a sibling sized against .bt-login-title -- logo plus gap plus
-              banner -- and swept a mask 22px lower than the lettering. */}
-          {/* ═══ v2.3.2458: ONE LOCKUP, THE OWNER'S OWN FILE ═══
-              Owner, with the art: "Can you use this for the splash landing
-              page (with the create a character and continue buttons) instead
-              of what's there now?"
-              It is the whole title in one picture -- HEMI BROS, BRO TOWN with
-              its sword, and the MULTIPLAYER RPG rule (v2.3.4283: the picture and its mask had the AA of "AARPG" cut out by moving the letters, tools/ui/fit-title-lockups.mjs would bring it back from its source) -- so the two <img>s
-              that used to be composed here (logo-plain + banner-plain, slices
-              of the sheet by tools/gear/slice-splash-art.mjs) become one.
-              THAT ALSO RETIRES A CLASS OF BUG: the pair had to be kept in
-              proportion by hand (.bt-login-banner was sized "against the logo
-              rather than the viewport so the pair always reads as one
-              lockup"), and the shimmer had to be told which of the two boxes
-              it belonged to (v2.3.2208, a 22px miss).  One image has one box
-              and cannot drift from itself.
-              v2.3.2642: SAME ELEMENT, NEW ART.  Owner, with the file: "I want
-              the second one on the splash page to replace the current one" --
-              the same lockup redrawn with the gold BRO TOWN mark and its gem
-              sword in place of the old silver one.  Nothing here changes: the
-              path, the shimmer and the sizing are the ones v2.3.2458 tuned,
-              and the file behind them is re-cut by
-              tools/ui/fit-title-lockups.mjs (alpha-trimmed, 760x628 where the
-              first cut was 760x638, and 145 KB where it was 486 KB). */}
-          <span className="bt-login-logowrap">
-            <img
-              src="/ui/welcome/title/logo-full.png" width="760" height="628"
-              alt={say(SAY, 'loginScreen.logoAlt')}
-              draggable={false}
-              className="bt-login-logo"
-            />
-            {/* The shimmer uses the logo's SILHOUETTE as its mask, so the
-                highlight can only ever fall on the lettering.  The URL goes
-                in as a custom property because a CSS mask cannot read an
-                <img>'s src; the BOX now comes from the wrapper above.
-                v2.3.2333: mask() not art() -- see the helper. */}
-            <div
-              className="bt-login-shine"
-              aria-hidden
-              style={{ '--lg-logo': `url("${mask}")` }}
-            />
-          </span>
+          <span className="bt-login-brand">{say(SAY, 'loginScreen.brand')}</span>
+          <img className="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453"
+            alt={say(SAY, 'loginScreen.logoAlt')} draggable={false} />
+          <span className="bt-login-genre">{say(SAY, 'loginScreen.genre')}</span>
         </div>
-
         <div className="bt-login-actions">
-          {/* The one gold primary on this surface — Lantern Slate allows
-              exactly one, and coming back is the common path. */}
-          {/* The plate art carries its own label, so the <button> keeps a
-              visually-hidden text node: that is what screen readers announce
-              and what the QA scenario matches on. */}
-          {/* v2.3.1923: "Continue" (was "Log in with your Key").  Same plate
-              art, same single-gold-primary slot; what changed is what is
-              behind it — the character list first, the key box under it. */}
-          {/* v2.3.1954: ...and the PLATE says it too now.  v2.3.1923 renamed
-              only this hidden text node, so for a whole version the screen
-              reader said "Continue" while the button still read LOG IN WITH
-              YOUR KEY — the owner's report.  The word is painted into the
-              artwork (btn-continue.png, recomposed from the plate's own
-              lettering by tools/ui/relabel-login-plate.mjs), so the two have
-              to be changed together; mp-keylogin asserts the pair. */}
           <button
             type="button"
             className="bt-login-btn bt-login-btn--key"

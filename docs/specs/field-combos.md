@@ -52,3 +52,9 @@ An ice-blue rim shows the protected side of each of the four shell guards. The p
 Old clients see an enclosing ring on the existing combo event. Older Workers keep the original combo warnings on new clients. The existing monstermoves and monstercombo flags control all combos. Set fieldmoves to false to drop the new variants and keep generic combos. A switch thrown in flight cancels damage.
 
 Verify with the field-combos, field-facing, monster-moves and hit-door suites in server/test.
+
+### Field art and warnings (v2.3.7438)
+
+Gale Serpent, Thunderbird and Riptide Octopus have their own painted directions and attacks. To repack one species, run `node tools/art/elemental-poses.mjs M024 Thunderbird.png` with its six-by-six source. The five directional rows run from south to north through east. West uses their reflections. The last row ends in the remains. The tool writes the directional pages and the matching portrait. Stage the new and retired files, refresh the asset inventory with `node tools/assets/shipped.mjs --write` and run `node tools/art/check-painted-world.mjs`.
+
+A released volley leaves landing circles for the duration of its flight. Bash, death and a teammate's parry stop pending attack marks. A ball in flight and a death fuse keep their own deadlines. Each strike's effect uses the impact point the Worker sent. These changes leave damage and collision on the Worker.

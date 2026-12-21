@@ -70,9 +70,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Press+Start+2P&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap"></noscript>
 <!-- v2.3.7172: match the CSS breakpoint, warm just the visible painting.
      The creator fetches its own art if that door is chosen. -->
-<link rel="preload" as="image" href="/ui/welcome/market-chase.webp" media="not all and (min-aspect-ratio:6/5)">
-<link rel="preload" as="image" href="/ui/welcome/market-wide.webp" media="(min-aspect-ratio:6/5)">
-<link rel="preload" as="image" href="/ui/welcome/title/logo-full.png">
+<link rel="preload" as="image" href="/ui/welcome/realms-phone.webp" media="not all and (min-aspect-ratio:4/5)">
+<link rel="preload" as="image" href="/ui/welcome/realms-square.webp" media="(4/5 <= aspect-ratio < 6/5)">
+<link rel="preload" as="image" href="/ui/welcome/realms-wide.webp" media="(min-aspect-ratio:6/5)">
+<link rel="preload" as="image" href="/ui/welcome/title/gold.webp">
 </head>
 <body>
 <div id="root">
@@ -81,7 +82,9 @@
   <div id="bt-loading" class="bt-login-modal" role="status">
     <div class="bt-login-shell">
       <div class="bt-login-title">
-        <img class="bt-login-logo" src="/ui/welcome/title/logo-full.png" width="760" height="628" alt="Hemi Bros — BroTown, multiplayer RPG">
+        <span class="bt-login-brand">Hemi Bros</span>
+        <img class="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453" alt="BroTown">
+        <span class="bt-login-genre">Multiplayer RPG</span>
       </div>
       <div class="bt-login-start">Loading BroTown…</div>
       <div class="bt-login-ver">v__GAME_VERSION__ (__BUILD_SHA__)</div>

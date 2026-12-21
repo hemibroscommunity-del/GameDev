@@ -485,6 +485,10 @@ function sumOf(...arrs) {
    and `restSqueezed`, how many pictures that was in all (THE GROUND AT REST) */
 const diet = { decodes: 0, redecodes: 0, decodeMs: 0, keepMax: 0, keepLast: 0, refetches: 0, thaws: 0, thawMs: 0, squeezed: 0, rests: 0, restSqueezed: 0 };
 const SQUEEZE = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+/* Each piece reads A before B, so a mirrored B can be rebuilt from A on
+   return. Mark only tiles actually made that way. A fallback B loaded from
+   its own file and water processed before calming still need their copies. */
+const derivedB = new WeakSet();
 const cold = new Map();               /* 'id|ver' -> { w, h, pal, z } a picture let go, its numbers deflated (lean only) */
 const squeezing = new Map();          /* 'id|ver' -> the tile, let go and waiting to be squeezed, or being squeezed */
 const squeezingNow = new Set();       /* ...the one being squeezed now */
@@ -632,8 +636,16 @@ function restNow() {
     if (!t || !t.idx) continue;
     const idle = now - (usedAt.get(k) || 0);
     if (idle < REST_MS) { next = Math.min(next, REST_MS - idle); continue; }
-    toCold(k, t);
-    if (squeezing.get(k) === t) { decoded.delete(k); usedAt.delete(k); n++; }
+    if (derivedB.has(t)) {
+      restSay = true;
+      idleSoon();   /* report the drop even when no compression job follows */
+    } else {
+      toCold(k, t);
+      if (squeezing.get(k) !== t) continue;
+      n++;
+    }
+    decoded.delete(k);
+    usedAt.delete(k);
   }
   if (next < Infinity) restTimer = setTimeout(restNow, Math.max(50, next + 5));
   if (!n) return;
@@ -1151,7 +1163,12 @@ async function tileOf(id, ver, wait) {
     if (!a && !failed.has(ak) && !dlRetry.has(ak)) return null;
     if (a && !(W.calm && WATER_SWATCHES.includes(id))) {
       const t = secondVersionIndexed(a);
-      if (t) { decoded.set(k, t); usedAt.set(k, performance.now()); return t; }
+      if (t) {
+        if (!WATER_SWATCHES.includes(id)) derivedB.add(t);
+        decoded.set(k, t);
+        usedAt.set(k, performance.now());
+        return t;
+      }
     }
   }
   let blob = files.get(k) || src.blob || null;     /* the studio's are on the phone already */
@@ -1247,7 +1264,8 @@ function trim(keep) {
     if (decoded.size <= DECODED_KEEP) break;
     if (keep.has(k)) continue;
     /* v2.3.3717: lean, kept cold, squeezed (LEAN) */
-    if (lean) toCold(k, decoded.get(k));
+    const tile = decoded.get(k);
+    if (lean && !derivedB.has(tile)) toCold(k, tile);
     decoded.delete(k);
     usedAt.delete(k);   /* v2.3.5005 */
   }
