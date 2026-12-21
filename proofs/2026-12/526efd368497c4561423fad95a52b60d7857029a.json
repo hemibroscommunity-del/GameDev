@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "526efd368497c4561423fad95a52b60d7857029a",
+  "tree": "41a4969355510b551d3e9357414c17990098e00f",
+  "committedAt": "2026-12-20T16:35:02-08:00",
+  "subject": "Give BroTown a gold elemental loop, localize strikes and show Body points (v2.3.7438, v2.3.7439) (#2708)",
+  "files": 11944,
+  "bytes": 1366948097,
+  "listingSha256": "4a635eac5f3b7cc14f3cc50363f07f5d422a454133f98c029fdcac7aa00af04e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
