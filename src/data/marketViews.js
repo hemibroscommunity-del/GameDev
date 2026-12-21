@@ -1,6 +1,7 @@
 /* The booth foot is offset from the Bro's feet. Art, counter face and
  * interaction point stay fixed when the character turns. No NPC pixels here. */
 import { sector } from '../game/fieldFacing.js';
+import { stallSpots } from '../game/stallTown.js';
 export const MARKET_VIEWS = Object.freeze({
   "Postmaster Pete": {"key":"post","face":"SE","dx":-40,"dy":-6,"width":132,"height":161,"frame":[2,2,259,316],"cell":0},
   "Gavel Greg": {"key":"auction","face":"S","dx":0,"dy":-12,"width":146,"height":151,"frame":[322,2,306,316],"cell":1},
@@ -37,19 +38,55 @@ export function marketFacing(home, last, dx, dy) {
   return sector(dx, dy, last, 0.62);
 }
 
-/* The nearest two centres can be 190 apart. Keep a gutter. If a Bro
- * walks up under a name, move the text clear of his head. */
-export function fitCounterLabel(d, npc, p) {
+/* v2.3.7128: Leave a 16-unit gutter only where labels share a row.
+ * The tightest row has 190 between people, but e.g. the Woodworker
+ * has 285. Measure the fixed market layout once, independent of zoom. */
+const labelRoom = new Map();
+{
+  const spots = stallSpots({ x: 0, y: 0 });
+  for (const [name, spot] of spots) {
+    let left = Infinity, right = Infinity;
+    for (const other of spots.values()) {
+      if (other === spot || other.y !== spot.y) continue;
+      const dx = other.x - spot.x;
+      if (dx < 0) left = Math.min(left, -dx / 2 - 8);
+      else right = Math.min(right, dx / 2 - 8);
+    }
+    labelRoom.set(name, { left, right });
+  }
+}
+
+/* Keep the screen-sized text from the renderer. Resetting the scale
+ * to 1 here halved every name on a zoomed-out phone. Recheck the fit
+ * when the renderer reapplies its zoom even if the name hasn't changed. */
+export function fitCounterLabel(d, npc, { player: p, camera, _viewW }) {
   const pill = d._namePill;
-  if (d._shopPillKey !== d._pillKey || d._shopBelow == null) {
+  if (d._shopPillKey !== d._pillKey || d._shopPillZoom !== d._pillZoom || d._shopBelow == null) {
     d._shopBelow ??= pill.y;
     d._shopPillKey = d._pillKey;
-    const w = d._pillName.width + 18;
-    pill.scale.set(Math.min(1, 174 / Math.max(1, w)));
+    d._shopPillZoom = d._pillZoom;
+    const room = labelRoom.get(npc.name);
+    const half = d._pillName.width / 2 + 9;
+    const scale = room ? Math.min(d._pillZoom, room.left / half, room.right / half) : d._pillZoom;
+    pill.scale.set(scale);
+    const h = d._shopHalf = half * scale;
+    d._shopLeft = room ? Math.max(-h, h - room.left) : -h;
+    d._shopRight = room ? Math.min(h, room.right - h) : h;
+  }
+  // Keep the name on screen while its owner is visible, without
+  // crossing the midpoint to a neighbour or leaving the owner behind.
+  if (camera && _viewW > 0) {
+    const x = npc.x - camera.x;
+    const shift = Math.max(0, d._shopHalf - x) - Math.max(0, x + d._shopHalf - _viewW);
+    pill.x = Math.max(d._shopLeft, Math.min(d._shopRight, shift));
   }
   const dx = p ? Math.abs(p.x - npc.x) : Infinity;
   const dy = p ? p.y - npc.y : 0;
-  const above = dx < 102 && dy > 3 && dy < (d._shopAbove ? 173 : 153);
+  // Walking between a keeper and the awning can split their draw layers.
+  // In that case lift the name clear, as when standing under it.
+  const stall = d._stall;
+  const split = stall && stall.parent !== d.parent && stall.y - d.y > stall.height / 2;
+  const above = !!split || (dx < 102 && dy > 3 && dy < (d._shopAbove ? 173 : 153));
   if (above !== d._shopAbove) {
     d._shopAbove = above;
     pill.y = above ? -178 : d._shopBelow;

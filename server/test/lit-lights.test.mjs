@@ -9,7 +9,7 @@
  *   §2 the hot rows: set only while lit draws, cleared when a row is given back;
  *   §3 the slope with no staircase: no jump at a block's edge, the old slope
  *      at a block's middle, both programs reading it;
- *   §4 the night back on, `?night=0` its off-ramp (a row in the switch table);
+ *   §4 daylight throughout the cycle, with explicit lighting previews;
  *   §5 remains and the fireball through the strip door (their shapes asked for);
  *   §6 `?lit=0` still today's picture (the flat programs carry nothing).
  *
@@ -132,12 +132,27 @@ const heldZero = tod.nightHeld();
 globalThis.location = { search: '?night=1' };
 const heldOne = tod.nightHeld();
 delete globalThis.location;
-check('§4a the night is on by default: nothing holds the Wheel at daylight', heldPlain === false && heldOne === false, { heldPlain, heldOne });
+check('§4a the explicit daylight override is separate from the paused clock', heldPlain === false && heldOne === false, { heldPlain, heldOne });
 check('§4b `?night=0` holds it, as before', heldZero === true);
 const WT = readFileSync(join(SRC, 'game/worldTrial.js'), 'utf8');
 check('§4c the Wheel asks the off-ramp each frame (setAlwaysDay((inTrial || coming) && nightHeld()))', WT.includes('setAlwaysDay((inTrial || coming) && nightHeld());') && !/setAlwaysDay\(inTrial \|\| coming\);/.test(WT));
 const SWT = readFileSync(join(ROOT, 'tools/guards/lib/switches.mjs'), 'utf8');
 check('§4d `?night` has its row in the switch table', /name: '\?night', side: 'page'[^\n]*born: 6964[^\n]*thrown: '=0'/.test(SWT));
+
+/* v2.3.7128: Exercise the actual clock, including a trip out of the Wheel.
+   The phone harness normally sets its own day override. */
+for (const held of [false, true, false]) {
+  tod.setAlwaysDay(held);
+  const fullDay = Object.values(tod.NAMED_PHASES).every((phase) => {
+    const light = tod.lightingAt(tod.dayPhase((1 + phase) * tod.DAY_CYCLE_MS));
+    return light.phase === tod.NAMED_PHASES.day && light.name === 'day'
+      && light.lamp === 0 && light.mul.every((v) => v === 1);
+  });
+  check('§4e all hours stay at full daylight, Wheel override ' + held, fullDay);
+}
+globalThis.window = { __btTod: 'night' };
+check('§4f a lighting preview can still exercise the night renderer', tod.dayPhase() === tod.NAMED_PHASES.night);
+delete globalThis.window;
 
 /* §5 remains and the fireball through the strip door */
 const strips = [

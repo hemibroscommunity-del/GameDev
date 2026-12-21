@@ -27,6 +27,10 @@ import { pageAddress, swValue } from './switches.js';   /* v2.3.5311: the page's
    sees the whole cycle. */
 export const DAY_CYCLE_MS = 40 * 60 * 1000;
 
+/* v2.3.7128: Keep every outdoor zone in full daylight for now. Pause
+   only the automatic clock so lighting previews and wind still work. */
+const DAY_CYCLE_PAUSED = true;
+
 /* Zones under the open sky.  The caves, the foundry, the sanctum and every
    dungeon have their own light and keep it: a dungeon that goes dark because
    it is night on the surface is a dungeon that got harder for no reason the
@@ -124,6 +128,7 @@ export function dayPhase(nowMs) {
   if (_alwaysDay) return NAMED_PHASES.day;
   const o = overridePhase();
   if (o != null) return o;
+  if (DAY_CYCLE_PAUSED) return NAMED_PHASES.day;
   return (((nowMs || Date.now()) % DAY_CYCLE_MS) + DAY_CYCLE_MS) % DAY_CYCLE_MS / DAY_CYCLE_MS;
 }
 

@@ -16082,7 +16082,7 @@ export class EntityRenderer {
            long ... I don't need lil bro 'kid' with the kid as the second line".
            plateRole stays in NPC_DATA, no longer drawn. */
         _updateNamePill(display, folkDisplayName(npc.name), '', true, null);
-        if (stallTownOn()) fitCounterLabel(display, npc, S.player);   /* v2.3.4048: his nickname (data/folkNames.js) */
+        if (stallTownOn()) fitCounterLabel(display, npc, S);   /* v2.3.7128: fit the row and screen edges */
       }
 
       /* ═══ v2.3.2046: ANIMATE HIM IF HE HAS A WALK CYCLE ═══
