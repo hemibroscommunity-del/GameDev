@@ -72,18 +72,19 @@ import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { paintedSwordFit, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
 import { getHeldHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, actionLook, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
+import { NEWBRO, actionLook, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
-import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
-import { getFacialHair, FACIALHAIR_CATALOG } from '../traits/facialHairCatalog.js';
-import { getEyewear, EYEWEAR_CATALOG } from '../traits/eyewearCatalog.js';   /* v2.3.2361: the eyewear slot */
+import { warmPeerTraits, warmOriginalCatalog } from '../traits/wornLooks.js';
+import { getHeadwear, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
+import { getFacialHair } from '../traits/facialHairCatalog.js';
+import { getEyewear } from '../traits/eyewearCatalog.js';   /* v2.3.2361: the eyewear slot */
 import { getEyewearColor, getColoredEyewearTextures, coloredEyewearReady } from '../traits/eyewearColorCatalog.js';   /* v2.3.2424; v2.3.4368 + ready */
-import { getEyeStyle, EYE_STYLE_CATALOG } from '../traits/eyeStyleCatalog.js';   /* v2.3.2643: the eye-style slot */
+import { getEyeStyle } from '../traits/eyeStyleCatalog.js';   /* v2.3.2643: the eye-style slot */
 import { getSpecies } from '../traits/speciesCatalog.js';   /* v2.3.2682: the species slot */
 import { getSpeciesBuild, preloadSpeciesArt } from '../traits/speciesArt.js';   /* v2.3.2682 */
 import { getColoredEyeStyleTextures, coloredEyeStyleReady } from '../traits/eyeStyleColorCatalog.js';   /* v2.3.2645; v2.3.4368 + ready */
-import { getHair, HAIR_CATALOG } from '../traits/hairCatalog.js';
+import { getHair } from '../traits/hairCatalog.js';
 import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the tee from the look palette */
 import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, peekFishFrame, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
@@ -5051,51 +5052,21 @@ function _lookupBodyTop(pose, dir, frame) {
    is the red one."  v2.3.139 shrunk the player heart to 40 (3-digit
    fit); v2.3.141 matched the monster heart to the same size + sprite
    per user request. */
-/* v2.3.1358 (owner directive: ALL animations ready before first use —
-   CLAUDE.md "Animation preloading is LAW").  Kicks every head-trait set
-   (base art for ALL catalog ids + the local player's selected recolors,
-   hair-clip masks, the NFT face composite) and the HUD bar/heart
-   textures, and returns a promise the intro gate awaits.  The ensure
-   guards cache internally, so in-game first-use lookups become cache
-   hits.  Remote players' arbitrary RECOLORS stay lazy by design (the
-   recolor LRU holds 12 — pre-baking every color x trait combo would
-   evict itself); their base art is covered here. */
+// Wait for the wearer's complete look, including the originals used on
+// action poses, both when entering and when the server restores a look.
 export function preloadTraits() {
   const urls = [];
-  /* v2.3.3689: YOUR pieces first.  The loop below asks for every piece in
-     every catalog at once (~280 pictures), in catalog order, so on a slow
-     connection your own hat could be among the last in -- and the loading
-     screen lifts at its 20 s cap whatever has come.  Asked for first, they
-     are at the head of the queue. */
   try {
     for (const [cat, id] of [['headwear', getHeadwear()], ['hair', getHair()], ['facialhair', getFacialHair()], ['eyewear', getEyewear()], ['eyestyle', getEyeStyle()]]) {
       if (id && id !== 'none') {
         const worn = cat === 'facialhair' ? newBroBeard(id, NEWBRO) : paintedTraitId(cat, id, NEWBRO);
         const e = _ensureTraitLoaded(cat, worn);
         urls.push(e.ready, e.metaReady);
-        if (e.original) urls.push(e.original.metaReady);
+        if (e.original) urls.push(e.original.ready, e.original.metaReady);
       }
     }
-  } catch (e) { /* the loop below asks for them anyway */ }
-  const cats = [
-    ['headwear', HEADWEAR_CATALOG],
-    ['hair', HAIR_CATALOG],
-    ['facialhair', FACIALHAIR_CATALOG],
-    ['facialhair', NEWBRO_BEARD_CATALOG],   /* v2.3.7165: ?newbro=1, his beard once laid in (newBro.js); empty otherwise */
-    ['eyewear', EYEWEAR_CATALOG],   /* v2.3.2361: on the gate from day one (CLAUDE.md: preloading is LAW); costs nothing while the catalog is only 'none' */
-    ['eyestyle', EYE_STYLE_CATALOG],   /* v2.3.2643: the same law -- every style loads on the gate, not on first sighting */
-  ];
-  for (const [category, catalog] of cats) {
-    for (const entry of catalog) {
-      if (!entry.id || entry.id === 'none') continue;
-      /* kicks meta + all dirs (retry-guarded).  v2.3.2776: the gate waits on
-         THOSE loads (e.ready) -- they crop.  It used to Assets.load the same
-         URLs a second time, which would now hold every whole frame in the
-         Assets cache beside its crop. */
-      const e = _ensureTraitLoaded(category, entry.id);
-      if (e && e.ready) urls.push(e.ready);
-    }
-  }
+  } catch (e) { /* a failed fetch does not hold the gate */ }
+  if (!heapTrimOn()) warmOriginalCatalog(_ensureTraitLoaded, urls);
   /* Local player's live selection: recolors + hair-clip mask + NFT face.
      v2.3.3520: AWAITED now, with the base art -- they were only kicked, and
      the owner saw the "flicker of hair ... after returning/joining": with no
@@ -10366,6 +10337,7 @@ export class EntityRenderer {
       activeIds.add(id);
 
       if (!display) {
+        if (heapTrimOn()) warmPeerTraits(other, _ensureTraitLoaded, _ensureHairMaskLoaded);
         display = createOtherPlayerDisplay();
         display.label = `other_${id}`;
         this.entityLayer.addChild(display);

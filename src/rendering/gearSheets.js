@@ -1,3 +1,5 @@
+import { gearFrameViews } from './gearFrameViews.js';
+import { heapTrimOn } from './heapTrim.js';
 /* Layered gear sheets (paper-doll equipment).
  *
  * Each gear piece is a transparent sprite sheet that shares the body's exact
@@ -867,22 +869,7 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
        the file it came from. */
     try { src.label = String(rawImg.currentSrc || rawImg.src || ''); } catch (e) { /* label is QA-only */ }
     const frames = packed ? packed.cells.length : Math.max(1, Math.floor(img.width / fw));
-    const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
-    for (let i = 0; i < frames; i++) {
-      if (packed) {
-        const c = packed.cells[i];
-        const t = new Texture({
-          source: src,
-          frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig,
-          trim: new Rectangle(c.tx, c.ty, c.w, c.h),
-        });
-        t.__btIx = i;   /* v2.3.2791: the frame number the probes read (see sliceCropped) */
-        out.push(t);
-        continue;
-      }
-      out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
-    }
+    const out = gearFrameViews(src, packed?.cells, frames, fw, fh, Texture, Rectangle, heapTrimOn());
     if (!stampArt) litDeskTagGear(out, slot, item, pose, dir);   /* v2.3.6975: its look sheet's shape, on a computer (a drawn shirt is not the sheet) */
     _sheets[key] = out;
     if (askedOnPage) _noteWait(_pageWait, performance.now() - askedOnPage);   /* v2.3.5253 */

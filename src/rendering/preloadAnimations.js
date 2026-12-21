@@ -23,9 +23,9 @@
  *               shard icons, node/ore sheets, magic bolt, snowman
  *               ice-burst impact (was: ctor-kicked unawaited or first
  *               snowman sighting)
- *  - traits:    all headwear/hair/facialhair/eyewear/eyestyle base art + the local
+ *  - traits:    equipped headwear, hair, beard, glasses, eyes and the local
  *               player's recolors, hair-clip mask, NFT face, HUD bars
- *               (was: first render of a wearer)
+ *               (other looks warm as peers come into range)
  *  - world:     every zone map image + walkability grids (was: on
  *               first entry to each zone)
  *
