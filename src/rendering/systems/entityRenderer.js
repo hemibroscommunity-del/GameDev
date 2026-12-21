@@ -112,7 +112,7 @@ import { getFacialHairColor, getColoredFacialHairTextures, coloredFacialHairRead
 import { getShirt } from '../traits/shirtCatalog.js';
 import { getShirtColor, shirtFill } from '../traits/shirtColorCatalog.js';
 import { newBroShirtFrame } from '../newBroGearSheets.js';
-import { getGearFrame, getGearFramePhased, getShirtLookFrame, drawGearFrame, loadCroppedStrip, subTexture, frameBounds, packTrimmed, preloadBeltSheets, gearSheetLoad } from '../gearSheets.js';   /* v2.3.1938; v2.3.1941 renamed — it bakes colour + pattern + print now */
+import { packedSource, getGearFrame, getGearFramePhased, getShirtLookFrame, drawGearFrame, loadCroppedStrip, subTexture, frameBounds, packTrimmed, preloadBeltSheets, gearSheetLoad } from '../gearSheets.js';   /* v2.3.1938; v2.3.1941 renamed — it bakes colour + pattern + print now */
 import { gearDrawFrame, gearDrawFramePhased, gearPieceFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers; v2.3.7165: + the piece drawn (his, ?newbro=1) */
 import { gearNumbersKey } from '../gearNumbers.js';   /* v2.3.5000: the bakes read the armour's numbers */
 import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, bakeWorkerStuck } from '../bakeByAddress.js';   /* v2.3.5043: an input as its address */
@@ -2476,7 +2476,7 @@ function _cropBakedFrame(dc) {
      survive; `?keepimage=0` keeps the canvas */
   if (!packed) { const t0 = Texture.from(dc); _afterBakes(() => keepAsImage(t0.source, Cache, { quiet: true })); return t0; }
   const c = packed.cells[0];
-  const src = Texture.from(packed.canvas).source;   /* cached: __btTex counts it */
+  const src = packedSource(packed.canvas) || Texture.from(packed.canvas).source;   /* cached: __btTex counts it */
   const t = new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
     orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
   if (dc !== packed.canvas) { try { dc.width = 0; dc.height = 0; } catch (e) { /* not ours */ } }

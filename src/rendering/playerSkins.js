@@ -24,7 +24,7 @@ import { Rectangle, Texture } from 'pixi.js';
 import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */
 import { bakeDisplayCanvas, DISPLAY_DS } from './spriteScale.js'; /* v2.3.1108: normalize downscaled sheets to the 256px frame before recolour; v2.3.1120: downscale the final DISPLAY texture for VRAM; v2.3.1237: bakeDisplayCanvas smooths nearest-upscaled sheets at DISPLAY_DS=1 (jog-shimmer fix) */
 import { loadWebpOrPng, spriteUrls } from './webpImage.js'; /* v2.3.1122: prefer lossless WebP, fall back to PNG */
-import { packTrimmed, sliceCropped, workerSheetSource } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
+import { packedSource, packTrimmed, sliceCropped, workerSheetSource } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
 import { releaseCanvasSource } from './releaseCanvasTexture.js';   /* v2.3.3074: a canvas-made texture let go of for good (TRAPS §139) */
 import { recolorEnabled } from './traits/recolorOptions.js';
 import EYE_MASK from './eyeMask.json';                      /* v2.3.1928 */
@@ -1500,7 +1500,7 @@ function _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBla
       }
     } catch (e) { verify = null; }
     const packed = packTrimmed(cv, fw, fh, frames);
-    const src = Texture.from(packed ? packed.canvas : cv).source;
+    const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || cv).source;
     src.scaleMode = 'linear';
     src.autoGenerateMipmaps = false;    // single render scale -> mipmaps are wasted VRAM
     const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;

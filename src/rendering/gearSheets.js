@@ -1,3 +1,5 @@
+import { gearFrameViews } from './gearFrameViews.js';
+import { heapTrimOn } from './heapTrim.js';
 /* Layered gear sheets (paper-doll equipment).
  *
  * Each gear piece is a transparent sprite sheet that shares the body's exact
@@ -14,6 +16,8 @@
  */
 
 import { Cache, Rectangle, Texture } from 'pixi.js';
+import { packedSource } from './packedSource.js';
+export { packedSource };
 import { shirtFabric } from './shirtFabric.js';
 import { asymmetricShirt } from './traits/shirtStyles.js';
 import { gearSheetCanvas, dressShirtSheet, dressShirtStrip } from './gearBake.js';   /* v2.3.5014: the sheet's first steps (and a drawn shirt's composeShirt), shared with the body bake's worker */
@@ -516,7 +520,7 @@ export function loadCroppedStrip(url, n, opts) {
       /* (kept only for QA's comparison: picsNumbers.js __btPicNumVerify) */
       if (!(numSrc && numSrc.__btOrigCanvas === cv)) { cv.width = 0; cv.height = 0; }
     }
-    const src = numSrc || Texture.from(packed ? packed.canvas : from).source;
+    const src = numSrc || packedSource(packed?.canvas) || Texture.from(packed?.canvas || from).source;
     src.scaleMode = 'linear';
     /* All slices of a packed strip have the same immutable original
        bounds. Only frame and trim vary from cell to cell. */
@@ -590,7 +594,7 @@ export function sliceCropped(cv, fw, fh, n) {
     }
   } catch (e) { verify = null; }
   const packed = packTrimmed(cv, fw, fh, n);
-  const src = Texture.from(packed ? packed.canvas : cv).source;
+  const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || cv).source;
   const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
     let t;
@@ -849,7 +853,7 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
     const packed = TRIM_SLOTS.has(slot) && TRIM_POSES.has(pose) ? await _gearPack(img, fw, fh, tJob) : null;
     if (packed) { _trimStats.sheets++; _trimStats.fullBytes += img.width * fh * 4; _trimStats.packedBytes += packed.canvas.width * packed.canvas.height * 4; }
     else { _trimStats.uncropped++; }
-    const src = Texture.from(packed ? packed.canvas : img).source;
+    const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || img).source;
     src.scaleMode = 'linear';
     /* v2.3.1385: the v2.3.1384 fullset mips-off (invisible-knight memory
        guess) came RIGHT BACK as "lines are blurry and wobbly behind the
@@ -867,22 +871,7 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
        the file it came from. */
     try { src.label = String(rawImg.currentSrc || rawImg.src || ''); } catch (e) { /* label is QA-only */ }
     const frames = packed ? packed.cells.length : Math.max(1, Math.floor(img.width / fw));
-    const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
-    for (let i = 0; i < frames; i++) {
-      if (packed) {
-        const c = packed.cells[i];
-        const t = new Texture({
-          source: src,
-          frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig,
-          trim: new Rectangle(c.tx, c.ty, c.w, c.h),
-        });
-        t.__btIx = i;   /* v2.3.2791: the frame number the probes read (see sliceCropped) */
-        out.push(t);
-        continue;
-      }
-      out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
-    }
+    const out = gearFrameViews(src, packed?.cells, frames, fw, fh, Texture, Rectangle, heapTrimOn());
     if (!stampArt) litDeskTagGear(out, slot, item, pose, dir);   /* v2.3.6975: its look sheet's shape, on a computer (a drawn shirt is not the sheet) */
     _sheets[key] = out;
     if (askedOnPage) _noteWait(_pageWait, performance.now() - askedOnPage);   /* v2.3.5253 */

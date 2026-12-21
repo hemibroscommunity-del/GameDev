@@ -102,7 +102,7 @@ function _sliceStandIn(cv, fw, fh, n, statKey, keepCanvas) {
     }
   } catch (e) { verifyCopy = null; }
   const packed = packTrimmed(cv, fw, fh, n);
-  const src = Texture.from(packed ? packed.canvas : cv).source;
+  const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || cv).source;
   src.scaleMode = 'linear';
   const arr = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
@@ -235,7 +235,7 @@ import { onArtChange, artHasInk, artHash, sanitizeShirtArt, sideForDir, getShirt
 import { onPatternChange, getPattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.3146: + the shirt's pattern, yours and a peer's */
 import { STANDIN_GARB_K, localGarb, onGarbChange } from '../standInGarb.js';   /* v2.3.4037: the trouser and shoe patterns and the trouser print on every stand-in */
 import { dressShirtStrip } from '../gearBake.js';   /* v2.3.3146: the walking shirt's own dressing (composeShirt), on the stand-ins' strips; v2.3.5014: through gearBake.js, which the body bake's worker runs too */   /* v2.3.2429; v2.3.2431 the symmetry gate */
-import { getGearFrame, sliceCropped, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
+import { packedSource, getGearFrame, sliceCropped, packTrimmed, registerGearSource, unregisterGearSource, subTexture, loadCroppedStrip } from '../gearSheets.js';   /* v2.3.2774: + the cropper and the upload hook for the combat strips; v2.3.3074: + its release */
 import { peerEntSprites } from '../artHolds.js';   /* v2.3.4416: every sprite of a peer who left, the gear too */
 import { laterRounds } from '../retryLooks.js';   /* v2.3.4452: a stand-in's gear strip that failed is asked for again */
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074: a canvas-made texture let go of for good (TRAPS §139) */
@@ -14187,7 +14187,7 @@ export class EffectsRenderer {
         const n = _twin ? _twin.frames : Math.max(1, Math.round(W / fw));
         const w = _twin ? Math.round(W / n) : fw;
         const packed = packTrimmed(img, w, H, n);
-        const src = Texture.from(packed ? packed.canvas : img).source;
+        const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || img).source;
         this._bakes.add(src);   /* v2.3.3074: owned -- the cropped canvas, or the Image made for it just above */
         src.scaleMode = 'linear';
         /* v2.3.2887: the file it was cut from, as gearSheets labels the
@@ -14329,7 +14329,7 @@ export class EffectsRenderer {
       /* v2.3.5014: the frame's cut and the dressing are gearBake.js dressShirtStrip (moved there verbatim) */
       const { cv, w, H, n } = dressShirtStrip(img, fw, _twin ? _twin.frames : 0, one, _opts);
       const packed = packTrimmed(cv, w, H, n);
-      const src = Texture.from(packed ? packed.canvas : cv).source;
+      const src = packedSource(packed?.canvas) || Texture.from(packed?.canvas || cv).source;
       if (packed && cv !== packed.canvas) { cv.width = 0; cv.height = 0; }
       this._bakes.add(src);
       src.scaleMode = 'linear';
