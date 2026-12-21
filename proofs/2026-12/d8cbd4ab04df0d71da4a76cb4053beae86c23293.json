@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d8cbd4ab04df0d71da4a76cb4053beae86c23293",
+  "tree": "29e0775b103f8ba1fc0b373a5e960fdd6e9cdaac",
+  "committedAt": "2026-12-20T22:14:46-08:00",
+  "subject": "Give BroTown a running title, fixed combat controls and elemental finishes (v2.3.7175) (#2711)",
+  "files": 12077,
+  "bytes": 1369264842,
+  "listingSha256": "b48c756480a61b44b2237f52362ba0dbc3d0cdf763bb39095647dd9fc8bebe56",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
