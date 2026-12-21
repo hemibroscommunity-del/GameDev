@@ -1,6 +1,7 @@
 import React from 'react';
 import { sprintAnchor, ctlBottom } from './ShieldButton.jsx';
-import { padClear, usePadWidth } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
+import { usePadButtons } from './padTier.js';
+import { padAnchor, usePadWidth, padLive } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
 import { sprintSupported, sprintArmed, isSprinting, toggleSprint } from '@/game/sprint.js';
 import { sprintFuel } from '@/game/sprintArc.js';   /* v2.3.7022: the rim and the fade read the sprint's pool when the worker has one */
 import { isWheelSwimming } from '@/game/wheelSwim.js';
@@ -110,6 +111,12 @@ export function sprintTiredSay(s, now) {
 
 function fmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
 
+// The poll must detect a switch back to Button. While the stick handles
+// sprint, skip fuel updates for the hidden button and leave its well empty.
+function visibleSprintView(S) {
+  return rimSprintLive() ? null : sprintButtonView(S);
+}
+
 export function SprintButton(props) {
   usePadWidth();   /* v2.3.6642: redrawn when the world's width moves (padSpot.js) */
   var stateRef = props.stateRef;
@@ -119,7 +126,8 @@ export function SprintButton(props) {
   /* re-keys the face so the shake restarts on every refused tap */
   var _n = React.useState(0);
   var nope = _n[0], setNope = _n[1];
-  var keyRef = React.useRef('');
+  const view = visibleSprintView(stateRef && stateRef.current);
+  var keyRef = React.useRef(view ? view.key : '');
   var touchRef = React.useRef(null);
   var lastTouchEndRef = React.useRef(0);
   var mouseDownRef = React.useRef(false);
@@ -128,8 +136,8 @@ export function SprintButton(props) {
     /* the picture is in the cache before the button first shows */
     try { var im = new Image(); im.src = ICON; } catch (e) { /* no DOM */ }
     var id = setInterval(function () {
-      var v = sprintButtonView(stateRef && stateRef.current);
-      var k = (v ? v.key : '') + (rimSprintLive() ? '|rim' : '');   /* v2.3.7021: Settings' Sprint changed to or from Button redraws it at once (card SPR part 2) */
+      var v = visibleSprintView(stateRef && stateRef.current);
+      var k = v ? v.key : '';
       if (k !== keyRef.current) {
         keyRef.current = k;
         setTick(function (x) { return (x + 1) % 1000000; });
@@ -138,7 +146,6 @@ export function SprintButton(props) {
     return function () { clearInterval(id); };
   }, [stateRef]);
 
-  var S = stateRef && stateRef.current;
   /* QA probe (house style: __btShieldBtn): what the button thinks, which a
      screenshot cannot say. */
   if (typeof window !== 'undefined') {
@@ -151,11 +158,9 @@ export function SprintButton(props) {
         stamina: s2 && s2.rpg ? s2.rpg.stamina : null };
     };
   }
-  var view = sprintButtonView(S);
+  usePadButtons(view && padLive() ? 'sprint' : null);
   if (!view) return null;
-  if (rimSprintLive()) return null;   /* v2.3.6545: the two buttons sprint from the stick's rim (`?rimsprint=0` gives the button back); the poll above still decides */
-
-  var anchor = padClear(isLandscape, sprintAnchor(isLandscape));   /* v2.3.6642: in the controller, over the right lobe's tier (Whirlwind's and Shield Bash's row), never in it */
+  var anchor = padAnchor('sprint', isLandscape, sprintAnchor(isLandscape));
   var size = anchor.size;
 
   var tap = function () {

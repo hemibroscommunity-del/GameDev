@@ -1,5 +1,7 @@
-/* v2.3.7175. One short performance per living -> defeated edge. The
-   material outlives its body, even when a remote corpse is reaped early. */
+/* v2.3.7175. One effect per living -> defeated edge. Loose particles
+   outlive a reaped corpse. Water follows the painted death frame. */
+import { waterFrames } from './elementAttackFx.js';
+import { beginSpill, stepSpill, endSpill } from './waterSpill.js';
 import { ImpactTiles } from './impactTiles.js';
 import { ELEMENTS } from '../data/elements.js';
 import { seedOfId } from '../game/elemWindup.js';
@@ -10,13 +12,13 @@ const clamp=x=>max(0,min(1,x));
 const ease=t=>1-(1-clamp(t))**3;
 const lands = { ember:'flame', verdant:'flora', frost:'frost', tidal:'water',
   hollows:'stone', thunder:'storm', mist:'venom', sky:'wind' };
-const tones = { flame:0xff7020, frost:0x9efaff, water:0x33caff, flora:0xb2ff56,
+const tones = { flame:0xff7020, frost:0x9efaff, flora:0xb2ff56,
   storm:0x9e56ff, venom:0x80fa15, wind:0xbbfff9, stone:0xeba95b, light:0xffdd75, dark:0x7725cc };
-const length = { water:1090, frost:820, flame:870, flora:1100, stone:830,
+const length = { frost:820, flame:870, flora:1100, stone:830,
   storm:620, venom:990, light:910, dark:800, wind:870 };
 export function deathMaterial(m, art) {
+  if (art?.id==='M000' || (!art && (m.archetype || m.type)==='blueSlime')) return 'water';
   if (Object.hasOwn(ELEMENTS,m.element)) return m.element;
-  if (art?.id==='M000' || (m.archetype || m.type)==='blueSlime') return 'water';
   const land=art?.land || m.home;
   return Object.hasOwn(lands,land) ? lands[land] : null;
 }
@@ -27,31 +29,7 @@ export function scatter(pool, kind, t, seed) {
   const put=(...args)=>pool.draw(...args);
   const lift=ease(t*3);
   const pop=max(0,1-t*3);
-  if (kind==='water') {
-    const spill=ease((t-.09)*2.15);
-    put('liquid',0,0,168*spill,56*spill,.83*fade);
-    for (let i=0;i<2;i++) {
-      const u=clamp((t-.12-i*.17)*1.8);
-      put('ring',0,-1,181*ease(u),55*ease(u),.98*(1-u),0,0xc5ffff);
-    }
-    // A sheet breaks at the chest. The crown collapses before the last
-    // heavy drops land. Each landing disturbs the surface independently.
-    const peak=sin(PI*clamp(t*1.91));
-    put('surf',0,-30*peak-22*pop,149*lift,94*peak,clamp((.54-t)*8));
-    for (let i=0;i<21;i++) {
-      const a=TAU*i/21+seed, r=rand(i), reach=51+69*r;
-      const u=t/(.38+.32*rand(i+3));
-      const x=cos(a)*reach, y=sin(a)*reach*.31;
-      if (u<1) {
-        const z=(1-u)*(39+u*(133+206*r));
-        put('drop',x*u,y*u-z,10+10*r,14+17*r,1,Math.atan2(x, 39+(2*u-1)*(133+206*r)));
-      } else if (u<1.36) {
-        const v=(u-1)/.36;
-        put('ring',x,y,34*ease(v),12*ease(v),1-v,0,0xbaffff);
-      }
-    }
-    return;
-  }
+  if (kind==='water') return; // painted directly on the actor
   if (kind==='dark') {
     const sink=1-ease(t*.97);
     put('void',0,-41,95*sin(PI*t),95*sin(PI*t),fade);
@@ -130,7 +108,9 @@ export function scatter(pool, kind, t, seed) {
 }
 
 export class ElementFalls {
-  constructor(layer) {
+  constructor(layer, water=waterFrames) {
+    this.water=water;
+    this.spills=[];
     this.layer=layer;
     this.slots=[];
     this.motion=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)');
@@ -141,9 +121,14 @@ export class ElementFalls {
     if (!kind) return;
     const x=d.x, y=d.y+(d._size||0), cam=S.camera;
     if (cam && S._viewW && (x<cam.x-150 || x>cam.x+S._viewW+150 || y<cam.y-150 || y>cam.y+S._viewH+150)) return;
+    if (this.spills.length + this.slots.reduce((n,p)=>n+Number(!!p.kind),0)>=6) return;
+    if (kind==='water') {
+      const spill=beginSpill(m,d,now,this.water());
+      if (spill) this.spills.push(spill);
+      return;
+    }
     let slot=this.slots.find(p=>!p.kind);
     if (!slot) {
-      if (this.slots.length>=6) return;
       slot=new ImpactTiles(this.layer,36,'element-death');
       this.slots.push(slot);
     }
@@ -152,6 +137,13 @@ export class ElementFalls {
     slot.kind=kind;slot.seed=(seedOfId(m.id)&255)/255*TAU;slot.at=now;
   }
   step(now) {
+    for(let i=this.spills.length-1;i>=0;i--) {
+      const spill=this.spills[i];
+      if (this.motion?.matches || !stepSpill(spill,now)) {
+        endSpill(spill);
+        this.spills.splice(i,1);
+      }
+    }
     for(const slot of this.slots) {
       if (!slot.kind) continue;
       const t=(now-slot.at)/length[slot.kind];
@@ -162,6 +154,8 @@ export class ElementFalls {
     }
   }
   clear() {
+    for (const spill of this.spills) endSpill(spill);
+    this.spills.length=0;
     for (const slot of this.slots) slot.box.destroy({children:true});
     this.slots.length=0;
   }

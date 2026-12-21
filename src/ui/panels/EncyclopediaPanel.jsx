@@ -1,18 +1,15 @@
 import React from 'react';
 import { Bestiary } from '../mobile/dash/Bestiary.jsx';
-import { ARCHETYPES, BLACKSMITH_TIERS, COLLISION_TABLE, COOKING_RECIPES, EFFECTIVENESS, ELEMENTS, FISHING_TIERS, MINING_TIERS, WOODCUTTING_TIERS, WOODWORKING_TIERS, ZONES, discoveredCollisions, discoveredMaterials, discoveredMonsters, visitedZones, dishFor } from '@/data/index.js';
+import { BLACKSMITH_TIERS, COLLISION_TABLE, COOKING_RECIPES, EFFECTIVENESS, ELEMENTS, FISHING_TIERS, MINING_TIERS, WOODCUTTING_TIERS, WOODWORKING_TIERS, ZONES, discoveredCollisions, discoveredMaterials, visitedZones, dishFor } from '@/data/index.js';
 import { gatherLadderLvl } from '@/data/lifeSkills.js';   /* v2.3.3038: the level a resource asks, not its tier */
-import { _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
+import { _slicedToArray } from '@/lib/babelHelpers.js';
 import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 /* ═══ EncyclopediaPanel — discovery compendium (monsters/materials/etc.) ═══ */
 /* v2.3.864: moved verbatim from BroTown.jsx's JSX tree (UI-panel
    decomposition; behavior-frozen). createElement subtree unchanged.
-   Notably reads NO rpgState/stateRef — discovery state comes from the
-   imported discoveredCollisions/discoveredMaterials/discoveredMonsters/
-   visitedZones selectors. 3 props (encyclopediaTab + setter +
-   setShowEncyclopedia). Data + babel imports verified real exports.
-   `_key$split2` babel temp hoisted to BroTown top; declared locally. */
+   Species totals use the same worker record as the dashboard. The other
+   tabs retain the collision, material and zone selectors. */
 /* v2.3.1232: Lantern Slate restyle (docs/LANTERN-SLATE-SPEC.md) —
    presentation only: same tabs, same discovery reads, same conditionals.
    Segmented 36px tabs, 11/600 uppercase section headers, recessed wells
@@ -143,7 +140,7 @@ export function EncyclopediaPanel(props) {
       marginBottom: 10,
       fontVariantNumeric: 'tabular-nums'
     }
-  }, discoveredMonsters.size, " creatures \xB7 ", discoveredCollisions.size, " collisions \xB7 ", discoveredMaterials.size, " materials \xB7 ", visitedZones.size, " zones"), /*#__PURE__*/React.createElement("div", {
+  }, Object.keys(props.stateRef?.current?._codex?.f || {}).length, " creatures \xB7 ", discoveredCollisions.size, " collisions \xB7 ", discoveredMaterials.size, " materials \xB7 ", visitedZones.size, " zones"), /*#__PURE__*/React.createElement("div", {
     /* v2.3.1235: batch-2 rollout — corrected well token + shared .ui-well
        shadow recipe on the segmented track. */
     style: {
@@ -181,121 +178,7 @@ export function EncyclopediaPanel(props) {
         transition: 'all 140ms cubic-bezier(.2,.8,.2,1)'
       }
     }, label);
-  })), encyclopediaTab === 'bestiary' && /*#__PURE__*/React.createElement("div", null, <Bestiary />, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      color: '#8D9B98',
-      marginBottom: 10,
-      fontVariantNumeric: 'tabular-nums'
-    }
-  }, "Kill monsters to discover entries. ", discoveredMonsters.size, "/", function () {
-    var t = 0;
-    Object.values(ZONES).forEach(function (z) {
-      if (z.spawns && z.spawns.length) z.spawns.forEach(function (s) {
-        return t++;
-      });
-    });
-    return t;
-  }()), /*#__PURE__*/React.createElement("div", {
-    style: Object.assign({}, LS_HEADER, {
-      marginBottom: 6
-    })
-  }, "Archetypes"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: 4,
-      marginBottom: 14
-    }
-  }, Object.entries(ARCHETYPES).map(function (_ref46) {
-    var _ref47 = _slicedToArray(_ref46, 2),
-      key = _ref47[0],
-      a = _ref47[1];
-    var anyDiscovered = _toConsumableArray(discoveredMonsters).some(function (k) {
-      return k.startsWith(key + ':');
-    });
-    return /*#__PURE__*/React.createElement("div", {
-      key: key,
-      style: lsChip(anyDiscovered, a.color)
-    }, anyDiscovered ? a.emoji : '❓', " ", anyDiscovered ? key : '???', anyDiscovered && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 11,
-        color: '#8D9B98',
-        marginLeft: 2
-      }
-    }, "HP\xD7", a.hpMult, " DMG\xD7", a.dmgMult, " SPD\xD7", a.spdMult));
-  })), Object.values(ZONES).filter(function (z) {
-    return z.spawns && z.spawns.length > 0;
-  }).map(function (zone) {
-    var _ELEMENTS$zone$elemen;
-    var zoneDiscovered = zone.spawns.filter(function (s) {
-      return discoveredMonsters.has(s.arch + ':' + zone.id);
-    });
-    var zoneEmojis = zone.enemyEmoji || {};
-    return /*#__PURE__*/React.createElement("div", {
-      key: zone.id,
-      style: {
-        marginBottom: 14
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        minHeight: 24,
-        marginBottom: 6
-      }
-    }, zone.element && /*#__PURE__*/React.createElement("span", {
-      style: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        background: (_ELEMENTS$zone$elemen = ELEMENTS[zone.element]) === null || _ELEMENTS$zone$elemen === void 0 ? void 0 : _ELEMENTS$zone$elemen.color,
-        display: 'inline-block',
-        flex: 'none'
-      }
-    }), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 13,
-        fontWeight: 600,
-        color: zone.element ? ELEMENTS[zone.element].color : '#F4F0E7'
-      }
-    }, zone.name), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 11,
-        fontWeight: 600,
-        color: '#8D9B98'
-      }
-    }, "Lv", zone.level[0], "-", zone.level[1]), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 11,
-        fontWeight: 600,
-        color: '#8D9B98',
-        marginLeft: 'auto',
-        fontVariantNumeric: 'tabular-nums'
-      }
-    }, zoneDiscovered.length, "/", zone.spawns.length)), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 4
-      }
-    }, zone.spawns.map(function (s, i) {
-      var found = discoveredMonsters.has(s.arch + ':' + zone.id);
-      var arch = ARCHETYPES[s.arch];
-      var emoji = zoneEmojis[s.arch] || (arch === null || arch === void 0 ? void 0 : arch.emoji) || '❓';
-      return /*#__PURE__*/React.createElement("div", {
-        key: i,
-        style: lsChip(found, (arch === null || arch === void 0 ? void 0 : arch.color) || '#B6C1BE')
-      }, found ? emoji : '❓', " ", found ? s.arch : '???', found && /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontSize: 11,
-          color: '#8D9B98',
-          marginLeft: 2
-        }
-      }, "\xD7", s.count));
-    })));
-  })), encyclopediaTab === 'codex' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  })), encyclopediaTab === 'bestiary' && <Bestiary S={props.stateRef?.current} />, encyclopediaTab === 'codex' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: Object.assign({}, LS_HEADER, {
       marginBottom: 6
     })

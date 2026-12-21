@@ -215,6 +215,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.unfoldBand(P);
     await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
     await P.page.waitForTimeout(1500);
+    const slots = await P.page.evaluate(() => {
+      const bag = document.querySelector('[data-gear-bag]');
+      const bounds = bag?.getBoundingClientRect();
+      if (!bounds) return null;
+      const squares = els => [...els].map(el => el.getBoundingClientRect());
+      const visible = squares(bag.querySelectorAll('[data-bag-key],[data-gear-slot-empty]'))
+        .filter(r => r.top >= bounds.top && r.bottom <= bounds.bottom && r.left >= bounds.left && r.right <= bounds.right);
+      const gear = squares(document.querySelectorAll('[data-gear-cell]'));
+      const count = document.querySelector('[data-gear-gold-badge]');
+      return {
+        bag: visible.length, gear: gear.length, scroll: bag.scrollHeight > bag.clientHeight,
+        slot: Math.min(...visible.concat(gear).map(r => Math.min(r.width, r.height))),
+        badge: count && parseFloat(getComputedStyle(count).fontSize),
+      };
+    });
+    rec.ok('390 px upright keeps all nine slots per grid, larger squares, a legible count and a scrollable bag',
+      !!slots && slots.bag === 9 && slots.gear === 9 && slots.scroll && slots.slot >= 39 && slots.badge >= 12, slots);
     let a = await look(P);
     rec.ok('the card opens on Info, Info and Skills one pill, Info lit gold ' + JSON.stringify(a.tabs),
       a.card === 'info' && a.pill && a.tabs.length === 2 && a.tabs[0].on && /gradient/.test(a.tabs[0].bg) && !a.tabs[1].on && a.tabs[1].bg === 'none', a.tabs);

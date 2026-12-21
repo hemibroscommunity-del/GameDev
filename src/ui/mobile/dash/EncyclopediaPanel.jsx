@@ -4,6 +4,7 @@ import { MonsterCodex } from './MonsterCodex.jsx';   /* v2.3.3209: the monster c
 import { takeCodexOpen, codexOpenWaiting } from '@/game/monsterCodex.js';   /* v2.3.3336: the NEW MONSTER card's tap */
 import { CodexPage } from './CodexPage.jsx';   /* v2.3.6693: the Codex under the new dashboard (card UI2-codex) */
 import { Bestiary, BestiaryDoor } from './Bestiary.jsx';
+import { bestiaryEntry } from '@/data/bestiary.js';
 import { ui2FrameOn } from '../ui2Frame.js';
 import { CodexGrid } from './CodexGrid.jsx';   /* v2.3.6938: the zero-scroll Codex, the owner's wireframe v9.5 (card OG part 18) */
 import { sw } from '@/game/switches.js';
@@ -119,7 +120,9 @@ const EncyclopediaWas = ({ getS }) => {
   const showTabs = lists.codex.length + lists.materials.length + lists.zones.length > 0;
   const cur = showTabs ? tab : 'monsters';
   const rows = cur === 'monsters' ? [] : lists[cur] || [];
-  if (tab === 'bestiary') return <Bestiary onClose={() => setTab('monsters')} />;
+  if (tab === 'bestiary' || bestiaryEntry(monster)) {
+    return <Bestiary key={monster} S={S} initialId={monster} onClose={() => { setMonster(null); setTab('monsters'); }} />;
+  }
 
   return (
     <div style={panelStyle}>

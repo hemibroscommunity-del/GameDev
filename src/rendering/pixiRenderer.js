@@ -3,6 +3,7 @@
  * Manages the PixiJS application and orchestrates all render systems.
  */
 import { createPixiApp } from './pixiApp.js';
+import { combatPoseReady } from './combatPose.js';
 import { lockBroStyle } from './newBro.js';
 import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's batches' id tables kept their size */
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
@@ -394,6 +395,7 @@ export async function initPixiRenderer(canvas) {
      rather than the body simply joining the sorted layer. */
   const entityRenderer = new EntityRenderer(layers.entities, layers.player, layers.monsterUi, layers.gestureFront, layers.gatherNodesFront, layers.foreground); /* v2.3.2655: + the near-camera layer */
   const effectsRenderer = new EffectsRenderer(layers);
+  entityRenderer.combatPoseReady = combatPoseReady.bind(null, effectsRenderer);
   /* v2.3.2712: time of day, the air, dust prints and blood (worldFx.js); the
      crumbling corpse needs the renderer to photograph the body it replaces. */
   const worldFx = new WorldFx(layers, app);

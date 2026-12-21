@@ -1,4 +1,5 @@
 import React from 'react';
+import './broInventory.css';
 import { COL, getState, qualityInk, QUALITY_LABEL, QUALITY_COLOR } from './common.js';
 import { getBagEntries } from './bagModel.js';
 import { BagTile, GEAR_SEL_RING, GEAR_SEL_BLUE, GEAR_SEL_TINT } from './InventoryPanel.jsx';
@@ -239,7 +240,7 @@ const Stars = ({ q }) => {
    diff, tone, old}); `cmp` true when the change is shown (a bag piece:
    against what you wear, a missing stat or an empty slot as 0, v2.3.4191);
    `w` the card's inner width, for the words */
-const StatPills = ({ rows, cmp, w, line, bar }) => {
+const StatPills = ({ rows, cmp, w, line, bar, phone }) => {
   const pw = Math.floor(((w || 120) - 4) / 2);
   const words = pw >= 78 ? PILL_WORD : PILL_SHORT;
   /* v2.3.7117 (card OG part 43, the owner's sideways mockup: "Defense 9 → 12" in green): the item bar's form, up
@@ -286,8 +287,14 @@ const StatPills = ({ rows, cmp, w, line, bar }) => {
       </div>
     );
   }
+  // Trade the inner padding for text on small screens. If the comparison
+  // needs a second line in both rows, keep the action and title fixed.
+  const snug = phone && (w < 116 || (cmp && rows.some(r => r.tone)));
+  const list = phone && w < 104 && rows.length > 2;
+  const layout = list ? { gridTemplateColumns: '1fr', gap: 1 } : { gridTemplateColumns: '1fr 1fr', gap: snug ? 1 : 3 };
   return (
-    <div data-gear-grid="" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3 }}>
+    <div data-gear-grid="" style={{ display: 'grid', ...layout,
+      ...(snug ? { gridAutoRows: 'max-content', overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' } : null) }}>
       {rows.slice(0, 4).map((r, i, all) => {
         const up = cmp && r.tone > 0, down = cmp && r.tone < 0;
         /* v2.3.4191, the owner: no "--" -- equal, or nothing to compare, shows nothing under the value */
@@ -298,21 +305,22 @@ const StatPills = ({ rows, cmp, w, line, bar }) => {
             style={{
               /* v2.3.4191: a lone pill (armour's one ARMOR) spans the row, so its word is whole */
               ...(all.length === 1 ? { gridColumn: '1 / -1' } : null),
-              minWidth: 0, boxSizing: 'border-box', padding: '1px 5px', borderRadius: 8,
-              background: COL.wellSoft, border: `1px solid ${COL.border}`,
-              display: 'flex', flexDirection: 'column', gap: 0, lineHeight: 1.1, overflow: 'hidden',
+              minWidth: 0, boxSizing: 'border-box', padding: snug ? '0 2px' : '1px 5px', borderRadius: snug ? 4 : 8,
+              background: COL.wellSoft, border: snug ? 'none' : `1px solid ${COL.border}`,
+              display: 'flex', flexDirection: 'column', gap: 0, lineHeight: snug ? 1 : 1.1, overflow: 'hidden',
+              ...(list ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', padding: 0 } : null),
             }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-              {PILL_ICON[r.k] && <img src={PILL_ICON[r.k]} alt="" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', flex: 'none', pointerEvents: 'none' }} />}
+              {!list && PILL_ICON[r.k] && <img src={PILL_ICON[r.k]} alt="" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', flex: 'none', pointerEvents: 'none' }} />}
               <span style={{ fontSize: FONT_MIN, fontWeight: 800, color: COL.muted, letterSpacing: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{words[r.k] || r.k}</span>
             </span>
             {/* v2.3.4191: the number and its change side by side where they
                 fit, the change under the number where they do not -- never
                 "2.. ▲ +27" (a gain beside a number cut it short) */}
             <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 3, rowGap: 0, minWidth: 0, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              <span data-gear-val="" style={{ flex: 'none', maxWidth: '100%', fontSize: 13, fontWeight: 800, color: COL.text, overflow: 'hidden' }}>{r.now != null ? r.now : r.v}</span>
+              <span data-gear-val="" style={{ flex: 'none', maxWidth: '100%', fontSize: list ? 12 : 13, fontWeight: 800, color: COL.text, overflow: 'hidden' }}>{r.now != null ? r.now : r.v}</span>
               {change && (
-                <span data-gear-diff={up ? 'up' : down ? 'down' : 'same'} style={{ flex: 'none', fontSize: FONT_MIN, fontWeight: 800, lineHeight: 1, color: up ? COL.xp : down ? COL.danger : COL.muted }}>{change}</span>
+                <span data-gear-diff={up ? 'up' : down ? 'down' : 'same'} style={{ flex: 'none', fontSize: FONT_MIN, fontWeight: 800, lineHeight: 1, color: up ? COL.xp : down ? COL.danger : COL.muted }}>{list ? r.diff : change}</span>
               )}
             </span>
           </div>
@@ -499,7 +507,7 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
           <span aria-hidden="true" style={{ fontSize: t * 0.46, lineHeight: 1, opacity: 0.25, filter: 'grayscale(1)', pointerEvents: 'none' }}>{'💎'}</span>
         )
       ) : (
-        <img src={pic} alt="" draggable={false} style={{ width: filled ? '94%' : '78%', height: filled ? '94%' : '78%', objectFit: 'contain', opacity: filled ? 1 : 0.3, pointerEvents: 'none' }} />
+        <img src={pic} alt="" draggable={false} style={{ width: filled ? 'var(--bro-art, 94%)' : '78%', height: filled ? 'var(--bro-art, 94%)' : '78%', objectFit: 'contain', opacity: filled ? 1 : 0.3, pointerEvents: 'none' }} />
       )}
     </div>
   );
@@ -596,10 +604,13 @@ const GearTab = ({ R: Rin, desk }) => {
      their order), and the card goes compact (shortCard below), so nothing is
      cut off, nothing scrolls, and the squares keep their one size. */
   const short = wide && !tight && (H - 2 * PAD - footH - 2 * PAD - 2 - HDR_H - 3 * G) / 3 < SQ_MIN;
-  /* the grids' gutters and their panels' padding: 3 px, 2 px in the
-     sideways column and the short band, where every pixel is wanted */
-  const gg = tight ? 1 : wide && !short ? G : 2, pp = tight ? 1 : wide && !short ? PAD : 2;
-  const rp = wide && !tight ? PAD : 1, rg = tight ? 1 : wide ? GAP : 2;   /* the root's padding and gaps, likewise */
+  // Spend the phone's nested margins on the two grids. Reserve the same
+  // centre width on every selection so the slots never jump under a tap.
+  const phone = ONE_BRO && wide && !short && W <= 480 && dashInspectBus.state.id == null;
+  const gg = tight ? 1 : phone ? 2 : wide && !short ? G : 2;
+  const pp = tight || phone ? 1 : wide && !short ? PAD : 2;
+  const rp = wide && !tight && !phone ? PAD : 1;
+  const rg = tight ? 1 : wide && !phone ? GAP : 2;
   const cols = short ? 9 : BAG_COLS, rows = short ? 1 : BAG_ROWS;
   const hdr = short ? 28 : HDR_H;   /* the filter row: 26 px controls in the short band */
   const side = (x) => cols * x + (cols - 1) * gg + 2 * pp + 2;
@@ -631,9 +642,12 @@ const GearTab = ({ R: Rin, desk }) => {
        for its 34 px squares out of the card), the card the rest */
     const inner = W - 2 * rp - 2 * rg;
     sideH = H - 2 * rp - footH;
-    const tW = Math.floor((inner - MID_MIN - 2 * (2 * gg + 2 * pp + 2)) / 6);
+    const mid = phone ? Math.max(100, Math.min(MID_MIN, Math.round(W / 3))) : MID_MIN;
+    const tW = Math.floor((inner - mid - 2 * (2 * gg + 2 * pp + 2)) / 6);
     const tH = Math.min(Math.floor((sideH - 2 * pp - 2 - hdr - gg - 2 * gg) / 3), Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 2 * gg) / 3));
-    t = Math.max(SQ_MIN, Math.min(tW, tH, 64));
+    // Keep a glimpse of the next row and room for the pet button.
+    const phoneH = Math.floor((sideH - 2 * pp - 2 - hdr - 3 * gg - 6) / 3);
+    t = Math.max(SQ_MIN, Math.min(tW, phone ? phoneH : tH, 64));
     broW = inner - 2 * side(t);
     broH = sideH;
     /* v2.3.4191: THREE EQUAL PANELS IN A WIDE BLOCK.  The squares are held by
@@ -687,12 +701,18 @@ const GearTab = ({ R: Rin, desk }) => {
   const filterWord = fid === 'all' ? 'All Items' : ((GEAR_FILTERS[fid] || {}).pill || 'Filter');
   const hdrW = side(t) - 2 * pp - 2;   /* the grid's own width: the head lines up with the squares */
   const coins = Number(R.coins || 0);
-  const roomy = hdrW >= 128;   /* room for the chevron beside the coins */
+  const roomy = hdrW >= (phone ? 138 : 128);   /* room for the chevron beside the coins */
+  const goldText = barNumber(coins, true, 10000);
+  const filtering = phone && fid !== 'all';
+  // The clear button shares this row with the filter and coins.
+  const compactFilter = filtering && hdrW < 120;
+  const goldW = phone && !compactFilter && goldText.length >= 4 ? 42 : hdr;
+  const filterSize = !phone || (filtering && hdrW < 112) ? 11 : hdrW < 120 || filtering ? 12 : 13;
   const inventory = (
     <div data-gear-pane="inv" style={panel({ width: sideW, height: sideH, flex: 'none', padding: `${pp}px ${pp + padX}px` })}>
       {/* the mockup's head -- "All Items" (or the filter on, with its ×) and
           the coins beside it */}
-      <div style={{ height: hdr, flex: 'none', display: 'flex', alignItems: 'center', gap: 3 }}>
+      <div style={{ height: hdr, flex: 'none', display: 'flex', alignItems: 'center', gap: compactFilter ? 0 : filtering ? 1 : 3 }}>
         {/* v2.3.7117: sideways with the side panels, the mockup's head: the bag's picture and "Inventory" */}
         {sideMode ? (
           <span data-gear-invhead="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, marginRight: 'auto', paddingLeft: 2, fontSize: 13, fontWeight: 800, color: COL.text, whiteSpace: 'nowrap' }}>
@@ -704,23 +724,23 @@ const GearTab = ({ R: Rin, desk }) => {
         <button type="button" data-gear-filter={fid} aria-expanded={st.menu} aria-label={'Filter: ' + filterWord}
           onClick={(e) => { e.stopPropagation(); gearTabBus.setMenu(!st.menu); }}
           style={{
-            flex: sideMode ? '0 1 150px' : '1 1 auto', minWidth: 0, height: hdr - 2, padding: '0 5px', borderRadius: 8,
+            flex: sideMode ? '0 1 150px' : '1 1 auto', minWidth: 0, height: hdr - 2, padding: filtering ? 0 : phone ? '0 2px' : '0 5px', borderRadius: 8,
             display: 'flex', alignItems: 'center', gap: 4,
             border: `1px solid ${fid === 'all' ? COL.borderStrong : COL.accent}`,
             background: fid === 'all' ? COL.wellSoft : COL.accentFill, color: COL.text,
-            fontFamily: 'inherit', fontSize: 11, fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation',
+            fontFamily: 'inherit', fontSize: filterSize, fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation',
             WebkitTapHighlightColor: 'transparent',
           }}>
           {/* with a filter on, its word needs the room: the gold edge says "filtered" */}
-          {(fid === 'all' || hdrW >= 150) && <Funnel size={12} color={fid === 'all' ? COL.text2 : COL.accent} />}
-          <span style={{ flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{filterWord}</span>
+          {(fid === 'all' || hdrW >= 150) && (!phone || hdrW >= 122) && <Funnel size={12} color={fid === 'all' ? COL.text2 : COL.accent} />}
+          <span style={{ flex: 1, minWidth: 0, textAlign: phone ? 'center' : 'left', whiteSpace: phone ? 'normal' : 'nowrap', lineHeight: phone ? 1.24 : undefined, overflow: 'hidden', textOverflow: 'ellipsis' }}>{filterWord}</span>
           {fid === 'all' && roomy && <Chevron size={11} color={COL.text2} up={st.menu} />}
         </button>
         {fid !== 'all' && (
           <button type="button" data-gear-filter-clear="" aria-label="Clear the filter"
             onClick={(e) => { e.stopPropagation(); gearTabBus.clearFilter(); }}
             style={{
-              flex: 'none', width: 26, height: hdr - 2, borderRadius: 8, padding: 0,
+              flex: 'none', width: compactFilter ? 22 : 26, height: hdr - 2, borderRadius: 8, padding: 0,
               border: `1px solid ${COL.accent}`, background: COL.accentFill, color: COL.text,
               fontFamily: 'inherit', fontSize: 14, fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation',
             }}>{'×'}</button>
@@ -735,7 +755,7 @@ const GearTab = ({ R: Rin, desk }) => {
           title={coins.toLocaleString() + ' coins'} aria-label={coins.toLocaleString() + ' coins'}
           onClick={(e) => { e.stopPropagation(); gearTabBus.tapGold(); }}
           style={{
-            flex: 'none', width: hdr, height: hdr - 2, boxSizing: 'border-box', position: 'relative', padding: 0,
+            flex: 'none', width: goldW, ...(compactFilter ? { '--count-size': '11px' } : null), height: hdr - 2, boxSizing: 'border-box', position: 'relative', padding: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
             touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontFamily: 'inherit',
             borderRadius: 8, border: `1px solid ${selGold ? GEAR_SEL_BLUE : COL.border}`, background: COL.wellSoft,
@@ -743,7 +763,7 @@ const GearTab = ({ R: Rin, desk }) => {
             ...(selGold ? { boxShadow: `0 0 0 2px ${GEAR_SEL_BLUE}` } : null),
           }}>
           <img src={coinArtFor(coins)} alt="" draggable={false} style={{ width: '88%', height: '88%', objectFit: 'contain', pointerEvents: 'none' }} />
-          <span className="bt-item-qty" data-gear-gold-badge="">{barNumber(coins, true, 10000)}</span>
+          <span className="bt-item-qty" data-gear-gold-badge="">{goldText}</span>
         </button>
       </div>
       {/* the bag */}
@@ -773,7 +793,9 @@ const GearTab = ({ R: Rin, desk }) => {
               return (
                 <BagTile key={bagKey + ':' + i} entry={e} selected={on}
                   onSelect={() => gearTabBus.tapBag(bagKey, e.kind === 'item' ? null : e.obj)}
-                  style={{ aspectRatio: 'auto', height: '100%' }} />
+                  style={{ aspectRatio: 'auto', height: '100%', ...(phone ? {
+                    '--count-size': (e.count >= 1000 ? (t < 40 ? 11 : 12) : t >= 42 ? 14 : 13) + 'px',
+                  } : null) }} />
               );
             })}
           </div>
@@ -804,7 +826,7 @@ const GearTab = ({ R: Rin, desk }) => {
           {say(SIDE_SAY, 'sidePanels.equipped')}
         </div>
       ) : (
-        <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
+        <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: phone ? 14 : 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
       )}
       {/* v2.3.6929 (card OG part 8), the owner: "move the 9 equipment slots down a little bit to them vertically
           centered in that space": with the Pet bar, the nine sit in the middle of the room between "Equipped" and
@@ -820,7 +842,7 @@ const GearTab = ({ R: Rin, desk }) => {
   );
 
   /* ═════ THE CARD ═════ */
-  const nameEl = (name, quality) => <FitName name={name} quality={quality} size={short ? 12 : 13} lines={short ? 1 : 2} />;
+  const nameEl = (name, quality) => <FitName name={name} quality={quality} size={short || (phone && iw < 100) ? 12 : phone ? 14 : 13} lines={short ? 1 : 2} />;
   /* one or two lines of plain words, never more (the card never scrolls) */
   const sentence = (txt, color) => (txt ? <FitInfo txt={txt} color={color} /> : null);   /* v2.3.4293: whole, wrapped (the old line clamp cut it) */
   /* the pick's picture in its frame */
@@ -832,7 +854,7 @@ const GearTab = ({ R: Rin, desk }) => {
      so it is a 28 px bevel there with 5 px of room -- a long name's end can sit under its corner */
   const cardXRoom = iw >= CARD_X_WIDE_AT;
   const cardX = cardXRoom ? 36 : 28;
-  const artPx = short ? 24 : (iw < 116 ? (linked0 ? 26 : 30) : 38);   /* v2.3.4273: 4 px back for the ✕ on a narrow card */
+  const artPx = phone ? 28 : short ? 24 : (iw < 116 ? (linked0 ? 26 : 30) : 38);   /* v2.3.4273: 4 px back for the ✕ on a narrow card */
   const art = (thumb, glyph, hidden) => (
     <div data-gear-art="" style={{
       width: artPx, height: artPx, flex: 'none', position: 'relative', boxSizing: 'border-box', borderRadius: 8,
@@ -864,17 +886,32 @@ const GearTab = ({ R: Rin, desk }) => {
      the count of a stack -- no "Copper · Greatsword" subtitle */
   const head = (pic, name, quality, opts) => {
     const o = opts || {};
+    const meta = (
+      <div data-gear-kind="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: phone ? 2 : 6, rowGap: 1, minWidth: 0, whiteSpace: phone ? 'normal' : 'nowrap', fontSize: phone ? 12 : FONT_MIN, fontWeight: 700, color: COL.muted, lineHeight: 1.2 }}>
+        {/* v2.3.4191: it wraps, never clips -- "Qty 12" beside the star was cut to "Qty 1" in a 390 phone's card */}
+        {o.hidden ? <span style={{ color: o.infoColor || COL.text2 }}>{o.info}</span> : o.noStars ? null : <Stars q={quality} />}
+        {o.qty > 1 && <span data-gear-qty={o.qty} style={{ color: COL.text, flex: phone ? '0 1 auto' : 'none' }}>Qty {o.qty}</span>}
+        {o.extra && <span style={{ wordBreak: phone ? 'break-all' : undefined, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.extra}</span>}
+      </div>
+    );
+    // A long name used to end under the close button. On upright phones
+    // give the title its own line, below the art, quantity and close.
+    // A very narrow card can fit four stars or the full quantity by
+    // leaving out the duplicate thumbnail. The item stays lit in the grid.
+    const besidePic = iw - artPx - cardX - 4;
+    const omitPic = besidePic < 12 * STAR_COUNT[quality] || (besidePic < 54 && (o.qty > 9 || o.extra || o.hidden));
+    if (phone) return (
+      <div style={{ flex: 'none', minWidth: 0 }}>
+        <div style={{ display: 'flex', gap: 4, minHeight: cardX, paddingRight: cardX, alignItems: 'center' }}>{omitPic ? null : pic}{meta}</div>
+        {nameEl(name, quality)}
+      </div>
+    );
     return (
       <div style={{ display: 'flex', gap: 6, alignItems: barOn ? 'center' : 'flex-start', minWidth: 0, flex: barOn ? '0 1 auto' : 'none', ...(barOn ? { maxWidth: '40%' } : linked0 ? { paddingRight: cardXRoom ? cardX + 4 : 5 } : null) }}>
         {pic}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {nameEl(name, quality)}
-          <div data-gear-kind="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 1, minWidth: 0, whiteSpace: 'nowrap', fontSize: FONT_MIN, fontWeight: 700, color: COL.muted, lineHeight: 1.2 }}>
-            {/* v2.3.4191: it wraps, never clips -- "Qty 12" beside the star was cut to "Qty 1" in a 390 phone's card */}
-            {o.hidden ? <span style={{ color: o.infoColor || COL.text2 }}>{o.info}</span> : o.noStars ? null : <Stars q={quality} />}
-            {o.qty > 1 && <span data-gear-qty={o.qty} style={{ color: COL.text, flex: 'none' }}>Qty {o.qty}</span>}
-            {o.extra && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.extra}</span>}
-          </div>
+          {meta}
         </div>
       </div>
     );
@@ -885,9 +922,9 @@ const GearTab = ({ R: Rin, desk }) => {
      short band (one row, ~66 px) has no room for it */
   const hardLine = (n) => (n == null ? null : (
     <div data-gear-hardness={n} aria-label={`Hardness ${n} of ${HARDNESS_MAX}`}
-      style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, whiteSpace: 'nowrap', fontSize: FONT_MIN, fontWeight: 800, color: COL.muted, lineHeight: 1 }}>
+      style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: phone && iw < 100 ? 2 : 4, minWidth: 0, whiteSpace: 'nowrap', fontSize: FONT_MIN, fontWeight: 800, color: COL.muted, lineHeight: 1 }}>
       <span>Hardness</span>
-      <span aria-hidden="true" style={{ flex: 1, minWidth: 20, display: 'flex', gap: 2 }}>
+      <span aria-hidden="true" style={{ flex: 1, minWidth: phone ? 10 : 20, display: 'flex', gap: phone && iw < 100 ? 1 : 2 }}>
         {Array.from({ length: HARDNESS_MAX }, (_, i) => (
           <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: i < n ? COL.accent : COL.border }} />
         ))}
@@ -1030,7 +1067,7 @@ const GearTab = ({ R: Rin, desk }) => {
   const barOn = sideMode && view === 'item';
   const itemBox = barOn
     ? { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 0, minWidth: 0, height: '100%' }
-    : { display: 'flex', flexDirection: 'column', gap: short ? 2 : 3, flex: 1, minHeight: 0 };
+    : { display: 'flex', flexDirection: 'column', gap: phone ? 1 : short ? 2 : 3, flex: 1, minHeight: 0 };
   let footer = null;
   let body;
   let moreList = [];
@@ -1056,7 +1093,7 @@ const GearTab = ({ R: Rin, desk }) => {
           <>
             {head(cellPic, ct.name, ct.quality)}
             {!short && hardLine(c.field ? hardOf(ct.item) : null)}
-            {ct.rows.length > 0 ? <StatPills rows={ct.rows} w={iw} line={short} bar={barOn} /> : sentence(SLOT_SENTENCE[selCell], null, short ? 1 : 2)}
+            {ct.rows.length > 0 ? <StatPills rows={ct.rows} w={iw} line={short} bar={barOn} phone={phone} /> : sentence(SLOT_SENTENCE[selCell], null, short ? 1 : 2)}
           </>
         ) : (
           <>
@@ -1145,7 +1182,7 @@ const GearTab = ({ R: Rin, desk }) => {
         })}
         {!short && hardLine(!hidden && selEntry.kind === 'stashWeapon' ? hardOf(o) : null)}
         {rows && rows.length > 0
-          ? <StatPills rows={rows} cmp w={iw} line={short} bar={barOn} />
+          ? <StatPills rows={rows} cmp w={iw} line={short} bar={barOn} phone={phone} />
           : hidden ? null : sentence(/^Quantity:/.test(card.info || '') ? null : card.info, card.infoColor, short ? 1 : 2)}
       </div>
     );
@@ -1238,7 +1275,7 @@ const GearTab = ({ R: Rin, desk }) => {
   );
 
   return (
-    <div ref={rootRef} className="bt-dashcols" data-gear-tab="" data-gear-layout={wide ? 'wide' : 'stack'}
+    <div ref={rootRef} className="bt-dashcols" data-gear-tab="" data-bro-phone={phone ? '' : undefined} data-gear-layout={wide ? 'wide' : 'stack'}
       /* v2.3.4353 (owner: "make the detail menu more obvious that it's a menu setting opened because you have
          something selected ... maybe blur everything else out until it's closed"): while a pick is open the rest
          of the tab is veiled (game.css [data-gear-veil]: the other cells dim, the picked cell and the card stay

@@ -32,6 +32,10 @@
 import { GameRoom } from '../src/index.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { CODEX, CODEX_KEY, normalizeCodex, codexCrossed } from '../src/codex.js';
+import { fieldSpecies } from '../src/fieldcombos.js';
+import { BESTIARY } from '../../src/data/bestiary.js';
+import { codexDropsFor } from '../../src/data/codexDrops.js';
+import { fieldRemains } from '../../src/data/remains.js';
 import { SHARD_MONSTER_DROP } from '../src/data.js';   /* §9 */
 
 function makeState() {
@@ -118,6 +122,8 @@ await flush();
     !!c && c.cx && c.cx.k === 'snowling' && c.cx.n === 1 && c.cx.n2 === 0, c);
   const s = stored('bp_cx_a');
   check('...and the first kill (a new fact) is written at once', !!s && s.v === CODEX.V && Array.isArray(s.k.snowling) && s.k.snowling[0] === 1, s);
+  check('the first kill includes the exact species and preserves the family',
+    c.cx.field === fieldSpecies(snow, A) && c.cx.kills === 1 && s.f[c.cx.field] === 1, c.cx);
 }
 
 // ── 3. COUNTING IS COALESCED ────────────────────────────────────────────────
@@ -200,6 +206,7 @@ const B = await join(wsB, 'bp_cx_b');
   const wsA2 = fakeWs('A2');
   await join(wsA2, 'bp_cx_a');
   const cs = last(wsA2, 'codex_state');
+  check('the exact species count survives a disconnect and rejoin', cs.f[fieldSpecies(snow, A)] === 6, cs.f);
   check('the next join sends it back: snowling 6, wisplet 1, lurkling 1, pebbling 2 (1 past 20)',
     cs && cs.k && cs.k.snowling[0] === 6 && cs.k.wisplet[0] === 1 && cs.k.lurkling[0] === 1 && cs.k.pebbling[0] === 2 && cs.k.pebbling[1] === 1, cs);
 }
@@ -277,12 +284,44 @@ const B = await join(wsB, 'bp_cx_b');
 
   const raw = JSON.parse('{"v":1,"k":{"snowling":[12,40],"gobling":["7","x"],"dragon":[9,9],"__proto__":[5,5],"mumling":[-3,0],"pebbling":[1e12,2]}}');
   const n = normalizeCodex(raw);
+  check('v1 saves keep their families without inventing species counts', !Object.keys(n.rec.f).length && n.rec.v === CODEX.V);
+  const fields = normalizeCodex({ v: CODEX.V, f: JSON.parse('{"M000":12,"M032":1e12,"M033":4,"M001":-1,"__proto__":4}') });
+  check('species counts are bounded and only known IDs survive', fields.rec.f.M000 === 12 && fields.rec.f.M032 === CODEX.MAX && Object.keys(fields.rec.f).length === 2);
   check('normalizeCodex: second-stage kills never more than the kind\'s', n.rec.k.snowling[0] === 12 && n.rec.k.snowling[1] === 12, n.rec.k);
   check('...numbers read as numbers, a bad one as none', n.rec.k.gobling[0] === 7 && n.rec.k.gobling[1] === 0, n.rec.k.gobling);
   check('...unknown kinds, __proto__ and negatives dropped', !('dragon' in n.rec.k) && !Object.prototype.hasOwnProperty.call(n.rec.k, '__proto__') && !('mumling' in n.rec.k), Object.keys(n.rec.k));
   check('...and a count clamped to MAX', n.rec.k.pebbling[0] === CODEX.MAX, n.rec.k.pebbling);
   check('normalizeCodex: nothing stored is an empty record, not locked', normalizeCodex(undefined).locked === false && Object.keys(normalizeCodex(undefined).rec.k).length === 0);
   check('CODEX: the nine kinds are the pets\' nine, and the one threshold is the first kill', CODEX.KINDS.length === 9 && JSON.stringify(CODEX.TIERS) === '[1]', { kinds: CODEX.KINDS, tiers: CODEX.TIERS });
+}
+
+// All recurring species share a family record with other species. A later
+// discovery must be saved immediately even if that family is already known.
+{
+  const ws = fakeWs('field');
+  const pid = 'bp_cx_field';
+  const ps = await join(ws, pid);
+  ps._quests = { tut_1: 'turnedIn' };
+  const seen = new Set();
+  for (const m of wheel) {
+    const id = fieldSpecies(m, ps);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const cx = room._codexOnKill(pid, m, Date.now());
+    check(id + ' is learned once, saved immediately and distinct from its family',
+      cx?.field === id && cx.kills === 1 && stored(pid)?.f?.[id] === 1 && stored(pid).k[cx.k][0] === cx.n);
+  }
+  check('every painted entry is discoverable', seen.size === BESTIARY.length && BESTIARY.every(e => seen.has(e.id)));
+  for (const entry of BESTIARY) {
+    const rem = fieldRemains(entry.id);
+    const table = codexDropsFor(entry.id, { shared: true, crack: true });
+    const row = table.find(r => r.id === 'remnant');
+    check(entry.name + ' has its own material, live shard odds and no raw gem or extra roll',
+      (rem ? row?.key === rem.key && row.chance === rem.chance && row.name === rem.name && row.icon === rem.icon && row.from == null : !row) &&
+      table.find(r => r.id === 'shard')?.chance === SHARD_MONSTER_DROP && !table.some(r => r.id === 'rawgem'));
+  }
+  check('Storm Eye never promises slime on the family card',
+    codexDropsFor('sparklet').find(r => r.id === 'remnant')?.key === fieldRemains('M022').key);
 }
 
 // ── 9. THE DROP TABLE'S ODDS ARE THE ONES ROLLED ────────────────────────────

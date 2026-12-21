@@ -32,6 +32,7 @@ import { useClock, useRoom } from '../sheet/CharacterPage.jsx';
 import { deskWideActive } from '../../deskWide.js';
 import { openCodexMonster } from './codexPageOpen.js';
 import { Bestiary, BestiaryDoor } from './Bestiary.jsx';
+import { bestiaryEntry } from '@/data/bestiary.js';
 import './codexUi2.css';
 
 const revOf = (S) => String(S && S._codex ? S._codex.rev : -1);
@@ -48,7 +49,8 @@ export function CodexPage({ getS }) {
   /* the NEW MONSTER card's tap: that monster's showcase, over the collection */
   useEffect(() => {
     const k = takeCodexOpen(getS());
-    if (k) openCodexMonster(k, getS);
+    if (bestiaryEntry(k)) setShelf(k);
+    else if (k) openCodexMonster(k, getS);
   });
   const S = getS();
   const view = codexView({ shelf, countsOf: (k) => codexCounts(S, k), freshOf: (k) => codexFresh(S, k) });
@@ -65,7 +67,7 @@ export function CodexPage({ getS }) {
   const px = big ? 72 : 48;
   return (
     <div ref={ref} className={ui2RootClass('u2-codex')} data-codex-root={view.shelf} data-codex-met={view.met} data-codex-side={side ? 1 : 0}>
-      {shelf === 'bestiary' ? <Bestiary onClose={() => pick('monsters')} /> : <Ui2Collection shelves={view.shelves} shelf={view.shelf} onShelf={pick} side={side} big={big}
+      {shelf === 'bestiary' || bestiaryEntry(shelf) ? <Bestiary key={shelf} S={S} initialId={shelf} onClose={() => pick('monsters')} /> : <Ui2Collection shelves={view.shelves} shelf={view.shelf} onShelf={pick} side={side} big={big}
         label={say(SAY, 'codexPages.shelvesAria')}
         head={view.cards.length ? (note || view.metWords) : null}>
         {view.cards.length ? <BestiaryDoor onClick={() => pick('bestiary')} /> : null}

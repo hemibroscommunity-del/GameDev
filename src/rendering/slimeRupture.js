@@ -8,12 +8,15 @@ import { showDeathFrame } from '../game/frameFoot.js';
 const SWELL = 7, SPRAY = 9, SPRAY_MS = 400, SIDE = 256;
 const BASE = 60 / 218; // the painted idle is about 60 world px before its parent scale
 const FOOT = 220, CENTRE = 130;
+// The spray's white core carries the warning's blue. This is the base
+// colour of the spray art, including on chips copied from that frame.
+const SPRAY_TINT = 0x66c4ed;
 
 function show(d, tex, exploding) {
   const body = d._spriteBody;
   if (exploding) showDeathFrame(body, tex);
   else if (body.texture !== tex) body.texture = tex;
-  body.tint = body._btBaseTint = 0xffffff;
+  body.tint = body._btBaseTint = exploding ? SPRAY_TINT : 0xffffff;
   body.visible = true;
   if (d._body) d._body.visible = false;
   if (d._emoji) d._emoji.visible = false;
@@ -50,8 +53,9 @@ export function drawSlimeRupture(m, d, now, active, frame) {
   if (m._paintedFinished) return true;
   const fired = m._burstPeakFrom || (m._burstUntil && (m._burstScale || 3.5) > 2);
   const painted = d?._wildArt?.id === 'M000';
-  // A painted starter can be defeated without a server fuse. Give it a
-  // small harmless pop, never the old painted strip's second 1600 ms wait.
+  // No fuse on a painted creature: use its own collapse, including the
+  // starter's painted water. The warning and charged blast remain a pair.
+  if (!fired && d?._wildPage) return false;
   const blue = (m.archetype || m.type) === 'blueSlime';
   if (!fired && !painted && !blue) return false;
   const key = m._slimeDeathStart ??= now;

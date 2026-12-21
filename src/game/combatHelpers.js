@@ -9,7 +9,7 @@
    verbatim. window._gameState / window._setLevelUpMsg stay as runtime lookups
    by design (they are wired up inside the BroTown component each render). */
 import { xpRequired, recalcDerived, BT_AUDIO, BLOCK_ARC_HALF, monsterBodyOffsetY, monsterTorsoY, bossSizeK /* v2.3.3556 */ } from '@/data/index.js';   /* v2.3.2845: + the torso a shot is aimed at, and the size it is drawn */
-import { hitMaterialOf, hitFxTintOf, isRemnantSkull } from '@/data/monsterVariants.js'; /* v2.3.2200: hit-feedback material table; v2.3.2233: remnant guard; v2.3.2844: goo in the drawn colour */
+import { localSkull, hitMaterialOf, hitFxTintOf, isRemnantSkull } from '@/data/monsterVariants.js'; /* v2.3.2200: hit-feedback material table; v2.3.2233: remnant guard; v2.3.2844: goo in the drawn colour */
 import { propMaterial, propSwingContact } from '@/data/worldProps.js';   /* v2.3.2730: what a prop is made of, and where a swing meets one */
 import { strikeWheelObject } from '@/game/wheelBreak.js';   /* v2.3.2995: the Wheel's objects take hits, break, and are mended */
 import { rollMonsterShard } from '@/data/shards.js';   /* v2.3.2233 */
@@ -629,15 +629,16 @@ export function dropLocalRemnantOnce(S, m) {
      edge (wsClient.js) were the two left.  Without it (an older worker, a
      zone the worker does not model): as before. */
   if (S._serverLoot) return false;
-  if (!isRemnantSkull(m.type)) return false;
   if (m._localRemnantDropped) return false;
+  const skull = localSkull(S, m);
+  if (!isRemnantSkull(skull)) return false;
   m._localRemnantDropped = true;
   S.groundLoot.push({
     x: m.x + (Math.random() - 0.5) * 12,
     y: m.y + (Math.random() - 0.5) * 12,
     coins: 0,
     xp: 0,
-    skull: m.type,
+    skull,
     skullEmoji: '\u{1F9B4}',
     ts: Date.now(),
     shard: rollMonsterShard(S.currentZone),

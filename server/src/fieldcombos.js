@@ -2,9 +2,8 @@
  * client's skin or request, determines the pattern. The mapping is checked
  * against every real spawn and the ordered field art in field-combos.test.
  * M000 keeps the existing spit and death burst. */
-const FIRST = Object.freeze({ verdant: 0, ember: 5, frost: 9, sky: 13,
-  hollows: 17, thunder: 21, tidal: 25, mist: 29 });
-const JOB = Object.freeze({ frost: 'tut_2', sky: 'tut_3', ember: 'tut_4' });
+import { fieldIndex } from '../../src/data/fieldIdentity.js';
+export { fieldSpecies } from '../../src/data/fieldIdentity.js';
 const WINDUP = Object.freeze([0,
   850, 950, 900, 1200, 900, 800, 1050, 1150,
   900, 950, 1100, 1000, 800, 950, 850, 1100,
@@ -14,20 +13,19 @@ const WINDUP = Object.freeze([0,
 // v2.3.7464: the same creature picks its first-stretch attack and its full
 // pattern by the same draw as paintedWild. Never use the player's skin.
 export function fieldNumber(m, player, firstStretch = false) {
-  const quests = player?._quests;
-  if (!m || m.boss || typeof m.id !== 'string' || !Object.hasOwn(FIRST, m.home)) return 0;
+  if (!m || m.boss || typeof m.id !== 'string') return 0;
   if (firstStretch) {
     // Starter meadow is all blue slimes. Named quest targets still use
     // their own tricks (e.g. burrowing snowmen) at every tier.
     if (m.tier >= 2 || m.home === 'verdant' || !m.id.startsWith('wm-' + m.home + '-') ||
         !/^\d+$/.test(m.id.slice(4 + m.home.length))) return 0;
   } else if (!(m.tier >= 2) || !m.id.startsWith('wm-' + m.home + '-t')) return 0;
-  const job = JOB[m.home];
-  if (job && (quests?.[job] === 'active' || quests?.[job] === 'complete')) return 0;
-  if (m.home === 'verdant' && quests?.tut_1 !== 'turnedIn') return 0;
-  let seed = 0;
-  for (let i = 0; i < m.id.length; i++) seed = (Math.imul(seed, 31) + m.id.charCodeAt(i)) >>> 0;
-  return FIRST[m.home] + (seed % (m.home === 'verdant' ? 5 : 4));
+  // Only the four Mayor states affect the visible target. Keep the
+  // worker's mutable quest map private to its owner.
+  const q = player?._quests;
+  return Math.max(0, fieldIndex(m, q && {
+    tut_1: q.tut_1, tut_2: q.tut_2, tut_3: q.tut_3, tut_4: q.tut_4,
+  }));
 }
 
 /* A beat is [impact ms, shape, ...]. Shapes are relative to the rounded

@@ -1,5 +1,7 @@
 /* Four white masks share one texture. A punch of light at the point of
  * contact, a blade edge, a splinter and a broken pressure wave. */
+import { motionReduced } from '../game/contactPunch.js';
+
 export function paintStrikeAtlas(c) {
   c.translate(64, 64);
   const halo = c.createRadialGradient(0, 0, 0, 0, 0, 62);
@@ -90,24 +92,29 @@ export function drawStrike(fx, b, t) {
   const turn = b.side || (Math.cos(b.ang) < 0 ? 1 : -1);
   const angle = sword ? b.ang + turn * 1.13 : b.ang;
   const u = t / STRIKE_LIFE, travel = 1 - (1 - u) ** 3;
-  const flash = 1 - t / .115;
+  // One coloured point. Never stack a second full-white burst over it.
+  // Reduced motion keeps the direction and removes the spray and expansion.
+  if (motionReduced()) {
+    fx.place(bolt ? 3 : sword ? 1 : 2, x, y, angle, 18, bolt ? 18 : 7, .34 * (1 - u), hue);
+    return;
+  }
+  const flash = 1 - t / .14;
   if (flash > 0) {
-    const size = (29 + 13 * Math.sin(flash * Math.PI)) * power;
-    fx.place(0, x, y, angle, size, size, flash, hue);
-    fx.place(0, x, y, angle + .39, size * .71, size * .66, Math.min(1, flash * 2));
+    const size = (16 + 7 * Math.sin(flash * Math.PI)) * power;
+    fx.place(0, x, y, angle, size, size, .48 * flash, hue);
   }
   if (bolt) {
     const diameter = (9 + travel * 44) * power;
-    fx.place(3, x, y, angle + travel * 1.2, diameter, diameter, 1 - u, hue);
+    fx.place(3, x, y, angle + travel * 1.2, diameter, diameter, .66 * (1 - u), hue);
   } else if (t < .155) {
     const fade = 1 - t / .155;
     const d = travel * (sword ? 12 : 8) * power;
     const cx = x + Math.cos(angle) * d, cy = y + Math.sin(angle) * d;
     const w = (sword ? 42 : 22) * (1 + travel * .52) * power;
     const h = (sword ? 16 : 8) * power * fade;
-    fx.place(sword ? 1 : 2, cx, cy, angle, w, h, fade, hue);
-    fx.place(sword ? 1 : 2, cx, cy, angle, w * .91, h * .42, Math.sqrt(fade));
+    fx.place(sword ? 1 : 2, cx, cy, angle, w, h, .74 * fade, hue);
   }
+  if (!t) return; // Let fragments separate before they become visible.
   const count = (bolt ? 6 : 4) + (b.crit ? 2 : 0);
   for (let i = 0; i < count; i++) {
     const step = (i + .5) / count;
@@ -115,6 +122,6 @@ export function drawStrike(fx, b, t) {
     const d = travel * (14 + ((i * 11 + b.id * 7) % 19)) * power;
     const length = (1 - u) * (i % 2 ? 9 : 15) * power;
     fx.place(2, x + Math.cos(a) * d, y + Math.sin(a) * d + 5 * u * u,
-      a, length, (1 - u) * 4 * power, 1 - u * u, i % 2 ? 0xfffceb : hue);
+      a, length, (1 - u) * 4 * power, Math.min(1, t / .035) * .7 * (1 - u * u), hue);
   }
 }

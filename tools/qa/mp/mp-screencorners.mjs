@@ -19,20 +19,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.enterWorld(P, 180000);
     await H.waitFor(P, (s) => s.currentZone === 'wheel' && !s._zoneLoading, Boolean, { timeout: 180000, label: 'BroTown' });
     stop = H.keepAlive(P);
-    await page.waitForFunction(() => window.__btWheelMini?.place && document.querySelector('[data-map-place]') && document.querySelector('.bt-pad-grip'));
+    await page.waitForFunction(() => window.__btWheelMini?.place && document.querySelector('[data-map-place]') && document.querySelector('.bt-pad-plate'));
     for (const [mode, change] of [['min', H.foldBand], ['open', H.unfoldBand]]) {
       const state = await change(P, { timeout: 15000 });
       const box = await page.evaluate(() => {
         const rect = (s) => document.querySelector(s).getBoundingClientRect();
-        const frame = rect('[data-hudframe]'), shell = rect('.bt-pad-shell'), grip = rect('.bt-pad-grip');
+        const frame = rect('[data-hudframe]'), shell = rect('.bt-pad-shell'), plate = rect('.bt-pad-plate');
         const m = window.__btWheelMini, p = window.__btWheelPlate;
         const hits = (x, y, s) => !!document.elementFromPoint(x, y)?.closest(s);
-        return { frame, m, p, grip, right: rect('.bt-pad-grip-right'), shell, seam: shell.bottom, band: rect('.bt-dashboard').top, dpr: devicePixelRatio,
+        return { frame, m, p, plate, shell, seam: shell.bottom, band: rect('.bt-dashboard').top, dpr: devicePixelRatio,
           bro: hits(34, frame.top + 38, '[data-hudframe]'),
           map: hits(m.left + 60, m.top + 50, '[data-world-map-open]'),
           place: hits(p.left + p.width / 2, p.top + 10, '[data-map-place]') };
       });
-      const { frame, m, p, grip, right, dpr } = box;
+      const { frame, m, p, plate, dpr } = box;
       rec.ok(mode + ' has one flush bar with matching top and bottom edges', state.now === mode &&
         frame.top === 59 && frame.left === 0 && frame.right === m.left && m.left + m.w === 430 &&
         frame.top === m.top && frame.height === m.h && m.h === 101 && m.w === 132, box);
@@ -51,21 +51,24 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }
       rec.ok(mode + ' paints continuous steel rails and a dark status area', holes === 0, { holes });
       const seam = Math.round(box.seam * dpr);
-      /* Border-image snaps the shell's left cut to a device pixel. Its
-         grip can extend a fraction beyond x=0. Check every visible
-         pixel at the edge, excluding the two bevels. */
-      const side = [];
-      for (const [x, edge] of [[0, grip], [pic.width - 1, right]]) {
-        for (let y = Math.ceil((edge.top + 12) * dpr); y <= seam - 9 * dpr; y++) {
-          const [r, g, b] = pic.at(x, y);
-          if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) side.push([x, y]);
-        }
+      /* The SVG has a rounded shoulder and one continuous dark outer
+         stroke. Check both straight sides and the bottom at device scale,
+         excluding the corner radii and antialiased outermost pixels. */
+      const gaps = [];
+      const rim = (x, y) => {
+        const [r, g, b] = pic.at(x, y);
+        if (Math.abs(r - 16) > 5 || Math.abs(g - 18) > 5 || Math.abs(b - 22) > 5) gaps.push([x, y, r, g, b]);
+      };
+      for (const x of [2, pic.width - 3]) {
+        for (let y = Math.ceil((plate.top + 24) * dpr); y <= seam - 6 * dpr; y++) rim(x, y);
       }
-      const tray = [3, pic.width - 4].map((i) => pic.at(i, seam + 6));
-      rec.ok(mode + ' has straight metal grips down to the dashboard and no gap at either end',
-        grip.left <= 0 && grip.left > -1 && Math.abs(grip.bottom - box.seam) < 0.5 && Math.abs(box.seam - box.band) < 0.5 &&
-        right.right >= 430 && right.right < 431 && right.top === box.shell.top && right.bottom === box.seam && side.length === 0 &&
-        tray.every(([r, g, b]) => b > g && g > r && b > 60), { grip, right, side: side.slice(0, 4), tray });
+      for (let x = 6 * dpr; x < pic.width - 6 * dpr; x++) rim(x, seam - 3);
+      const tray = [3, pic.width - 4].map(i => pic.at(i, seam + 6));
+      rec.ok(mode + ' closes both sides and the bottom of the controller against the dashboard',
+        plate.left === 0 && plate.right === 430 && plate.top === box.shell.top &&
+        Math.abs(plate.bottom - box.seam) < 0.5 && Math.abs(box.seam - box.band) < 0.5 &&
+        gaps.length === 0 && tray.every(([r, g, b]) => b > g && g > r && b > 60),
+        { plate, gaps: gaps.slice(0, 4), tray });
     }
     const toggle = page.locator('[data-hud-fold]');
     await page.touchscreen.tap(22, 59 + 85);

@@ -88,12 +88,15 @@ for (const weapon of ['arrow', 'sword', 'bolt']) {
     assert(rememberStrike(slot, { ...tip, weapon, elem }));
     const start = draw(drawStrike, slot, 0);
     assert(start.length && start.every(p => p.x === tip.ex && p.y === tip.contactY));
-    assert.equal(start[1].tint, 0xffffff, 'neutral white centre');
+    assert(start.every(p => p.tint !== 0xffffff && p.opacity <= .75), 'coloured contact only');
     assert.equal(draw(drawStrike, slot, -.001).length, 0);
     assert.equal(draw(drawStrike, slot, STRIKE_LIFE).length, 0);
     const hard = { ...slot, crit: true };
     assert(draw(drawStrike, hard, 0)[0].w > start[0].w);
-    for (let ms = 0; ms < 240; ms += 13) assert(draw(drawStrike, hard, ms / 1000).length <= 11);
+    for (let ms = 0; ms < 240; ms += 13) {
+      const points = draw(drawStrike, hard, ms / 1000);
+      assert(points.length <= 10 && points.every(p => p.tint !== 0xffffff && p.opacity <= .75));
+    }
   }
 }
 assert.equal(new Set(keys.map(elem => draw(drawStrike, { ...tip, elem }, 0)[0].tint)).size, 10);

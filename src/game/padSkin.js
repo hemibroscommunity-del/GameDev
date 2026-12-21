@@ -190,7 +190,10 @@ export function wellOf(name) {
  *  is the control's size with `?padskin=0`, kept for the record (a box is
  *  44 at least, never today's bigger one: the owner's "too large"). */
 export function padSpot(name, layout, today) {
-  const k = wellOf(name);
+  // The reference artwork has one mobility mark. The live controller
+  // has distinct wells for the board, charge and the optional sprint.
+  const k = layout?.tray && (name === 'skate' || name === 'charge' || name === 'sprint')
+    ? name : wellOf(name);
   if (!k || !layout || !layout.wells[k]) return null;
   const w = layout.wells[k];
   const size = Math.round(w.box.size);

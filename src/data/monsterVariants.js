@@ -1,3 +1,4 @@
+import { fieldRemains, fieldSkull } from './remains.js';
 import { ZONES } from './zones.js';
 
 /* ═══ MONSTER VARIANT REGISTRY ═══
@@ -894,8 +895,13 @@ export function usesClientSideMovement(monster) {
    actually spawns in MP where the local hit code never fires) and the
    loot-filter logic (persistence, magnetism, pickup delay). */
 export function isRemnantSkull(skull) {
-  return skull === 'fodder' || skull === 'snowman'
+  return skull === 'fodder' || skull === 'snowman' || !!fieldRemains(skull)
       || !!(skull && MONSTER_VARIANTS[skull]);
+}
+
+/* Only for local fights. Network piles carry their server-selected skull. */
+export function localSkull(S, monster) {
+  return S.currentZone === 'wheel' ? fieldSkull(monster, S.rpg, monster.type) : monster.type;
 }
 
 /* v2.3.1673: which inventory key a skull's remnants stack into.
@@ -913,6 +919,8 @@ export function isRemnantSkull(skull) {
  */
 export function remnantInvKey(skull) {
   if (!skull) return null;
+  const field = fieldRemains(skull);
+  if (field) return field.key;
   if (skull === 'fireGoblin') return 'fire-goblin-remnants';
   if (skull === 'mummy' || skull === 'skeleton') return 'skeleton-remnants';
   const base = (MONSTER_VARIANTS[skull] && MONSTER_VARIANTS[skull].baseArchetype) || skull;

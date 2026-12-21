@@ -104,8 +104,48 @@
 .bt-be-grid img { position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; }
 .bt-be-grid .bt-be-art { width: min(96px, 40cqh - 35px, 22cqw); }
 .bt-be-page { grid-template-columns: clamp(84px, 28%, 144px) minmax(0, 1fr); gap: 8px; }
-.bt-be-specimen .bt-be-art { width: min(116px, 25cqw, 46cqh); }
-.bt-be-specimen .bt-be-notes { min-height: clamp(28px, 20cqh, 44px); font-size: 12px; width: 100%; color: #ffe1a2; padding: 0; }
+.bt-be-count { position: absolute; top: 2px; left: 2px; padding: 2px 4px; border-radius: 4px; background: #102231eb; color: #ffd587; font-size: 11px; font-weight: 750; }
+/* Reserve the title, both controls (including the drop pager), gaps and border. */
+.bt-be-specimen .bt-be-art {
+  width: min(116px, 25cqw, 46cqh, max(20px, 100cqh - clamp(32px, 20cqh, 44px) - clamp(56px, 40cqh, 88px) - 13px));
+}
+.bt-be-specimen :is(.bt-be-notes, .bt-be-drops), .bt-be-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(28px, 20cqh, 44px);
+  flex: none;
+  font-size: 12px;
+  width: 100%;
+  padding: 0;
+}
+.bt-be-specimen .bt-be-drops { color: #ffe1a2; background: linear-gradient(#4a4230, #312b21); border-color: #876d3f; }
+.bt-be-pager { gap: 2px; font-variant-numeric: tabular-nums; }
+.bt-be-pager button { flex: 1; height: 100%; padding: 0; line-height: 1; font-size: 21px; color: #ffe1a2; }
+.bt-be-pager button:disabled { opacity: .4; }
+.bt-be-loot {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  min-height: 0;
+}
+.bt-be-loot .bt-be-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  background: #192f42;
+  border: 0;
+  border-radius: 5px;
+  text-align: left;
+  padding: 0 5px;
+  font-size: clamp(11px, 3.4cqw, 15px);
+  font-weight: 650;
+  line-height: 1.03;
+}
+.bt-be-loot button.bt-be-row:active { background: #254961; }
+.bt-be-row img { width: clamp(15px, 12cqh, 30px); height: clamp(15px, 12cqh, 30px); object-fit: contain; }
+.bt-be-row strong { color: #ffdb8d; font-variant-numeric: tabular-nums; max-width: 12ch; text-align: right; }
 .bt-be-copy {
   min-height: 0;
   overflow-y: auto;
@@ -140,10 +180,12 @@
   .bt-be-grid .bt-be-art { flex-shrink: 1; min-width: 0; width: min(35%, clamp(36px, 50cqh - 23px, 60px)); }
   .bt-be-grid img { display: none; }
   .bt-be-copy { font-size: 12px; line-height: 1.12; gap: 2px; }
-  .bt-be-specimen .bt-be-art { width: min(24cqw, max(48px, 40cqh)); }
+  .bt-be-loot .bt-be-row { padding: 0 3px; gap: 2px; font-size: 11px; }
+  .bt-be-row strong { max-width: 9ch; }
 }
 @container fieldbook (height < 132px) {
   .bt-be-copy { gap: 1px; padding: 0; }
+  .bt-be-loot .bt-be-row { line-height: .92; }
 }
 @container fieldbook (width < 360px) {
   .bt-be-bar { gap: 3px; }

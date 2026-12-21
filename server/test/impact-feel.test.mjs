@@ -14,8 +14,21 @@ assert.equal(swingElapsed(player,186),120);
 assert(swingElapsed(player,193)>120, 'cleave does not restart the hold');
 assert.equal(swingElapsed(player,300),300);
 assert.equal(swingElapsed({ swingTimer: 1200 },150),150);
-assert.equal(readImpact(a,1120).white,true);
-assert.equal(readImpact(a,1150).white,false);
+// Body hits may move the sprite, but never install a white-out filter.
+import { ImpactBodies } from '../../src/rendering/impactBody.js';
+const renderer = new ImpactBodies();
+for (const filters of [null, [{ name: 'already active' }]]) {
+  const body = { visible: true, x: 4, y: 7, position: { set(x, y) { body.x = x; body.y = y; } },
+    get filters() { return filters; }, set filters(value) { assert.fail('hit replaced a filter'); } };
+  const display = { _spriteBody: body, scale: { x: 1, y: 1 } };
+  for (let time = 1120; time < 1340; time += 8) {
+    renderer.pose(a, display, time);
+    if (time === 1216) assert(body.x > 7);
+    renderer.reset();
+    assert.equal(body.x, 4);
+    assert.equal(body.y, 7);
+  }
+}
 assert.equal(reactionElapsed(a,1188),0);
 assert(readImpact(a,1212).dx>3.5);
 assert.equal(readImpact(a,1212).dy,0);
@@ -43,4 +56,4 @@ for (const w of ['arrow','bolt','sword']) {
   assert(times.every((v,i)=>v>=0&&v<=400&&(!i||v>=times[i-1])));
   assert.equal(times[400],400);
 }
-console.log('PASS visual hitstop, independent targets, flash duration, directional recoil, no rewind, original end times');
+console.log('PASS visual hitstop, independent targets, no whitening, directional recoil, no rewind, original end times');

@@ -144,50 +144,18 @@ export function newBroSeatHood(s, sb, turn, mirror, nowTop, standTop, ds) {
   s.y = sb.y + (nowTop[1] - 128) * Math.abs(sb.scale.y) / ds;
   s.rotation = turn.turn * m;
 }
-/* ═══ v2.3.7165: A FACING'S OWN FRAME TIMES ═══
-   The owner, of running right: "Can you slow down east jog a bit just the
-   frame to frame not the run speed. Maybe quicker transition specifically
-   for just when heel strikes ground and transitions to next frame where
-   foot is flat too".  Only how long each drawn frame shows: his speed over
-   the ground is the move's, untouched (the loop still follows it, as every
-   facing's does: playerSprites jogCycle).  HEEL_SHARE is how long a frame a
-   boot lands on (RUN.FOOT_FRAMES, the heel strike) shows against an even
-   frame, the other frames sharing what it gives up.  West is east's mirror,
-   so it runs the same.
-   The loop: east's was made slower (900 ms, then 1100: "Slow down east
-   frame to frame by about 50%"), then the owner: "Just time the footsteps
-   of east consistently with the footsteps of south. Frames should be sped
-   up a bit. It's hard for me to eyeball it."  So every facing's footsteps
-   fall at south's pace: a loop is STEP_MS for each boot it lands
-   (RUN.FOOT_FRAMES), south's loop over its two.
-   Then, with running right's torso redrawn: "Actually just let each frame
-   progress at the same speed on east. I want to see what that feels like
-   now".  So no facing has a heel share (east's was 0.6): every frame shows
-   alike, the footsteps still at south's pace.  The shares stay (frameEnds)
-   for a facing given one again: a row here, e.g. `east: 0.6`.
-   v2.3.7166: then, after it landed: "I think east jog can be better by just
-   removing some frames from that run. It looks silly"; twelve frames cut to
-   eight, then nine, and the owner: "No the before looks better ... I think
-   the problem isn't with the animation I think it's with the speed it's set
-   per frame. Try slowing down east frame speed by 50%".  Its twelve frames
-   over two footsteps at south's pace each showed 62 ms, south's eight 92:
-   FRAME_SLOW makes a facing's every frame that many times as long (its
-   loop, so its footsteps too: his speed over the ground is still the
-   move's).  Running right, 1.5: each frame 92 ms, as south's. */
+/* Time the painted jog by footfalls, independently of the drawing count.
+   East and its west mirror have twelve drawings for the same two steps
+   as the other strips' eight. At base speed that gives them 61.5 ms per
+   drawing and the same 738 ms stride. playerSprites.jogCycle scales that
+   stride with ground speed. HEEL_SHARE can redistribute time within it. */
 const MIRROR = Object.freeze({ west: 'east', northwest: 'northeast', southeast: 'southwest' });
 const HEEL_SHARE = Object.freeze({});
-/** A facing's frames shown this many times as long (v2.3.7166: the owner's "slowing down east frame speed by 50%"). */
-export const FRAME_SLOW = Object.freeze({ east: 1.5 });
 const srcDir = (dir) => MIRROR[dir] || dir;
-/** A footstep's time at the walk, ms: south's (its loop over its landings). */
 export const STEP_MS = RUN.LOOP_MS / ((RUN.FOOT_FRAMES.south || [0, 0]).length || 2);
-
-/** A facing's loop at the walk, ms: a footstep's time for each boot it
- *  lands, so its footsteps fall at south's pace; times its FRAME_SLOW
- *  (v2.3.7166: running right and left, 1.5). */
 export const newBroLoopMs = (dir) => {
   const land = RUN.FOOT_FRAMES[srcDir(dir)];
-  return (land && land.length ? STEP_MS * land.length : RUN.LOOP_MS) * (FRAME_SLOW[srcDir(dir)] || 1);
+  return land && land.length ? STEP_MS * land.length : RUN.LOOP_MS;
 };
 
 /** Where each frame of a loop of `n` ends, a 0..1 share of the loop: the
@@ -237,7 +205,7 @@ export const NEWBRO_SCALE = RUN.SCALE;
 // the centre line without changing height, foot contact or the nameplate.
 export const profileWidth = (pose, dir) => NEWBRO && pose === 'jog' && srcDir(dir) === 'east' ? .9 : 1;
 export const usePaintedHead = (pose, display) => newBroDrawn(pose,display)
-  || (NEWBRO && (pose === 'fish' || pose === 'mine' || pose === 'pickup'));
+  || (NEWBRO && (pose === 'fish' || pose === 'mine' || pose === 'pickup' || pose === 'dodge'));
 export function newBroSize(pose, dir) {
   if (srcDir(dir) !== 'east') return 1;
   if (pose === 'swing') return 1.13;

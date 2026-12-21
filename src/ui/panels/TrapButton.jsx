@@ -204,7 +204,8 @@ export function TrapButton({ stateRef, isLandscape }) {
            its top 56 px over the band), as the doors' Enter prompt now stands
            (game.css html[data-wpill-shown]); raised over that prompt at a door.
            It was 24, and 76 at a door. */
-        bottom: 'calc(var(--sheet-h, var(--dash-h)) + ' + (raised ? 116 : 68) + 'px)',
+        bottom: fine ? 'calc(var(--sheet-h, var(--dash-h)) + ' + (raised ? 116 : 68) + 'px)'
+          : 'calc(var(--sheet-h, var(--dash-h)) + var(--bt-pad-height,112px) + 8px)',
         display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px 5px 6px',
         lineHeight: 1.1, textAlign: 'left', minHeight: 44,
         background: bg, color: fg, border: '1px solid ' + rim,

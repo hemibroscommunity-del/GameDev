@@ -221,6 +221,12 @@ self.onmessage = async (ev) => {
       const pr = await fetch(new URL(m.png, self.location.href).href);
       if (!pr.ok) throw new Error('picture ' + pr.status);
       const bytes = new Uint8Array(await pr.arrayBuffer());
+      if (m.pictureOnly) {
+        // A field page with palette rendering off goes straight to the
+        // browser's image decoder after its 256 colours are set.
+        self.postMessage({ id: m.id, ok: true, png: bytes }, [bytes.buffer]);
+        return;
+      }
       const dec = await decodePng8(bytes, undefined, 4);
       if (!dec) throw new Error('not a palette PNG');
       const townRow = numberTownPlot(m.png, dec);   /* v2.3.7195: before the shape */

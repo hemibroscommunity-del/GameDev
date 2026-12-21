@@ -48,7 +48,7 @@
 /* relative, plain data only: the server's drop-lines suite imports this */
 import { codexDropsFor } from '../data/codexDrops.js';
 import { petKindOfMonster } from '../data/trapping.js';
-import { remainsName } from '../data/remains.js';
+import { fieldRemains, remainsName } from '../data/remains.js';
 import { shardByKey } from '../data/shards.js';
 import { coinArtFor } from './coinArt.js';   /* v2.3.3734 */
 import { QUALITY_COLOR } from '../ui/mobile/dash/common.js';   /* v2.3.3746: the gear's grade colours, the armour's own (no imports there) */
@@ -139,7 +139,10 @@ export function monsterIdOfLoot(lootId) {
  *  blow's drop, `kind` the monster's codex kind.  A drop the kind's codex
  *  table does not list shows nothing: never a wrong name. */
 export function linesFor(kind, pile, rh) {
-  const rows = kind ? codexDropsFor(kind, { crack: true }) : null;
+  // A family can have many species, each leaving a different item.
+  // The pile owns the identity even if its credit has not arrived yet.
+  const field = fieldRemains(pile?.skull);
+  const rows = kind || field ? codexDropsFor(field ? pile.skull : kind, { crack: true }) : null;
   const rowOf = (id) => (rows ? rows.find((r) => r.id === id) || null : null);
   const lines = [];
   const add = (id, qty, mystery, name, fallback) => {
@@ -156,7 +159,7 @@ export function linesFor(kind, pile, rh) {
   };
   if (pile) {
     if (pile.coins > 0) add('gold', pile.coins, false, 'Coins');
-    if (pile.skull) add('remnant', 1, false, remainsName(pile.skull));
+    if (pile.skull) add('remnant', 1, false, field?.name || remainsName(pile.skull), field);
     if (pile.shard) {
       const sh = shardByKey(pile.shard);
       add('shard', 1, false, sh ? sh.label : null, { name: 'Shard', chance: 0.1 });

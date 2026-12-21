@@ -43,10 +43,10 @@
  *
  * The probe: window.__btPalette() counts these as livefarm.
  */
-import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
+import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, ImageSource, loadTextures } from 'pixi.js';
 import { paletteOn, makePaletteSource, isPaletteSource, makePaletteSourceOnRow, takePaletteRow, givePaletteRow } from './paletteTex.js';
 import { whenPaletteDecided, queueSourcePack } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do; v2.3.7199: + queueSourcePack */
-import { applyFieldMaterial } from './fieldMaterials.js';
+import { applyFieldMaterial, paintFieldPng } from './fieldMaterials.js';
 import { sw } from '../game/switches.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
 import { isDungeonFloorPath } from './floorNumbers.js';   /* v2.3.6977: a Wheel dungeon's floor swatch (card LIT, PR 16) */   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
@@ -107,12 +107,12 @@ const LIT_FLOORS = !sw('litfx');
 /** What this reads for `url` -- { file, opaque } -- or null: not one of the
  *  farm's or the trees', or pictures are not drawn as numbers here. */
 export function paletteFileFor(url) {
-  if (!paletteOn()) return null;
   const { query } = split(url);
   const p = pathOf(url);
   // Field poses use frame rectangles only. Compress each heading's 648 KiB
   // of indices once on the GPU. The packer skips retired pages.
-  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true, pack: true };
+  if (/^\/sprites\/field\/M[0-9]{3}-[A-Z]+-[a-f0-9]{10}\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'page', field: true, pack: true, pictureOnly: !paletteOn() };
+  if (!paletteOn()) return null;
   if (/^\/sprites\/fx\/matter\/[a-z]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
@@ -160,7 +160,7 @@ function restIdle() {
   if (_idle) clearTimeout(_idle);
   _idle = setTimeout(() => { _idle = 0; if (!_wait.size) stop(); }, IDLE_MS);
 }
-function readPng8(file, shape, field, keepPng) {
+function readPng8(file, shape, field, keepPng, pictureOnly) {
   const w = worker();
   if (!w) return Promise.resolve(null);
   if (_idle) { clearTimeout(_idle); _idle = 0; }
@@ -175,7 +175,7 @@ function readPng8(file, shape, field, keepPng) {
       reject(new Error('field page timed out'));
     }, 8000);
     _wait.set(id, (message) => { if (field) clearTimeout(timer); resolve(message); });
-    try { w.postMessage({ id, png: file, shape: shape || null, keepPng }); }
+    try { w.postMessage({ id, png: file, shape: shape || null, keepPng, pictureOnly }); }
     catch (e) {
       if (field) clearTimeout(timer);
       _wait.delete(id);
@@ -252,9 +252,9 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field, want.pack) : null;
-    if (want?.field && m?.ok) applyFieldMaterial(want.file, m.rgb, m.alpha);
-    const src = m && m.ok ? pictureSource(m.townRow, {
+    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file), want.field, want.pack, want.pictureOnly) : null;
+    if (want?.field && m?.ok && !want.pictureOnly) applyFieldMaterial(want.file, m.rgb, m.alpha);
+    const src = m && m.ok && !want.pictureOnly ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
       label: String(url), autoGarbageCollect: true, shapeRows: m.shapeRows || 0,
@@ -264,6 +264,17 @@ export const paletteLoadParser = {
     if (!src) {
       /* not a palette PNG, did not read, or no atlas row: the picture, as before */
       stats.asPictures++;
+      // Keep the same colours when the palette atlas is full or disabled.
+      // The worker already owns the compressed bytes, so a healthy page
+      // gets one request and the same lifetime as any other picture.
+      if (want?.field && m?.png && typeof createImageBitmap === 'function' && paintFieldPng(want.file, m.png)) {
+        try {
+          const bitmap = await createImageBitmap(new Blob([m.png], { type: 'image/png' }));
+          const image = new ImageSource({ resource: bitmap, alphaMode: 'premultiply-alpha-on-upload' });
+          image.once('destroy', () => bitmap.close());
+          return textureOf(image, loader, String(url), bitmap.width, bitmap.height);
+        } catch { /* If bitmap decoding is unavailable, Pixi can still use an image. */ }
+      }
       return loadTextures.load(url, asset, loader);
     }
     if (want.pack && queueSourcePack(src) && m.png) {

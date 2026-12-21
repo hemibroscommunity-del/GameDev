@@ -159,3 +159,8 @@ export const BESTIARY = Object.freeze(FIELD_ART.map(({ id, name, land }) => {
   const weakness = EFFECTIVENESS.find(([, target]) => target === element)?.[0];
   return Object.freeze({ id, name, land, element, weakness, deathBurst: land === 'verdant', ...pages[id] });
 }));
+
+const byId = new Map(BESTIARY.map(entry => [entry.id, entry]));
+export function bestiaryEntry(id) {
+  return byId.get(id) || null;
+}

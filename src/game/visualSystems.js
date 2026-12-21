@@ -467,7 +467,8 @@ export function updateVisualSystems(S) {
                   if (_rpK > 0.02) propImpactSound(_rpId, 0.22 * _rpK);   /* someone else's shot: quieter than your own */
                 }
                 if (rp.isStaff) {
-                  orbCrashFx(S, _rpMx, _rpY, rp.isSpecial ? '#f5c542' : '#a78bfa');
+                  orbCrashFx(S, _rpMx, _rpY, rp.isSpecial ? '#f5c542' : '#a78bfa',
+                    { elem: rp._projElem, big: !!rp.big, vdx: rp._fxResX, vdy: rp._fxResY });
                   /* v2.3.2995: its mark, as yours leaves one (a peer's bolt
                      carries no element here: a plain burn) */
                   if (_rpW && !_rpW.broke && _rpFace !== 'n') {

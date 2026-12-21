@@ -100,11 +100,7 @@ import { bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 import { stashGive, stashTake, stashSet } from './stash.js';   /* v2.3.5281: the stashes' door (card R PR 2) */
 import { xferAuctionSale } from './xfer.js';   /* v2.3.5293: a sale's ledger row (card R PR 17; `xferescrow`, OFF by default) */
 
-/* v2.3.3525: the four remains keys in words (the game's src/data/remains.js) */
-const REMAINS_WORDS = Object.freeze({
-  'snowman': 'Snowman Remains', 'slime-remnants': 'Slime Remains',
-  'skeleton-remnants': 'Skeleton Remains', 'fire-goblin-remnants': 'Fire Goblin Remains',
-});
+import { REMAINS_NAMES as REMAINS_WORDS } from '../../src/data/remains.js';
 /* v2.3.2531: gear listings live in storegear.js and every gear behaviour
    is a METHOD on the room, so this module imports nothing from it at all
    (v2.3.2551 dropped the last import, `isGearField`, when the duplicate

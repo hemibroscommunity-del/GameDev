@@ -6,7 +6,7 @@
 export const SAY = Object.freeze({
   /* the four folder tabs (the wireframe's Monsters | NPCs | Gather | Items; the game calls its
      NPCs townsfolk) */
-  'codexGrid.tabMonsters': 'Monsters',
+  'codexGrid.tabMonsters': 'Families',
   'codexGrid.tabFolk': 'Townsfolk',
   'codexGrid.tabGather': 'Gather',
   'codexGrid.tabItems': 'Items',

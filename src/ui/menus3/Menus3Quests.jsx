@@ -273,7 +273,9 @@ function QuestOne({ R, getS, qid }) {
   const tracked = trackedQuestId();
   const j = journeyToNow(page, q.desc);
   const acts = questActions(page, tracked);
-  const links = questLinks(q, page, CODEX_REMNANTS, codexKnown);
+  // Keep the Mayor's remains jobs on the four species he names.
+  const named = Object.fromEntries(['dewdrop', 'snowling', 'mumling', 'gobling'].map(k => [k, CODEX_REMNANTS[k]]));
+  const links = questLinks(q, page, named, codexKnown);
   const key = q.need && typeof q.need.key === 'string' ? q.need.key : null;
   const pic = key && thumbFor(key) ? { key, src: thumbFor(key) } : null;
   useEffect(() => {

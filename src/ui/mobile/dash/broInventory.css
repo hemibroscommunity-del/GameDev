@@ -1,0 +1,10 @@
+/* The Bro tab shares its tiles with the shop and trade windows. Only the
+   phone's two fixed grids use the extra room inside their frames. */
+[data-bro-phone] { --bro-art: 100%; }
+[data-bro-phone] [data-gear-pane="inv"] .bt-item-qty {
+  right: 0; bottom: 0; min-width: 17px; padding: 0 2px;
+  height: calc(var(--count-size, 12px) + 5px);
+  font-size: var(--count-size, 12px); font-weight: 800;
+  background: #08131ff2; color: #fff; border-radius: 6px 2px 5px 2px;
+  border-color: #69839a;
+}

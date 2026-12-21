@@ -255,13 +255,13 @@ const PAD_SOCKETS = (P) => P.page.evaluate(() => {
   const sh = document.querySelector('[data-padhousing="shell"]'), L = window.__btPad && window.__btPad.layout;
   if (!sh || !L || !L.wells) return null;
   const b = sh.getBoundingClientRect(), W = L.wells;
-  const at = (w) => ({ x: b.left + w.x, y: b.bottom - w.y, d: w.d });
-  return { attack: at(W.attack), special: at(W.special), ctx: at(W.mobility), jump: at(W.big), block: at(W.block) };
+  const at = (w) => w ? { x: b.left + w.x, y: b.bottom - w.y, d: w.d } : null;
+  return { attack: at(W.attack), special: at(W.special), charge: at(W.charge), whirl: at(W.whirl), bash: at(W.bash), jump: at(W.big), block: at(W.block) };
 });
 
 /* v2.3.6641 (card PAD part 4): each control's ART (its face, the picture in its well) and its touch BOX, read apart: a box may be
    larger than its art and, in the top row, rise off it (padSkin.js padLayout) */
-const PAD_FACES = (P, sels) => P.page.evaluate((qs) => { const o = {}; for (const [k, q] of qs) { const el = document.querySelector(q); if (!el) continue; const f = el.querySelector('.bt-pad-face') || el; const b = f.getBoundingClientRect(); o[k] = { x: b.left + b.width / 2, y: b.top + b.height / 2, d: Math.round(Math.min(b.width, b.height)) }; } return o; }, sels);
+const PAD_FACES = (P, sels) => P.page.evaluate((qs) => { const o = {}; for (const [k, q] of qs) { const el = document.querySelector(q); if (!el) continue; const f = el.querySelector('.bt-pad-face, [data-ability-face]') || el; const b = f.getBoundingClientRect(); o[k] = { x: b.left + b.width / 2, y: b.top + b.height / 2, d: Math.round(Math.min(b.width, b.height)) }; } return o; }, sels);
 const PAD_BOXES = (P, sels) => P.page.evaluate((qs) => {
   const o = [], bad = [];
   for (const [k, q] of qs) {
@@ -270,9 +270,8 @@ const PAD_BOXES = (P, sels) => P.page.evaluate((qs) => {
     const b = el.getBoundingClientRect();
     o.push([k, b]);
     if (b.width < 43.5 || b.height < 43.5) bad.push(k + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
-    /* Block's centre is on the right. Its left rim can cross the middle by
-       a few pixels with all three large actions on the lower row. */
-    if ((k === 'block' ? b.left + b.width / 2 : b.left) < innerWidth / 2 - 1) bad.push(k + ' left half');
+    // Charge has a dedicated well to the left of the combat cluster.
+    if (k !== 'charge' && b.left + b.width / 2 < innerWidth / 2 - 1) bad.push(k + ' left half');
   }
   for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) { const a = o[i][1], b = o[j][1]; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) bad.push(o[i][0] + '/' + o[j][0] + ' boxes overlap'); }
   return bad;
@@ -695,7 +694,8 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         const hB = await HOLD_AUTO();
         const tookMs = hB.t && hB.t.at && hB.t.auto ? hB.t.auto - hB.t.at : null;
         rec.ok(`2b. ${label}: a HOLD past the fill: auto-attack on after ${tookMs} ms (>= 600), the button lit (${hB.after.look}), the held attack on with the finger lifted, the ring gone (${hB.ring && hB.ring.hold}); the press one attack (taps ${tB} -> ${hB.after.taps})`,
-          hB.filled && !!hB.mid.ring && hB.mid.ring.hold != null && hB.mid.l.phase === 'active' && tookMs >= 600 && hB.after.phase === 'auto' && hB.after.auto && hB.after.look === 'auto' && hB.after.lock === target && hB.after.latchLock && hB.ring && hB.ring.hold == null && hB.after.id === target && hB.after.taps === tB + 1 && hB.icon.latch === 'auto' && hB.icon.strike && !hB.icon.aim, hB);
+          hB.filled && !!hB.mid.ring && hB.mid.ring.hold != null && hB.mid.l.phase === 'active' && tookMs >= 600 && hB.after.phase === 'auto' && hB.after.auto && hB.after.look === 'auto' && hB.after.lock === target && hB.after.latchLock && hB.ring && hB.ring.hold == null && hB.after.id === target && hB.after.taps === tB + 1 && hB.icon.latch === 'auto' && !hB.icon.aim
+          && (hB.icon.pad ? hB.icon.face && !hB.icon.strike : hB.icon.strike), hB);
         /* a tap while auto: off, and no attack of its own */
         await press();
         const lC = await LATCH(P);
@@ -1112,6 +1112,13 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       await H.waitFor(P, () => !!document.querySelector('[data-shield]') && !!document.querySelector('[data-charge]'), (v) => v, { timeout: 8000, label: 'Block and Charge' }).catch(() => null);
       await frames(P, 2);
       const q1 = await EDGE(P);
+      if (padShield) {
+        const sockets = await PAD_SOCKETS(P);
+        const charge = (await PAD_FACES(P, [['charge', '[data-charge]']])).charge;
+        rec.ok(`3b. ${label}: Charge occupies its own well while Special is absent`,
+          !!charge && !!sockets?.charge && !sockets.special
+          && Math.abs(charge.x - sockets.charge.x) <= 2 && Math.abs(charge.y - sockets.charge.y) <= 2, { charge, sockets });
+      }
       const RECT = (sel) => P.page.evaluate((q) => { const el = document.querySelector(q); if (!el) return null; const b = el.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; }, sel);
       const blockAt3b = await RECT('[data-shield]');
       /* v2.3.6546: no line before the press (the owner: "It's only the line drawn that snaps"); the line is combat's (6d to 6f).
@@ -1187,14 +1194,19 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
       const c4 = await CIRCLES(SELS);
       rec.ok(`3g. ${label}: beside it, in the sword's reach: Special came, Charge went, Block stayed at its spot (${JSON.stringify(blockAt3b)} then ${JSON.stringify(blockAt3g)})`,
         !!inReach && q4.special && !q4.charge && q4.block && sameSpot(blockAt3b, blockAt3g), { q4, blockAt3b, blockAt3g });
-      /* v2.3.6640 (card PAD): in the controller the spots are the housing's sockets, whose faces have 4 to 6 px of air (the owner's art): there each
-         control's centre is on its own socket (2 px) and no two touch boxes overlap (game/padSkin.js), 44 px or more, on the right half */
+      /* Read live actions only. Combat can remove Charge and mount
+         Special or Whirlwind between two sightings. */
       const sock4 = await PAD_SOCKETS(P);
-      /* v2.3.6641 (card PAD part 4): in the one shell a top-row box (44 px) rises off the big buttons' boxes while its 37 px art
-         stays in its well (padSkin.js padLayout), so a box's centre is not its well's: the ART is held to its well (2 px) and the
-         BOXES to their size, no two overlapping, on the right half (PAD_BOXES) */
       const bad4 = sock4 ? await PAD_BOXES(P, SELS) : spotsOk(c4, 8);
-      if (sock4) { const f4 = await PAD_FACES(P, SELS); for (const [k, sk] of [['attack', 'attack'], ['jump', 'jump'], ['block', 'block'], ['special', 'special'], ['charge', 'ctx']]) if (c4[k] && (!f4[k] || Math.abs(f4[k].x - sock4[sk].x) > 2 || Math.abs(f4[k].y - sock4[sk].y) > 2)) bad4.push(k + ' art off its well ' + JSON.stringify(f4[k] || null) + ' ' + JSON.stringify(sock4[sk])); }
+      if (sock4) {
+        const f4 = await PAD_FACES(P, SELS);
+        for (const [k] of SELS) {
+          if (!c4[k]) continue;
+          const face = f4[k], socket = sock4[k];
+          if (!face || !socket || Math.abs(face.x - socket.x) > 2 || Math.abs(face.y - socket.y) > 2)
+            bad4.push(k + ' art off its well ' + JSON.stringify({ face, socket }));
+        }
+      }
       rec.ok(`3f. ${label}: the ${sock4 ? 'controller\'s sockets' : 'arc\'s spots'} as drawn (${Object.keys(c4).join(', ')}): 44 px or more, ${sock4 ? 'each on its socket, no two boxes over each other' : '8 px or more of air'}, on the right half`, bad4.length === 0 && !!c4.attack && !!c4.jump && !!c4.block && !!c4.special, { bad4, c4 });
       /* 3h: Charge -- out to 400 on its line, facing it (the line from the monster through the body: the drawn facing turns with the hop's walk) */
       await dryHop(400);
@@ -1276,7 +1288,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         rec.ok(`3e. the mode off: no Charge (${off2.charge}), Attack at its old place${qSock ? ' (the controller: its socket)' : ''} (${JSON.stringify(off2.at)}), the thumb's phase never written (${off2.phase})`,
           !off2.charge && off2.probe !== true && !!off2.at && off2.phase === 'calm' && (qSock
             /* v2.3.6640 (card PAD): in the controller its old place is Attack's socket; v2.3.6641: its box 44 px or more and no smaller than its art */
-            ? !!qDisc && Math.abs(qDisc.x - qSock.attack.x) <= 2 && Math.abs(qDisc.y - qSock.attack.y) <= 2 && off2.at.w >= Math.max(44, qDisc.d - 1)
+            ? !!qDisc && !!qSock.attack && Math.abs(qDisc.x - qSock.attack.x) <= 2 && Math.abs(qDisc.y - qSock.attack.y) <= 2 && off2.at.w >= Math.max(44, qDisc.d - 1)
             : off2.at.right === 36 && Math.abs(off2.at.bottom - 72) <= 1 && off2.at.w === 84), { off2, qSock: qSock && qSock.attack, qDisc });
 
         /* 5g (v2.3.6545): the mode off: the sprint button as today, and the

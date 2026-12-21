@@ -26,7 +26,7 @@
  *             LEFT OUT: neither is held on the page;
  *   items     every item the other two name, each once (the monsters' drops,
  *             then the gatherings' yields), with DROPPED BY / SOURCE turned
- *             round from them (lootRows.js lootSources for the monsters).  The
+ *             round from them (one reverse index per open Codex). The
  *             wireframe's rarity word and sell price are LEFT OUT: a drop has
  *             no rarity of its own (a gear piece rolls its grade as it drops)
  *             and Diego's prices are the worker's.
@@ -38,9 +38,10 @@
  *
  * No React and no game state (node tests it: tools/guards/codex-grid.test.mjs). */
 import { CODEX_KINDS, CODEX_ENTRIES, CODEX_ELEMENTS } from '../data/monsterCodex.js';
+import { codexDropsFor } from '../data/codexDrops.js';
 import { MINING_TIERS, WOODCUTTING_TIERS, FISHING_TIERS, GATHER_REQ_LVL, harvestBaseXp } from '../data/lifeSkills.js';
 import { landLevelsText } from '../data/wheelSignposts.js';
-import { lootPage, lootSources } from './lootRows.js';
+import { lootPage } from './lootRows.js';
 import { codexMet, codexLandName } from './codexView.js';
 import { say } from '../game/say.js';   /* spelt by its folder (guards/say.test reads the path) */
 import { SAY } from '../data/say/codexGrid.js';
@@ -151,12 +152,29 @@ export function codexItems(opts) {
   const descOf = fn(o.descOf, () => '');
   const metOf = fn(o.metOf, (k) => { const m = monsters.find((x) => x.kind === k); return !!(m && m.met); });
   const seen = new Map();
+  const families = new Map();
+  const fieldSources = new Map();
   /* every monster's whole table, met or not: an item's sources are the item's facts */
   for (const kind of CODEX_KINDS) {
     const page = lootPage(kind, { shared: !!o.shared, crack: !!o.crack, nameOf: o.nameOf });
+    const met = !!metOf(kind);
+    const name = met ? CODEX_ENTRIES[kind].name : say(SAY_CX, 'monsterCodex.unknownName');
     for (const r of page.rows) {
-      if (!r.key || seen.has(r.key)) continue;
-      seen.set(r.key, { id: r.key, key: r.key, name: r.name, art: r.art, type: r.type, desc: r.desc || '', graded: r.graded });
+      if (!r.key) continue;
+      if (!seen.has(r.key)) seen.set(r.key, { id: r.key, key: r.key, name: r.name, art: r.art, type: r.type, desc: r.desc || '', graded: r.graded });
+      if (!families.has(r.key)) families.set(r.key, []);
+      families.get(r.key).push(Object.freeze({ tab: 'monsters', id: kind, kind, name, chance: r.chance, met }));
+    }
+  }
+  // The dashboard can open a species from its item. Index these tables
+  // once, not once for every item times every species.
+  for (const field of o.field || []) {
+    for (const r of codexDropsFor(field.id, o) || []) {
+      if (!seen.has(r.key)) seen.set(r.key, { id: r.key, key: r.key, name: r.name, art: r.icon, type: r.type, desc: r.desc, graded: !!r.graded });
+      if (!fieldSources.has(r.key)) fieldSources.set(r.key, []);
+      fieldSources.get(r.key).push(Object.freeze({
+        tab: 'bestiary', id: field.id, kind: field.id, name: field.name, chance: r.pct, met: true,
+      }));
     }
   }
   for (const g of gathers) {
@@ -165,15 +183,15 @@ export function codexItems(opts) {
   }
   const out = [];
   for (const it of seen.values()) {
-    const sources = [];
-    for (const s of lootSources(it.key, { shared: !!o.shared, crack: !!o.crack, metOf })) {
-      sources.push(Object.freeze({ tab: 'monsters', id: s.kind, kind: s.kind, name: s.name, chance: s.chance, met: s.met }));
-    }
+    const sources = families.get(it.key) || [];
     for (const g of gathers) {
       if (g.key === it.key) sources.push(Object.freeze({ tab: 'gather', id: g.id, name: g.skill, art: g.art, chance: say(SAY, 'codexGrid.lv', { n: g.level }), met: true }));
     }
     const desc = it.desc || call(descOf, it.key, '') || '';
-    out.push(Object.freeze({ ...it, desc, sources: Object.freeze(sources) }));
+    // Preserve the native sources for family and quest links. The
+    // dashboard item shows painted sources wherever the field has them.
+    const field = fieldSources.has(it.key) ? Object.freeze(fieldSources.get(it.key)) : null;
+    out.push(Object.freeze({ ...it, desc, sources: sources.length || !field ? Object.freeze(sources) : field, field }));
   }
   return Object.freeze(out);
 }

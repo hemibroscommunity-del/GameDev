@@ -16,15 +16,10 @@
  *            leaves on the frame it always did, so damage, range and the
  *            worker's cadence checks are untouched.  The gem doubles as a
  *            ready meter.
- *   RELEASE  a three-frame flash at the crystal, sparks thrown forward, and
- *            the bolt drawn leaving the crystal (entityRenderer kicks the
- *            staff forward in the same beat).  DRAWING ONLY: the hit test
- *            still runs on the projectile's own line — see bolt().
- *   BOLT     an element-coloured halo and a trail of sparks that cool as they
- *            fall behind (effectsRenderer adds a breathing additive copy of
- *            the art, the v2.3.2511 pulse precedent).
- *   CRASH    a white flash, sparks that step white → element colour → dark,
- *            a few slow embers, and the two impact rings drawn as pixel rings.
+ *   RELEASE  a contracting seal at the crystal as the special leaves it.
+ *   BOLT     the painted art framed by rotating arcs and trailing wisps.
+ *   CRASH    the arcs unwind into the element's colours at contact. The
+ *            blast radius still comes from the actual attack.
  *
  * WHY SQUARE SPARKS ON A GRID.  The characters are pixel art; round
  * anti-aliased dots next to them read as a different game.  A spark is 1-2
@@ -46,7 +41,8 @@
  * import effectsRenderer (the fxStrips.js precedent). */
 import { Container, Sprite, Texture } from 'pixi.js';
 import { ImpactTiles } from './impactTiles.js';
-import { gatherLight, boltWake, arcaneBreak } from './arcaneBolt.js';
+import { gatherLight, releaseSeal, ArcaneFrame } from './arcaneBolt.js';
+import { motionReduced } from '../game/contactPunch.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 
@@ -58,9 +54,7 @@ export const STAFF_GEM = { x: 48, y: 17 };
    3-sheet-px blocks and the body renders at LOCAL_SCALE 0.421875. */
 const PIX = 3 * 0.421875;
 const STEP_MS = 1000 / 12;          /* the 12 fps pose/flicker step */
-const FLASH_STEP_MS = 55;           /* flash frames */
-/* Share of a spark's life spent before each heat step: a brief white-hot
-   flash, most of its life in colour, a brief cool-down at the end. */
+/* The lightest spark is the first coloured step of the element. */
 const HEAT_AT = [0.14, 0.34, 0.6, 0.86];
 const KICK_DEG = 14, RAISE_DEG = 6, KICK_IN_MS = 60, KICK_OUT_MS = 280;
 /* v2.3.2842: the one-bolt special (gameSystems STAFF_BIG_BOLT_*) is the same
@@ -84,21 +78,14 @@ const MAX_SPARKS = 320;
    _fxResX/_fxResY), so a point-blank hit still bursts at the drawn orb. */
 const CONVERGE_PX = 40;
 const TIP_FRESH_MS = 250;
-/* ═══ v2.3.3892: THE BOLT EXPLODES ON A HIT ═══
-   The owner: "Magic attacks need a mini explosion upon impact with monsters
-   and a larger explosion for the special attack. Right now it just
-   disappears upon impact."  The crash was a white flash two 55 ms steps long
-   and a spray of sparks: over in a tenth of a second.  Now the hit BLOOMS: a
-   fireball in the bolt's own heat ramp (white, through its element colour,
-   to its dark) swelling out and cooling, a white-hot core shrinking in it, a
-   dim cloud round it -- drawn smoothly over BURST_MS, not in flash steps --
-   and a harder throw of sparks.  The special's is bigger and longer.  The
-   same pooled glow sprites as every light here (nothing loaded, nothing
-   made per hit), over the monster (the front glows).  `?magicburst=0`: the
-   crash as it was, for one phone. */
+/* The original magicburst comparison switch still gates explosions.
+   No white flash is layered under either choice. */
 const BURST_ON = (() => { try { return new URLSearchParams(pageAddress()).get('magicburst') !== '0'; } catch (e) { return true; } })();
 const BURST_MS = 340, BIG_BURST_MS = 540;   /* a bang, then gone */
-const BURST_R = 42, BIG_BURST_R = 96;       /* its fireball's full reach, world px (the bolt is ~16 across) */
+const BURST_R = 42;
+// Gold trim distinguishes the special even when the staff carries an element.
+const SEAL_TRIM = 0xffcb72;
+const sealHue = ramp => ramp === RAMPS.none ? 0x72dfff : ramp[2];
 /* A launch offset bigger than this means the published crystal is not this
    bolt's (a stale frame, a zone hop) — draw the bolt where it is instead. */
 const MAX_LAUNCH_OFFSET = 60;
@@ -141,7 +128,6 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** Your crystal's charge (0..1, the cooldown refilling) and rhythm (1 while
  *  you are casting, fading out once a cooldown and a grace have passed with
@@ -306,6 +292,7 @@ export class StaffCastFx {
     this.sqB = new SpritePool(bs, sqTex(), null, 380);
     /* Preallocated spark records, reused — nothing is allocated per spark. */
     this.arcane = new ImpactTiles(this.front, 144, 'arcane');
+    this.arcaneFrame = new ArcaneFrame();
     this.sparks = new Array(MAX_SPARKS);
     for (let i = 0; i < MAX_SPARKS; i++) {
       this.sparks[i] = { on: false, kind: 0, back: false, x: 0, y: 0, vx: 0, vy: 0, drag: 1, grav: 0,
@@ -335,6 +322,8 @@ export class StaffCastFx {
     const L = this._frontLayer;
     if (L && L.children.length && L.children[L.children.length - 1] !== this.front) L.addChild(this.front);
     this.arcane.begin();
+    this.arcaneFrame.begin();
+    this.still = motionReduced();
     this.glowF.begin(); this.sqF.begin(); this.glowB.begin(); this.sqB.begin(); this.glowN.begin();
   }
 
@@ -385,13 +374,6 @@ export class StaffCastFx {
     sp.alpha = 1;
   }
 
-  _cross(front, x, y, armH, armV, tint, pk) {
-    const u = PIX * (pk || 1);
-    this._sq(front, x, y, 2, tint, pk);
-    for (let i = 1; i <= armH; i++) { this._sq(front, x + i * u, y, 1, tint, pk); this._sq(front, x - i * u, y, 1, tint, pk); }
-    for (let i = 1; i <= armV; i++) { this._sq(front, x, y + i * u, 1, tint, pk); this._sq(front, x, y - i * u, 1, tint, pk); }
-  }
-
   _pixRing(front, x, y, r, n, tint, pk) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -431,7 +413,8 @@ export class StaffCastFx {
       for (const p of this.sparks) if (p.on && p.kind === K_ORBIT) p.on = false;
       this._orbitAcc = 0;
     }
-    const nRel = big ? 16 : 7;
+    if (this.still) return;
+    const nRel = big ? 9 : 5;
     for (let i = 0; i < nRel; i++) {
       const p = this._spawn();
       if (!p) break;
@@ -448,16 +431,13 @@ export class StaffCastFx {
   _onCrash(x, y, ramp, pk, now, big) {
     this._stats.crashN++;
     this._stats.lastCrash = { at: now, x: +x.toFixed(1), y: +y.toFixed(1), big: !!big };
-    this.flashes.push({ kind: big ? 3 : 1, t0: now, x, y, owner: null, ramp, pk });
     /* v2.3.3892: and the explosion (BURST_* above) */
     if (BURST_ON) {
       this.flashes.push({ kind: big ? 5 : 4, t0: now, x, y, owner: null, ramp, pk });
       this._stats.burstN = (this._stats.burstN || 0) + 1;
     }
-    /* v2.3.2842: the one-bolt special lands like three orbs at once -- more
-       sparks, thrown harder, and a longer tail of embers.  v2.3.3892: an
-       explosion throws more of them, and harder */
-    const nSp = BURST_ON && !big && ramp === RAMPS.none ? 12 : BURST_ON ? (big ? 56 : 30) : (big ? 38 : 20);
+    if (this.still) return;
+    const nSp = big ? 16 : 10;
     for (let i = 0; i < nSp; i++) {
       const p = this._spawn();
       if (!p) break;
@@ -492,7 +472,7 @@ export class StaffCastFx {
    *  and tests hits there; this only draws it leaving the caster's crystal and
    *  easing onto that line within CONVERGE px (or by the predicted hit), so by
    *  the time it can hit anything, what you see is where it is. */
-  bolt(p, x, y, ang, pk, now, S) {
+  bolt(p, x, y, ang, pk, now, S, alpha = 1) {
     const k1 = pk || 1;
     if (p._fxSeen == null) {
       p._fxSeen = now;
@@ -510,7 +490,7 @@ export class StaffCastFx {
          player_projectile as `el`, stored as _projElem), so it glows in it too
          -- it was always the no-element lavender. */
       p._fxElem = owner === 'self'
-        ? (p._projElem || (S.rpg && S.rpg.staffWeapon && S.rpg.staffWeapon.element1) || null)
+        ? (p._projElem ?? p.element ?? S.rpg?.staffWeapon?.element1 ?? null)
         : (p._projElem || null);
     }
     const k = p._fxSpan > 0 ? 1 - clamp(((p.dist || 0) - p._fxD0) / p._fxSpan, 0, 1) : 0;
@@ -536,7 +516,7 @@ export class StaffCastFx {
        denser, wider trail of bigger sparks. */
     const big = !!p.big;
     const jw = big ? 15 : 5;   /* v2.3.3043: the big bolt's spread x1.5, with the bolt (was 10) */
-    if (p._fxPx != null && moved > 0 && moved < 200) {
+    if (!this.still && p._fxPx != null && moved > 0 && moved < 200) {
       p._fxTrail = (p._fxTrail || 0) + moved / ((big ? BIG_TRAIL_PX : 6) * k1);
       const vx = Math.cos(rot), vy = Math.sin(rot);
       while (p._fxTrail >= 1) {
@@ -559,17 +539,16 @@ export class StaffCastFx {
     /* the real position this frame was drawn from, beside the drawn one, so a
        probe compares like with like (the sim may step again before it reads) */
     p._fxRx = x; p._fxRy = y;
-    /* the element halo, under the art (v2.3.2842: wider and brighter round
-       the big bolt, with a hot core so it reads as more than a bigger ball) */
+    const grow = this.still ? 1 : 0.45 + 0.55 * easeOut(clamp((now - p._fxSeen) / 90, 0, 1));
     if (big) {
-      this._glow(true, dx, dy, 15 * BIG_HALO * k1, ramp[2], 0.3);
-      this._glow(true, dx, dy, 12 * k1, ramp[1], 0.16);   /* v2.3.3043: the hot core x1.5 (was 8) */
+      this.arcaneFrame.wake(dx, dy, rot, k1 * grow, sealHue(ramp), SEAL_TRIM, alpha);
+      this._glow(true, dx, dy, 15 * BIG_HALO * k1 * grow, ramp[2], 0.18 * alpha, true);
     } else {
-      if (ramp === RAMPS.none) boltWake(this.arcane,dx,dy,rot,now,k1*(p._gk || 1));
-      this._glow(true, dx, dy, 15 * k1, ramp[2], 0.3);
+      if (ramp === RAMPS.none) this.arcaneFrame.wake(dx, dy, rot, k1 * (p._gk || 1) * grow, 0, 0, alpha);
+      this._glow(true, dx, dy, 15 * k1, ramp[2], 0.21 * alpha);
     }
     _boltOut.x = dx; _boltOut.y = dy; _boltOut.rot = rot; _boltOut.ramp = ramp;
-    _boltOut.grow = 0.45 + 0.55 * easeOut(clamp((now - p._fxSeen) / 90, 0, 1));
+    _boltOut.grow = grow;
     return _boltOut;
   }
 
@@ -579,12 +558,14 @@ export class StaffCastFx {
     const dur = r.duration || 400;
     const t = now - r.ts - (r.startDelay || 0);
     if (t < 0) return;
-    const age = clamp((Math.floor(t / FLASH_STEP_MS) * FLASH_STEP_MS) / dur, 0, 0.999);
+    // The orbit already marks contact. Leave the actual blast reach visible.
+    if ((BURST_ON || this.still) && !r.blast) return;
+    const age = this.still ? 1 : clamp(t / dur, 0, 1);
     const ramp = rampFor(r.elem);
     const k1 = pk || 1;
     const rad = (r.maxR || 15) * (0.5 + 0.5 * age) * k1;
     const n = Math.max(8, Math.round(rad * 0.9));
-    this._pixRing(false, r.x + (r.vdx || 0), r.y + (r.vdy || 0), rad, n, ramp[1 + Math.floor(age * 3)], k1);
+    this._pixRing(false, r.x + (r.vdx || 0), r.y + (r.vdy || 0), rad, n, ramp[2 + Math.floor(age * 2)], k1);
   }
 
   update(S, now, selfCorpse) {
@@ -602,28 +583,26 @@ export class StaffCastFx {
       const tip = _tipA;
       tip.x = S._staffTipX; tip.y = S._staffTipY;
       this._pk = 1;
-      const elem = (R.staffWeapon && R.staffWeapon.element1) || null;
+      const elem = R.staffWeapon?.element1 || null;
       const ramp = rampFor(elem);
       const castAt = S._staffCastAt || 0;
       if (castAt && castAt !== this._lastCastAt) {
         this._lastCastAt = castAt;
-        if (now - castAt < 300) this._onCast('self', tip, S._staffCastAng || 0, ramp, true, 1, now, S._staffCastBig === castAt);
+        // A full normal gather shares the heavy kick. Only the actual
+        // Special spends a swipe and uses the second element first.
+        const special = S._staffCastBig === castAt && S._lastSwipe === castAt;
+        const castRamp = special ? rampFor(R.staffWeapon?.element2 || elem) : ramp;
+        if (now - castAt < 300) this._onCast('self', tip, S._staffCastAng || 0, castRamp, true, 1, now, special);
       }
       const { charge: c, rhythm } = staffCharge(S, now);
       this._charge = c; this._rhythm = rhythm;
       if (rhythm > 0) {
         const behind = !!S._staffTipBehind;
         const vis = behind ? 0.3 : 1;
-        if (!behind && ramp === RAMPS.none) gatherLight(this.arcane,tip.x,tip.y,now,c,rhythm);
-        const stepN = Math.floor(now / STEP_MS);
-        const fl = c > 0.55 ? 0.78 + 0.22 * hash(stepN) : 1;   /* stepped flicker near full */
-        this._glow(true, tip.x, tip.y, (5 + 11 * c), ramp[2], (0.12 + 0.6 * c * c) * fl * rhythm * vis);
-        this._glow(true, tip.x, tip.y, (2 + 3.5 * c), 0xffffff, (0.2 + 0.65 * c) * fl * rhythm * vis);
-        if (c > 0.82 && !behind) {
-          const big = stepN % 2 === 0;
-          this._cross(true, tip.x, tip.y, big ? 3 : 2, big ? 2 : 1, ramp[1], 1);
-        }
-        if (c > 0.12) {
+        if (!behind && ramp === RAMPS.none) gatherLight(this.arcane,tip.x,tip.y,now,c,rhythm,this.still);
+        this._glow(true, tip.x, tip.y, 5 + 11 * c, ramp[2], (0.12 + 0.4 * c * c) * rhythm * vis);
+        this._glow(true, tip.x, tip.y, 2 + 3.5 * c, ramp[1], (0.2 + 0.45 * c) * rhythm * vis);
+        if (!this.still && c > 0.12) {
           this._orbitAcc += ((5 + 28 * c) / 60) * f * rhythm;
           while (this._orbitAcc >= 1) {
             this._orbitAcc -= 1;
@@ -642,7 +621,7 @@ export class StaffCastFx {
       this._lastCastAt = S._staffCastAt || 0;
     }
 
-    /* ── other players' casts: the release flash at THEIR crystal ── */
+    /* ── other players' casts at THEIR crystal ── */
     if (S && S.others) {
       for (const id of Object.keys(S.others)) {
         const o = S.others[id];
@@ -700,99 +679,39 @@ export class StaffCastFx {
         x = p.x; y = p.y;
       }
       const h = heatIndex(u);
-      const idx = p.rev ? 4 - h : h;
+      const idx = Math.max(1, p.rev ? 4 - h : h);
       /* a hot spark is a pixel bigger, and shrinks as it cools */
       this._sq(!p.back, x, y, p.size + (idx <= 1 ? 1 : 0), p.ramp[idx], p.pk);
     }
 
-    /* ── flashes ── */
+    // A hit used to stack a white cross, a white glow and a burst on the
+    // same frame. Keep one smoothly fading effect at the contact point.
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const fl = this.flashes[i];
-      const fr = Math.floor(Math.max(0, now - fl.t0) / FLASH_STEP_MS);
       const r = fl.ramp, pk = fl.pk || 1;
-      if (fl.kind === 2) {
-        /* v2.3.2842: the one-bolt special's release -- a bigger flash that
-           holds a frame longer, then a pixel shockwave off the crystal. */
-        if (fr >= 5) { this.flashes.splice(i, 1); continue; }
+      const release = fl.kind === 0 || fl.kind === 2;
+      const big = fl.kind === 2 || fl.kind === 5;
+      const life = release ? (big ? 235 : 165) : (big ? BIG_BURST_MS : r === RAMPS.none ? 440 : BURST_MS);
+      const u = (now - fl.t0) / life;
+      if (u >= 1) { this.flashes.splice(i, 1); continue; }
+      if (u < 0) continue;
+      if (release) {
         const tip = this._tipOf(fl.owner, S, _tipA) || fl;
         const behind = this._behind(fl.owner, S);
-        const vis = behind ? 0.35 : 1;
-        if (fr <= 1) {
-          this._glow(true, tip.x, tip.y, (fr === 0 ? 24 : 19) * pk, r[1], 0.95 * vis);
-          this._glow(true, tip.x, tip.y, (fr === 0 ? 9 : 6) * pk, 0xffffff, vis);
-          if (!behind) this._cross(true, tip.x, tip.y, fr === 0 ? 8 : 6, fr === 0 ? 5 : 4, fr === 0 ? 0xffffff : r[1], pk);
-        } else {
-          this._glow(true, tip.x, tip.y, (16 - 3 * fr) * pk, r[2], 0.5 * vis);
-          if (!behind) this._pixRing(true, tip.x, tip.y, (4 + 5 * fr) * pk, 8 + 4 * fr, r[Math.min(4, fr)], pk);
-        }
-        continue;
-      }
-      if (fl.kind === 3) {
-        /* v2.3.2842: the one-bolt special's crash -- a bigger white-out and a
-           pixel shockwave that runs out along the ground. */
-        if (fr >= 6) { this.flashes.splice(i, 1); continue; }
-        if (fr === 0) {
-          this._glow(false, fl.x, fl.y, 36 * pk, r[1], 0.95);
-          this._glow(false, fl.x, fl.y, 13 * pk, 0xffffff, 1);
-          this._cross(false, fl.x, fl.y, 10, 8, 0xffffff, pk);
-        } else if (fr === 1) {
-          this._glow(false, fl.x, fl.y, 26 * pk, r[1], 0.7);
-          this._cross(false, fl.x, fl.y, 6, 5, r[1], pk);
-        } else {
-          this._glow(false, fl.x, fl.y, (22 - 3 * fr) * pk, r[2], 0.35);
-        }
-        if (fr >= 1) this._pixRing(false, fl.x, fl.y, (6 + 7 * fr) * pk, 10 + 5 * fr, r[Math.min(4, fr)], pk);
-        continue;
-      }
-      if (fl.kind === 4 || fl.kind === 5) {
-        /* v2.3.3892: the explosion, smooth over its own time */
-        const big = fl.kind === 5;
-        const basic = !big && r === RAMPS.none;
-        const u = (now - fl.t0) / (big ? BIG_BURST_MS : basic ? 440 : BURST_MS);
-        if (u >= 1) { this.flashes.splice(i, 1); continue; }
-        if (u < 0) continue;
-        if (basic) { arcaneBreak(this.arcane,fl.x,fl.y,u,pk); continue; }
-        const R = (big ? BIG_BURST_R : BURST_R) * pk;
-        const grow = easeOut(Math.min(1, u * 1.6));            /* out fast, then holds */
-        const fade = (1 - u) * (1 - u);
-        /* the cloud, painted, dark, the widest */
-        this._glow(true, fl.x, fl.y, R * (0.6 + 0.6 * grow), r[4], 0.55 * fade, true);
-        /* the fireball, painted in the element's own colour, darkening as it swells */
-        this._glow(true, fl.x, fl.y, R * (0.45 + 0.6 * grow), r[Math.min(4, 2 + Math.floor(u * 3))], 1 - u * u, true);
-        /* ...its light on what is round it */
-        this._glow(true, fl.x, fl.y, R * (0.7 + 0.5 * grow), r[2], 0.45 * fade);
-        /* the white-hot core, small and shrinking */
-        if (u < 0.5) this._glow(true, fl.x, fl.y, R * 0.28 * (1 - u / 0.5 * 0.6), 0xffffff, 0.9 * (1 - u / 0.5));
-        continue;
-      }
-      if (fl.kind === 0) {
-        if (fr >= 3) { this.flashes.splice(i, 1); continue; }
-        /* the release rides the crystal as the staff kicks */
-        const tip = this._tipOf(fl.owner, S, _tipA) || fl;
-        const behind = this._behind(fl.owner, S);
-        const vis = behind ? 0.35 : 1;
-        if (fr === 0) {
-          this._glow(true, tip.x, tip.y, 13 * pk, r[1], 0.95 * vis);
-          this._glow(true, tip.x, tip.y, 5 * pk, 0xffffff, vis);
-          if (!behind) this._cross(true, tip.x, tip.y, 5, 3, 0xffffff, pk);
-        } else if (fr === 1) {
-          this._glow(true, tip.x, tip.y, 9 * pk, r[2], 0.55 * vis);
-          if (!behind) this._cross(true, tip.x, tip.y, 3, 2, r[1], pk);
-        } else if (!behind) {
-          this._pixRing(true, tip.x, tip.y, 7 * pk, 8, r[2], pk);
-        }
+        this._glow(true, tip.x, tip.y, (big ? 22 : 12) * pk, r[2], (behind ? 0.15 : 0.48) * (1-u), true);
+        if (!behind && big) releaseSeal(this.arcane, tip.x, tip.y, u, pk, sealHue(r), SEAL_TRIM, this.still);
+      } else if (big) {
+        this.arcaneFrame.hit(fl.x, fl.y, u, pk, sealHue(r), SEAL_TRIM);
+      } else if (r === RAMPS.none) {
+        this.arcaneFrame.hit(fl.x, fl.y, u, pk);
       } else {
-        if (fr >= 2) { this.flashes.splice(i, 1); continue; }
-        if (fr === 0) {
-          this._glow(false, fl.x, fl.y, 20 * pk, r[1], 0.9);
-          this._glow(false, fl.x, fl.y, 7 * pk, 0xffffff, 1);
-          this._cross(false, fl.x, fl.y, 6, 5, 0xffffff, pk);
-        } else {
-          this._glow(false, fl.x, fl.y, 14 * pk, r[2], 0.5);
-          this._cross(false, fl.x, fl.y, 3, 3, r[1], pk);
-        }
+        // Elemental hits keep the staff's own coloured bloom.
+        const size = BURST_R * pk * (this.still ? .72 : .45 + .6 * easeOut(Math.min(1, u * 1.6)));
+        this._glow(true, fl.x, fl.y, size * 1.18, r[4], .55 * (1-u), true);
+        this._glow(true, fl.x, fl.y, size, r[2], .79 * (1-u*u), true);
       }
     }
+    this.arcaneFrame.paint(this.arcane, now, this.still);
   }
 
   probe() {

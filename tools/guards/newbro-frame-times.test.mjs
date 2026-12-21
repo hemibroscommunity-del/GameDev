@@ -17,16 +17,14 @@
  *      fraction of any loop share (a negative one: running backward);
  *   4. a share that makes no sense (none, all heels, an other frame of no
  *      time) taken: frameEnds gives null, the renderer's even frames stand;
- *   5. with the switch off (node: no page) anything but the even frame;
- *   6. a facing whose footsteps do not fall at south's pace (its loop over
- *      its landings not south's), times its FRAME_SLOW (v2.3.7166: the owner,
- *      "Try slowing down east frame speed by 50%": running right and left
- *      1.5, each frame as long as south's; no other facing slowed).
+ *   5. a sheet with no heel adjustment overriding the renderer's frame;
+ *   6. a facing whose footsteps do not fall at south's pace, including
+ *      the longer east strip and its west mirror.
  * Break: newBro.js frameEnds `at += heels.includes(i) ? other : heel` ->
  * FAIL 2.
  */
 import { jogPlant } from '../../src/rendering/jogPlant.js';
-import { newBroSize, frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS, FRAME_SLOW } from '../../src/rendering/newBro.js';   /* v2.3.7166: + FRAME_SLOW */
+import { newBroSize, frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS } from '../../src/rendering/newBro.js';
 import * as RUN from '../../src/rendering/newBroRun.js';
 
 let failed = 0;
@@ -83,15 +81,29 @@ check('4: all heels: even frames stand', frameEnds(2, [0, 1], 0.6) === null);
 check('4: an other frame of no time: even frames stand', frameEnds(2, [0], 2) === null);
 check('4: a heel out of the loop is not one', frameEnds(8, [9], 0.6) === null);
 
-check('5: switch off, the even frame', newBroFrameAt('east', 0.01, 8, 5) === 5);
-const SRC = { west: 'east', northwest: 'northeast', southeast: 'southwest' };
-const pace = ['south', 'southwest', 'east', 'northeast', 'north', 'west', 'northwest', 'southeast'].map((d) => [d, newBroLoopMs(d) / RUN.FOOT_FRAMES[d].length / (FRAME_SLOW[SRC[d] || d] || 1)]);
-check("6: every facing's footsteps at south's pace, times its FRAME_SLOW", pace.every(([, p]) => Math.abs(p - STEP_MS) < 1e-9) && Math.abs(STEP_MS - RUN.LOOP_MS / RUN.FOOT_FRAMES.south.length) < 1e-9, pace);
-/* v2.3.7166: running right's frames as long as south's (12 over its loop against south's 8) */
-const frameMs = (d) => newBroLoopMs(d) / RUN.FRAMES[SRC[d] || d];
-check("6: running right's frames 1.5 x as long as before, as long as south's", FRAME_SLOW.east === 1.5 && Object.keys(FRAME_SLOW).join() === 'east'
-  && Math.abs(frameMs('east') - frameMs('south')) < 0.5, [frameMs('east'), frameMs('south')]);
-check('6: running right and left alike', newBroLoopMs('east') === newBroLoopMs('west'), [newBroLoopMs('east'), newBroLoopMs('west')]);
+check('5: keep the even frame', newBroFrameAt('east', 0.01, RUN.FRAMES.east, 5) === 5);
+const pace = Object.entries(RUN.FOOT_FRAMES).map(([dir, contacts]) => [dir, newBroLoopMs(dir) / contacts.length]);
+check("6: every facing averages one step per south step", pace.every(([, p]) => Math.abs(p - STEP_MS) < 1e-9)
+  && Math.abs(STEP_MS - RUN.LOOP_MS / RUN.FOOT_FRAMES.south.length) < 1e-9, pace);
+
+// Sample a complete south stride at phone frame rates. Both side views
+// should show every drawing and land twice in that same span.
+for (const dir of ['east', 'west']) for (const hz of [30, 60]) {
+  const display = { _animPose: 'jog', _animDir: dir };
+  const count = RUN.FRAMES.east;
+  const cycle = newBroLoopMs(dir);
+  const seen = new Set(), steps = [];
+  for (let i = 0; i * 1000 / hz < RUN.LOOP_MS; i++) {
+    const now = i * 1000 / hz;
+    const phase = now / cycle;
+    const frame = newBroFrameAt(dir, phase, count, Math.floor(phase * count) % count);
+    seen.add(frame);
+    if (jogPlant(display, RUN.FOOT_FRAMES[dir], dir, frame, count, false, now, cycle, false)) steps.push(now);
+  }
+  check(`6: ${dir} at ${hz} Hz shows all frames with two evenly spaced contacts`,
+    seen.size === count && steps.length === 2 && Math.abs(steps[1] - steps[0] - STEP_MS) < 1000 / hz,
+    { frames: [...seen], steps });
+}
 
 console.log(failed ? `\n${failed} FAIL` : '\nall ok');
 process.exit(failed ? 1 : 0);

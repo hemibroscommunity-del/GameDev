@@ -310,6 +310,8 @@ export const SHOP = {
        once -- and covers whatever the next monster resolves to on the day it
        ships, which is the point of matching on family rather than on a list. */
     remnants: 18, snowman: 26,
+    /* Other Frozen Shore remains retain the snowman's original value. */
+    'm009-remnants': 26, 'm011-remnants': 26, 'm012-remnants': 26,
     /* Gathered materials. The keys are built as <resType>_<name> by
        gathering.js _harvestInvKey, so these three prefixes catch every tier
        of every node: wood_pine_log, ore_copper, fish_trout and their

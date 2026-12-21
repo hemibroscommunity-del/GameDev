@@ -1,6 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { codexEntry } from '@/data/monsterCodex.js';
+import { bestiaryEntry } from '@/data/bestiary.js';
+import { FieldPortrait } from '../mobile/dash/Bestiary.jsx';
 import { codexAnnouncement, codexAnnounceDone, codexOpenPage, ANNOUNCE_MS } from '@/game/monsterCodex.js';
 import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';
 import { worldReady } from '@/ui/loadingGate.js';   /* v2.3.4136: not while a loading screen is up */
@@ -65,7 +67,8 @@ export function NewMonsterCard({ stateRef }) {
   const S = stateRef && stateRef.current;
   const a = S ? codexAnnouncement(S) : null;
   if (!a || typeof document === 'undefined' || !worldReady()) return null;   /* v2.3.4136 */
-  const e = codexEntry(a.kind);
+  const field = bestiaryEntry(a.kind);
+  const e = field || codexEntry(a.kind);
   const name = e ? e.name : 'A new monster';
   const sideways = typeof window !== 'undefined' && window.innerHeight < 460;
   const open = () => {
@@ -96,7 +99,7 @@ export function NewMonsterCard({ stateRef }) {
         animation: 'bt-new-monster ' + ANNOUNCE_MS + 'ms linear both' }}>
       <div style={{ flex: '0 0 auto', width: 48, height: 48, borderRadius: 10, background: '#111E23',
         display: 'grid', placeItems: 'center', border: '1px solid rgba(234,198,117,.45)' }}>
-        <PetPortrait pet={{ kind: a.kind, stage: 1 }} size={44} />
+        {field ? <FieldPortrait entry={field} size={44} /> : <PetPortrait pet={{ kind: a.kind, stage: 1 }} size={44} />}
       </div>
       <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#EAC675' }}>New monster</div>

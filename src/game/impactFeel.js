@@ -29,7 +29,7 @@ export function startImpact(S, m, angle, o, now = Date.now()) {
   if (!m._hitAnimStart || !(now < m._hitAnimEnd) || m.curHp <= 0) return;
   const px = 1.5 + hold * .056;
   bodies.set(m, { at: m._hitAnimStart, hold, x: Math.cos(angle) * px, y: Math.sin(angle) * px,
-    white: false, dx: 0, dy: 0 });
+    dx: 0, dy: 0 });
 }
 
 // No transient vectors or filters allocated in the render loop. Most of
@@ -47,7 +47,6 @@ export function readImpact(m, now) {
   const kick = (1 - Math.exp(-15 * t)) * (1 - t * t) ** 3;
   p.dx = p.x * kick;
   p.dy = p.y * kick;
-  p.white = age < (p.hold >= 54 ? 29 : 17);
   return p;
 }
 
