@@ -534,7 +534,7 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
      there is no town ground to flash, and this was the last thing loading its
      11.3 MB map on the way in (mp-gpuaudit found it). */
   try { if (!townSkippedOnTheWay()) import('@/rendering/tiledMaps.js').then((m) => m.preloadStartZoneMap('town')).catch(function () {}); } catch (e) {}
-  /* v2.3.1023: warm the trait thumbnails (hair/hat/beard/shirt) up front so the
+  /* v2.3.1023: warm the first category of thumbnails so the
      customizer's category tiles appear instantly instead of fetching on tab
      open.  Cheap now that the thumbs are shrunk to 128px (~191KB total). */
   try { preloadTraitThumbs(); } catch (e) {}

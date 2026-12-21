@@ -2842,7 +2842,7 @@ export var BroTown = function BroTown(_ref0) {
           cat === 'species' || cat === 'eyestyle' ? null : React.createElement("span", {
             style: { fontSize: 11, fontWeight: 700, color: '#3a4450', lineHeight: 1 }
           }, "None"))
-      : React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, loading: opt.onDemand ? 'lazy' : 'eager', decoding: 'async', draggable: false,
+      : React.createElement("img", { src: _thumbSrc(cat, opt.id), alt: opt.name, loading: cat === 'species' ? 'eager' : 'lazy', decoding: 'async', draggable: false,
           onError: function (e) { _thumbFallback(e, cat, opt.id); },
           style: { width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'auto' } }),
     null);   /* v2.3.2454: the check is painted into cc-tile-on.png */
@@ -12263,8 +12263,8 @@ export var BroTown = function BroTown(_ref0) {
      state_sync puts the character's stored look on (wsClient), and when that
      changes what your head wears -- a Login Key's first join on a new device,
      a row picked with no look on it yet -- the loading preload had made the
-     look this device held.  preloadTraits again: every piece's art is in or
-     coming already (cached), so what it adds is the NEW look's colours and its
+     look this device held.  preloadTraits again to fetch the saved look's
+     pieces, colours and
      hat's clip shapes; and while the straight-in road's veil is up it waits
      for them (holdForAvatarAlso).  `window.__btOwnLookWarm` for QA. */
   useEffect(function () {
