@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b9f044fb828535afd8ace81bd145ef2f8fda311e",
+  "tree": "3313435be6e44081082da958fa3e51dfcde8efed",
+  "committedAt": "2026-12-21T15:21:56-08:00",
+  "subject": "Restore the original kingdoms and keep the still Bro for loading (v2.3.7222) (#2719)",
+  "files": 12122,
+  "bytes": 1368482252,
+  "listingSha256": "8dd682c158aa633ef722f7a7d01b78dea54e2f0816b7d1a5837988f2b0859e44",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
