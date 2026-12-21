@@ -1,4 +1,5 @@
-/* v2.3.7242: the default phone dashboard and a real local worker. */
+/* v2.3.6996: follow a new player from the category chooser to one stat,
+   then preview, undo and save a draft against a real local worker. */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
@@ -25,10 +26,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const fits = async label => {
     const result = await page.evaluate(() => {
       const d = document.querySelector('[data-point-training]'), r = d.getBoundingClientRect();
-      const bad = [...d.querySelectorAll('button,small,.pt-change,.pt-read,.pt-info > span,.pt-info > img,[data-pts],.pt-result,.pt-phase')].filter(el => {
+      const targets = 'button,h2,.pt-cell>span,.pt-lesson span,.pt-example,.pt-hint,.pt-source,[data-point-available],[data-pts],.pt-result,.pt-phase';
+      const bad = [...d.querySelectorAll(targets)].filter(el => {
         const b = el.getBoundingClientRect();
-        return b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1 ||
-          el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2;
+        const bounds = el.parentElement.closest('button')?.getBoundingClientRect() || r;
+        return b.left < bounds.left - 1 || b.right > bounds.right + 1 || b.top < bounds.top - 1 || b.bottom > bounds.bottom + 1 ||
+          el.scrollWidth > el.clientWidth + 2 || (el.matches('button') && el.scrollHeight > el.clientHeight + 2);
       }).map(el => el.textContent);
       return { w: r.width, h: r.height, bad, bottom: r.bottom, height: innerHeight };
     });
@@ -37,34 +40,44 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const geometry = () => page.evaluate(() => {
     const box = el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height]; };
     const dock = document.querySelector('[data-point-training]');
-    return JSON.stringify([dock, dock.querySelector('header'), dock.querySelector('footer'),
-      dock.querySelector('[data-point-confirm]'), document.querySelector('[data-padhousing="shell"]')].filter(Boolean).map(box));
+    return JSON.stringify([dock, document.querySelector('[data-padhousing="shell"]')].filter(Boolean).map(box));
   });
-  const body = '[data-point-tab="shared"]';
-  const balances = async (label, usable, left) => {
-    const tab = page.locator(body);
-    const got = { body: await tab.locator('[data-body-available]').innerText(),
-      total: await page.locator('[data-point-balance]').innerText(),
-      icon: await tab.locator('img').isVisible(), caption: await tab.locator('small').innerText() };
-    rec.ok(label, got.body === String(usable) && parseInt(got.total, 10) === left &&
-      got.icon && got.caption === 'All weapons', got);
+  const dock = page.locator('[data-point-training]');
+  const back = () => tap('[data-point-training] [data-esc]');
+  const tab = key => '[data-point-tab="' + key + '"]';
+  const row = key => '[data-prog3-row="' + key + '"]';
+  const detail = key => '[data-point-detail="' + key + '"]';
+  const edits = dock.locator('[data-point-plus],[data-point-minus],[data-point-confirm]');
+  const choose = async key => {
+    await tap('[data-point-choices] ' + tab(key));
+    await wait('[data-point-stats="' + key + '"]');
   };
-  const compare = async (stat, label) => {
+  const focus = async key => {
+    await tap(row(key));
+    await wait(detail(key));
+  };
+  const balances = async (label, usable, left) => {
+    const got = await dock.locator('[data-point-balance]').evaluate(el => ({
+      body: el.dataset.bodyAvailable, total: el.dataset.pointBalance,
+      shown: el.querySelector('[data-point-available]')?.dataset.pointAvailable,
+    }));
+    rec.ok(label, got.body === String(usable) && got.total === String(left) && got.shown === String(usable), got);
+  };
+  const compare = async (key, label, screenshot) => {
     const grid = await geometry();
     await tap('[data-point-demo-toggle]');
-    await wait('[data-stat-demo="' + stat + '"]');
+    await wait('[data-stat-demo="' + key.split('.')[1] + '"]');
     await page.waitForTimeout(380);
-    rec.ok(label + ' swaps only the stat tiles', await geometry() === grid &&
-      await page.locator('[data-point-training] [data-points-demo]').count() === 1 &&
-      await page.locator('[data-point-training] [data-prog3-row]').count() === 0);
+    rec.ok(label + ' demo keeps the dashboard in place and hides spending', await geometry() === grid &&
+      await dock.locator('[data-points-demo]').count() === 1 && !await edits.count());
     const playable = await page.locator('.pt-tracks[data-lanes="2"]').count();
     rec.ok(label + ' only offers Replay for a real comparison',
       await page.locator('[data-pt-replay]').count() === playable);
     await fits(label + ' demo');
+    if (screenshot) await shot(screenshot);
     await tap('[data-pt-hide]');
-    await wait('[data-prog3-row]');
-    rec.ok(label + ' restores the same selection', await geometry() === grid &&
-      await page.locator('[data-prog3-row$=".' + stat + '"][aria-pressed=true]').count() === 1);
+    await wait(detail(key));
+    rec.ok(label + ' restores the same detail', await geometry() === grid && await dock.locator(detail(key)).isVisible());
   };
   let stop;
   try {
@@ -83,27 +96,49 @@ export async function run({ browser, wsPort, webPort, rec }) {
       dmg: S.rpg.prog3.atk.bow.dmg || 0, active: S.rpg.activeSlot }));
     const before = await state();
     await tap('[data-points-nav]');
-    await wait('[data-point-training]');
-    await wait('[data-point-tab="bow"][aria-pressed=true]');
+    await wait('[data-point-choices]');
+    await fits('first visit');
+    rec.ok('start with four choices and no stat or spending controls',
+      await dock.locator('[data-point-choices] [data-point-tab]').count() === 4 &&
+      !await dock.locator('[data-prog3-row],[data-point-detail],[data-points-demo]').count() && !await edits.count());
+    rec.ok('Bow and Body can each use the same 24 points, counted once',
+      await dock.locator('[data-point-balance="24"]').count() === 1 &&
+      await dock.locator('[data-ready="true"][data-funds="24"]').count() === 2 &&
+      await dock.locator(tab('bow') + '[data-funds="24"]').isVisible() &&
+      await dock.locator(tab('shared') + '[data-funds="24"]').isVisible() &&
+      await dock.locator(tab('staff') + '[data-ready="false"][data-funds="0"]').isVisible());
+    await shot('choices');
+    await choose('bow');
     await fits('weapon grid');
-    rec.ok('four tabs, six weapon cells, demo by request', await page.locator('[data-point-tab]').count() === 4
-      && await page.locator('[data-prog3-row]').count() === 6 && !(await page.locator('[data-points-demo]').count()));
-    rec.ok('a zero balance prints once', (await page.locator('[data-point-tab="staff"] .pt-wallet').textContent()) === '0');
-    await balances('Body shows every usable Bow point while the total counts each once', 24, 24);
+    rec.ok('six Bow stats, including Power, before any editing',
+      await dock.locator('[data-prog3-row^="bow."]').count() === 6 && !await edits.count() &&
+      (await dock.locator(row('bow.dmg')).innerText()).includes('Power'));
     await shot('weapon');
-    await compare('dmg', 'Bow');
-    await tap('[data-prog3-row="bow.dmg"]');
+    await focus('bow.dmg');
+    await fits('Power detail');
+    rec.ok('Power gets its own explanation and a before/after example',
+      (await dock.locator('.pt-lesson h2').innerText()) === 'Power' &&
+      !!(await dock.locator('.pt-lesson span').innerText()).trim() &&
+      await dock.locator('.pt-example b').count() === 2);
+    await shot('power');
+    await compare('bow.dmg', 'Bow');
     await tap('[data-point-plus]');
-    await tap(body);
+    await back();
+    await wait(row('bow.dmg') + '[data-draft="true"]');
+    await back();
+    await wait(tab('bow') + '[data-planned="true"]');
+    await choose('shared');
     await fits('Body grid');
-    rec.ok('seven Body stats and a guide', await page.locator('[data-prog3-row]').count() === 7 &&
-      await page.locator('[data-point-rules]').count() === 1);
-    await tap('[data-prog3-row="shared.def"]');
+    await balances('one Bow pick leaves 23 points for Body', 23, 23);
+    rec.ok('seven Body stats including DEF, plus a guide', await dock.locator('[data-prog3-row^="shared."]').count() === 7 &&
+      (await dock.locator(row('shared.def')).innerText()).includes('DEF') && await dock.locator('[data-point-rules]').count() === 1);
+    await focus('shared.def');
     await tap('[data-point-plus]');
     await shot('defense');
-    await compare('def', 'Defense');
+    await compare('shared.def', 'DEF');
     await tap('[data-point-minus]');
-    await tap('[data-prog3-row="shared.hp"]');
+    await back();
+    await focus('shared.hp');
     await tap('[data-point-plus]');
     await tap('[data-point-plus]');
     await tap('[data-point-minus]');
@@ -113,39 +148,50 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await page.waitForTimeout(1250);
     await shot('fight');
     await tap('[data-pt-hide]');
-    await tap('[data-point-tab="bow"]');
-    await tap(body);
+    await back();
+    await wait(row('shared.hp') + '[data-draft="true"]');
+    await back();
+    await wait('[data-point-choices]');
+    rec.ok('the chooser remembers both picks', await dock.locator('[data-planned="true"]').count() === 2);
+    await choose('shared');
+    await focus('shared.hp');
     await balances('Bow and Body each spent one point in the draft', 22, 22);
-    rec.ok('tab changes preserve both the source and pending points',
-      await page.locator('[data-prog3-row="shared.hp"][data-draft=true][aria-pressed=true]').count() === 1 &&
+    rec.ok('returning to HP preserves the source and pending points',
       (await page.locator('.pt-source').innerText()).includes('Bow') &&
       (await page.locator('[data-point-confirm]').innerText()).includes('2'));
     await shot('draft');
     await tap('[data-point-confirm]');
     await wait('[data-pt-apply]');
-    rec.ok('selection, preview and review spend nothing', JSON.stringify(before) === JSON.stringify(await state()));
+    rec.ok('review shows Power and HP before spending anything',
+      await dock.locator('[data-point-review="bow.dmg"],[data-point-review="shared.hp"]').count() === 2 &&
+      JSON.stringify(before) === JSON.stringify(await state()));
     await shot('review');
     await tap('[data-pt-apply]');
     await H.waitFor(P, S => S.rpg.prog3.freeBy.bow, n => n === before.bow - 2, { timeout: 30000, label: 'applied' });
     const after = await state();
     rec.ok('exactly one Bow Power and one Body HP, no swap', after.dmg === before.dmg + 1 && after.hp === before.hp + 1
       && before.active === after.active && after.bow === before.bow - 2, { before, after });
-    await tap('[data-bro-popup-close]');
+    await tap('[data-bro-popup-close="Build"]');
     await tap('[data-onebro-chip="staff"]');
-    await wait('[data-point-tab="staff"][aria-pressed=true]');
-    rec.ok('Staff shortcut, optional demo, no weapon cross-spend', !(await page.locator('[data-points-demo]').count())
-      && await page.locator('[data-point-plus]').isDisabled());
-    await tap(body);
+    await wait('[data-point-stats="staff"]');
+    rec.ok('Bro shortcut opens Staff stats directly', await dock.locator(tab('staff') + '[aria-pressed="true"]').isVisible());
+    await focus('staff.dmg');
+    rec.ok('empty Staff offers a demo without spending Bow points',
+      await dock.locator('[data-point-available="0"]').isVisible() && await dock.locator('[data-point-demo-toggle]').isVisible() &&
+      !await edits.count() && !await dock.locator('[data-points-demo]').count());
+    await tap(tab('staff'));
+    await choose('shared');
     await tap('[data-point-rules]');
     await wait('[data-points-reset]');
     await shot('info');
-    await tap('.pt-sub header button');
+    await back();
+    await focus('shared.hp');
     await tap('[data-point-demo-toggle]');
     await wait('[data-points-demo]');
     await page.evaluate(() => { window._gameState.current.lastDamageTaken = Date.now(); });
     await page.waitForFunction(() => !document.querySelector('[data-points-demo]'), null, { timeout: 15000 });
-    rec.ok('combat closes the demo and keeps the editor', await page.locator('[data-point-training]').count() === 1);
-    await tap('[data-bro-popup-close]');
+    rec.ok('combat closes the demo and keeps HP detail', await dock.locator(detail('shared.hp')).isVisible());
+    await tap('[data-bro-popup-close="Build"]');
     /* The same event as a catch-up level, including the authoritative
        balances. It is the final test of spending. Nothing is applied here. */
     await page.evaluate(() => {
@@ -160,54 +206,68 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await wait('[data-point-award="staff"]');
     rec.ok('a catch-up level is weapon only', (await page.locator('[data-point-award]').textContent()).includes('+3 Staff only'));
     await tap('[data-point-award="staff"]');
-    await wait('[data-point-tab="staff"][aria-pressed=true]');
+    await wait('[data-point-stats="staff"]');
+    rec.ok('the award opens the earning weapon directly', await dock.locator('[data-point-available="3"]').isVisible());
     await shot('award');
     for (const [width, height] of [[320, 640], [430, 932], [844, 390]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(1400);
       /* Turning the phone sideways folds every open page (bandSideways). */
-      if (width > height) await tap('[data-points-nav]');
-      await wait('[data-point-training]');
+      if (width > height) {
+        await tap('[data-points-nav]');
+        await choose('staff');
+      }
+      await wait('[data-point-stats="staff"]');
       await fits(width + 'px');
       await shot(String(width));
-      await tap(body);
-      await tap('[data-prog3-row="shared.def"]');
+      await back();
+      await wait('[data-point-choices]');
+      await fits(width + 'px choices');
+      await choose('shared');
+      await fits(width + 'px Body stats');
+      await focus('shared.def');
       await tap('[data-point-plus]');
-      await fits(width + 'px Body');
+      await fits(width + 'px DEF detail');
       await shot('body-' + width);
-      await compare('def', width + 'px Defense');
-      await tap('[data-point-demo-toggle]');
-      await page.waitForTimeout(600);
-      await shot('demo-' + width);
-      await tap('[data-pt-hide]');
+      await compare('shared.def', width + 'px DEF', 'demo-' + width);
       await tap('[data-point-minus]');
+      await back();
       if (width === 320) {
-        await tap('[data-prog3-row="shared.mana"]');
+        await focus('shared.mana');
         await fits('small phone MP preview');
-        await tap('[data-prog3-row="shared.dodge"]');
+        await back();
+        await focus('shared.dodge');
         await fits('small phone Dodge preview');
+        await back();
       }
-      await tap('[data-point-tab="staff"]');
+      await back();
+      await choose('staff');
     }
-    /* v2.3.7242: a character with one gold and three silver Staff points.
-       Stage the last gold point on Body without sending an allocation. */
+    /* Three points are Staff-only. Body can use just the fourth point. */
     await page.evaluate(() => {
       window.__btWsEvent({ type: 'prog3_allocated', payload: { stat: 'hp', pool: 3,
         poolBy: { sword: 0, bow: 0, staff: 3 }, free: 1, freeBy: { sword: 0, bow: 0, staff: 1 } } });
     });
-    const split = '[data-point-tab="staff"] .pt-split';
-    await wait(split);
-    await tap(body);
-    await tap('[data-prog3-row="shared.hp"]');
+    await wait('[data-point-balance="4"][data-body-available="1"]');
+    await back();
+    await choose('shared');
+    await focus('shared.hp');
     await tap('[data-point-plus]');
-    rec.ok('spending the last flex leaves three Staff-only points',
-      (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦0' &&
-      await page.locator('[data-point-plus]').isDisabled());
     await balances('Body shows zero when only Staff can spend the balance', 0, 3);
+    rec.ok('no more Body picks, Undo is still available',
+      !await dock.locator('[data-point-plus]').count() && await dock.locator('[data-point-minus]').isVisible());
+    await tap(tab('shared'));
+    await wait('[data-point-choices]');
+    rec.ok('only Staff can spend the remaining three points',
+      await dock.locator(tab('staff') + '[data-funds="3"]').isVisible() &&
+      await dock.locator('[data-point-tab][data-ready="true"]').count() === 1);
+    await choose('shared');
+    await focus('shared.hp');
     await tap('[data-point-minus]');
     await balances('Undo restores the point on Body and in the total', 1, 4);
-    rec.ok('removing the draft restores the gold point',
-      (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦1');
+    await tap(tab('shared'));
+    await wait('[data-point-choices]');
+    rec.ok('Staff can use the restored point too', await dock.locator(tab('staff') + '[data-funds="4"]').isVisible());
   } catch (err) {
     console.log(String(err).slice(0, 900));
     await shot('error').catch(() => {});

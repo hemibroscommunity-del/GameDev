@@ -1,5 +1,5 @@
-/* v2.3.7242: four tabs, two rows and a fixed action bar. The optional
-   fight replaces only those two rows. Only Apply sends allocations. */
+/* v2.3.6996: pick a category, then a stat, then see what a point does.
+   Back preserves choices. Only the final Save sends allocations. */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SAY } from '@/data/say/pointsTraining.js';
@@ -8,7 +8,7 @@ import { say } from '@/game/say.js';
 import { act } from '@/game/actions.js';
 import {
   PROG3, prog3ActiveCat, prog3AtkMeta, prog3BodyMeta, prog3CharLevel, prog3FreeBy,
-  prog3PoolAny, prog3PoolBy, prog3SharedSpendCat, prog3SkillLevel, prog3StatCap,
+  prog3PoolAny, prog3PoolBy, prog3PoolFor, prog3SharedSpendCat, prog3SkillLevel, prog3StatCap,
 } from '@/data/prog3.js';
 import { getActiveWeapon, weaponForCat } from '@/data/gameSystems.js';
 import { firstPointTab, planPoints, pointCount, pointSource, removePoint, samePlan } from '@/game/pointDraft.js';
@@ -67,61 +67,48 @@ function effectFor(st, preview, hit) {
 
 function StatChange({ effect }) {
   if (!effect) return null;
-  const length = effect.now.length + (effect.after?.length || 0);
-  return <span className="pt-change" data-length={length > 12 ? 'xl' : length > 9 ? 'lg' : length > 6 ? 'md' : 'sm'}>
+  return <span className="pt-change">
     {effect.now}{effect.after != null && <><span>→</span><strong>{effect.after}</strong></>}
   </span>;
 }
 
-function Wallet({ before, only, flex, initialFlex }) {
-  /* Keep both starting balances visible until Apply. Spending the last
-     gold point on Body must never turn the remaining silver points gold. */
-  if (initialFlex && before > initialFlex) return <b className="pt-split">
-    <span>{only}</span><span>✦{flex}</span>
-  </b>;
-  const after = only + flex;
-  const changed = before !== after;
-  const showPair = changed && before < 10;
-  return <b className="pt-wallet" data-flex={initialFlex > 0} data-count={showPair ? 3 : String(after).length}
-    data-empty={!before}>{initialFlex > 0 && <i aria-hidden="true">✦</i>}
-    <span>{showPair ? before + '→' + after : after}</span>
-  </b>;
-}
-
-function PointTab({ tab, R, left, bodyFunds, active, onClick, planned }) {
+function Category({ tab, R, onClick, planned, funds }) {
   const w = pointNames[tab];
-  if (tab === 'shared') return <button type="button" data-point-tab={tab} data-prog3-lane={tab}
-    aria-pressed={active} aria-label={say(SAY, 'pointsTraining.bodyAvailable', { n: bodyFunds })}
-    data-planned={planned} data-ready={bodyFunds > 0} onClick={onClick} className="pt-tab pt-body">
-    {icon(POINTS_ICONS.shared)}
-    <strong>{w}</strong>
-    <b className="pt-wallet" data-empty={!bodyFunds} data-count={String(bodyFunds).length}
-      data-body-available={bodyFunds}>{bodyFunds}</b>
-    <small>{say(SAY, 'pointsTraining.every')}</small>
-  </button>;
-  const only = prog3PoolBy(left, tab);
-  const flex = prog3FreeBy(left, tab);
-  const initialFlex = prog3FreeBy(R, tab);
-  const before = prog3PoolBy(R, tab) + initialFlex;
-  const sub = say(SAY, 'pointsTraining.level', { n: prog3SkillLevel(R, tab) });
-  const detail = only && flex ? say(SAY, 'pointsTraining.both', { n: only, f: flex })
-    : say(SAY, flex ? 'pointsTraining.flexCount' : 'pointsTraining.sourceCount', { n: only + flex, w });
-  return <button type="button" data-point-tab={tab} data-prog3-lane={tab}
-    aria-pressed={active} aria-label={[w, sub, detail].join(', ')}
-    data-planned={planned} data-wide={before >= 100 || (initialFlex > 0 && before > initialFlex) || (before < 10 && before !== only + flex)}
-    onClick={onClick} className="pt-tab">
-    {icon(POINTS_ICONS[tab])}<span><strong>{w}</strong><small>{sub}</small></span>
-    <Wallet before={before} only={only} flex={flex} initialFlex={initialFlex} />
+  const sub = tab === 'shared' ? say(SAY, 'pointsTraining.every')
+    : say(SAY, 'pointsTraining.level', { n: prog3SkillLevel(R, tab) });
+  return <button type="button" data-point-tab={tab} data-prog3-lane={tab} className="pt-category"
+    aria-label={[w, sub, say(SAY, 'pointsTraining.balance', { n: funds })].join(', ')}
+    onClick={onClick} data-planned={planned} data-ready={funds > 0} data-funds={funds}>
+    {icon(POINTS_ICONS[tab])}<strong>{w}</strong><small>{sub}</small>
+    {planned ? <b aria-hidden="true">✓</b> : funds > 0 && <b aria-hidden="true">★</b>}
   </button>;
 }
 
-function sourceLabel(row, next) {
-  const keys = row && Object.keys(row.sources);
-  if (keys?.length > 1) return say(SAY, 'pointsTraining.mix');
-  if (!keys && !next) return say(SAY, 'pointsTraining.none');
-  const [kind, name] = keys ? keys[0].split('.') : [next.kind, next.cat || next.kind];
-  return (kind === 'flex' ? '✦ ' : '') +
-    say(SAY, kind === 'flex' ? 'pointsTraining.payFlex' : 'pointsTraining.cost', { w: pointNames[name] });
+/* Show the next source before spending. Body shares eligible points with
+   the weapon that earned them, so adjacent tabs must never be added up. */
+function balanceHint(R, left, tab, source, row, total, staged) {
+  if (row && Object.keys(row.sources).length > 1) return say(SAY, 'pointsTraining.mix');
+  const [kind, name] = row ? Object.keys(row.sources)[0].split('.') : [source?.kind, source?.cat];
+  const weapon = tab !== 'shared';
+  if (kind === 'flex' && !weapon) return say(SAY, row ? 'pointsTraining.cost' : 'pointsTraining.from', { w: pointNames[name] });
+  if (kind === 'any') return say(SAY, 'pointsTraining.anyStat');
+  if (kind === 'shared') return say(SAY, 'pointsTraining.every');
+  if (kind === 'flex') return say(SAY, 'pointsTraining.flexHere', { w: pointNames[tab] });
+  if (kind === 'only') {
+    const shared = prog3FreeBy(left, tab);
+    if (shared) {
+      // Spending the last weapon-only point can leave Body-eligible points.
+      if (!prog3PoolBy(left, tab)) return say(SAY, 'pointsTraining.flexHere', { w: pointNames[tab] });
+      return say(SAY, 'pointsTraining.split', { n: shared });
+    }
+    return say(SAY, 'pointsTraining.onlyHere', { w: pointNames[tab] });
+  }
+  if (total) return say(SAY, 'pointsTraining.otherTab', { w: pointNames[firstPointTab(left)] });
+  if (staged) return say(SAY, 'pointsTraining.pending', { n: staged });
+  const level = weapon ? prog3SkillLevel(R, tab) : prog3CharLevel(R);
+  if (level >= PROG3.LEVEL_CAP) return say(SAY, 'pointsTraining.maxLevel');
+  return weapon ? say(SAY, 'pointsTraining.earnWeapon', { w: pointNames[tab], n: level + 1 })
+    : say(SAY, 'pointsTraining.earnBody', { n: level + 1 });
 }
 
 /* Use the actual fight's reference numbers, including the effects of
@@ -288,7 +275,7 @@ function ReviewRow({ R, row, stats, remove }) {
   }).join(' + ');
   return <div className="pt-line" data-point-review={row.id}>
     {icon(st.iconSrc)}
-    <div><b>{row.cat ? pointNames[row.cat] : pointNames.shared} · {title(st)} +{row.n}</b>
+    <div><b>{row.cat ? pointNames[row.cat] : pointNames.shared} · {shortName(st)} +{row.n}</b>
       <small>{sources}</small></div>
     <StatChange effect={effectFor(st, preview)} />
     <button type="button" onClick={remove} aria-label={say(SAY, 'pointsTraining.less')}>−</button>
@@ -307,19 +294,20 @@ export function PointsTraining({ R, S, requested, onClose }) {
   const [host, setHost] = useState(null);
   const [tab, setTab] = useState(() => firstPointTab(R, requested));
   const [selected, setSelected] = useState({});
-  const [view, setView] = useState('grid');
+  const [view, setView] = useState(() => requested === 'shared' || PROG3.SKILLS.includes(requested) ? 'stats' : 'home');
+  const [overlay, setOverlay] = useState(null);
   const [changes, setChanges] = useState([]);
   const calm = pointsTipCalm(S);
-  const demo = view === 'demo' && calm;
-  const back = () => setView('grid');
+  const demo = overlay === 'demo' && calm;
+  const back = () => setOverlay(null);
   useLayoutEffect(() => {
     setHost(anchor.current.closest('.bt-dashboard, .bt-land-sheet') || anchor.current.parentElement);
   }, []);
   /* A first visit should teach where stats live. The fight is opt-in
      because it occupies their space, and combat always returns to them. */
   useEffect(() => {
-    if (!calm && view === 'demo') setView('grid');
-  }, [calm, view]);
+    if (!calm && overlay === 'demo') back();
+  }, [calm, overlay]);
   const weapons = ordered(prog3AtkMeta(), WEAPON_ORDER);
   const body = ordered(prog3BodyMeta(), BODY_ORDER);
   const cat = tab === 'shared' ? null : tab;
@@ -329,8 +317,8 @@ export function PointsTraining({ R, S, requested, onClose }) {
   const count = pointCount(R, target);
   const plan = planPoints(R, changes);
   const { rows, left, costs } = plan || planPoints(R, []);
-  // Body can use the same gold points as their earning weapons. Count
-  // each point once in the footer, even when two tabs can spend it.
+  // Body shares eligible points with the earning weapon. Use the unique
+  // total when checking for remaining points on other tabs.
   const { shared, free, total } = pointsWaiting(left);
   const bodyFunds = shared + free + prog3PoolAny(left);
   const row = rows.find(r => r.stat === st.key && r.cat === cat);
@@ -345,76 +333,128 @@ export function PointsTraining({ R, S, requested, onClose }) {
   const held = prog3ActiveCat(R);
   /* The dashboard also refreshes while idle. Don't clone a full bag on
      every frame or run the fight simulation until Demo is requested. */
-  const { preview, hit } = React.useMemo(() => ({
+  const detail = view === 'detail';
+  const home = view === 'home';
+  const { preview, hit } = React.useMemo(() => detail ? ({
     preview: previewStatPoint(R, st.key, cat || held, n || 1),
     hit: st.key === 'def' && (n || !limit) ? slimeDamagePreview(R, n || 1) : null,
-  }), [R, R.prog3, R.weapon, R.rangedWeapon, R.staffWeapon, R.armor, cat, held, st.key, n, count, limit]);
+  }) : {}, [detail, R, R.prog3, R.weapon, R.rangedWeapon, R.staffWeapon, R.armor, cat, held, st.key, n, count, limit]);
   const effect = effectFor(st, preview, hit);
+  const available = cat ? prog3PoolFor(left, cat) : bodyFunds;
   const needsReview = rows.length > 1 || new Set(costs).size > 1 || !row;
   const setDraft = next => {
     setNotice('');
     setChanges(next);
-    if (!next.length && view === 'review') back();
+    if (!next.length && overlay === 'review') back();
   };
   const cell = s => {
     const amount = pointCount(R, { stat: s.key, cat });
     const id = tab + '.' + s.key;
     const extra = rows.find(r => r.id === id)?.n || 0;
-    return <button type="button" key={id} data-prog3-row={id} aria-pressed={s === st}
+    const label = say(SAY, 'pointsTraining.spent', { w: title(s), n: amount });
+    return <button type="button" key={id} data-prog3-row={id}
+      aria-label={extra ? label + ', ' + say(SAY, 'pointsTraining.pending', { n: extra }) : label}
       className="pt-cell" data-draft={extra > 0} onClick={() => {
         setNotice('');
         setSelected({ ...selected, [tab]: s.key });
+        setView('detail');
       }}>
-      <span className="pt-info">{icon(s.iconSrc)}<span>{shortName(s)}</span></span>
-      <span data-pts={amount} data-large={extra > 0 && amount + extra >= 100}>
-        {amount}{extra > 0 && <><span>→</span><strong>{amount + extra}</strong></>}
-      </span>
+      {icon(s.iconSrc)}<span>{shortName(s)}</span>
+      {(amount > 0 || extra > 0) && <small data-pts={amount}>
+        {amount > 0 && amount}{extra > 0 && <strong> +{extra}</strong>}
+      </small>}
     </button>;
   };
+
+  const close = () => changes.length ? setOverlay('review') : onClose();
   const receipt = !plan ? say(SAY, 'pointsTraining.check') : saving ? say(SAY, 'pointsTraining.saving') : notice;
-  const grid = <div className="pt-grid" data-prog3-grid="training">
-    <header data-bro-popup-head="Build">
-      <button type="button" className="pt-back" data-bro-popup-close="Build" data-esc={demo ? undefined : ''}
-        onClick={() => changes.length ? setView('review') : onClose()} aria-label={say(SAY, 'pointsTraining.close')}>‹</button>
-      {[...PROG3.SKILLS, 'shared'].map(c => <PointTab key={c} tab={c} R={R} left={left} bodyFunds={bodyFunds} active={tab === c}
-        planned={rows.some(r => (r.cat || 'shared') === c)}
-        onClick={() => { setTab(c); setNotice(''); back(); }} />)}
+  const hint = balanceHint(R, left, tab, source, row, total, changes.length);
+  const earn = prog3CharLevel(R) >= PROG3.LEVEL_CAP &&
+    PROG3.SKILLS.every(c => prog3SkillLevel(R, c) >= PROG3.LEVEL_CAP)
+    ? say(SAY, 'pointsTraining.maxLevel') : say(SAY, 'pointsTraining.earnMore');
+  const guide = <button type="button" className="pt-guide" data-point-rules=""
+    aria-label={say(SAY, 'pointsTraining.guide')} onClick={() => setOverlay('rules')}>
+    <span aria-hidden="true">?</span>{!home && say(SAY, 'pointsTraining.guide')}
+  </button>;
+  const header = <header data-bro-popup-head="Build">
+    {home ? guide : <button type="button" className="pt-back" data-esc=""
+      onClick={() => { setView(detail ? 'stats' : 'home'); setNotice(''); }}
+      aria-label={say(SAY, 'pointsTraining.edit')}>‹</button>}
+    {home ? <h2>{say(SAY, 'pointsTraining.choose')}</h2> : <>
+      <button type="button" data-point-tab={tab} data-prog3-lane={tab} aria-pressed="true"
+        className="pt-heading" aria-label={say(SAY, 'pointsTraining.switch', { w: pointNames[tab] })}
+        onClick={() => setView('home')}>
+        {icon(POINTS_ICONS[tab])}{pointNames[tab]}
+      </button>
+      <strong data-point-available={available}>{say(SAY, 'pointsTraining.left', { n: available })}</strong>
+    </>}
+    <button type="button" className="pt-close" data-bro-popup-close="Build" data-esc={home ? '' : undefined}
+      aria-label={say(SAY, 'pointsTraining.close')} onClick={close}>×</button>
+  </header>;
+  const confirm = !!changes.length && <button type="button" data-point-confirm="" className="pt-apply" disabled={saving}
+    onClick={() => !detail || needsReview ? setOverlay('review') : apply()}>
+    {say(SAY, !detail || needsReview ? 'pointsTraining.review' : 'pointsTraining.applyN', { n: changes.length })}
+  </button>;
+  const summary = home ? (total ? say(SAY, 'pointsTraining.ready', { n: total }) : earn)
+    : available ? say(SAY, 'pointsTraining.chooseStat') : hint;
+  const category = home && <div className="pt-options" data-point-choices="" data-prog3-band="lane">
+    {[...PROG3.SKILLS, 'shared'].map(c => <Category key={c} tab={c} R={R}
+      funds={c === 'shared' ? bodyFunds : prog3PoolFor(left, c)}
+      planned={rows.some(r => (r.cat || 'shared') === c)}
+      onClick={() => { setTab(c); setNotice(''); setView('stats'); }} />)}
+  </div>;
+  const cells = !home && !detail && <div className="pt-cells" data-point-stats={tab} data-prog3-band={cat ? 'lane' : 'shared'}
+    data-cols={cat && stats.length <= 6 ? 3 : 4}>
+    {stats.map(cell)}{!cat && guide}
+  </div>;
+  const showChange = (n > 0 || canAdd) && effect?.after != null;
+  const lesson = st.key === 'dmg' ? say(SAY, 'pointsTraining.harder')
+    : st.key === 'luck' ? say(SAY, 'pointsTraining.lucky') : st.hook || title(st);
+  const focus = detail && <div className="pt-focus" data-point-detail={tab + '.' + st.key}>
+    <div className="pt-lesson">
+      {icon(st.iconSrc)}
+      <div><h2>{shortName(st)}</h2><span>{lesson}</span></div>
+    </div>
+    <div className="pt-example" aria-live="polite">
+      <span>{effect?.label || title(st)}</span>
+      <div><small>{say(SAY, 'pointsTraining.before')}</small><b>{effect?.now}</b></div>
+      {showChange && <><strong aria-hidden="true">→</strong>
+        <div><small>{say(SAY, 'pointsTraining.with', { n: n || 1 })}</small><b>{effect.after}</b></div></>}
+    </div>
+    <small className="pt-source" role="status">{receipt ||
+      (limit && !n ? say(SAY, 'pointsTraining.limit') : hint)}</small>
+  </div>;
+  const actions = <footer>
+    <button type="button" className="pt-play" data-point-demo-toggle=""
+      onClick={() => calm ? setOverlay('demo') : setNotice(say(SAY, 'pointsTraining.combat'))}>
+      <span aria-hidden="true" className="pt-triangle" />{say(SAY, 'pointsTraining.demo')}
+    </button>
+    {n > 0 && <button type="button" data-point-minus="" aria-label={say(SAY, 'pointsTraining.less')}
+      onClick={() => setDraft(removePoint(changes, target))}>{say(SAY, 'pointsTraining.undo')}</button>}
+    {canAdd && <button type="button" data-point-plus=""
+      aria-label={say(SAY, 'pointsTraining.more')} onClick={() => setDraft([...changes, target])}>
+      {changes.length ? '+1' : say(SAY, 'pointsTraining.add')}
+    </button>}
+    {confirm}
+  </footer>;
+  const grid = <div className="pt-grid" data-prog3-grid="training" data-page={view}
+    data-point-balance={total} data-body-available={bodyFunds}>
+    {header}
+    {home ? category : detail ? focus : cells}
+    {detail ? actions : <footer>
+      <span className="pt-hint" role="status">{receipt ||
+        (changes.length ? say(SAY, 'pointsTraining.pending', { n: changes.length }) : summary)}</span>
+      {confirm}
+    </footer>}
+  </div>;
+  const demoPage = demo && <div className="pt-show">
+    <header><b>{shortName(st)}</b><span>{say(SAY, 'pointsTraining.none')}</span>
+      <button type="button" data-pt-hide="" data-esc="" onClick={back}>{say(SAY, 'pointsTraining.edit')}</button>
     </header>
-    {demo ? <TrainingDemo R={R} st={st} cat={cat} count={count} n={n || 1} hit={hit} preview={preview} effect={effect} />
-      : <div className="pt-cells" data-prog3-band={cat ? 'lane' : 'shared'} data-cols={cat && stats.length <= 6 ? 3 : 4}>
-        {stats.map(cell)}
-        {!cat && <button type="button" className="pt-guide" data-point-rules="" onClick={() => setView('rules')}>
-          <span aria-hidden="true">?</span>{say(SAY, 'pointsTraining.guide')}
-        </button>}
-      </div>}
-    <footer>
-      <div className="pt-read" aria-live="polite">
-        {receipt ? <b role="status">{receipt}</b> : <>
-          <small>{effect?.label || title(st)}</small>
-          <StatChange effect={effect} />
-          <span className="pt-source">{limit && !n ? say(SAY, 'pointsTraining.limit') : sourceLabel(row, source)}</span>
-        </>}
-      </div>
-      <button type="button" className="pt-play" data-point-demo-toggle="" aria-pressed={demo}
-        data-pt-hide={demo ? '' : undefined} data-esc={demo ? '' : undefined}
-        onClick={() => calm ? setView(demo ? 'grid' : 'demo') : setNotice(say(SAY, 'pointsTraining.combat'))}>
-        <span aria-hidden="true" className={demo ? 'pt-squares' : 'pt-triangle'} />
-        {say(SAY, demo ? 'pointsTraining.stats' : 'pointsTraining.demo')}
-      </button>
-      <button type="button" data-point-minus="" disabled={!n || saving} aria-label={say(SAY, 'pointsTraining.less')}
-        onClick={() => setDraft(removePoint(changes, target))}>−</button>
-      <button type="button" data-point-plus="" disabled={!canAdd}
-        aria-label={say(SAY, 'pointsTraining.more')} onClick={() => setDraft([...changes, target])}>+1</button>
-      <button type="button" data-point-confirm="" className="pt-apply" disabled={!changes.length || saving}
-        onClick={() => needsReview ? setView('review') : apply()}>
-        {changes.length ? say(SAY, needsReview ? 'pointsTraining.review' : 'pointsTraining.applyN', { n: changes.length })
-          : say(SAY, 'pointsTraining.apply')}
-        <small data-point-balance={total}>{say(SAY, 'pointsTraining.left', { n: total })}</small>
-      </button>
-    </footer>
+    <TrainingDemo R={R} st={st} cat={cat} count={count} n={n || 1} hit={hit} preview={preview} effect={effect} />
   </div>;
 
-  const review = <div className="pt-sub" data-point-review-page="">
+  const review = overlay === 'review' && <div className="pt-sub" data-point-review-page="">
     <header><b>{say(SAY, 'pointsTraining.changes')}</b>
       <button type="button" data-esc="" onClick={back}>{say(SAY, 'pointsTraining.edit')}</button></header>
     <div className="pt-list">{rows.map(r => <ReviewRow key={r.id} row={r} R={R} stats={r.cat ? weapons : body}
@@ -432,8 +472,8 @@ export function PointsTraining({ R, S, requested, onClose }) {
     {host && createPortal(<section className="pt-dock" data-bro-popup="Build" data-point-training=""
       aria-label={say(SAY, 'pointsTraining.points')} onPointerDown={e => e.stopPropagation()}
       onClick={e => e.stopPropagation()}>
-      {view === 'rules' ? <Rules S={S} R={R} canReset={!changes.length && !saving} back={back} />
-        : view === 'review' ? review : grid}
+      {overlay === 'rules' ? <Rules S={S} R={R} canReset={!changes.length && !saving} back={back} />
+        : overlay === 'review' ? review : demo ? demoPage : grid}
     </section>, host)}
   </>;
 }
