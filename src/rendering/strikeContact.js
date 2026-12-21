@@ -1,11 +1,6 @@
 /* Four white masks share one texture. A punch of light at the point of
  * contact, a blade edge, a splinter and a broken pressure wave. */
-export function strikeAtlas() {
-  const sheet = document.createElement('canvas');
-  sheet.width = 512;
-  sheet.height = 128;
-  const c = sheet.getContext('2d');
-  if (!c) return null;
+export function paintStrikeAtlas(c) {
   c.translate(64, 64);
   const halo = c.createRadialGradient(0, 0, 0, 0, 0, 62);
   halo.addColorStop(0, '#fff');
@@ -51,7 +46,6 @@ export function strikeAtlas() {
     c.fill();
     c.rotate(2 * Math.PI / 3);
   }
-  return sheet;
 }
 
 const ACCENTS = {

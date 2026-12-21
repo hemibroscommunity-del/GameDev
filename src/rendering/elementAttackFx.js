@@ -1,18 +1,35 @@
 /* v2.3.7176. The sword, arrow and staff carry the weapon's element. A
  * single pool above the cast shares the loading screen's ten strips across
  * the player and peers. No new projectile, simulation, or damage site. */
-import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Assets, Cache, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { GS_OUTER_RADIUS, MELEE_CONTACT_MS, SWING_RANGE } from '../data/gameSystems.js';
 import { loadSetLater } from './loadSetLater.js';
 import { whenPaletteDecided } from './p256.js';
 import { WEAPON_MATTER, attackElement, blade, flight, scatter } from './elementAttack.js';
-import { STRIKE_LIFE, drawStrike, rememberStrike, strikeAtlas } from './strikeContact.js';
+import { STRIKE_LIFE, drawStrike, rememberStrike, paintStrikeAtlas } from './strikeContact.js';
+import { witnessCanvas } from './canvasWitness.js';
+import { keepAsImage } from './keepAsImage.js';
 
 const frames = Object.create(null);
 let masks;
 function cutRow(tex) {
   return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,
     frame: new Rectangle(i * 128, 0, 128, 128) }));
+}
+
+function strikeMasks() {
+  const sheet = document.createElement('canvas');
+  sheet.width = 512;
+  sheet.height = 128;
+  const c = sheet.getContext('2d');
+  if (!c) return null;
+  paintStrikeAtlas(c);
+  // The flash has a solid white centre. Check it on a Safari restore
+  // until the four masks can share a single recoverable image.
+  witnessCanvas(sheet, 64, 64);
+  const tex = Texture.from(sheet, true);
+  keepAsImage(tex.source, Cache, { quiet: true });
+  return cutRow(tex);
 }
 let warming;
 export function preloadWeaponMatter() {
@@ -104,10 +121,7 @@ export class ElementAttackFx {
   impact(rec) {
     if (!rememberStrike(this.contacts[this.cursor], rec)) return;
     this.cursor = (this.cursor + 1) % CONTACTS;
-    if (masks === undefined) {
-      const sheet = strikeAtlas();
-      masks = sheet && cutRow(Texture.from(sheet, true));
-    }
+    if (!masks) masks = strikeMasks();
   }
 
   end() {
