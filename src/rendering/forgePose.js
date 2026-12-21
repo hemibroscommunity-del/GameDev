@@ -11,6 +11,8 @@ const phase = [1,1,1,2,3,4,5,5,5,4,3,2];
 function figure() {
   const group = new Container();
   group.label = 'forge-stroke';
+  // The west-facing stall is to his right. Work into the open paving.
+  group.scale.x = -1;
   const add = () => group.addChild(new Sprite(Texture.EMPTY));
   group.body = add(); group.shirt = add();
   group.traits = {hair:add(),beard:add(),species:add(),eyestyle:add(),eyewear:add(),hat:add()};
@@ -51,6 +53,6 @@ export function drawSmith(display, look, now, size, placeTraits) {
   display._folk._animPose='forge';
   display._folk._animFrame=fi;
   display._walkIdx=fi;
-  display._folkSkillAt={pose:'forge',frame:fi,look:true,prop:true,crown:[x,y]};
+  display._folkSkillAt={pose:'forge',frame:fi,look:true,prop:true,crown:[-x,y]};
   return true;
 }
