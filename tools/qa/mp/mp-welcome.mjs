@@ -56,8 +56,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }
       return false;
     }, null, { timeout: 12000, polling: 150 }).then(() => true, () => false);
+    const title = await page.locator('.bt-login-modal .bt-run-scene').elementHandle();
     await tut('login-create').tap();
     rec.ok('the first character is visible before touching any trait', await painted());
+    rec.ok('leaving the title releases its backing buffer', await title.evaluate(c => !c.width && !c.height));
+    await title.dispose();
     /* v2.3.7429: a fresh device starts painted. Switch on the creator
        itself, then confirm the same preference in the saved roster. */
     const style = (id) => page.locator('[data-bro-style="' + id + '"]');

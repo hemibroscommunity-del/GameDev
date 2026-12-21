@@ -61,11 +61,11 @@ export function RunningTitle({ loading = false }) {
     if (!g) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let dead = false, raf, observer;
-    let refresh;
+    let refresh, metal, floor;
     Promise.all(['armor','cast','sky','road'].map(part)).then(([armor,cast,sky,road]) => {
       if (dead) return;
-      const metal = sheet(armor.width,armor.height);
-      const floor = sheet(road.width,road.height*2);
+      metal = sheet(armor.width,armor.height);
+      floor = sheet(road.width,road.height*2);
       for (const y of [0,road.height]) floor.getContext('2d').drawImage(road,0,y);
       const root = canvas.parentElement;
       const title = root.querySelector('.bt-login-title');
@@ -123,6 +123,12 @@ export function RunningTitle({ loading = false }) {
       dead = true;
       cancelAnimationFrame(raf);
       observer?.disconnect();
+      // WebKit can keep the last canvas alive after the overlay goes away.
+      // Give back the pixel buffers immediately, including the offscreen art.
+      for (const surface of [canvas, metal, floor]) {
+        if (surface) surface.width = surface.height = 0;
+      }
+      metal = floor = null;
       if (refresh) {
         document.removeEventListener('visibilitychange',refresh);
         motion.removeEventListener('change',refresh);
