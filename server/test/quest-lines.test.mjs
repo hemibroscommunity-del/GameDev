@@ -33,6 +33,7 @@
  *      level (the owner had it taken off, v2.3.3869); the tour's and the
  *      Mayor's lines are ASCII
  */
+import { register } from 'node:module';
 import { QUEST_CHAINS, lilBroRaceLine, setGrottoParty, GROTTO_REC_LEVEL, QUEST_TOUR } from '../../src/data/gameSystems.js';
 import { WHEEL_DUNGEON_PARTY } from '../../src/data/wheelDungeons.js';
 
@@ -115,8 +116,59 @@ check('4c. no line sends you to a "gold !"', !all.some((t) => /gold !/.test(t)))
   const D = (id) => QUEST_CHAINS[id].dialogue;
   const at = (id) => QUEST_TOUR.indexOf(id);
   check('6a the tour goes Diego, Farmer Bro\'s carrots, then the Mayor\'s snowmen', at('farm_1') === at('fish_1') + 1 && at('tut_2') === at('farm_1') + 1, QUEST_TOUR);
-  check('6b Diego\'s hand-in sends you to Farmer Bro at the Feed & Seed', /Next, go see Farmer Bro at the Feed & Seed\./.test(D('fish_1').complete), D('fish_1').complete);
-  check('6c Farmer Bro\'s hand-in sends you back to Mayor Bro', /go see Mayor Bro at the Town Hall/.test(D('farm_1').complete) && !/Diego/.test(D('farm_1').complete), D('farm_1').complete);
+  /* v2.3.6622: exercise the same post-claim projection as QuestPanel.
+     Resolve the page's aliases and omit only the race, map and door
+     renderers. No mock quest, offer, tracking or routing decisions. */
+  const src = new URL('../../src/', import.meta.url).href;
+  register('data:text/javascript,' + encodeURIComponent(`export function resolve(spec, ctx, next) {
+    if (spec.endsWith('/worldTrial.js')) return { shortCircuit: true, url: 'data:text/javascript,export const isWheelTrialZone=null' };
+    if (spec === '@/game/race.js') return { shortCircuit: true, url: 'data:text/javascript,export const raceRoutePoint=null,raceOn=null,raceLive=null' };
+    if (ctx.parentURL.endsWith('/questRoute.js') && ['./wheelDungeons.js', './wheelTownDoors.js'].includes(spec))
+      return { shortCircuit: true, url: 'data:text/javascript,export const wheelDungeonDoorsOpen=null,wheelTownDoors=null' };
+    return next(spec.startsWith('@/') ? new URL(spec.slice(2), '${src}').href : spec, ctx);
+  }`));
+  const { handoffLine } = await import(src + 'ui/mobile/sheet/questJournalModel.js');
+  const { setTrackedQuest } = await import(src + 'game/trackedQuest.js');
+  const npcs = [...new Set(QUEST_TOUR.map(id => QUEST_CHAINS[id].npc))].map(name => ({ name }));
+  const done = ids => Object.fromEntries(ids.map(id => [id, 'turnedIn']));
+  const hear = (qid, previous = [], held = [], here = npcs) => {
+    const q = QUEST_CHAINS[qid];
+    const quests = Object.freeze({ tut_1: 'turnedIn', ...done(previous),
+      ...Object.fromEntries(held.map(id => [id, 'active'])), [qid]: 'active' });
+    const S = { rpg: { _quests: quests }, npcs: here, _serverCaps: { tour: true, beastmaster: true } };
+    return handoffLine(q, S);
+  };
+  const smith = ['smith_1', 'smith_2'];
+  const fish = hear('fish_1', smith);
+  const carrots = hear('farm_1', [...smith, 'fish_1']);
+  check('6b Diego sends you to Farmer Bro at the Feed & Seed on the normal tour', /Next, go see Farmer Bro at the Feed & Seed\./.test(fish), fish);
+  check('6c Farmer Bro sends you back to Mayor Bro on the normal tour', /go see Mayor Bro at the Town Hall/.test(carrots) && !/Diego/.test(carrots), carrots);
+
+  // Each possible last stop of the three errands, both orders of the others.
+  const stops = [smith, ['fish_1'], ['farm_1']];
+  for (const first of stops) for (const second of stops) {
+    if (first === second) continue;
+    const third = stops.find(stop => stop !== first && stop !== second);
+    const route = [first, second, third].flat();
+    const lines = [first, second, third].map(stop => hear(stop.at(-1), route.slice(0, route.indexOf(stop.at(-1)))));
+    const expected = [first === smith ? 'Diego' : 'Blacksmith Bro', QUEST_CHAINS[third[0]].npc, 'Mayor Bro'];
+    check('detour ' + route.join(' / ') + ': send to an open job, Mayor last',
+      lines.every((line, i) => line.includes('Next, go see ' + expected[i]) &&
+        (i === 2 || !line.includes('Mayor Bro')) && line.length <= MAX && chunks(line).length === 1), lines);
+  }
+  check('woodworking first never promises ripe carrots', !/carrot/i.test(hear('wood_2', ['wood_1'])));
+  check('no second race after winning early', !/Lil Bro/.test(hear('farm_2', ['farm_1', 'fish_1', 'race_1'])));
+  check('race first leads to the forge', /Blacksmith Bro at the forge/.test(hear('race_1')));
+  check('without the smith the next available job is Diego', /Diego/.test(hear('farm_1', [], [], npcs.filter(n => n.name !== 'Blacksmith Bro'))));
+  check('no new destination when no giver is present', hear('farm_1', [], [], []) === D('farm_1').complete);
+  setTrackedQuest('wood_1');
+  const held = hear('farm_1', [], ['fish_1', 'wood_1']);
+  setTrackedQuest(null);
+  check('continue the tracked job in hand', held.includes(QUEST_CHAINS.wood_1.title) && !held.includes('go see'), held);
+  check('do not choose between multiple untracked jobs', hear('farm_1', [], ['fish_1', 'wood_1']) === D('farm_1').complete);
+  check('if one job remains, name it', hear('farm_1', [], ['fish_1']).includes(QUEST_CHAINS.fish_1.title));
+  check('direct chains and the Mayor keep their own lines', ['smith_1', 'wood_1', 'beast_1', 'tut_1']
+    .every(id => hear(id) === D(id).complete));
   check('6d Diego says who he is, then exactly what to do: catch 2 fish, cook them on a campfire, bring them to him',
     /^Hi, I'm Diego!/.test(D('fish_1').start) && /Catch 2 fish at a fishing spot, cook them on a campfire, and bring them to me\./.test(D('fish_1').start)
       && /tap a log in your Bag/.test(D('fish_1').start), D('fish_1').start);

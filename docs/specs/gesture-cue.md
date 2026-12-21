@@ -1,4 +1,21 @@
-# The gesture cue on the right button (v2.3.2384; reworked v2.3.2760)
+# Gathering gestures
+
+## v2.3.7246 — the tool beside your Bro
+
+Tap a resource or its action button. The tool appears beside your Bro as
+the resource bar empties. When the ring turns green, start a stroke on
+the tool. Turn the reel clockwise to fish, pump the pick up and down to
+mine, move the axe side to side to chop, or flick the pan to cook. You
+can lift your finger and start a new stroke without losing progress.
+The movement stick stays free so you can walk away at any time.
+
+`GatherSurface` uses the cached canvas rectangle and `gatherLayout` to
+choose a side. It follows the player between strokes and stays put while
+the finger is down. `GatherInstrument` draws the tool using the same
+phase as the character. The worker still validates the result and pays
+the reward. See [desktop controls](desktop-harvest.md) for mouse and E.
+
+The sections below record earlier versions of the cue.
 
 ## v2.3.2760 — the cue gesture as the owner described it
 

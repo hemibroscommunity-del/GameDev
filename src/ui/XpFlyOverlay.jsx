@@ -272,7 +272,7 @@ export const XpFlyOverlay = () => {
 const XpFlyToCard = ({ pop }) => {
   const elRef = useRef(null);
   const destRef = useRef(null);
-  const cornerRef = useRef({ x: 0, y: 0 });
+  const cornerRef = useRef(null);
   const landedRef = useRef(false);
   const [, tick] = useState(0);
 
@@ -357,8 +357,11 @@ const XpFlyToCard = ({ pop }) => {
      left edge (422 px on a 1280 x 800 window) too far right, past the
      column's edge, where the paint box clips it.  The overlay's own root is
      `position: fixed; inset: 0`, the corner itself. */
-  const _o = cornerRef.current;
-  x -= _o.x; y -= _o.y;
+  /* v2.3.7246: beforeDraw measures the parent after mount. Keep the
+     label out of paint until then. Assuming a zero origin for even one
+     frame puts it a whole margin to the right on a centred desktop. */
+  const corner = cornerRef.current;
+  if (corner) { x -= corner.x; y -= corner.y; }
 
   return (
     <div ref={elRef}
@@ -371,6 +374,7 @@ const XpFlyToCard = ({ pop }) => {
       data-xpfly-kill={pop.toBar ? '1' : undefined}
       data-xpfly-to={dest ? Math.round(dest.x) + ',' + Math.round(dest.y) : undefined}
       style={{
+      display: corner ? undefined : 'none',
       position: 'fixed', left: 0, top: 0,
       transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`,
       opacity,

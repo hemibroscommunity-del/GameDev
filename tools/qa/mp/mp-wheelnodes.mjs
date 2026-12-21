@@ -41,6 +41,7 @@
  * iron,iron-close}.png.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ORE_ART } from '../../../src/data/oreArt.js';   /* v2.3.3345: each metal its own rock */
@@ -618,42 +619,7 @@ async function harvest(P, wsPort, myId, rec, type, node, want) {
       { bar: b, clear, below, nodeX: band.nodeX, hp: band.hp, plate: band.plate, hpA: band.hpA });
     if (type === 'oreVein') await P.page.screenshot({ path: join(H.REPO, 'tools/qa/mp/out/wheelnodes-gatherbar.png') }).catch(() => {});
   }
-  const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-  /* The gesture's moves 16 ms apart, in ONE uninterrupted run on the page's
-     thread.  The meter's clock counts only gaps under 200 ms between moves
-     (ExtractionSwipeLayer activeMs, "a thumb that rests is not working"), and
-     a frame of the Wheel takes ~200 ms on this box's software renderer -- so
-     moves that yield to the page between them (mp-gatherhits' sleep(16))
-     land a frame apart and the meter barely moves: 0.28 in 60 s, measured.
-     A phone draws a frame in ~16 ms; holding the thread for the stroke is
-     the phone's cadence, not a shortcut through the gesture. */
-  const g = await P.page.evaluate(([sk, cx, cy]) => {
-    const S = window._gameState.current;
-    const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-      pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-    ev('pointerdown', cx, cy);
-    const t0 = performance.now();
-    let step = 0, lastProg = 0, next = t0;
-    while (performance.now() - t0 < 12000) {
-      while (performance.now() < next) { /* the phone's 16 ms */ }
-      next += 16;
-      let x = cx, y = cy;
-      if (sk === 'fishing') {
-        const a = step * (Math.PI / 6);
-        x = cx + Math.cos(a) * 28; y = cy + Math.sin(a) * 28;
-      } else {
-        const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-        if (sk === 'woodcutting') { x = cx + v; y = cy + Math.sin(step) * 3; } else { y = cy + v; x = cx + Math.sin(step) * 3; }
-      }
-      ev('pointermove', x, y);
-      step++;
-      const ex = S._extraction;
-      if (ex) lastProg = ex.progress || 0;
-      if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-    }
-    ev('pointerup', cx, cy);
-    return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0), moves: step };
-  }, [skill, cue ? cue.x : 200, cue ? cue.y : 700]);
+  const g = await touchGather(P, skill);
   /* the harvest ends on the game's next frames */
   const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the harvest ends' }).catch(() => false);
   g.done = ended === true && g.lastProg >= 0.85;

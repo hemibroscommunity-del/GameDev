@@ -59,7 +59,7 @@ function _measureBox(now) {
     try { if (typeof ResizeObserver === 'function') { _ro = new ResizeObserver(function () { _boxAt = 0; }); _ro.observe(c); } } catch (e) { _ro = null; }
   }
   const r = c.getBoundingClientRect();
-  _box = { left: r.left, top: r.top, vw: window.innerWidth || 0, vh: window.innerHeight || 0 };
+  _box = { left: r.left, top: r.top, width: r.width, height: r.height, vw: window.innerWidth || 0, vh: window.innerHeight || 0 };
   _boxAt = now;
   return _box;
 }

@@ -77,6 +77,7 @@
 
 import { bagCount, bagGive, bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 import { lifeOf, LIFE } from './life.js';   /* v2.3.5920: the dying seconds, read in each handler that takes (TRAPS §150) */
+import { WIRE_DOOR } from './wire/door.js';
 
 export const FARM = {
   /* v2.3.3127: the shape of a `farm:<pid>` record this worker reads and
@@ -465,10 +466,17 @@ export const farmMethods = {
   async _handleFarmOpen(session, payload) {
     const ps = this._farmPs(session);
     if (!ps) return null;
-    if (this._farmOff()) { this._farmSend(session.id, { err: 'off' }); return null; }
+    // v2.3.7012: reflect the page's optional visit only on this answer.
+    // No storage, authority or replay semantics attach to a visit.
+    const send = view => {
+      const id = payload?.roomVisit;
+      if (typeof id === 'string' && WIRE_DOOR.REQ_ID_RE.test(id)) view.roomVisit = id;
+      this._farmSend(session.id, view);
+    };
+    if (this._farmOff()) { send({ err: 'off' }); return null; }
     if (!this._farmRateOk(session.id)) return null;
     const { rec, fresh, newer } = await this._farmLoad(session.id);
-    if (newer) { this._farmSend(session.id, { err: 'newer' }); return null; }
+    if (newer) { send({ err: 'newer' }); return null; }
     /* The free deed is written the first time it is opened, so the record
        exists from then on (and a second tab sees the same rough beds). */
     if (fresh) this._farmCommit(session.id, null, rec);
@@ -478,7 +486,7 @@ export const farmMethods = {
        switched off, so the window drops a board it was showing (a bed
        action's answer carries no `orders` at all and leaves it be). */
     if (this._farmOrdersForOpen) view.orders = await this._farmOrdersForOpen(session.id, ps, now);
-    this._farmSend(session.id, view);
+    send(view);
     return view;
   },
 

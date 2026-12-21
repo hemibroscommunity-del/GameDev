@@ -2,6 +2,9 @@
 export const SAY = Object.freeze({
   /* v2.3.6621: the first collection quest, while still gathering */
   'questPanel.slimeProgress': 'You have {have} of {n} Slime Remains. Defeat blue slimes in the Earth Forest for the rest, then meet me at the Town Hall.',
+  /* v2.3.6622: the hand-in and the journal use the same destination */
+  'questPanel.nextGiver': 'Next, go see {name} {meet}.',
+  'questPanel.carryOn': 'You can get back to "{title}" now.',
   /* the XP chooser */
   'questPanel.xpPayout': '+{xp} XP',
   'questPanel.xpHow': 'Choose where to train it',

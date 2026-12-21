@@ -57,8 +57,9 @@ export function petFetchOk(p, me) {
 }
 
 /* the nearest such pile within RADIUS of (px, py), or null; `skipped(id)`
-   says a pile was given up on */
-export function petFetchPick(piles, px, py, me, skipped, from = null) {
+   says a pile was given up on. v2.3.6211: a shorter, blocked leg must
+   never hide a reachable one. Test the water only for contenders. */
+export function petFetchPick(piles, px, py, me, skipped, from = null, reachable = null) {
   if (!piles || !piles.length) return null;
   const radius2 = PET_FETCH.RADIUS * PET_FETCH.RADIUS;
   let best = null, bestD = from ? PET_FETCH.NEXT_RADIUS ** 2 : radius2;
@@ -72,7 +73,7 @@ export function petFetchPick(piles, px, py, me, skipped, from = null) {
       if (d > radius2 || p._petPickupPending || p._pickupPending) continue;
       d = (p.x - from.x) ** 2 + (p.y - from.y) ** 2;
     }
-    if (d <= bestD) { best = p; bestD = d; }
+    if (d <= bestD && (!reachable || reachable(p))) { best = p; bestD = d; }
   }
   return best;
 }
@@ -101,15 +102,18 @@ function turnsFrom(side) {
 const skipIt = (F, id, now, ms) => { if (id) F.skip.set(id, now + (ms || PET_FETCH.SKIP_MS)); };
 
 function startLeg(F, c, from) {
-  const pile = petFetchPick(c.piles, c.px, c.py, c.me, (id) => F.skip.has(id), from);
-  if (!pile) return false;
   // Check water from the pet's real feet for each leg. A pile just behind
   // a bank can still be reached from the near side by the usual vacuum.
   const x = from ? from.x : c.petX, y = from ? from.y : c.petY;
-  const ld = Math.hypot(pile.x - x, pile.y - y), lk = ld > PET_FETCH.REACH ? (ld - PET_FETCH.REACH) / ld : 0;
-  if (!petLineClear(x, y, x + (pile.x - x) * lk, y + (pile.y - y) * lk, c.waterAt)) {
-    skipIt(F, pile.lootId, c.now, PET_FETCH.LINE_MS); F.why = 'water'; return false;
-  }
+  const pile = petFetchPick(c.piles, c.px, c.py, c.me, id => F.skip.has(id), from, p => {
+    const dx = p.x - x, dy = p.y - y;
+    const d = Math.hypot(dx, dy), k = d > PET_FETCH.REACH ? (d - PET_FETCH.REACH) / d : 0;
+    if (petLineClear(x, y, x + dx * k, y + dy * k, c.waterAt)) return true;
+    skipIt(F, p.lootId, c.now, PET_FETCH.LINE_MS);
+    F.why = 'water';
+    return false;
+  });
+  if (!pile) return false;
   F.phase = 'go'; F.lootId = pile.lootId; F.t0 = c.now; F.atPile = false;
   F.closest = Infinity; F.goSteps = 0; F.side = 1; F.runs++;
   F.stop = from ? F.stop + 1 : 1;

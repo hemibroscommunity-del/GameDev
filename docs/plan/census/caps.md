@@ -6,14 +6,14 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **191**
+- caps in `CAP_GATES`: **193**
 - whose old page way settles value (they go first, as 4.2's): **12**
 - unclear whether they settle value (`?`, never guessed): **6**
 - with no row in the switch table (no `on` day, no end): **63**
 - that count (a number or a list: they stay): **13**
-- **whose old page way is still there (old way `yes`): 175** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- **whose old page way is still there (old way `yes`): 177** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
-- reads on the page, all caps: **411**
+- reads on the page, all caps: **415**
 - births git could not find: **2**
 
 ## The caps
@@ -47,7 +47,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `arena` | no | page-side arena payout and fee debit already deleted; no false-branch reads remain | -- | 1126 (bed98f682) | 0 | -- | no |
 | `arenaapfirst` | no | false: the arena window omits the first-win-only wording | -- | 3488 (ff387e5f2) | 1 | ui/panels/buildings/PartyPanel.jsx | yes |
 | `armorforgefull` | no | false: keeps the six original recipes and their original materials | -- | unknown | 6 | ui/menus3/Menus3Make.jsx ×2, ui/menus3/Menus3Wood.jsx, ui/panels/buildings/SmithyPanel.jsx ×2, ui/panels/buildings/WoodworkPanel.jsx | yes |
-| `bagWeapons` | no | counts: the weapon bag's size | -- | 4224 (a8ffe30f1) | 2 | networking/wsClient.js, state/data.js | count |
+| `bagWeapons` | no | counts: the weapon bag's size | -- | 4224 (a8ffe30f1) | 3 | game/gearAdopt.js, networking/wsClient.js, state/data.js | count |
 | `beastmaster` | no | false: Beastmaster Bro and his quests are not shown | -- | 3120 (d74ef9fa0) | 4 | data/gameDisplay.js, data/townBoard.js, data/wheelBuildingDoors.js, game/trapping.js | yes |
 | `blockScale` | no | false: predicts the old fifths mana cost and draws five blocks | -- | 2289 (f8093281a) | 2 | networking/wsClient.js, state/data.js | yes |
 | `botfp` | no | false: the cook request omits the swipe fingerprint field | -- | 1146 (a747763c0) | 1 | game/lifeSkillRewards.js | yes |
@@ -134,6 +134,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `gidnames` | no | false: the action door names a weapon by its place, not its id | `gidnames` | 5196 (ffaadd31f) | 1 | networking/wsClient.js | yes |
 | `hardenedwood` | no | false: hides the Hardened tab, shows the old harden cost | `hardenedwood` | 3139 (d1e2bcec5) | 6 | ui/menus3/Menus3Make.jsx, ui/menus3/Menus3Wood.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx, ui/panels/buildings/WoodworkPanel.jsx ×2 | yes |
 | `hardenkeep` | no | false: failure text and chip say the level drops back | `hardenkeep` | 3529 (ea16a759f) | 5 | networking/gameEvents.js, ui/menus3/Menus3Make.jsx, ui/menus3/Menus3Wood.jsx, ui/panels/buildings/SmithyPanel.jsx, ui/panels/buildings/WoodworkPanel.jsx | yes |
+| `hardenlimit` | no | false: show only the base odds at the benches | `hardenlimit` | 5096 (9fb9af81b) | 1 | ui/panels/buildings/BenchParts.jsx | yes |
 | `hardenmats` | no | false: shows the old hardening costs without materials | `hardenmats` | 3139 (d1e2bcec5) | 5 | ui/menus3/Menus3Make.jsx, ui/menus3/Menus3Wood.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `hardenwoodskill` | no | false: the hardening line names Blacksmithing, not Woodworking | `hardenwoodskill` | 3481 (b7fbaa7b3) | 2 | ui/menus3/Menus3Wood.jsx, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `harvestGrade` | no | false: no "Paid as" popup when the paid grade differs (v2.3.5902); a display | `harvestgrade` | 5900 (c5a84f73a) | 1 | game/lifeSkillRewards.js | yes |
@@ -189,6 +190,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `salvage` | no | false: hides the Salvage tab and essence info | `salvage` | 3141 (eabd425cc) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `season` | no | false: hides the season stars, tiers and claims | `season` | 3400 (2d5d6f341) | 1 | game/dailyRewards.js | yes |
 | `shardcrack` | no | false: old gem cut panel, worker-settled under caps.gems | `shardcrack` | 3516 (51afecca7) | 6 | game/shardCrack.js, ui/mobile/dash/CodexGrid.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/MonsterCodex.jsx, ui/mobile/dash/MonsterShowcase.jsx, ui/mobile/dash/ShardWeaponPicker.jsx | yes |
+| `shardlesson` | no | false: no first-shard lesson at the Blacksmith | `shardlesson` | 5097 (d39bf2958) | 2 | game/weaponGem.js ×2 | yes |
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |

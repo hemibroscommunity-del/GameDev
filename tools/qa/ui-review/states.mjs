@@ -2587,7 +2587,7 @@ export const STATES = [
   },
   {
     id: 'harvest-ready', group: 'Harvesting (life skills)', title: 'Chopping: the gesture',
-    about: 'The tree is down to 0 and the game asks for the gesture: on a phone, chop side to side on the right button (the axe and arrows show how); on a computer, drag the mouse side to side or hold E (the line over the button says so).',
+    about: 'The tree is down to 0. On a phone, chop side to side on the axe beside Bro. On a computer, drag the mouse side to side or hold E.',
     run: async ({ P }) => {
       const ok = await P.page.waitForFunction(() => {
         const ex = window._gameState.current._extraction;

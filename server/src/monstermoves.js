@@ -274,6 +274,29 @@ export const monsterMoveMethods = {
     return this._movesFor(m).find((mv) => mv.kind === m._mvKind) || null;
   },
 
+  // v2.3.6210: join can miss the one broadcast at the start of a combo.
+  // Snapshot only what the joining socket can see. Use the next deadline
+  // even after a delayed tick. Never re-aim, advance or restart a move.
+  _fieldWarnings(monsters, now) {
+    const out = [];
+    for (const m of monsters) {
+      const cast = m._mvAim;
+      if (!cast?.beats || !m.alive || !(m.hp > 0) || m._burstUntil || m._stunUntil > now ||
+          (m._mvPhase !== 'windup' && m._mvPhase !== 'strike') || !this._moveInFlight(m)) continue;
+      const next = cast.beats[m._mvStep];
+      if (!next) continue;
+      const elapsed = next[0] - (m._mvUntil - now);
+      // The next beat can already be due between simulation ticks while
+      // later beats still have time left. Only the last deadline closes it.
+      const ms = cast.beats[cast.beats.length - 1][0];
+      if (elapsed < 0 || elapsed >= ms) continue;
+      out.push({ monsterId: m.id, ax: cast.x, ay: cast.y, radius: cast.radius,
+        ms, beats: cast.beats, face8: cast.face8,
+        guard: elapsed < cast.beats[0][0] ? cast.guard : undefined, elapsed, sent: now });
+    }
+    return out;
+  },
+
   /* The stat step on a monster just built for tier `m.tier` (wheelzone.js
      after its stamp; the simulator the same).  Its HP and its hit, once. */
   _moveTierStep(m) {

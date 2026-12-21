@@ -2,6 +2,7 @@ import React from 'react';
 import { BT_AUDIO } from '@/data/index.js'; /* v2.3.2637: ui-close tick */
 import { npcSpeaks } from '@/game/npcVoices.js'; /* v2.3.3462: the townsfolk's voices */
 import { acceptQuest, turnInQuest } from '@/game/quests.js';
+import { handoffLine } from '../mobile/sheet/questJournalModel.js';
 import { questCount } from '@/game/questCard.js';
 import { claimNext } from '@/game/questHandIn.js'; /* v2.3.4940: a refused hand-in reopens itself, not the next quest */
 import { NPC_DATA } from '@/data/gameDisplay.js';
@@ -310,11 +311,10 @@ export function QuestPanel(props) {
   var _canTurnIn = questPanel.status === 'active'
     && questObjectiveDone(questPanel.quest, stateRef.current, rpgState);
 
-  /* Which of the three things he says.  Same selection the old card made in
-     one line, kept identical so no dialogue string changes meaning here. */
+  /* v2.3.6622: project the hand-in for the last line only. */
   var _speech = _isOffer
     ? questPanel.quest.dialogue.start
-    : (_canTurnIn ? questPanel.quest.dialogue.complete : questPanel.quest.dialogue.progress);
+    : (_canTurnIn ? handoffLine(questPanel.quest, stateRef.current) : questPanel.quest.dialogue.progress);
   /* v2.3.6621: at 3/4 the Mayor used to say "I still need 4".
      Count the same bag as the pinned card and the hand-in check above.
      Let the fourth drop replace this line even in an open conversation. */

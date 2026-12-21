@@ -41,7 +41,7 @@ T.saveTeach('bp_t1', { harvest: 2 });
 check('2c still owed at 2 done', T.harvestCoachWanted('bp_t1') === true && G.guideState('harvest', {}, S0, 0, 0).want === true);
 T.saveTeach('bp_t1', { harvest: 3 });
 check('2d finished at 3 done: not wanted, done once it had shown', T.harvestCoachWanted('bp_t1') === false && G.guideState('harvest', {}, S0, 0, 0).want === false && G.guideState('harvest', {}, S0, 500, 0).done === true);
-check('2e it aims at the gesture pad, saying the E', G.guideTargets('harvest', {}, () => true)[0] === '.bt-rjoy-base' && /Press E/.test(G.guideWords('harvest', '.bt-rjoy-base', true)));
+check('2e it aims at the player HUD, saying the E', G.guideTargets('harvest', {}, () => true).join() === '[data-gather-surface],.bt-rjoy-base' && /Press E/.test(G.guideWords('harvest', '[data-gather-surface]', true)));
 
 /* 3: the resource: where the edge arrow sits */
 check('3a a target on the screen: no edge arrow', T.edgeArrowSpot(1000, 600, 500, 300, 30) === null);

@@ -27,6 +27,7 @@
  *   node tools/qa/mp/run.mjs tierore
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -300,27 +301,7 @@ async function mineIt(P, wsPort, myId, rec, metal, t) {
     { timeout: 60000, label: 'the hits land' }).catch(() => null);
   rec.ok(`${metal}: the worker's hits land and the gesture opens (guard)`, opened === 'ready', { opened });
   if (opened !== 'ready') return;
-  const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-  const g = await P.page.evaluate(([cx, cy]) => {
-    const S = window._gameState.current;
-    const ev = (ty, x, y) => window.dispatchEvent(new PointerEvent(ty, { pointerId: 9, clientX: x, clientY: y,
-      pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-    ev('pointerdown', cx, cy);
-    const t0 = performance.now();
-    let step = 0, lastProg = 0, next = t0;
-    while (performance.now() - t0 < 12000) {
-      while (performance.now() < next) { /* the phone's 16 ms */ }
-      next += 16;
-      const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-      ev('pointermove', cx + Math.sin(step) * 3, cy + v);
-      step++;
-      const ex = S._extraction;
-      if (ex) lastProg = ex.progress || 0;
-      if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-    }
-    ev('pointerup', cx, cy);
-    return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0), moves: step };
-  }, [cue ? cue.x : 200, cue ? cue.y : 700]);
+  const g = await touchGather(P, 'mining');
   const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the harvest ends' }).catch(() => false);
   rec.ok(`${metal}: the gesture completes the harvest`, ended === true && g.lastProg >= 0.85, g);
   /* the rock breaks into pieces of its own picture, and cracks -- watched

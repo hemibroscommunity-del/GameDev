@@ -2183,6 +2183,8 @@ export const joinMethods = {
       testMode: this._testMode(this.playerState[session.id]) || undefined,
       players: this.getAllPlayerData(session),   /* v2.3.3276: a near-join session is told the players around it (nearjoin.js) */
       playerCount: this.getPlayerCount(),
+      // v2.3.6210: an empty list clears spent or interrupted field combos.
+      fieldWarnings: this._fieldWarnings(zoneMonsters, Date.now()),
       monsters: zoneMonsters.map(m => ({
         id: m.id, arch: m.arch, level: m.level, element: m.element,
         x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, dmg: m.dmg,

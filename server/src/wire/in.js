@@ -399,7 +399,7 @@ export const WIRE_IN = [
     fight: 'open:rearranges the bag', flag: 'meals' },
   { name: 'farm_open', dir: 'in', at: 'farm.js _handleFarmOpen', wayIn: 'socket', envelope: 'frame',
     phase: ['session:joined', 'life:alive'], mayStart: 'helper', doesWhat: ['reads', 'own'],
-    reqId: 'harmless', trust: {}, absent: 'nothing', bad: [], answer: 'farm_state',
+    reqId: 'harmless', trust: { roomVisit: 'request' }, absent: 'nothing', bad: [], answer: 'farm_state',
     fight: 'open:moves no goods', flag: 'farm' },
   { name: 'farm_act', dir: 'in', at: 'farm.js _handleFarmAct', wayIn: 'socket', envelope: 'frame',
     phase: ['session:joined', 'life:alive', 'fight:!in'], mayStart: 'person',

@@ -11,7 +11,9 @@ The owner: "Also make pets run towards loot drops and pick them up for you".
   request, it looks for the next pile nearest its own feet within **240 px**.
   Every new target must still lie within **450 px of you**. It skips further
   stops that already have a pickup pending. It returns after the third stop
-  or sooner if it finds no reachable next target.
+  or sooner if it finds no reachable next target. Since v2.3.6211 it checks
+  the route while choosing a pile, so a closer pile across water no longer
+  ends the run while a slightly farther one on this bank is in reach.
 - Your companion leans into its sprint, dips low at the pile and springs
   towards its next stop. Its stride slows on the way back. Coin and item
   credit still come from the server.

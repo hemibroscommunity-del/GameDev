@@ -534,6 +534,9 @@ export const telegraphMethods = {
       const aim = id && this.playerState[id];
       if (aim && aim.z === zoneId) {
         const face8 = (8 + Math.round(Math.atan2(aim.y - m.y, aim.x - m.x) * 4 / Math.PI)) % 8;
+        // v2.3.6210: a rejoining observer gets the original heading even if
+        // the target has since moved, changed zones or gone offline.
+        if (kind === 'combo' && extra.beats) m._mvAim.face8 = face8;
         extra = { ...extra, face8 };
       }
     }

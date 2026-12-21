@@ -235,5 +235,32 @@ check('8. the phone\'s leash plus the walk lag sits inside the worker\'s reach',
   check('8. a zone change drops the run', !S3.phase || S3.lootId !== 'p2', S3);
 }
 
+// v2.3.6211: B is nearest after A, but across a channel. Still collect C.
+for (const fast of [false, true]) for (const reverse of [false, true]) {
+  const make = (lootId, x, y) => ({ lootId, x, y, _serverLoot: true, recipients: ['me'] });
+  const piles = [make('A', 200, 0), make('B', 368, 0), make('C', 200, 185)];
+  if (reverse) piles.reverse();
+  const wet = x => x > 220 && x < 290;
+  const state = F.petFetchState(), visits = [];
+  const c = { zone: 'wheel', me: 'me', piles, px: 0, py: 0, petX: 0, petY: 0,
+    stepPx: 5, pace: 5, blockedAt: wet, waterAt: wet };
+  let crossed = false;
+  for (let i = 0; i < 320; i++) {
+    c.now = 1000 + 16 * i;
+    const point = F.petFetchStep(state, c);
+    if (!point || state.phase === 'back') break;
+    c.petX = point.x; c.petY = point.y;
+    if (wet(point.x)) crossed = true;
+    if (!state.atPile) continue;
+    visits.push(state.lootId);
+    const index = piles.findIndex(p => p.lootId === state.lootId);
+    if (fast) { state.credited = [...visits]; piles.splice(index, 1); }
+    else piles[index]._petPickupPending = true;
+  }
+  check('8. a closer pile across water never ends a reachable route',
+    !crossed && visits.join('') === 'AC' && state.got === 2 && state.stop === 2 &&
+    piles.some(p => p.lootId === 'B' && !p._petPickupPending), { visits, fast, reverse });
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
