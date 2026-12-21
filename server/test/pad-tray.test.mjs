@@ -44,9 +44,10 @@ for (const width of [320, 321, 340, 354, 360, 375, 390, 393, 414, 430, 448, 450,
       const rects = [];
       const keep = housingBoxes(tray);
       for (const k of Object.keys(tray.wells)) {
-        if (normal.wells[k] && ['attack', 'big', 'block', 'stick'].includes(k)) {
+        if (normal.wells[k] && ['attack', 'big', 'block', 'stick', 'special', 'w1'].includes(k)) {
           assert.deepEqual(tray.wells[k], normal.wells[k], k + ' stays under the thumb');
         }
+        if (k === 'bash' && !active.special) assert.deepEqual(tray.wells[k], normal.wells.special);
         const r = bounds(tray, k, active);
         assert.ok(r.y >= 0 && r.x >= 0 && r.end <= width);
         assert.ok(keep.some(b => b.l <= r.x && b.r >= r.end && b.hi >= r.top), k + ' under the rim');

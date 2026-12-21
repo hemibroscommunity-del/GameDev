@@ -1,6 +1,5 @@
 import { drawCharacterPortrait, prewarmPortraitDirs } from '@/rendering/characterPortrait.js';
 import { prewarmBaseSheets } from '@/rendering/pixiRenderer.js';
-import { stillIntro } from '@/rendering/loadWatch.js';
 import { preloadTraitThumbs } from '@/rendering/traitThumbs.js';
 import { setHairColor, hairColorTarget } from '@/rendering/traits/hairColorCatalog.js';
 import { hatColorTarget } from '@/rendering/traits/hatColorCatalog.js';
@@ -546,25 +545,12 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
   var t = setTimeout(function () {
     try { prewarmBaseSheets(); } catch (e) {}
     try {
-      /* v2.3.3025: the clip the loading screen PLAYS -- this warmed
-         brotown-intro.mp4, which left the game at v2.3.822, so the clip was
-         always cold and its first frame late (the owner's "loading screen of
-         the ocean is too small before it fits").  And its first frame as a
-         picture, the <video>'s poster (IntroVideo.jsx). */
-      var poster = new Image();
-      if (stillIntro()) {
-        poster.src = '/ui/welcome/market-shore.webp';
-        introWarmRef.current = poster;
-        return;
-      }
-      var v = document.createElement('video');
-      v.preload = 'auto';
-      v.muted = true;
-      v.src = '/intro/loading-ashore.mp4';
-      v.load();
-      introWarmRef.current = v;
-      poster.src = '/intro/loading-ashore-poster.webp';
-      v._poster = poster;
+      // Returning players can bypass the title and join directly.
+      introWarmRef.current = ['sky','road','armor','cast'].map(part => {
+        const img = new Image();
+        img.src = '/ui/welcome/run/' + part + '.webp';
+        return img;
+      });
     } catch (e) {}
   }, 2500);
   return function () { clearTimeout(t); };

@@ -20,16 +20,27 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('one phone painting, no background movie or creator art at login',
       first.filter(p => /realms-phone/.test(p)).length === 1 &&
       !first.some(p => /realms-(square|wide)|market-workshop|\.mp4$/.test(p)), first);
-    const tracks = () => page.evaluate(() => [...document.querySelectorAll('.bt-login-motes')]
-      .flatMap(el => el.getAnimations({ subtree: true }).map(a => [a.animationName, a.effect.getTiming().duration])));
+    await page.waitForSelector('.bt-login-modal .bt-run-scene[data-ready="1"]');
+    const sample = () => page.evaluate(() => {
+      const el=document.querySelector('.bt-login-modal .bt-run-scene');
+      const g=el.getContext('2d');
+      return [[.06,.49],[.5,.57],[.85,.66]].map(([x,y])=>{
+        const rgba=g.getImageData(el.width*x,el.height*y,32,32).data;
+        return rgba.reduce((v,n)=>(v*31+n)>>>0,0);
+      });
+    });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const loop = await tracks();
-    rec.ok('twelve combinations align face, sword and glow in a one-minute loop',
-      loop.filter(([name]) => /Look$/.test(name)).length === 12 && loop.some(([name]) => name === 'btRealmSkin') &&
-      loop.some(([name]) => name === 'btRealmSteel') && loop.every(([, ms]) => 60000 % ms === 0), loop);
+    const start = await sample();
+    await page.waitForTimeout(370);
+    const later=await sample();
+    rec.ok('sky, runner and road move without the light paths',
+      later.every((v,i)=>v!==start[i]) && !await page.locator('.bt-login-modal svg path').count(), { start,later });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    rec.ok('reduced motion leaves both doors usable without a moving layer',
-      !(await tracks()).length && await tut('login-key').isEnabled() && await tut('login-create').isEnabled());
+    await page.waitForTimeout(130);
+    const still=await sample();
+    await page.waitForTimeout(300);
+    rec.ok('reduced motion holds one frame and both doors still work',
+      (await sample()).every((v,i)=>v===still[i]) && await tut('login-key').isEnabled() && await tut('login-create').isEnabled());
     await page.emulateMedia({ reducedMotion: null });
     await page.route('**/NameModal-*.js*', async route => {
       await new Promise(resolve => setTimeout(resolve, 350));

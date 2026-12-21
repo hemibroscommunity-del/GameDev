@@ -3,7 +3,6 @@
  * the normal folk renderer. Booths sort independently at their feet.
  * The forge banner uses the existing cloth material and wind. */
 import { MARKET_VIEWS } from '../data/marketViews.js';
-import { showMarketWork } from './marketWork.js';
 import { makeMarketLife, quietMarket } from './marketJay.js';
 import { Assets, Sprite, Rectangle, Texture } from 'pixi.js';
 import { shopBus } from '../ui/mobile/shopBus.js';
@@ -31,6 +30,8 @@ function page(path) {
 }
 function stallFiles() {
   const files = {
+    anvil: assetUrl('/sprites/fx/smith-anvil.webp'),
+    hammer: assetUrl('/icons/ui/smith-hammer.webp'),
     booths: page('/world/objects/market-stalls.png'),
     courier: page('/world/objects/market-jay.png'),
   };
@@ -80,9 +81,6 @@ export function updateMarket(life, displays, S, now, wind, cues) {
     // The longest departure travels 331 px across, above a 161 px counter.
     const far = cull && (npc.x < cam.x - 350 || npc.x > cam.x + S._viewW + 250 ||
         npc.y < cam.y - 100 || npc.y > cam.y + S._viewH + 260);
-    if (npc._folkDay?.market || display._bench) {
-      showMarketWork(display, npc, now, quiet || S._uiBusy || shopBus.open || map, far);
-    }
     if (far || !npc.alive || !display._stall || !npc.stall || !_got.courier || (quiet && !life)) continue;
     if (!life) life = makeMarketLife(_got.courier, MARKET_VIEWS);
     life?.observe(npc, display);
@@ -165,4 +163,8 @@ if (typeof window !== 'undefined') {
       own: sh ? { key: sh.key, w: Math.round(sh.stall.width), h: Math.round(sh.stall.height),
         banner: b ? { rot: +b.rotation.toFixed(4), h: Math.round(b.height * Math.abs(sh.stall.scale.y)) } : null } : null };
   };
+}
+
+export function benchTools() {
+  return _got.anvil && _got.hammer ? _got : null;
 }

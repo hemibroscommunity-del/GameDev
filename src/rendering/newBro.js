@@ -232,6 +232,11 @@ export const NEWBRO_SCALE = RUN.SCALE;
    1,982–2,242 in the other runs. Take the extra bulk out of both profiles
    around the planted foot. Standing art is exactly 94 px tall in all views.
    The shorter, 85 px sword swing still needs its own correction. */
+// A side stride shows both legs in profile. Narrow its whole outfit around
+// the centre line without changing height, foot contact or the nameplate.
+export const profileWidth = (pose, dir) => NEWBRO && pose === 'jog' && srcDir(dir) === 'east' ? .9 : 1;
+export const usePaintedHead = (pose, display) => newBroDrawn(pose,display)
+  || (NEWBRO && (pose === 'fish' || pose === 'mine' || pose === 'pickup'));
 export function newBroSize(pose, dir) {
   if (srcDir(dir) !== 'east') return 1;
   if (pose === 'swing') return 1.13;

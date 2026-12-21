@@ -6725,7 +6725,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
      window's foot so the server's words (.bt-intro-status) sit under it
      rather than across the painted bar.  A phone, upright or sideways, keeps
      both screens as they were (this block is a computer's). */
-  html.bt-desk-wide .bt-name-modal > .bt-login-motes{max-width:none;margin-left:0;margin-right:0}
+  html.bt-desk-wide .bt-name-modal > .bt-run-scene{max-width:none;margin-left:0;margin-right:0}
   html.bt-desk-wide .bt-intro::before{content:"";position:absolute;top:-48px;left:-48px;right:-48px;bottom:-48px;pointer-events:none;
     background:url('/intro/loading-ashore-poster.webp') center/cover no-repeat;filter:blur(22px) brightness(.45) saturate(1.1)}
   html.bt-desk-wide .bt-intro video{background:transparent;height:calc(100% - 52px)}   /* a height, not `bottom`: the base rule's height:100% would win over it */
@@ -7012,7 +7012,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   font-variant-numeric:tabular-nums;color:#9baec7
 }
 .bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell,
-.bt-login-modal:has([data-tut="char-picker"]) .bt-login-motes{visibility:hidden}
+.bt-login-modal:has([data-tut="char-picker"]) .bt-run-scene{visibility:hidden}
 @media (min-aspect-ratio:2/3) and (max-aspect-ratio:6/5){
   .bt-login-logo{width:min(36dvh,53vw)}
   #bt-loading,.bt-login-modal{background-position:center,50% 62%}
@@ -7131,181 +7131,25 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-picker-row + .bt-picker-row{margin:0}
   .bt-picker-list > :only-child{grid-column:1/-1}
 }
-/* v2.3.7172: the still has room for a full-width real progress bar. The
-   normal clip keeps its own framing. No spinner over a second meter. */
-html.bt-desk-wide .bt-intro.bt-intro--shore::before{content:none}
-.bt-intro--shore .bt-intro-fallback{
-  background:linear-gradient(180deg,rgba(4,19,33,.2),transparent 38%,rgba(3,14,23,.78)),
-    url('/ui/welcome/market-shore.webp') center 46%/cover no-repeat,#0c2d40
-}
-.bt-intro--shore .bt-intro-fallback img{width:min(72vw,50dvh,410px);height:auto;filter:drop-shadow(0 3px 9px #031421aa)}
-.bt-intro--shore .bt-ldb-card{
+/* v2.3.7175. The same scene fills the title and the real loading gate. */
+.bt-run-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
+.bt-intro--journey .bt-intro-fallback{background:#0b1532 url('/ui/welcome/realms-phone.webp') center 58%/cover no-repeat;justify-content:flex-start}
+.bt-intro--journey .bt-intro-fallback img{position:relative;margin-top:max(4dvh,env(safe-area-inset-top));width:min(78vw,49dvh,410px);height:auto;filter:drop-shadow(0 3px 9px #031421aa)}
+.bt-intro--journey .bt-ldb-card{
   position:absolute;left:50%;top:auto;bottom:max(58px,calc(env(safe-area-inset-bottom) + 42px));
   width:min(84vw,400px);aspect-ratio:auto;transform:translateX(-50%)
 }
-html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
-.bt-intro--shore .bt-ldb{left:0;width:100%;bottom:0}
-.bt-intro--shore .bt-ldb .bt-ldb-words,.bt-intro--shore .bt-ldb .bt-ldb-mb{font-size:clamp(12px,3.5cqw,14px)}
-.bt-intro--shore .bt-ldb .bt-ldb-track{height:22px}
-.bt-intro--shore .bt-ldb-pct{font-size:13px}
+html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{height:100%}
+.bt-intro--journey .bt-ldb{left:0;width:100%;bottom:0}
+.bt-intro--journey .bt-ldb .bt-ldb-words,.bt-intro--journey .bt-ldb .bt-ldb-mb{font-size:clamp(12px,3.5cqw,14px)}
+.bt-intro--journey .bt-ldb .bt-ldb-track{height:22px}
+.bt-intro--journey .bt-ldb-pct{font-size:13px}
 @media (prefers-reduced-motion:reduce){
-  .bt-intro--shore{transition:none}
+  .bt-intro--journey{transition:none}
   .bt-name-modal:not(.bt-login-modal) .bt-cc-stage *{animation:none!important}
 }
-/* v2.3.7439. The light layer matches the painting's cover scale and
-   position. Each spark, halo and glint moves independently, under the UI. */
-.bt-login-motes{
-  position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
-  container-type:size;background:inherit;transform-origin:54% 45%;
-  animation:btRealmApproach 30s ease-in-out infinite
-}
-@keyframes btRealmApproach{0%,100%{transform:scale(1)}50%{transform:scale(1.026)}}
-.bt-realms-fx{
-  position:absolute;left:50%;top:66%;transform:translate(-50%,-66%);
-  width:max(100cqw,50cqh);aspect-ratio:1/2;
-  --night:22.2%;--day:78.9%;--sky:31.95%;--orb:33%
-}
-@media(min-aspect-ratio:2/3){.bt-realms-fx{top:62%;transform:translate(-50%,-62%)}}
-@media(min-aspect-ratio:4/5){.bt-realms-fx{
-  top:72%;transform:translate(-50%,-72%);width:max(100cqw,100cqh);aspect-ratio:1;
-  --night:34.8%;--day:65.7%;--sky:30.55%;--orb:17%
-}}
-@media(min-aspect-ratio:6/5){.bt-realms-fx{
-  top:59%;left:83%;transform:translate(-83%,-59%);width:max(100cqw,200cqh);aspect-ratio:2;
-  --night:54.1%;--day:89%;--sky:7.9%;--orb:20%
-}}
-@media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.bt-realms-fx{left:72%;transform:translate(-72%,-59%)}}
-.bt-realms-fx span{
-  position:absolute;display:block;top:var(--sky);width:var(--orb);aspect-ratio:1;
-  translate:-50% -50%;border-radius:50%;animation:btRealmLight 10s ease-in-out infinite
-}
-.bt-realms-eclipse{
-  left:var(--night);background:radial-gradient(circle,transparent 14%,#eddcff8c 20%,#b155ff69 26%,transparent 68%)
-}
-.bt-realms-fx .bt-realms-sun{
-  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-5s
-}
-.bt-realms-fx svg{position:absolute;inset:0;width:100%;height:100%;display:none;overflow:visible}
-.bt-realms-fx .bt-realms-phone{display:block}
-@media(min-aspect-ratio:4/5){
-  .bt-realms-fx .bt-realms-phone{display:none}
-  .bt-realms-fx .bt-realms-square{display:block}
-}
-@media(min-aspect-ratio:6/5){
-  .bt-realms-fx .bt-realms-square{display:none}
-  .bt-realms-fx .bt-realms-wide{display:block}
-}
-/* v2.3.7460. A minute, in twelve five-second portraits. Only the
-   two inks change hue, keeping the eyes, mouth and specular trim clear.
-   Each portrait fades down before the next brim reaches the brow. */
-.bt-realms-metal{mix-blend-mode:color}
-.bt-realms-skin{mix-blend-mode:hard-light}
-.bt-metal-ink{opacity:.84;animation:btRealmSteel 60s ease-in-out var(--entry) infinite}
-.bt-skin-ink{animation:btRealmSkin 60s ease-in-out var(--entry) infinite}
-.bt-realm-portrait{opacity:0;animation:btRealmLook 60s ease-in-out calc(var(--entry) + var(--arrival)) infinite}
 
-@keyframes btRealmLook{0%,8.333%,100%{opacity:0}.86%,7.47%{opacity:1}}
-@keyframes btRealmSteel{
-  0.9%,7.4%{fill:#ff510f}
-  9.23%,15.73%{fill:#65d6ff}
-  17.57%,24.07%{fill:#127de9}
-  25.9%,32.4%{fill:#9d84ff}
-  34.23%,40.73%{fill:#4fcd90}
-  42.57%,49.07%{fill:#cd9766}
-  50.9%,57.4%{fill:#a1e943}
-  59.23%,65.73%{fill:#89efdd}
-  67.57%,74.07%{fill:#902bfc}
-  75.9%,82.4%{fill:#ffbc23}
-  84.23%,90.73%{fill:#7334e4}
-  92.57%,99.07%{fill:#ffc32d}
-  0%,100%{fill:#ff8a1e}
-}
-@keyframes btRealmSkin{
-  0.9%,7.4%{fill:#807f7d}
-  9.23%,15.73%{fill:#928982}
-  17.57%,24.07%{fill:#573f3a}
-  25.9%,32.4%{fill:#43322f}
-  34.23%,40.73%{fill:#867e7c}
-  42.57%,49.07%{fill:#786e62}
-  50.9%,57.4%{fill:#5a534e}
-  59.23%,65.73%{fill:#745f56}
-  67.57%,74.07%{fill:#493936}
-  75.9%,82.4%{fill:#978b84}
-  84.23%,90.73%{fill:#645458}
-  92.57%,99.07%{fill:#5a4440}
-  0%,100%{fill:#6d625f}
-}
-.bt-realm-stream path{
-  fill:none;stroke-linecap:round;stroke-dasharray:13 87;stroke-width:3;
-  stroke:#fff9ce;animation:btWindThread 5s ease-in-out infinite
-}
-.bt-realm-stream .bt-blade-glow{stroke-width:6;stroke:#fff;stroke-dasharray:18 82;animation-delay:-2.5s}
-.bt-realm-stream .bt-dusk-stream{stroke:#f3ceff;animation-delay:-.4s}
-@keyframes btWindThread{
-  0%{opacity:0;stroke-dashoffset:13}
-  20%{opacity:.84}62%{opacity:.96}90%,100%{opacity:0;stroke-dashoffset:-87}
-}
-@keyframes btRealmLight{0%,100%{opacity:.1;transform:scale(.9)}50%{opacity:.84;transform:scale(1.19)}}
-.bt-realms-fx i{
-  position:absolute;top:67%;left:35%;width:3px;height:3px;border-radius:50%;
-  background:currentColor;color:#ffe9a3;box-shadow:0 0 6px 1px currentColor;opacity:0;
-  animation:btRealmSpark 10s ease-out infinite
-}
-.bt-realms-fx i:nth-of-type(2){left:27%;top:57%;color:#cf95ff;animation-delay:-3s}
-.bt-realms-fx i:nth-of-type(3){left:61%;animation-delay:-5s}
-.bt-realms-fx i:nth-of-type(4){left:70%;top:52%;color:#d5a4ff;animation-delay:-1s}
-.bt-realms-fx i:nth-of-type(5){left:43%;top:60%;animation-delay:-4s}
-.bt-realms-fx i:nth-of-type(6){left:80%;top:58%;animation-delay:-6s}
-.bt-realms-fx i:nth-of-type(7){left:53%;top:68%;color:#d4b5ff;animation-delay:-7s}
-.bt-realms-fx i:nth-of-type(8){left:59%;top:48%;animation-delay:-2s}
-@keyframes btRealmSpark{
-  0%,100%{opacity:0}0%{transform:translate(0,0) scale(.45)}
-  22%{opacity:.9}54%{transform:translate(10px,-8dvh) scale(1.05);opacity:.58}
-  100%{transform:translate(-7px,-18dvh) scale(.48)}
-}
-.bt-realm-stream .bt-ember-stream{stroke:#ffe89c;stroke-width:4;stroke-dasharray:7 21;animation-duration:6s}
-.bt-realm-stream .bt-foam-stream{stroke:#dbfeff;stroke-width:3.5;stroke-dasharray:11 29;animation-duration:6s;animation-delay:-3s}
-.bt-realm-stream .bt-cape-rim{stroke:#ffa7ff;animation-duration:10s;animation-delay:-5s}
-.bt-realm-stream .bt-cloud-line{stroke:#e7ddff24;stroke-width:2;animation-duration:15s;animation-delay:-6s}
-.bt-sky-coals circle{fill:#ffdf75;animation:btCoals 5s ease-out infinite}
-.bt-sky-spray circle{fill:#cbfaff;animation:btSpray 5s ease-in-out infinite}
-@keyframes btCoals{
-  0%{opacity:0;transform:translate(0,0)}
-  25%{opacity:1}65%{opacity:.52;transform:translate(-19px,-67px)}
-  100%{opacity:0;transform:translate(-8px,-125px)}
-}
-@keyframes btSpray{
-  0%{opacity:0;transform:translate(0,0)}
-  25%{opacity:.9}44%{transform:translate(24px,-36px)}
-  100%{opacity:0;transform:translate(67px,44px)}
-}
-.bt-realm-star{fill:#fffee3;animation:btStar 10s ease-in-out infinite}
-@keyframes btStar{
-  0%,50%,100%{opacity:0;transform:scale(.2) rotate(-12deg)}
-  25%{opacity:.86;transform:scale(1) rotate(12deg)}
-}
-@media(prefers-reduced-motion:no-preference){
-  .bt-login-brand,.bt-login-genre{animation:btGoldAir 10s ease-in-out infinite}
-  .bt-login-title{animation:btTitleRise 15s ease-in-out infinite}
-  .bt-login-wordmark::after,.bt-login-btn::after{
-    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
-    background:linear-gradient(107deg,transparent 40%,#fff9c478 49%,#fffee2bb 50%,transparent 59%) 104% 50%/260% 100% no-repeat;
-    animation:btGoldBand 15s ease-in-out infinite;
-    mask:center/contain no-repeat;mix-blend-mode:screen
-  }
-  /* The shimmer needs only the alpha. Keep it separate from the
-     preloaded title, which the browser fetches as an image. */
-  .bt-login-wordmark::after{mask-image:url('/ui/welcome/title/gold-mask.webp');animation-delay:-3s}
-  .bt-login-btn--key::after{mask-image:url('/ui/welcome/title/light.webp');animation-delay:-1s}
-  .bt-login-btn--new::after{mask-image:url('/ui/welcome/title/dark.webp');animation-delay:-.4s}
-}
-@keyframes btGoldBand{
-  0%{background-position:105% 50%;opacity:0}
-  12%{opacity:.58}28%,100%{background-position:-5% 50%;opacity:0}
-}
-@keyframes btTitleRise{50%{transform:translateY(-3px)}}
-@keyframes btGoldAir{50%{text-shadow:0 1px 4px #160d02,0 0 12px #ffd687be}}
-@media(prefers-reduced-motion:reduce){.bt-login-motes{display:none}}
 
 /* ═══ v2.3.1820: THE NPC MESSAGE WINDOW AND THE OFFER THAT FOLLOWS ═══
    Owner: "an NPC message window that has a larger picture of him on the left
