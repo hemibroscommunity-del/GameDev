@@ -2608,14 +2608,9 @@ export var BroTown = function BroTown(_ref0) {
      __btBootRoute and __btInkAim are, and for the same reason: a probe cannot
      ask a ref. */
   try { if (typeof window !== 'undefined') window.__btPreviewDir = previewDir; } catch (e) {}
-  /* v2.3.715: the welcome modal is dead network time -- start pulling the
-     heavy in-game sheets (network/decode only; the CPU bakes still run
-     behind the intro overlay via preloadPlayerAssets in joinTown) and warm
-     the intro clip so it starts instantly on PLAY.  The video element is
-     held in a ref so the prefetch isn't garbage-collected mid-download. */
-  var _introWarmRef = useRef(null);
+  /* Warm the in-game sheets here. The CPU bakes still run during joinTown. */
   useEffect(function () {
-    return wireSplashPrewarm(showNameModal, _introWarmRef);
+    return wireSplashPrewarm(showNameModal);
   }, [showNameModal]);
   /* v2.3.722: torch crackle, extracted from the owner's flame clip.
      Browsers refuse un-muted autoplay, so it arms on the modal's first

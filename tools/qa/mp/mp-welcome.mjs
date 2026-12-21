@@ -4,44 +4,62 @@
 import * as H from './harness.mjs';
 export const lane = 'full';
 
+async function layout(page, rec, width, height) {
+  await page.setViewportSize({ width, height });
+  await page.locator('.bt-login-modal .bt-login-logo').evaluate(img => img.decode());
+  const view = await page.evaluate(() => {
+    const panel = document.querySelector('.bt-login-modal');
+    const box = sel => panel.querySelector(sel).getBoundingClientRect();
+    const logo = box('.bt-login-logo'), key = box('[data-tut=login-key]'), create = box('[data-tut=login-create]');
+    return {
+      original: getComputedStyle(panel).backgroundImage.includes('/ui/welcome/bg.webp'),
+      still: !panel.querySelector('video,canvas,.bt-title-switch'),
+      centered: [logo, key, create].every(r => Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2),
+      accessible: logo.top >= 0 && logo.bottom <= key.top && key.bottom <= create.top && create.bottom <= innerHeight,
+    };
+  });
+  rec.ok(width + '×' + height + ' keeps the original painting and centered controls',
+    Object.values(view).every(Boolean) && await page.locator('[data-tut=login-key]').isEnabled() && await page.locator('[data-tut=login-create]').isEnabled(), view);
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Welcome', world: 'wheel', wsPort, webPort,
     viewport: { width: 430, height: 932 }, touch: true, dpr: 2,
-    query: 'login=1&noresume=1&menus3=1', lookDefault: true });
+    query: 'login=1&noresume=1&menus3=1', lookDefault: true,
+    init: () => performance.setResourceTimingBufferSize(12000) });
   const page = P.page;
   const tut = (name) => page.locator('[data-tut="' + name + '"]');
   const back = () => tut('char-back').tap();
   try {
     await tut('login-create').waitFor();
     await H.uncoverDoor(page);
+    // v2.3.7222. Fresh installs and devices that had selected the runner
+    // must both get the owner's original painting, including on rotation.
     const art = () => page.evaluate(() => performance.getEntriesByType('resource')
       .map(e => new URL(e.name).pathname).filter(p => p.startsWith('/ui/welcome/')));
+    const originalArt = paths => paths.filter(p => p === '/ui/welcome/bg.webp').length === 1
+      && !paths.some(p => /\/run\/|realms-|journey\.webp|market-workshop|\.mp4$/.test(p));
+    await layout(page, rec, 430, 932);
     const first = await art();
-    rec.ok('one phone painting, no background movie or creator art at login',
-      first.filter(p => /realms-phone/.test(p)).length === 1 &&
-      !first.some(p => /realms-(square|wide)|market-workshop|\.mp4$/.test(p)), first);
-    await page.waitForSelector('.bt-login-modal .bt-run-scene[data-ready="1"]');
-    const sample = () => page.evaluate(() => {
-      const el=document.querySelector('.bt-login-modal .bt-run-scene');
-      const g=el.getContext('2d');
-      return [[.06,.49],[.5,.57],[.85,.66]].map(([x,y])=>{
-        const rgba=g.getImageData(el.width*x,el.height*y,32,32).data;
-        return rgba.reduce((v,n)=>(v*31+n)>>>0,0);
-      });
-    });
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const start = await sample();
-    await page.waitForTimeout(370);
-    const later=await sample();
-    rec.ok('sky, runner and road move without the light paths',
-      later.every((v,i)=>v!==start[i]) && !await page.locator('.bt-login-modal svg path').count(), { start,later });
+    rec.ok('only the original kingdoms at login, no journey or creator art', originalArt(first), first);
+    await page.evaluate(() => localStorage.setItem('bt_title_scene', 'run'));
+    const requests = [];
+    page.on('request', r => requests.push(new URL(r.url()).pathname));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await tut('login-create').waitFor();
+    await H.uncoverDoor(page);
+    const opened = Date.now();
+    for (const [width, height] of [[320,568], [568,320], [844,390], [820,1180], [1024,768]]) {
+      await layout(page, rec, width, height);
+    }
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(130);
-    const still=await sample();
-    await page.waitForTimeout(300);
-    rec.ok('reduced motion holds one frame and both doors still work',
-      (await sample()).every((v,i)=>v===still[i]) && await tut('login-key').isEnabled() && await tut('login-create').isEnabled());
+    await layout(page, rec, 430, 932);
     await page.emulateMedia({ reducedMotion: null });
+    // Include the old 2.5 second prewarm, even if all the layouts were fast.
+    await page.waitForTimeout(Math.max(0, 3000 - (Date.now() - opened)));
+    const again = await art();
+    rec.ok('an old run preference never warms runner art', originalArt(again)
+      && !requests.some(p => p.startsWith('/ui/welcome/run/') || p === '/ui/welcome/journey.webp'), again);
     await page.route('**/NameModal-*.js*', async route => {
       await new Promise(resolve => setTimeout(resolve, 350));
       await route.continue();
@@ -56,11 +74,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }
       return false;
     }, null, { timeout: 12000, polling: 150 }).then(() => true, () => false);
-    const title = await page.locator('.bt-login-modal .bt-run-scene').elementHandle();
     await tut('login-create').tap();
     rec.ok('the first character is visible before touching any trait', await painted());
-    rec.ok('leaving the title releases its backing buffer', await title.evaluate(c => !c.width && !c.height));
-    await title.dispose();
+    rec.ok('the creator replaces the title', await page.locator('.bt-login-modal').count() === 0);
     /* v2.3.7429: a fresh device starts painted. Switch on the creator
        itself, then confirm the same preference in the saved roster. */
     const style = (id) => page.locator('[data-bro-style="' + id + '"]');
@@ -137,5 +153,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await page.evaluate(() => JSON.parse(localStorage.getItem('bt_chars')).list.length === 10));
   } finally {
     await P.ctx.close();
+  }
+
+  const desktop = await H.newPlayer(browser, { name: 'DeskWelcome', world: 'wheel', wsPort, webPort,
+    viewport: { width: 1440, height: 900 }, wide: true, query: 'login=1&noresume=1&menus3=1' });
+  try {
+    await desktop.page.locator('[data-tut=login-create]').waitFor();
+    await H.uncoverDoor(desktop.page);
+    await layout(desktop.page, rec, 1440, 900);
+  } finally {
+    await desktop.ctx.close();
   }
 }

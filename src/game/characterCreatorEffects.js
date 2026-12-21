@@ -519,11 +519,8 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   };
 }
 
-/* The welcome modal is dead network time: 2.5s after it opens, start
-   pulling the heavy in-game sheets and warm the intro clip (held in
-   introWarmRef so the prefetch isn't GC'd). Returns the clearTimeout
-   cleanup; early-returns (no cleanup) when the modal isn't showing. */
-export function wireSplashPrewarm(showNameModal, introWarmRef) {
+/* Start the heavy in-game sheets after the welcome art has had time to load. */
+export function wireSplashPrewarm(showNameModal) {
   if (!showNameModal) return;
   /* v2.3.1022: warm the starting-zone (town) map IMMEDIATELY -- it's a single
      small PNG and is the direct fix for the black-world-on-join flash, so it
@@ -544,14 +541,6 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
      Let the visible UI finish dressing first. */
   var t = setTimeout(function () {
     try { prewarmBaseSheets(); } catch (e) {}
-    try {
-      // Returning players can bypass the title and join directly.
-      introWarmRef.current = ['sky','road','armor','cast'].map(part => {
-        const img = new Image();
-        img.src = '/ui/welcome/run/' + part + '.webp';
-        return img;
-      });
-    } catch (e) {}
   }, 2500);
   return function () { clearTimeout(t); };
 }

@@ -1,4 +1,3 @@
-import { RunningTitle } from './panels/RunningTitle.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { getServerReadyState, serverHoldText } from '@/networking/serverReady.js'; /* v2.3.2439 */
 import { markLift } from '@/game/loadTimes.js'; /* v2.3.6760: why the screen lifted (the Test panel's Loading times) */
@@ -265,7 +264,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     <div className={'bt-intro' + (journey ? ' bt-intro--journey' : '') + (fading ? ' bt-intro--fading' : '')}>
       {journey && (
         <>
-          <div className="bt-intro-fallback"><RunningTitle loading /></div>
+          <div className="bt-intro-fallback" aria-hidden="true" />
           <div className="bt-journey-logo">
             <img src="/ui/welcome/title/brotown-lockup.png" width="732" height="298" alt="BroTown" />
           </div>

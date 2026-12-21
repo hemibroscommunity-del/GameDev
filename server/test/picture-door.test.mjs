@@ -287,7 +287,6 @@ const LIST = {
 
   /* -- the candidates and the rest -- */
   'src/game/buildingRooms.js': { '*': ['warm', 2, "the rooms' pictures warmed ahead of the window; the window's own <img> loads its picture"] },
-  'src/game/characterCreatorEffects.js': { '*': ['warm', 1, "the intro video's poster, warmed"] },
   'src/game/dungeonArt.js': { load: ['once', 1, "a dungeon arena's walls, things and chest: no time limit, no retry (a failure is null)"] },
   'src/game/wheelDungeons.js': { loadDungeonFloor: ['once', 2, "a dungeon's floor picture and the ground manifest read before it: no time limit, no retry"] },
   'src/game/wheelTrial.js': { _shrinkOverview: ['local', 1, "the wheel overview canvas's own pixels encoded as an <img> (a blob/data URL)"] },

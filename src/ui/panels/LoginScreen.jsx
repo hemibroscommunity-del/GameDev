@@ -1,5 +1,4 @@
 import React from 'react';
-import { RunningTitle } from './RunningTitle.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
@@ -180,11 +179,9 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
     return () => { cancelled = true; };
   }, []);
 
-  /* v2.3.7439. Same wordmark and genre as the first HTML paint. Keep
-     effects out of the layout and unmount them under the character list. */
+  /* Share the kingdoms, wordmark and genre with the first HTML paint. */
   return (
     <div className="bt-name-modal bt-login-modal">
-      {!showPicker && <RunningTitle />}
       <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
         <div className="bt-login-title">
           <span className="bt-login-brand">{say(SAY, 'loginScreen.brand')}</span>
