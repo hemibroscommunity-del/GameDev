@@ -23,7 +23,7 @@ import { hardenTierOf, hardenCost, hardenLevelFor } from '@/data/hardenCosts.js'
 import { forgeLevelFor, forgeOffered, forgeStatReq } from '@/data/forgeLadder.js'; /* v2.3.3524: the forge's ladder */
 import { OWNER_ICON } from '@/data/ownerIcons.js'; /* v2.3.3524: the Upgrade tab's hammer */
 import { amuletTabShown } from '@/game/forgeTabs.js'; /* v2.3.3535: the Amulet tab only with gold for it */
-import { C, COIN, XP, Icon, Cost, Chip, Lock, Btn, Row } from './BenchParts.jsx'; /* v2.3.3667 */
+import { C, COIN, XP, HardenOdds, Icon, Cost, Chip, Lock, Btn, Row } from './BenchParts.jsx'; /* v2.3.3667 */
 import { act } from '@/game/actions.js';   /* v2.3.5190: the page's requests leave through the action door (card K PR 7) */
 import { SAY } from '@/data/say/smithy.js';   /* v2.3.6328: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say, sayPieces } from '@/game/say.js';
@@ -371,7 +371,6 @@ function ArmorTab({ S, inv, lvl, ask, busy }) {
 
 /* ── Upgrade: hardening H0-H5 (server hardening.js) + taking a gem out
    (server amulet.js op:'extract') ── */
-const H_ODDS = [80, 20, 5, 1, 0.5];
 /* The worker's access gate (hardening.js _weaponTierIndex): a weapon of
    material tier i (1-based in its own table) needs Smithing i x 5.  Mirrored
    so the lock is shown instead of a button the worker will refuse.
@@ -411,7 +410,7 @@ function UpgradeTab({ S, R, coins, lvl, caps, ask, busy }) {
         {!maxed && !skillOk && <Lock>{say(SAY, 'smithy.needSmithing', { lvl: needLvl })}</Lock>}
         {!maxed && hc.material && <span data-harden-mat={hc.material} style={{ display: 'contents' }}><Cost icon={thumbFor(hc.material)} have={haveMats} need={hc.amount} /></span>}
         {!maxed && <Cost icon={COIN} have={coins} need={cost} />}
-        {!maxed && <Chip color={H_ODDS[h] >= 20 ? C.good : '#E5B36A'}>{H_ODDS[h]}%</Chip>}
+        {!maxed && <HardenOdds S={S} w={w} h={h} />}
         {/* v2.3.3529: against caps.hardenkeep a failure keeps the level, the
             gold and bars still spent (the owner: "the worst that can happen is
             you just stay at hardening 2 and lose resources"); an older worker

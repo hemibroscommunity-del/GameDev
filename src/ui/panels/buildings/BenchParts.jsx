@@ -1,5 +1,8 @@
 import { COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
+import { hardenAttempt } from '@/data/hardenCosts.js';
+import { SAY } from '@/data/say/smithy.js';
+import { say } from '@/game/say.js';
 import { BUFF_ICON } from '@/data/smallIcons.js'; /* v2.3.3524: the XP pill's "XP" star */
 
 /* ═══ v2.3.3667: THE BENCHES' PARTS, SHARED ═══
@@ -90,4 +93,12 @@ export function Row({ icon, iconFallback, title, badge, children, action, ...res
       {action}
     </div>
   );
+}
+
+/** v2.3.5096: both layouts at both benches read the equipped weapon. */
+export function HardenOdds({ S, w, h }) {
+  const { left, pct } = hardenAttempt(h, w.temper, S._serverCaps && S._serverCaps.hardenlimit);
+  return <Chip color={pct >= 20 ? C.good : '#E5B36A'}>{left === 1
+    ? say(SAY, 'smithy.hardenGuaranteed')
+    : left ? say(SAY, 'smithy.hardenLeft', { pct, left }) : pct + '%'}</Chip>;
 }

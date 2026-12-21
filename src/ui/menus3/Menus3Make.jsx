@@ -44,7 +44,7 @@ import { isGearOnLevel } from '@/data/oneFormula.js';
 import { hardenTierOf, hardenCost, hardenLevelFor } from '@/data/hardenCosts.js';
 import { forgeLevelFor, forgeOffered, forgeStatReq } from '@/data/forgeLadder.js';
 import { OWNER_ICON } from '@/data/ownerIcons.js';
-import { C, COIN, XP, Icon, Chip, Lock } from '../panels/buildings/BenchParts.jsx';
+import { C, COIN, XP, HardenOdds, Icon, Chip, Lock } from '../panels/buildings/BenchParts.jsx';
 import { SalvageTab, weaponIcon, TYPE_LABEL } from '../panels/buildings/SmithyPanel.jsx';
 import { act } from '@/game/actions.js';
 import { SAY as SAY_S } from '@/data/say/smithy.js';
@@ -56,7 +56,6 @@ const GOLDBAR = '/icons/ui/cur-goldbar.webp';
 const NUGGET = '/icons/ui/cur-nugget.webp';
 const GEM = '/icons/ui/cur-gem.webp';
 const WTYPE = 'greatsword';
-const H_ODDS = [80, 20, 5, 1, 0.5];   /* SmithyPanel's */
 
 /* the tabs' words and pictures, today's (SmithyPanel.jsx `tabs`) */
 const TAB_LOOK = {
@@ -174,7 +173,7 @@ function upgradeRows(S, R, lvl) {
     if (!maxed && hc.material) costs.push({ icon: thumbFor(hc.material), have: Math.floor(((R.inventory || {})[hc.material]) || 0), need: hc.amount, mat: hc.material });
     if (!maxed) costs.push({ icon: COIN, have: coins, need: hc.gold });
     const chips = [];
-    if (!maxed) chips.push(<Chip key="odds" color={H_ODDS[h] >= 20 ? C.good : '#E5B36A'}>{H_ODDS[h]}%</Chip>);
+    if (!maxed) chips.push(<HardenOdds key="odds" S={S} w={w} h={h} />);
     if (!maxed && h > 0) chips.push(<Chip key="keep" color={C.mute}>{(S._serverCaps && S._serverCaps.hardenkeep) ? say(SAY_S, 'smithy.hardenFailKeeps', { h }) : say(SAY_S, 'smithy.hardenFailDrops')}</Chip>);
     rows.push({
       key: 'harden', icon: w.type === 'bow' ? '/icons/items/bow.webp' : w.type === 'staff' ? '/icons/items/staff.webp' : ic.src, fallback: ic.fallback,

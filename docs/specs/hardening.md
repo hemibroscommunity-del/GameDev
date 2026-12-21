@@ -317,3 +317,24 @@ back and un-advertises `caps.hardenkeep`, so the windows say the old rule again.
 
 §8b's iron blade and §8c's pine bow now keep H1 after their failure (both had
 counted on dropping to H0).
+
+## v2.3.5096 · Paid attempts to finish each step
+
+The current default guarantees H1 through H5 by paid attempt 1, 4, 10, 20
+and 40 respectively, including that attempt. Before the guarantee the usual
+odds apply. A miss adds one to the equipped weapon's saved temper. A success
+clears it. Existing temper counts in full, so even an over-limit weapon
+still needs one paid attempt. Refusals leave it alone. Costs, level checks,
+materials, achievements and the H5 monitoring log are unchanged.
+
+Both layouts at the two benches display the actual chance and remaining
+tries including the guaranteed try, gated by `caps.hardenlimit`. Workers
+with `hardenlimit: false` or the older `hardenkeep: false` remove the
+promise. The former retains the counter, the latter restores its original
+drop-back behavior. There is no new saved field or request argument.
+
+With materials enabled and failure keeping the level, full H0 to H5 mean
+gold falls from 2,045,625 to 383,028. The maximum is 424,500 gold and 319
+materials. Run `node tools/dev/hardening-sim.mjs` for the assumptions,
+exact totals and a seeded 100,000 runs. Revisit the INV-27 monitor's
+threshold after measuring H5 completions in play.

@@ -2550,6 +2550,8 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   const names = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
   check('hardening: the game\'s ladder is the worker\'s (base, both factors, a material a level, the bars and woods by tier, their names)',
     CLIENT_HARDEN.COST_BASE === SRV_HARDEN.COST_BASE && CLIENT_HARDEN.COST_FACTOR === SRV_HARDEN.COST_FACTOR
+      && JSON.stringify(CLIENT_HARDEN.ODDS) === JSON.stringify(SRV_HARDEN.ODDS)
+      && JSON.stringify(CLIENT_HARDEN.LIMIT) === JSON.stringify(SRV_HARDEN.LIMIT)
       && CLIENT_HARDEN.OLD_COST_FACTOR === SRV_HARDEN.OLD_COST_FACTOR && CLIENT_HARDEN.MATS_PER_LEVEL === SRV_HARDEN.MATS_PER_LEVEL
       && JSON.stringify(CLIENT_HARDEN.BAR_BY_TIER) === JSON.stringify(SRV_HARDEN_BAR_BY_TIER)
       && JSON.stringify(CLIENT_HARDEN.WOOD_BY_TIER) === JSON.stringify(SRV_HARDEN_WOOD_BY_TIER)

@@ -45,6 +45,8 @@ export const SAY = Object.freeze({
   'smithy.hardenStepTitle': 'H{h} → H{next}',
   'smithy.hardenButton': 'Harden',
   'smithy.hardenFailKeeps': 'Fail keeps H{h}',
+  'smithy.hardenGuaranteed': '100% · Guaranteed',
+  'smithy.hardenLeft': '{pct}% · {left} tries max',
   'smithy.hardenFailDrops': 'Fail → H0',
   'smithy.extractShard': 'Clear {name} · Shard lost',
   'smithy.extractMixed': 'Clear {name} · Only the gem returns',

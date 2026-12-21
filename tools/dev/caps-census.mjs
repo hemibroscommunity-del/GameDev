@@ -411,6 +411,7 @@ export const SETTLES = Object.freeze({
   harden: ['no', 'false: hides the Upgrade tab and hardening rows'],
   hardenedwood: ['no', 'false: hides the Hardened tab, shows the old harden cost'],
   hardenkeep: ['no', 'false: failure text and chip say the level drops back'],
+  hardenlimit: ['no', 'false: show only the base odds at the benches'],
   hardenmats: ['no', 'false: shows the old hardening costs without materials'],
   hardenwoodskill: ['no', 'false: the hardening line names Blacksmithing, not Woodworking'],
   harvestGrade: ['no', 'false: no "Paid as" popup when the paid grade differs (v2.3.5902); a display'],

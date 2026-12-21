@@ -2104,6 +2104,7 @@ export const joinMethods = {
         armorforgefull: this._armorForgeFullOn() ? 1 : undefined,
         /* v2.3.7431: weapon_gem also accepts one shard for an empty weapon. */
         weaponshard: this._weaponGemOff() || this._weaponShardOff() ? undefined : 1,
+        hardenlimit: this._hardenLimitOn() ? 1 : undefined,
         /* v2.3.4520: THE FREE-SWING TRIAL (freeswing.js): a phone that asked in its join (`fs`) swings its sword as often as it likes, each swing's damage its share of a full one; un-advertised under `freeswing: false` */
         freeSwing: this._freeSwingOn() ? 1 : undefined,
         /* v2.3.4615: THE PERFECT STRIKE (freeswing.js): on the trial, an attack timed to the full cycle is judged here (the sword's swing, the bow's arrow at its relay) and told as `pf: 1`; the phone draws its timing bar only against a worker that judges it */

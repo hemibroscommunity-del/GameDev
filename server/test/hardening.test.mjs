@@ -22,6 +22,7 @@
  *   9.  Forged harden_result is not rebroadcast (deny-list).
  */
 import { GameRoom } from '../src/index.js';
+import { hardenAttempt } from '../../src/data/hardenCosts.js';
 import { SOCIAL } from '../src/chatguard.js'; /* v2.3.3396: chat's own allowance */
 import { HARDEN, HARDEN_BAR_BY_TIER, HARDEN_WOOD_BY_TIER, hardenMaterialFor, hardenAmountFor, hardenGoldFor, hardenIsWood } from '../src/hardening.js'; /* v2.3.3139: + the bars and hardened wood */
 import { QUALITY_GRADES, weaponQualityMult, weaponTierFactor } from '../src/data.js'; /* v2.3.2664: + the gear helpers */
@@ -167,14 +168,16 @@ check('default sanitize keeps legit stored fields', kept.quality === 'elite' && 
 
 // ── 6. harden ladder ──
 ps.coins = 100000;
-// success H0->1 at 80%
-Math.random = () => 0.0;
+// v2.3.5096: even the worst roll finishes H1.
+Math.random = () => 0.999;
 ws.sent.length = 0;
 await harden(ws, 'weapon');
 Math.random = realRandom;
 let hr = lastHR(ws);
 check('success: H0→1, temper reset, cost 500', ps.weapon.hardness === 1 && ps.weapon.temper === 0 && ps.coins === 99500 && hr.success === true && hr.cost === 500, { w: ps.weapon, hr });
 check('...and ONE copper bar (v2.3.3139: the attempt at H1 takes 1 bar of the wood tier\'s metal)', ps.inventory.bar_copper === 98 && hr.material === 'bar_copper' && hr.amount === 1, { inv: ps.inventory, hr });
+// Exercise the previous rules with just the new limit disabled.
+room._liveFlags = { ...(room._liveFlags || {}), hardenlimit: false };
 // cost ladder at H2 = 500*2^2 (v2.3.3139; it was 500*16)
 ps.weapon.hardness = 2; ps.weapon.temper = 120; // no-reset band
 Math.random = () => 0.99; // fail (odds at H2 = 5%)
@@ -218,6 +221,7 @@ check('v2.3.3529: temper 50-99: a failure keeps H3', await bandCase(3, 55, 3));
     { w: ps.weapon, coins: ps.coins, inv: ps.inventory, kr });
   ps.inventory.bar_copper = 99;   // bars enough for the band and odds cases below (an H3 attempt takes 4)
 }
+delete room._liveFlags.hardenlimit;
 /* the kill switch: `hardenkeep: false` brings the temper pity band back */
 room._liveFlags = { ...(room._liveFlags || {}), hardenkeep: false };
 check('hardenkeep: false -- temper 0-19: full reset to 0', await bandCase(3, 5, 0));
@@ -232,17 +236,50 @@ check('hardenkeep: false -- temper 100+: no reset', await bandCase(3, 120, 3));
 }
 room._liveFlags = { ...(room._liveFlags || {}) };
 delete room._liveFlags.hardenkeep;
-// odds threshold at H1 (20%)
-ps.weapon.hardness = 1; ps.weapon.temper = 200;
+// odds threshold at H1 (20%), before the guarantee
+ps.weapon.hardness = 1; ps.weapon.temper = 0;
 Math.random = () => 0.19;
 await harden(ws, 'weapon');
 Math.random = realRandom;
 check('odds threshold: 0.19 succeeds at H1 (20%)', ps.weapon.hardness === 2);
-ps.weapon.hardness = 1; ps.weapon.temper = 200;
+ps.weapon.hardness = 1; ps.weapon.temper = 0;
 Math.random = () => 0.21;
 await harden(ws, 'weapon');
 Math.random = realRandom;
 check('odds threshold: 0.21 fails at H1', ps.weapon.hardness === 1);
+
+// v2.3.5096: drive the real handler without consuming the socket rate budget.
+{
+  const session = room.sessions.get(ws);
+  const pay = () => room._handleHardenWeapon(session, { slot: 'weapon', temper: 999 });
+  check('both benches promise limits only on supporting workers', !!sync.caps.hardenlimit &&
+    hardenAttempt(0, 0, false).pct === 80 && hardenAttempt(4, 99, false).left === null);
+  ps.coins = 424500; ps.inventory.bar_copper = 319;
+  ps.weapon.hardness = 0; ps.weapon.temper = 0;
+  Math.random = () => 0.999;
+  for (const [h, cap] of [1, 4, 10, 20, 40].entries()) {
+    let ok = true;
+    for (let i = 1; i <= cap; i++) {
+      const offer = hardenAttempt(h, ps.weapon.temper, true);
+      await pay();
+      const result = lastHR(ws);
+      ok &&= offer.left === cap + 1 - i && (offer.pct === 100) === (i === cap)
+        && result.success === (i === cap) && result.temper === (i === cap ? 0 : i)
+        && result.hardness === (i === cap ? h + 1 : h)
+        && (i === cap || result.odds === (i + 1 === cap ? 1 : HARDEN.ODDS[h]));
+    }
+    check('H' + (h + 1) + ' finishes exactly at try ' + cap + ' on all misses', ok, lastHR(ws));
+  }
+  check('worst case spends exactly 424,500 gold and 319 units', ps.coins === 0 && !ps.inventory.bar_copper);
+  ps.weapon.hardness = 4; ps.weapon.temper = 200; ps.coins = 8000;
+  await pay();
+  check('over-limit weapon still needs materials and keeps progress on refusal', lastHR(ws).error === 'no-materials'
+    && ps.weapon.temper === 200 && ps.coins === 8000);
+  ps.inventory.bar_copper = 99;
+  await pay();
+  check('existing over-limit weapon gets the next paid try', ps.weapon.hardness === 5 && ps.weapon.temper === 0);
+  Math.random = realRandom;
+}
 
 // ── 7. gates ──
 ps.weapon.hardness = 5;
@@ -285,7 +322,7 @@ Math.random = () => 0.0001; // < 0.005 -> H5!
 await harden(ws, 'weapon');
 Math.random = realRandom;
 const h5log = await state.storage.get('harden_h5_log');
-check('reaching H5 appends the INV-27 global log', ps.weapon.hardness === 5 && Array.isArray(h5log) && h5log.length === 1, h5log);
+check('reaching H5 appends the INV-27 global log', ps.weapon.hardness === 5 && Array.isArray(h5log) && h5log.length === 3, h5log);
 
 // ── 8b. v2.3.3139: BARS -- "hardening lvl 1 cost 1 bar, hardening lvl 2 costs
 // 2 bars, and a doubling gold cost per level ... 500 for lvl 1 ... 1000 for

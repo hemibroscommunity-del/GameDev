@@ -696,6 +696,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `gscopper` | worker | switch | v2.3.3947 | 2026-11-03 | false | logic |  | no | Stops the boundary heals and the Marketplace's mapping of a new order (the migration stays). |
 | `hardenedwood` | worker | switch | v2.3.3139 | 2026-10-07 | false | logic |  | no | Refuses every hardened-wood make, un-advertises it, and bows and staffs harden for gold alone. |
 | `hardenkeep` | worker | switch | v2.3.3529 | 2026-10-20 | false | logic |  | no | A failed hardening loses its level again (the old band). |
+| `hardenlimit` | worker | switch | v2.3.5096 | 2026-12-21 | false | logic |  | no | Use the original odds on every paid try. Keeps accumulated temper. |
 | `hardenmats` | worker | switch | v2.3.3139 | 2026-10-07 | false | logic |  | no | Hardening asks no material and charges the old x4 gold. |
 | `hardenwoodskill` | worker | switch | v2.3.3481 | 2026-10-19 | false | logic |  | no | Bows and staffs are gated on Blacksmithing again for hardening. |
 | `harvestdoor` | worker | switch | v2.3.5214 | 2026-11-14 | false | logic |  | no | A gather record without its start time is written again, as the line before the harvest door did (no start builds one today); the sweep could never end such a record. |
