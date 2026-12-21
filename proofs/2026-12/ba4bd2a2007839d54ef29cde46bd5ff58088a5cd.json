@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ba4bd2a2007839d54ef29cde46bd5ff58088a5cd",
+  "tree": "5bc1961912a44c9fb574481501f735bac9729a7b",
+  "committedAt": "2026-12-21T14:21:12-08:00",
+  "subject": "Fit painted headwear across angles, hide far flaps and tuck hair under caps (v2.3.7171) (#2718)",
+  "files": 12128,
+  "bytes": 1369321086,
+  "listingSha256": "20f32277a660d599d1c1d6571c6380ae50a0baa8179939c2a78c7cf6ff0287ee",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
