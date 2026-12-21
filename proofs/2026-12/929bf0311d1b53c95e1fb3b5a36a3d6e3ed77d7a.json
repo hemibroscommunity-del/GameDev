@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "929bf0311d1b53c95e1fb3b5a36a3d6e3ed77d7a",
+  "tree": "9ae2982bd8c2dc7efa028cfbdad3ccd358fea01f",
+  "committedAt": "2026-12-21T13:37:45-08:00",
+  "subject": "Make the BroTown splash run forward and keep the two kingdoms as an option (v2.3.7478) (#2714)",
+  "files": 12115,
+  "bytes": 1369277933,
+  "listingSha256": "c7795a866ea79ad78bf17a4f3e76da34fa68e6ad950f45326944d29bcb971e06",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
