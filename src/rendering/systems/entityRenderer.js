@@ -39,6 +39,7 @@ import { jogWaistRow } from '../jogWaist.js'; /* v2.3.1341: stable waist band */
 import { fullsetSplitY } from '../lightfx/gradeSplit.js'; /* v2.3.3953: a full set's waist, for its two grades' glow */
 import { getFrame as getSlimeBaseFrame, hasState as hasSlimeState, frameCount as slimeFrameCount, SLIME_BASE_ROW, SLIME_FRAME_PX } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1573 generalised */
+import { ElementFalls } from '../elementFalls.js';
 import { drawSlimePressure, drawSlimeRupture } from '../slimeRupture.js';
 
 /* v2.3.3093: a Wheel monster past level 20 wears its stage's colour in place
@@ -70,7 +71,7 @@ import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { paintedSwordFit, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
 import { getHeldHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
+import { NEWBRO, actionLook, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -200,6 +201,7 @@ import { stallTownOn } from '../../game/stallTownPage.js';
 let field = null;
 if (swHas('paintedwild') || PAINTED_WORLD) import('../paintedWild.js').then(mod => { field = mod; }).catch(() => {});
 import { counterFacing, fitCounterLabel } from '../../data/marketViews.js';
+import { drawSmith } from '../forgePose.js';
 import { npcStall } from '../stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 export { bandScale, plateBandFor } from '../leaves/entity-ui.js';   /* v2.3.6200: exported as before */
 export { hideSkillTraits } from '../leaves/entity-skills.js';   /* v2.3.6201: exported as before */
@@ -1135,11 +1137,11 @@ function _watchOwnHead(display, pose, dir, mirror) {
   const now = Date.now();
   const face = mirror ? (MIRROR_SCREEN_DIR[dir] || dir) : dir;   /* the facing on screen, for the log */
   const worn = [
-    ['headwear', paintedTraitId('headwear', getHeadwear(), newBroDrawn(pose, display)), display._headwearSprite],
-    ['hair', paintedTraitId('hair', getHair(), newBroDrawn(pose, display)), display._hairSprite],
-    ['facialhair', newBroBeard(getFacialHair(), newBroDrawn(pose, display)), display._facialHairSprite],   /* v2.3.7165: the beard drawn (newBro.js) */
-    ['eyewear', paintedTraitId('eyewear', getEyewear(), newBroDrawn(pose, display)), display._eyewearSprite],
-    ['eyestyle', paintedTraitId('eyestyle', getEyeStyle(), newBroDrawn(pose, display)), display._eyeStyleSprite],
+    ['headwear', paintedTraitId('headwear', getHeadwear(), usePaintedHead(pose, display)), display._headwearSprite],
+    ['hair', paintedTraitId('hair', getHair(), usePaintedHead(pose, display)), display._hairSprite],
+    ['facialhair', newBroBeard(getFacialHair(), usePaintedHead(pose, display)), display._facialHairSprite],   /* v2.3.7165: the beard drawn (newBro.js) */
+    ['eyewear', paintedTraitId('eyewear', getEyewear(), usePaintedHead(pose, display)), display._eyewearSprite],
+    ['eyestyle', paintedTraitId('eyestyle', getEyeStyle(), usePaintedHead(pose, display)), display._eyeStyleSprite],
   ];
   for (const [cat, id, sp] of worn) {
     const why = (!id || id === 'none' || !sp || sp.visible) ? null : sp._btHide;
@@ -1552,7 +1554,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
    is just a trait whose meta.crownNudge Y drops it from the head crown
    down to the chin (the inverse of the top-hat's large negative lift). */
 function _placeHeadwear(display, hatId, hatColorId, pose, dir, mirror, frameIdx, bodyScale, hairId) {
-  hatId = paintedTraitId('headwear', hatId, newBroDrawn(pose, display));
+  hatId = paintedTraitId('headwear', hatId, usePaintedHead(pose, display));
   const baseEntry = _ensureHeadwearLoaded(hatId);
   /* v2.3.394: retint solid hats to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
@@ -1570,7 +1572,7 @@ function _placeHeadwear(display, hatId, hatColorId, pose, dir, mirror, frameIdx,
 /* v2.3.7165: ?newbro=1 -- on his body, his beard (newBro.js newBroBeard), in
    its own colour: `fhId`, the beard drawn, is worked out from the one worn
    (callers pass eight arguments; the ninth is never given) */
-function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameIdx, bodyScale, fhId = newBroBeard(fhWorn, newBroDrawn(pose, display))) {
+function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameIdx, bodyScale, fhId = newBroBeard(fhWorn, usePaintedHead(pose, display))) {
   const baseEntry = _ensureFacialHairLoaded(fhId);
   /* v2.3.395: retint the beard to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
@@ -1594,7 +1596,7 @@ function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameId
    order in createPlayerDisplay / the remote display -- see eyewearCatalog.js
    for why. */
 function _placeEyewear(display, ewId, ewColorId, pose, dir, mirror, frameIdx, bodyScale) {
-  ewId = paintedTraitId('eyewear', ewId, newBroDrawn(pose, display));
+  ewId = paintedTraitId('eyewear', ewId, usePaintedHead(pose, display));
   const baseEntry = _ensureEyewearLoaded(ewId);
   /* v2.3.2424: retint to the selected colour, exactly as _placeHeadwear does.
      The recoloured textures reuse the BASE meta -- the anchors, crownNudge and
@@ -1626,7 +1628,7 @@ function _placeEyewear(display, ewId, ewColorId, pose, dir, mirror, frameIdx, bo
    art on screen while the bake is in flight, so a colour change never blanks
    the face. */
 function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, bodyScale) {
-  esId = paintedTraitId('eyestyle', esId, newBroDrawn(pose, display));
+  esId = paintedTraitId('eyestyle', esId, usePaintedHead(pose, display));
   const baseEntry = _ensureEyeStyleLoaded(esId);
   const colored = getColoredEyeStyleTextures(esId, esColorId);
   const entry = traitFacing(baseEntry, colored, dir);
@@ -4606,7 +4608,7 @@ function _loadHairMaskDir(e, hatId, dir, round) {
    helmet renders -- same crown anchor + nudge + scale -- and masks the
    hair to it. */
 function _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale) {
-  hatId = paintedTraitId('headwear', hatId, newBroDrawn(pose, display));
+  hatId = paintedTraitId('headwear', hatId, usePaintedHead(pose, display));
   const hair = display._hairSprite;
   const maskSprite = display._hairMask;
   if (!hair || !maskSprite) return;
@@ -4653,7 +4655,7 @@ function _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bod
   }
 }
 function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, frameIdx, bodyScale) {
-  hairId = paintedTraitId('hair', hairId, newBroDrawn(pose, display));
+  hairId = paintedTraitId('hair', hairId, usePaintedHead(pose, display));
   const baseEntry = _ensureHairLoaded(hairId);
   /* v2.3.391: retint the hair to the selected color.  Recolored textures
      reuse the base meta (anchors/scale); fall back to native color while
@@ -4976,8 +4978,9 @@ export function placeSkillTraits(sprites, cwx, cwy, dir, mirror, scaleVal) {
 
 /** Place a whole appearance on the stand-in, in the same colours as the
  *  walking figure. The caller supplies original or painted ids to match the pose. */
-export function placeSkillTraitsFor(sprites, looks, cwx, cwy, dir, mirror, scaleVal) {
-  if (!sprites || !looks) return;
+export function placeSkillTraitsFor(sprites, worn, cwx, cwy, dir, mirror, scaleVal) {
+  if (!sprites || !worn) return;
+  const looks = actionLook(worn);
   const hairEntry = traitFacing(_ensureHairLoaded(looks.hair),
     getColoredHairTextures(looks.hair, looks.hairColor), dir);
   _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal);
@@ -7787,6 +7790,7 @@ export class EntityRenderer {
        hasn't been updated, which just restores the old behaviour. */
     this.monsterUiLayer = monsterUiLayer || entityLayer;
     this.monsterDisplays = new Map();
+    this._falls = new ElementFalls(entityLayer);
     this._impactBodies = new ImpactBodies(SPAWN_WHITE_FILTER);
     _monsterDisplaysRef = this.monsterDisplays;   /* v2.3.2923: for monsterBodySprite */
     this.otherPlayerDisplays = new Map();
@@ -7799,6 +7803,7 @@ export class EntityRenderer {
   update(S, now) {
     _noteOwnedGear(S, now);   /* v2.3.2872: bake the pieces you own before you put them on */
     this._updateMonsters(S, now);
+    this._falls.step(now);
     this._updateOtherPlayers(S, now);
     this._updatePlayer(S, now);
     this._updateProps(S);
@@ -7885,13 +7890,8 @@ export class EntityRenderer {
        see monsterVariants.js for the per-variant config. */
 
     for (const m of monsters) {
-      /* v2.3.1765: the spawn-in trigger is stamped HERE, at the top of the
-         loop, because the dead branch below `continue`s — so anything that
-         watches for dead->alive further down never sees the dead half and
-         reads a respawn as "alive all along".  That is what the first cut of
-         this did, and the flourish simply never fired.
-         Kept on the MONSTER rather than on its display for the same reason:
-         a display is created lazily and would miss the transition too. */
+      // One live-to-dead edge, before the painted, slime and legacy paths split.
+      if (m._fxWasAlive && !m.alive) this._falls.start(m, this.monsterDisplays.get(m.id), now, S);
       if (m._fxWasAlive === undefined) {
         m._fxWasAlive = !!m.alive;
         if (m.alive && !m._burstUntil) m._spawnFxAt = now;   /* don't spawn over a resumed fuse */
@@ -12839,20 +12839,7 @@ export class EntityRenderer {
            (raised -> strike -> raised), south-only. */
         const fc = playerFrameCount('mine', 'south') || 14;
         const cycle = cycleMs('mine', 'south');
-        /* ═══ v2.3.2245: THE SWING FOLLOWS THE HAND ═══
-           Owner: "the animation frames will play at the speed the user is
-           performing the gesture (capped at a maximum speed not faster than a
-           leisurely gesture pace)."  While the gesture window is open the
-           frame comes from the gesture phase (ex.cueFrame01, written by
-           ExtractionSwipeLayer as the thumb pumps the button), CHASED at a
-           capped rate (gesturePose01) so a frantic pump still plays at a
-           leisurely pace and a still thumb holds the pose.  The wind-up
-           before the window opens keeps the clock loop -- a frozen figure
-           for up to ten seconds reads as a hang (control-redesign.md §5.11). */
-        /* v2.3.2760: no leisurely cap any more -- the swing plays at the
-           speed of the hand, and at `ready` with no stroke yet it HOLDS the
-           raised pose (phase 0) instead of looping: the owner's "stop
-           animating until you perform the correct gesture". */
+        // Keep the full strike loop running while the gesture button is idle.
         const _gp = gesturePose01(S._extraction, now);
         frameIdx = (_gp != null) ? Math.max(0, Math.min(fc - 1, Math.floor(_gp * fc)))
           : Math.floor((now / cycle) * fc) % fc;
@@ -12864,7 +12851,7 @@ export class EntityRenderer {
         /* v2.3.2245: the reel drives the sway -- one finger-circle on the
            button is one turn of the sway loop, capped at ~one turn per 450ms
            (the same cap the reel marker has had since v2.3.1435). */
-        const _gpF = gesturePose01(S._extraction, now);   /* v2.3.2760: hand-paced, holds when still */
+        const _gpF = gesturePose01(S._extraction, now);
         frameIdx = (_gpF != null) ? Math.max(0, Math.min(fc - 1, Math.floor(_gpF * fc)))
           : Math.floor((now / cycle) * fc) % fc;
       } else if (pose === 'dodge') {
@@ -15704,6 +15691,8 @@ export class EntityRenderer {
        card TF PR 1's pose (folkSkillFallback).  The walking figure is shown
        only once he is not at it (a visible flipped each frame rebuilds the
        layer's draw list: TRAPS §218) */
+    if (!jogging && npc._folkWork === 'forge' && !folkFaceOverride()
+      && drawSmith(display, look, now, size, placeSkillTraitsFor)) return true;
     if (work && isFolkSkill(work) && drawFolkSkill(display, npc, look, work, now, size, placeSkillTraitsFor)) return true;
     if (isFolkSkill(work)) work = folkSkillFallback(work);
     hideFolkSkill(display);
@@ -15764,7 +15753,7 @@ export class EntityRenderer {
       worn: { headwear: look.headwear, hair: look.hair, facialhair: look.facialhair, eyewear: look.eyewear, eyestyle: look.eyeStyle } };
     /* a player's size on this ground, times his own (above); his feet on his origin */
     const k = PLAYER_SIZE_MULT * size;
-    if (folk.scale.x !== k) folk.scale.set(k);
+    folk.scale.set(k * profileWidth(pose, dir), k);
     folk.y = -_feetOffsetUnits(folk) * k;
     display._walkIdx = frameIdx;   /* the probe's (mp-wheelfolk) */
     return true;
@@ -16836,6 +16825,7 @@ export class EntityRenderer {
       d.destroy({ children: true });
     }
     this.monsterDisplays.clear();
+    this._falls.clear();
     if (field) field.clearField();
     for (const [, d] of this.otherPlayerDisplays) d.destroy({ children: true });
     this.otherPlayerDisplays.clear();

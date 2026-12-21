@@ -36,6 +36,7 @@
  *
  * Classic uses the original figure in the current world.
  */
+import { paintedTraitId } from './traits/paintedItems.js';
 import { sw } from '../game/switches.js';
 import { getBroStyle, onBroStyleChange } from '../game/broStyle.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
@@ -232,6 +233,11 @@ export const NEWBRO_SCALE = RUN.SCALE;
    1,982–2,242 in the other runs. Take the extra bulk out of both profiles
    around the planted foot. Standing art is exactly 94 px tall in all views.
    The shorter, 85 px sword swing still needs its own correction. */
+// A side stride shows both legs in profile. Narrow its whole outfit around
+// the centre line without changing height, foot contact or the nameplate.
+export const profileWidth = (pose, dir) => NEWBRO && pose === 'jog' && srcDir(dir) === 'east' ? .9 : 1;
+export const usePaintedHead = (pose, display) => newBroDrawn(pose,display)
+  || (NEWBRO && (pose === 'fish' || pose === 'mine' || pose === 'pickup'));
 export function newBroSize(pose, dir) {
   if (srcDir(dir) !== 'east') return 1;
   if (pose === 'swing') return 1.13;
@@ -453,3 +459,13 @@ const stopPickerChanges = onBroStyleChange(() => {
   NEWBRO_SWING = NEWBRO && swingReady;
   NEWBRO_BEARD_CATALOG = beardCatalog();
 });
+
+// Match gathering, shooting and smithing clothes to the current Bro style.
+export function actionLook(l) {
+  if (!NEWBRO) return l;
+  return { ...l, facialhair: newBroBeard(l.facialhair, true),
+    hair: paintedTraitId('hair', l.hair, true),
+    headwear: paintedTraitId('headwear', l.headwear, true),
+    eyeStyle: paintedTraitId('eyestyle', l.eyeStyle, true),
+    eyewear: paintedTraitId('eyewear', l.eyewear, true) };
+}

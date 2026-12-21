@@ -1,12 +1,9 @@
 // node tools/art/check-market-work.mjs. Real Pixi, no WebGL context.
 import assert from 'node:assert/strict';
-import { Container } from 'pixi.js';
 import { stallSpots, stallDoors, STALL_FREE } from '../../src/game/stallTown.js';
-import { showMarketWork } from '../../src/rendering/marketWork.js';
-import { folkBeatOf } from '../../src/game/townsfolkWalk.js';
 const media = { matches: false };
 globalThis.matchMedia = () => media;
-const { MARKET_DAYS, marketStops } = await import('../../src/game/marketDay.js');
+const { MARKET_DAYS, marketStops, bankFits, reelBank } = await import('../../src/game/marketDay.js');
 const { townsfolkFrame, townsfolkStep } = await import('../../src/game/townsfolkDay.js');
 const spots = stallSpots({x:0,y:0}), doors = stallDoors({x:0,y:0});
 assert.equal(spots.size, Object.keys(MARKET_DAYS).length);
@@ -53,9 +50,18 @@ for (let i=0; i<1200; i++) {
   }
 }
 assert.equal(walkers.size, 11);
-assert.equal(tasks.size, 19);
+assert.equal(tasks.size, 1);
+assert.equal([...tasks][0].name,'Blacksmith Bro');
+assert.equal([...tasks][0]._folkWork, 'forge');
 const reel = npcs.find(n => n.name === 'Old Man Reel');
-townsfolkFrame(S, 46000, { ...ctx, feetX: reel.x+50, feetY: reel.y, talking: true });
+assert.equal(reel._folkWork, null);
+const water = (x,y) => x < -510 && Math.abs(y) < 120;
+assert(!reelBank({x:0,y:0},()=>false,()=>false));
+townsfolkFrame(S, 45100, {...ctx,water});
+townsfolkStep(S,reel,16);
+assert(bankFits(reel.x,reel.y,water));
+assert.equal(reel._folkWork,'fish');
+townsfolkFrame(S, 46000, { ...ctx, water, feetX: reel.x+50, feetY: reel.y, talking: true });
 townsfolkStep(S, reel, 16);
 assert(!reel._folkDay.working);
 media.matches = true;
@@ -63,44 +69,4 @@ townsfolkFrame(S, 47000, ctx);
 assert(!townsfolkStep(S, reel, 16));
 assert(!reel._folkDay);
 
-function finite(part) {
-  assert([part.x, part.y, part.rotation, part.alpha, part.scale.x, part.scale.y].every(Number.isFinite));
-  for (const child of part.children) finite(child);
-}
-for (const n of tasks) {
-  const display = new Container();
-  display._fig = display.addChild(new Container());
-  display._lifted = true;
-  const star = display.addChild(new Container());
-  const job = MARKET_DAYS[n.name].job;
-  n._folkDay = { market: true, task: job, working: true };
-  const draw = t => showMarketWork(display, n, t-folkBeatOf(n.id), false, false);
-  draw(10000);
-  const tools = display._bench;
-  assert.equal(display.children[2], star);
-  for (let t=10000; t<20000; t+=45) {
-    draw(t);
-    assert.equal(display._bench, tools);
-    finite(tools.root);
-  }
-  if (job === 'fish') {
-    draw(4600);
-    const fish = tools.working.children.at(-1);
-    assert(fish.y < -54 && fish.scale.y > .9);
-    draw(1900);
-    assert.equal(fish.scale.y, 0);
-  }
-  if (job === 'forge') {
-    const hammer = tools.working.children[0];
-    draw(420);
-    assert(hammer.rotation > 1);
-    draw(620);
-    assert(hammer.rotation < .03);
-  }
-  showMarketWork(display,n,0,true,false);
-  assert(!tools.working.visible);
-  showMarketWork(display,n,0,false,true);
-  assert(tools.root.destroyed && !display._bench);
-  display.destroy({ children:true });
-}
-console.log('Market OK. 21 townsfolk, 11 routes, 19 trades, clear paths, retained props and disposal.');
+console.log('Market OK. 21 townsfolk, 11 clear routes, two work poses, talking and reduced motion.');

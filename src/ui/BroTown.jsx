@@ -598,7 +598,7 @@ import { mayAsk } from '@/game/lootAsk.js';   /* v2.3.4364: the hand's "may I as
 import { buildingPropNear, zoneBlockers } from '@/data/worldProps.js'; /* v2.3.1778: building doors; v2.3.2748: + the footprints your feet stop at */
 import { isWheelTrialZone, footstepSurface, setWheelArrival } from '@/game/worldTrial.js';   /* v2.3.2975: Mayor Bro in the Wheel's Brotown; v2.3.3574: + the spot a recovery reload puts you back on */
 import { wheelDoorAt, enterWheelDungeon, wheelDungeonDoorLine } from '@/game/wheelDungeons.js';   /* v2.3.3016: the Wheel's dungeons, at its landmarks; v2.3.3573: + a party dungeon's line */
-import { wheelObjectsInfo, wheelWaterAt } from '@/game/wheelTrial.js';
+import { wheelObjectsInfo, wheelWaterAt, wheelSwimCell } from '@/game/wheelTrial.js';
 import { PET_FETCH, petFetchStep, petFetchState, petFetchHolds, petPlaceBad } from '@/game/petFetch.js';   /* v2.3.3806: the pet's fetch; v2.3.4388: petPlaceBad */
 import { tutorOver } from '@/ui/tutorSpot.js';   /* v2.3.7471: keep both farmhouse prompts together above the controls */
 import { wheelTownDoorAt, wheelTownDoors } from '@/game/wheelTownDoors.js';
@@ -7245,10 +7245,10 @@ export var BroTown = function BroTown(_ref0) {
         /* v2.3.3525: Lil Bro's race -- the countdown's beats, the gun, the end
            (game/race.js) */
         if (_steps) _steps.to(0, 7); raceTick(S, Date.now());   /* v2.3.5341: the step `townsfolk`, to townsfolkFrame */
-        /* v2.3.4058: the townsfolk's day in the Wheel's BroTown -- where each is
-           on his loop, by the clock (game/townsfolkDay.js) */
+        /* Each worker uses the same shore as the swimmer. */
         var _fwZone = ZONES[S.currentZone];
         townsfolkFrame(S, Date.now(), { on: isWheelTrialZone(S.currentZone) && folkWalkWanted() && lookFolkOn(), chains: QUEST_CHAINS,
+          water: (x,y) => wheelWaterAt(x,y) ?? wheelSwimCell(x,y),
           feetX: P.x, feetY: P.y + playerGroundDy(S.currentZone, P.x, P.y), talking: !!S._uiBusy, market: isWheelTrialZone(S.currentZone) && stallTownOn() && (lookFolkOn() ? 'live' : 'photos'),
           grid: (S._tiledWalkable && S._tiledWalkable[S.currentZone]) || null, worldW: _fwZone ? _fwZone.w * TILE : 0, worldH: _fwZone ? _fwZone.h * TILE : 0,
           boxes: zoneBlockers(S.currentZone) }); if (_steps) _steps.to(7, 0);

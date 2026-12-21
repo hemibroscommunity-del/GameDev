@@ -49,7 +49,7 @@ function keepDoor(port, upstream, { breakClip = false } = {}) {
   const srv = http.createServer((q, s) => {
     /* part 5: the clip refused at the door (a route in the browser would slow
        every one of the screen's ~1,800 requests on this box) */
-    if (breakClip && /^\/intro\/loading-ashore\.mp4/.test(q.url)) { s.writeHead(404); s.end(); return; }
+    if (breakClip && /^\/ui\/welcome\/run\/road\.webp/.test(q.url)) { s.writeHead(404); s.end(); return; }
     const f = http.request({ host: '127.0.0.1', port: upstream, path: q.url, method: q.method, headers: q.headers }, (r) => {
       const h = { ...r.headers };
       if (r.statusCode === 200 || r.statusCode === 206) {
@@ -69,6 +69,9 @@ function keepDoor(port, upstream, { breakClip = false } = {}) {
    the baked bar's brass (its segments and frame) */
 const FRAME_READ = () => {
   const v = document.querySelector('.bt-intro video');
+  if (document.querySelector('.bt-intro .bt-run-scene[data-ready="1"]')) {
+    return {src:'runner', bars:document.querySelectorAll('.bt-intro [role="progressbar"]').length, movie:!!v};
+  }
   if (!v || v.readyState < 2 || !v.videoWidth) return null;
   const c = document.createElement('canvas');
   c.width = 400; c.height = 736;
@@ -96,7 +99,7 @@ async function watchScreen(P, { shotFile = null, wantBar = true } = {}) {
       return {
         up: !!document.querySelector('.bt-intro'),
         bar: !!document.querySelector('.bt-ldb'),
-        fallback: !!document.querySelector('.bt-intro-fallback'),
+        fallback: !!document.querySelector('.bt-intro-fallback') && !document.querySelector('.bt-intro canvas[data-ready]'),
         pct: last ? last.pct : null,
       };
     }).catch(() => null);
@@ -202,9 +205,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`1e. the steps came in after the downloads: the words went from loading to ready (${[...new Set(log.map((e) => e.stage))].join(' > ')})`,
         log.length > 0 && log[0].stage === 'download' && last.stage === 'ready', log.map((e) => e.stage).filter((s, i, a) => i === 0 || s !== a[i - 1]));
       rec.ok(`1f. the picture of the bar mid-way (${w.shotPct}%): ${w.shot}`, !!w.shot, w);
-      const bf = w.frames.filter((f) => /loading-ashore\.mp4/.test(f.src));
-      rec.ok(`2. the clip's frames carry no bar: the bar's box is ${bf.map((f) => f.brass).join(', ')} brass at ${bf.map((f) => f.t).join(', ')} s (the baked clip reads high, part 4)`,
-        bf.length > 0 && bf.every((f) => f.brass < 0.08), w.frames);
+      rec.ok('2. loading uses the running title and a single live meter',
+        w.frames.some(f=>f.src==='runner' && f.bars===1 && !f.movie),w.frames);
 
       /* the same browser, again: a second visit */
       await A.page.reload({ waitUntil: 'domcontentloaded' });
@@ -251,7 +253,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
          a clip that will not play */
       const due = mount ? mount.at + Math.min(20000, seen.steps.loads ? seen.steps.loads - mount.at : 20000) : null;
       console.log('    BROKEN ' + JSON.stringify({ sawBar: w.sawBar, fallback: w.sawFallback, mount, fin, steps: seen.steps }));
-      rec.ok(`5. a broken clip: the bar still drawn (${w.sawBar}), the fallback shown (${w.sawFallback}), and the screen held (lifted ${fin && mount ? ((fin.at - mount.at) / 1000).toFixed(1) : '?'} s after it came up; the pictures ${seen.steps.loads && mount ? ((seen.steps.loads - mount.at) / 1000).toFixed(1) + ' s' : 'not by then'}, its limit 20 s)`,
+      rec.ok(`5. a missing road texture: the bar still drawn (${w.sawBar}), the fallback shown (${w.sawFallback}), and the screen held (lifted ${fin && mount ? ((fin.at - mount.at) / 1000).toFixed(1) : '?'} s after it came up; the pictures ${seen.steps.loads && mount ? ((seen.steps.loads - mount.at) / 1000).toFixed(1) + ' s' : 'not by then'}, its limit 20 s)`,
         w.sawBar && w.sawFallback && !!fin && !!mount && fin.ready === true && fin.at >= due - 50, { mount, fin, steps: seen.steps });
     } finally {
       door2.close();

@@ -1,7 +1,8 @@
+import { RunningTitle } from './panels/RunningTitle.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { getServerReadyState, serverHoldText } from '@/networking/serverReady.js'; /* v2.3.2439 */
 import { markLift } from '@/game/loadTimes.js'; /* v2.3.6760: why the screen lifted (the Test panel's Loading times) */
-import { loadBarOn, stillIntro, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
+import { loadBarOn, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
 import { mbLine } from '@/game/loadBar.js'; /* v2.3.7220 */
 
 /* Bro Town intro overlay — shown once after character creation.
@@ -54,7 +55,6 @@ export const INTRO_POSTER = POSTER;
 
 export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, themeAudio }) => {
   const [fading, setFading] = useState(false);
-  const [still] = useState(stillIntro);
   /* ═══ v2.3.2439: THE SECOND GATE, AND IT HAS NO CAP ═══
      `waitFor` is the asset gate (v2.3.591).  `waitForServer` is the server
      gate (serverReady.js): the first state_sync that advertises the caps the
@@ -259,18 +259,18 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     };
   }, []);
 
-  /* v2.3.7172: a quiet shoreline if motion is reduced or the clip fails.
-     The same bar and the same world/server/asset gates stay mounted. */
-  const shore = still || videoFailed;
+  // The journey is decorative. The asset and world gates still own dismissal.
+  const journey = BAR_ON || videoFailed;
   return (
-    <div className={'bt-intro' + (shore ? ' bt-intro--shore' : '') + (fading ? ' bt-intro--fading' : '')}>
-      {shore && (
+    <div className={'bt-intro' + (journey ? ' bt-intro--journey' : '') + (fading ? ' bt-intro--fading' : '')}>
+      {journey && (
         <div className="bt-intro-fallback">
+          <RunningTitle loading />
           <img src="/ui/welcome/title/brotown-lockup.png" alt="BroTown" />
           {!BAR_ON && <div className="bt-intro-fallback-text">Loading…</div>}
         </div>
       )}
-      {!shore && <video
+      {!journey && <video
         /* v2.3.822: ocean clip (owner art) — the loading screen leads into
            the planned opening beat of the player washing ashore.
            v2.3.823: swapped for the pixel-art underwater reef clip (owner);

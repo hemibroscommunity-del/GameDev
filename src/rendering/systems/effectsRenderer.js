@@ -5,6 +5,7 @@
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
 import { swingElapsed } from '../../game/impactFeel.js';
+import { shotCrowns } from '../tables/shotCrowns.js';
 import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
 import { coinPileTexture } from '../coinPileArt.js';   /* v2.3.3734: the owner's coin piles, one an amount */
@@ -5148,7 +5149,7 @@ export class EffectsRenderer {
        parented there, so this costs nothing on the steady state. */
     const _gathering = _isGatheringStandIn(skillKey);
     this._seatStandInTraits(_gathering ? this.gestureLayer : this.nodeLayer);
-    const data = this._skillCrowns && this._skillCrowns[skillKey];
+    const data = (this._skillCrowns || shotCrowns)[skillKey];
     if (!data || !data.crowns.length) { hideSkillTraits(this.skillTraits); return; }
     const cr = data.crowns[Math.min(fi, data.crowns.length - 1)];
     if (!cr) { hideSkillTraits(this.skillTraits); return; }
@@ -14784,7 +14785,7 @@ export class EffectsRenderer {
      trait sprites. */
   /* v2.3.2516: + belowSprite, the peer's copy of the bow-cape cap. */
   _placeSkillTraitsOnFor(skillKey, sp, fi, dir, mirror, looks, traitSprites, belowSprite) {
-    const data = this._skillCrowns && this._skillCrowns[skillKey];
+    const data = (this._skillCrowns || shotCrowns)[skillKey];
     if (!data || !data.crowns || !data.crowns.length) { hideSkillTraits(traitSprites); return; }
     const cr = data.crowns[Math.min(fi, data.crowns.length - 1)];
     if (!cr) { hideSkillTraits(traitSprites); return; }
@@ -15948,7 +15949,7 @@ export class EffectsRenderer {
     const sec = BOW_AIM_SECTORS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
     const fmap = this._bowFacing && this._bowFacing[sec];
     const cfg = fmap && this._bowCfg[fmap[0]];
-    const crowns = cfg && this._skillCrowns && this._skillCrowns[cfg.crownKey];
+    const crowns = cfg && (this._skillCrowns || shotCrowns)[cfg.crownKey];
     const grip = crowns && crowns.grip;
     if (!grip) return;
     /* the plant entityRenderer works out every frame (S._standInFootY/BodyH):
@@ -16028,7 +16029,6 @@ export class EffectsRenderer {
     const sp = this.bowSprite;
     const anchorY = cfg.feetY / cfg.fh;
     sp.anchor.set(0.5, anchorY);
-    const armorFrames = this._bowArmorFrames[fmap[0]];
     const weaponFrames = this._weaponStrip('bowshot', fmap[0]);   /* v2.3.5002: the numbers, or the RGBA strip */
     const bodyFrames = this._standInStrip(this._bowBodyFrames, fmap[0], fmap[1]);   /* v2.3.2429 */
     const bodyH = (S._swordBodyH != null) ? S._swordBodyH : 84;
@@ -16122,9 +16122,7 @@ export class EffectsRenderer {
     /* v2.3.957: layered gear path -- bald body + equipped chest/legs armour +
        recolorable bow; no helmet, so always composite hat/beard/hair.  Falls back
        to the armored/bald sheet if no body base for this facing. */
-    let _armored;
     if (bodyFrames && bodyFrames[fi]) {
-      _armored = false;
       /* v2.3.1072: jogging-legs composite (south, while moving) -- draw animated
          jog legs UNDER a leg-erased torso strip so the feet stride instead of
          sliding.  Same foot-plant + scale as the stand-in => aligns by
@@ -16181,14 +16179,13 @@ export class EffectsRenderer {
       /* v2.3.1800: no bow while blocking — same pose, different thing held. */
       place(this.bowWeaponSprite, S._blockPose ? null : (weaponFrames && weaponFrames[fi]));
     } else {
-      _armored = !!(armorFrames && armorFrames[fi]);
-      sp.texture = _armored ? armorFrames[fi] : frames[fi];
-      if (_armored && !S._blockPose) place(this.bowWeaponSprite, weaponFrames && weaponFrames[fi]);
+      // A cold shirt or body can use the bare fallback with the same crown.
+      sp.texture = frames[fi];
     }
     /* v2.3.937: publish the teal grip's WORLD position (same anchor math as
        _placeSkillTraitsOn) so the procedural arrow can launch from the bow
        rather than the player's feet.  scale.x carries the mirror sign. */
-    const _crowns = this._skillCrowns && this._skillCrowns[cfg.crownKey];
+    const _crowns = (this._skillCrowns || shotCrowns)[cfg.crownKey];
     const _grip = _crowns && _crowns.grip;
     if (_grip) {
       S._bowGripX = sp.x + (_grip[0] - cfg.fw / 2) * sp.scale.x;
@@ -16199,13 +16196,7 @@ export class EffectsRenderer {
       S._bowGripDX = S._bowGripX - S.player.x;
       S._bowGripDY = S._bowGripY - S.player.y;
     }
-    /* v2.3.952: armored bow is helmeted -> skip hat/beard/hair (matches the
-       sword); the bald baked sheet still composites them. */
-    if (_armored) hideSkillTraits(this.skillTraits);
-    /* v2.3.2516: the bow sprite goes in as the cape's ceiling -- on the east
-       profile the panels are raised over the waist and must still pass under
-       the drawn bow.  See _STAND_IN_CAPE_OVER_BODY. */
-    else this._placeSkillTraitsOn(cfg.crownKey, sp, fi, cfg.traitDir || 'south', mirror, this.bowWeaponSprite);
+    this._placeSkillTraitsOn(cfg.crownKey, sp, fi, cfg.traitDir || 'south', mirror, this.bowWeaponSprite);
   }
 
   /* ═══ v2.3.2986: THE SWING AND THE SHOT, PHOTOGRAPHED FOR THE STAT SCENE ═══
@@ -17731,7 +17722,7 @@ export class EffectsRenderer {
       /* v2.3.2245: the chop follows the thumb once the window is open --
          one stroke on the button is one downswing, capped at one per 700ms
          (a leisurely chop); the wind-up before `ready` keeps the clock. */
-      const _gpC = gesturePose01(ex, now);   /* v2.3.2760: hand-paced; holds the raised axe until the first stroke */
+      const _gpC = gesturePose01(ex, now);
       const k = (_gpC != null) ? Math.max(0, Math.min(CHOP_COUNT - 1, Math.floor(_gpC * CHOP_COUNT)))
         : Math.floor(now / CHOP_FRAME_MS) % CHOP_COUNT;
       const fi = Math.min(this._chopFrames.length - 1, CHOP_BASE + k);
@@ -17983,7 +17974,7 @@ export class EffectsRenderer {
       /* v2.3.2245: the flip follows the thumb once the window is open (one
          up-flick on the button is one flip, capped at one per 1600ms -- the
          pan marker's own v2.3.1442 rate); the wind-up keeps the clock loop. */
-      const _gpK = gesturePose01(ex, now);   /* v2.3.2760: hand-paced; holds until the first flick */
+      const _gpK = gesturePose01(ex, now);
       /* v2.3.3577: a flick plays a third of the loop, not all of it (the
          owner: "the frames are speeding too fast"; gesturePose.js
          gestureLoopFrame) */

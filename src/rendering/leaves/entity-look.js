@@ -13,7 +13,7 @@ import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUN
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
 import { gearArt, gearMaterial, gearTint } from '../gearVariants.js';
 import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
-import { NEWBRO, newBroPose, newBroRows, newBroSize, NEWBRO_SCALE, newBroNeckRows } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { NEWBRO, profileWidth, newBroPose, newBroRows, newBroSize, NEWBRO_SCALE, newBroNeckRows } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
@@ -695,13 +695,14 @@ export function figureFeetUnits(display) {
 }
 export function _applyBuildScale(display, pscale, heightId, frameId) {
   const b = buildScale(heightId, frameId);
-  const sx = pscale * b.sx, sy = pscale * b.sy;
+  const width = b.sx * profileWidth(display._animPose, display._animDir);
+  const sx = pscale * width, sy = pscale * b.sy;
   if (display.scale.x !== sx || display.scale.y !== sy) { display.scale.x = sx; display.scale.y = sy; }
   const ui = display._uiLayer;
   if (ui) {
     /* Guard against a zero from a future catalog entry: an inverse of 0 is
        Infinity, and one Infinity in a transform blanks the whole display. */
-    const ix = b.sx ? 1 / b.sx : 1, iy = b.sy ? 1 / b.sy : 1;
+    const ix = width ? 1 / width : 1, iy = b.sy ? 1 / b.sy : 1;
     if (ui.scale.x !== ix || ui.scale.y !== iy) { ui.scale.x = ix; ui.scale.y = iy; }
   }
   /* The lift, in WORLD units: the feet sit 24 container units below the

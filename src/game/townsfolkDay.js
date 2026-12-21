@@ -23,7 +23,7 @@ import { folkStops, folkSeed, folkAt, folkStep, folkFacing, folkGroundBlocked, f
   FOLK_GIVER_NEAR, FOLK_TALK_NEAR, FOLK_BUMP_PX, FOLK_MAX_WALKERS, FOLK_WALK_PX_S } from './townsfolkWalk.js';
 import { sw } from './switches.js';   /* v2.3.5309: the page's one reader (card T) */
 import { stallTownOn } from './stallTownPage.js';   /* v2.3.7060: the stall town (card STL) */
-import { marketDayOn, marketStops, marketTask } from './marketDay.js';
+import { reelBank, bankFits, marketDayOn, marketStops, marketTask } from './marketDay.js';
 
 /* past the view's half-diagonal by this much he is far from the screen (the
    renderer's FOLK_FAR_MARGIN: there he has no figure) */
@@ -81,10 +81,24 @@ export function townsfolkFrame(S, now, ctx) {
     const stops = market ? marketStops(npc, ctx.market === 'live', giver) : folkStops(npc.name, giver);
     if (!stops) { npc._folkDay = null; continue; }
     if (!npc._folkHome) npc._folkHome = { x: npc.spawnX, y: npc.spawnY };
+    // The first streamed tiles can arrive after the people do. Find his
+    // post once, then leave spawn, tap target, map and renderer in agreement.
+    if (market && npc.name === 'Old Man Reel' && ctx.water && !npc._bank && now >= (npc._seekAt || 0)) {
+      npc._seekAt = now + 3500;
+      const bank = reelBank(npc._folkHome, ctx.water, (x,y) =>
+        folkGroundBlocked(ctx.grid,ctx.worldW,ctx.worldH,ctx.boxes,x,y), S.gatherNodes);
+      if (bank) {
+        npc._bank = true;
+        npc._folkHome = bank;
+        npc.x = npc.spawnX = npc.renderX = npc.targetX = bank.x;
+        npc.y = npc.spawnY = npc.renderY = npc.targetY = bank.y;
+      }
+    }
     const at = folkAt(stops, folkSeed(npc.name), now);
     const d = hasView ? Math.hypot(npc.x - mx, npc.y - my) : 0;
     const near = d < nearR;
-    const task = market && !at.walking && at.dx === 0 && at.dy === 0 ? marketTask(npc.name) : null;
+    let task = market && !at.walking && at.dx === 0 && at.dy === 0 ? marketTask(npc.name) : null;
+    if (task === 'fish' && (!npc._bank || !bankFits(npc.x,npc.y,ctx.water))) task = null;
     npc._folkDay = { tx: npc._folkHome.x + at.dx, ty: npc._folkHome.y + at.dy, walking: at.walking, work: at.work, giver, near, market, task };
     if (near) _frame.near++;
     /* walking near the screen: his leg, or catching up with it */
@@ -113,7 +127,7 @@ export function townsfolkStep(S, npc, dtMs) {
   if (day.task && !ctx.talking && toYou >= 72 && Math.hypot(day.tx - npc.x, day.ty - npc.y) <= 0.5) {
     day.working = true;
     npc._folkFace = 'south';
-    npc._folkWork = null;
+    npc._folkWork = day.task;
     return true;
   }
   const attend = (day.giver && toYou < FOLK_GIVER_NEAR) || (!!ctx.talking && toYou < FOLK_TALK_NEAR)

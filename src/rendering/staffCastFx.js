@@ -45,6 +45,8 @@
  * effectsRenderer (everything else) both import it, and entityRenderer cannot
  * import effectsRenderer (the fxStrips.js precedent). */
 import { Container, Sprite, Texture } from 'pixi.js';
+import { ImpactTiles } from './impactTiles.js';
+import { gatherLight, boltWake, arcaneBreak } from './arcaneBolt.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 
@@ -303,6 +305,7 @@ export class StaffCastFx {
     this.glowB = new SpritePool(bg, glowTex(), 'add', 48);
     this.sqB = new SpritePool(bs, sqTex(), null, 380);
     /* Preallocated spark records, reused — nothing is allocated per spark. */
+    this.arcane = new ImpactTiles(this.front, 144, 'arcane');
     this.sparks = new Array(MAX_SPARKS);
     for (let i = 0; i < MAX_SPARKS; i++) {
       this.sparks[i] = { on: false, kind: 0, back: false, x: 0, y: 0, vx: 0, vy: 0, drag: 1, grav: 0,
@@ -331,14 +334,17 @@ export class StaffCastFx {
        paths, so keep ours on top rather than trusting creation order. */
     const L = this._frontLayer;
     if (L && L.children.length && L.children[L.children.length - 1] !== this.front) L.addChild(this.front);
+    this.arcane.begin();
     this.glowF.begin(); this.sqF.begin(); this.glowB.begin(); this.sqB.begin(); this.glowN.begin();
   }
 
   end() {
+    this.arcane.end();
     this.glowF.end(); this.sqF.end(); this.glowB.end(); this.sqB.end(); this.glowN.end();
   }
 
   clear() {
+    this.arcane.clear();
     for (const p of this.sparks) p.on = false;
     this.flashes.length = 0;
     this._peerCastSeen.clear();
@@ -451,7 +457,7 @@ export class StaffCastFx {
     /* v2.3.2842: the one-bolt special lands like three orbs at once -- more
        sparks, thrown harder, and a longer tail of embers.  v2.3.3892: an
        explosion throws more of them, and harder */
-    const nSp = BURST_ON ? (big ? 56 : 30) : (big ? 38 : 20);
+    const nSp = BURST_ON && !big && ramp === RAMPS.none ? 12 : BURST_ON ? (big ? 56 : 30) : (big ? 38 : 20);
     for (let i = 0; i < nSp; i++) {
       const p = this._spawn();
       if (!p) break;
@@ -559,6 +565,7 @@ export class StaffCastFx {
       this._glow(true, dx, dy, 15 * BIG_HALO * k1, ramp[2], 0.3);
       this._glow(true, dx, dy, 12 * k1, ramp[1], 0.16);   /* v2.3.3043: the hot core x1.5 (was 8) */
     } else {
+      if (ramp === RAMPS.none) boltWake(this.arcane,dx,dy,rot,now,k1*(p._gk || 1));
       this._glow(true, dx, dy, 15 * k1, ramp[2], 0.3);
     }
     _boltOut.x = dx; _boltOut.y = dy; _boltOut.rot = rot; _boltOut.ramp = ramp;
@@ -607,6 +614,7 @@ export class StaffCastFx {
       if (rhythm > 0) {
         const behind = !!S._staffTipBehind;
         const vis = behind ? 0.3 : 1;
+        if (!behind && ramp === RAMPS.none) gatherLight(this.arcane,tip.x,tip.y,now,c,rhythm);
         const stepN = Math.floor(now / STEP_MS);
         const fl = c > 0.55 ? 0.78 + 0.22 * hash(stepN) : 1;   /* stepped flicker near full */
         this._glow(true, tip.x, tip.y, (5 + 11 * c), ramp[2], (0.12 + 0.6 * c * c) * fl * rhythm * vis);
@@ -739,9 +747,11 @@ export class StaffCastFx {
       if (fl.kind === 4 || fl.kind === 5) {
         /* v2.3.3892: the explosion, smooth over its own time */
         const big = fl.kind === 5;
-        const u = (now - fl.t0) / (big ? BIG_BURST_MS : BURST_MS);
+        const basic = !big && r === RAMPS.none;
+        const u = (now - fl.t0) / (big ? BIG_BURST_MS : basic ? 440 : BURST_MS);
         if (u >= 1) { this.flashes.splice(i, 1); continue; }
         if (u < 0) continue;
+        if (basic) { arcaneBreak(this.arcane,fl.x,fl.y,u,pk); continue; }
         const R = (big ? BIG_BURST_R : BURST_R) * pk;
         const grow = easeOut(Math.min(1, u * 1.6));            /* out fast, then holds */
         const fade = (1 - u) * (1 - u);

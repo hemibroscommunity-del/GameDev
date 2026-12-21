@@ -243,8 +243,11 @@ export function extractionMeter01(ex, now) {
  * live on the extraction record so they die with the attempt.  Only ONE
  * renderer calls this per skill per frame (the body for mine/fish, the stand-in
  * for chop/cook), which matters because it advances the chase. */
+// v2.3.7175. The character keeps working between gestures. The button,
+// rewards and completion meter still use actual input. Rejoin the hand
+// clock on the next stroke, independent of the idle animation.
 export function gesturePose01(ex, now, fullCycleMs) {
-  if (!ex || ex.status !== 'ready') return null;
+  if (!ex || ex.status !== 'ready' || gestureIdle(ex)) return null;
   const raw = (((ex.cueFrame01 || 0) % 1) + 1) % 1;
   const lastT = (ex._posT != null) ? ex._posT : now;
   const dt = Math.max(0, Math.min(100, now - lastT));

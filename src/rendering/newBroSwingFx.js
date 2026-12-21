@@ -40,7 +40,7 @@
  * No import from the renderers (four-lines rule 3): they hand in what this
  * needs.  QA: window.__btNewBroSwing (the last swing drawn), mp-newbro.
  */
-import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroSize, newBroBeard } from './newBro.js';
+import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroSize } from './newBro.js';
 import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
 import { placePeerAttackShield } from './backShield.js';
 import { clipBoxOrSelf } from './hairClip.js';
@@ -59,7 +59,6 @@ import { getEyewearColor } from './traits/eyewearColorCatalog.js';
 import { getCape } from './traits/capeCatalog.js';
 import { getSpecies } from './traits/speciesCatalog.js';
 import { getSkin, getPants, getShoes, skinTarget, pantsTarget, shoesTarget, paintedLook, localBodyArt } from './playerSkins.js';
-import { paintedTraitId } from './traits/paintedItems.js';
 import { getEyeColor } from './traits/eyeColorCatalog.js';
 import { getEyeStyle } from './traits/eyeStyleCatalog.js';
 import { getFacialHairColor } from './traits/facialHairColorCatalog.js';
@@ -247,15 +246,6 @@ function swordOverHead(wsp, home, traits, over) {
   return now > hi ? 'over' : now < lo ? 'under' : null;
 }
 
-// Preserve both local and peer selections across the handoff from idle to swing.
-function hisLooks(l) {
-  return { ...l, facialhair: newBroBeard(l.facialhair, true),
-    hair: paintedTraitId('hair', l.hair, true),
-    headwear: paintedTraitId('headwear', l.headwear, true),
-    eyeStyle: paintedTraitId('eyestyle', l.eyeStyle, true),
-    eyewear: paintedTraitId('eyewear', l.eyewear, true) };
-}
-
 /** Your own swing, his (the effects' _updateSwordSwing, the switch on): `p`
  *  the share of the swing gone (0..1).  Draws into the effects' swing
  *  sprites; their hide at the top of the frame put everything else away. */
@@ -280,11 +270,11 @@ export function drawNewBroSwing(r, S, p) {
   orderGear(r, set, set.shirt, at);
   r._placeStandInShield(S, r.swordShieldLo, r.swordShieldHi, footY, bodyH);
   r._seatStandInTraits(r.nodeLayer);
-  r._placeSkillTraitsOnFor(newBroSwingKey(at.src), sp, at.fi, at.src, at.mirror, hisLooks({
+  r._placeSkillTraitsOnFor(newBroSwingKey(at.src), sp, at.fi, at.src, at.mirror, {
     hair: getHair(), hairColor: getHairColor(), facialhair: getFacialHair(), eyewear: getEyewear(), eyewearColor: getEyewearColor(),
     facialHairColor: getFacialHairColor(), eyeColor: getEyeColor(), eyeStyle: getEyeStyle(),
     cape: getCape(), species: getSpecies(), skin: getSkin(), headwear: getHeadwear(), hatColor: getHatColor(),
-  }), r.skillTraits);
+  }, r.skillTraits);
   // v2.3.7423: the local swing borrows the shared trait sprites. Keep them
   // through the effects pass that hides unused sprites at the end of the frame.
   r._skillTraitsPlaced = true;
@@ -333,11 +323,11 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
     { legs: eq.legs, chest: eq.chest, shirt }, o.shirt || 'tshirt', o.shirtColor, r._peerShirtLook?.(o));
   set.weapon.tint = weaponTint(o.wpnType, o.wpnMat);
   orderGear(r, set, set.chest, at);
-  r._placeSkillTraitsOnFor(newBroSwingKey(at.src), set.body, at.fi, at.src, at.mirror, hisLooks({
+  r._placeSkillTraitsOnFor(newBroSwingKey(at.src), set.body, at.fi, at.src, at.mirror, {
     hair: o.hair, hairColor: o.hairColor, facialhair: o.facialhair, eyewear: o.eyewear, eyewearColor: o.eyewearColor,
     facialHairColor: o.facialHairColor, eyeColor: o.eyeColor, eyeStyle: o.eyeStyle,
     cape: o.cape, species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,
-  }), set.traits);
+  }, set.traits);
   swordOverHead(set.weapon, set.chest, set.traits, newBroSwingFront(at.src, at.fi));
   placePeerAttackShield(set, o, SECTORS.indexOf(sector(ang)), g.footY, bodyH);
   active.add(id);
@@ -346,3 +336,17 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
 
 /* the effects' stand-in tables, his swing's rows (newBro.js), handed on so the effects import one file for his swing */
 export { NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from './newBro.js';
+
+// v2.3.7175. The smith borrows the south swing without a weapon. Reuse
+// the same skin, trousers, prints, shoes and the player's frame anchors.
+export function smithStroke(set, o, fi, bodyH) {
+  const art = _art;
+  if (!art?.body.south?.[fi] || art.r._destroyed) return false;
+  const skin = skinTarget(o.skin), pants = pantsTarget(o.pants), shoes = shoesTarget(o.shoes);
+  const ink = art.r._peerStandInArt?.(o, 'south', false)?.art;
+  const peer = paintedLook(skin, pants, shoes, o.eyeColor, o.eyeStyle, ink);
+  const look = lookOf(art, peer.key, skin, pants, shoes, peer.detail);
+  if (peer.key && !look?.body.south?.[fi]) return false;
+  return place(art, { src:'south', mirror:false, fi }, set, 0, 0, bodyH, look,
+    o.equip, o.shirt, o.shirtColor, art.r._peerShirtLook?.(o));
+}
