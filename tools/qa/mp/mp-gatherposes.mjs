@@ -322,35 +322,33 @@ export async function run({ browser, wsPort, webPort, rec }) {
       (v) => v.fire && !v.lighting && v.cook.state === 'ready', { timeout: 20000, label: 'a campfire, and the cook made' }).catch(() => null);
     rec.ok(`the fire it lit makes the cook (${camp && camp.cook.why}, ${camp && camp.cook.ms} ms)`,
       !!camp && /campfire/.test(camp.cook.why || ''), camp);
-    const at = await P.page.evaluate(() => {
-      const S = window._gameState.current;
-      const n = S._campfire;
-      if (!n) return null;
-      const r = document.querySelector('canvas').getBoundingClientRect();
-      return { x: r.left + (n.x - S.camera.x) * (S._worldScaleX || 1), y: r.top + (n.y - S.camera.y) * (S._worldScaleY || 1) };
-    });
-    /* nothing left over the fire (an item card), named if something is */
+    // v2.3.7175. Closing the item card reframes the world. Project the log
+    // through that frame's camera in the same task as the one tap.
     await P.page.keyboard.press('Escape').catch(() => {});
     await P.page.waitForTimeout(400);
-    const over = at ? await P.page.evaluate(({ x, y }) => {
-      const el = document.elementFromPoint(x, y);
-      return el ? (el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '')) : null;
-    }, at) : null;
     /* v2.3.3283: the finger's own way in, at a finger's speed: touchstart and
        touchend on the touch layer under the fire (the movement stick's half
        here, `over`), in one task.  page.touchscreen.tap took 0.75-1.2 s on this
        box (the next touch waits behind a slow frame), past the 0.4 s a tap on
        that half may last to reach a resource (BroTown lE, SELF_TAP_MAX_MS), so
        the game rightly read a hold and no cook started on main. */
-    if (at) await P.page.evaluate(({ x, y }) => {
+    const { at, over } = await P.page.evaluate(() => {
+      const S = window._gameState.current;
+      const n = S._campfire;
+      if (!n) return { at: null, over: null };
+      const r = document.querySelector('canvas.brotown-canvas').getBoundingClientRect();
+      const x = r.left + (n.x - S.camera.x) * (S._worldScaleX || 1);
+      const y = r.top + (n.y - S.camera.y) * (S._worldScaleY || 1);
       const el = document.elementFromPoint(x, y);
-      if (!el) return;
+      if (!el) return { at: { x, y }, over: null };
+      const over = el.tagName + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
       const mk = (t) => new TouchEvent(t, { bubbles: true, cancelable: true,
         touches: t === 'touchend' ? [] : [new Touch({ identifier: 78, target: el, clientX: x, clientY: y })],
         changedTouches: [new Touch({ identifier: 78, target: el, clientX: x, clientY: y })] });
       el.dispatchEvent(mk('touchstart'));
       el.dispatchEvent(mk('touchend'));
-    }, at);
+      return { at: { x, y }, over };
+    });
     const cooking = await H.waitFor(P, (S) => (S._extraction ? S._extraction.skill : null), (v) => v === 'cooking',
       { timeout: 6000, label: 'a cook' }).catch(() => null);
     rec.ok('a tap on the fire with a fish in the bag starts a cook (guard)', cooking === 'cooking', { at, over, cooking });

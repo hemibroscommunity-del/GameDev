@@ -246,12 +246,8 @@ export function extractionMeter01(ex, now) {
 // v2.3.7175. The character keeps working between gestures. The button,
 // rewards and completion meter still use actual input. Rejoin the hand
 // clock on the next stroke, independent of the idle animation.
-export function skillPose01(ex, now) {
-  return gestureIdle(ex) ? null : gesturePose01(ex, now);
-}
-
 export function gesturePose01(ex, now, fullCycleMs) {
-  if (!ex || ex.status !== 'ready') return null;
+  if (!ex || ex.status !== 'ready' || gestureIdle(ex)) return null;
   const raw = (((ex.cueFrame01 || 0) % 1) + 1) % 1;
   const lastT = (ex._posT != null) ? ex._posT : now;
   const dt = Math.max(0, Math.min(100, now - lastT));

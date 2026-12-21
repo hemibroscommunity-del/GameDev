@@ -71,7 +71,7 @@ import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { paintedSwordFit, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
 import { getHeldHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
+import { NEWBRO, actionLook, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -146,7 +146,7 @@ import { paletteRendererOf } from '../paletteTex.js';   /* v2.3.6203: ...the pro
 import { TRAIT_LOAD_TIMEOUT_MS } from '../traits/traitImg.js';   /* v2.3.3689: a stalled head piece is asked for again */
 import { loadSetLater } from '../loadSetLater.js';   /* v2.3.4415: the bars over heads asked for again until in */
 import { timeLimit } from '../retryLooks.js';   /* v2.3.4452: a stalled hair mask or placement table counts as failed */
-import { skillPose01 } from '../../game/gesturePose.js'; /* v2.3.2245: harvest frames follow the hand */
+import { gesturePose01 } from '../../game/gesturePose.js'; /* v2.3.2245: harvest frames follow the hand */
 import { activePet } from '../../game/petBook.js'; /* v2.3.3120: the pet out with you is the record's */
 import { petFrames, petSideFaces, petArtHeight } from '../petSprites.js'; /* v2.3.3120: the pet sheet */
 import { poseCompanion } from '../petMotion.js';
@@ -4974,15 +4974,6 @@ export function placeSkillTraits(sprites, cwx, cwy, dir, mirror, scaleVal) {
     eyeStyle: getEyeStyle(), eyeColor: getEyeColor(), eyewear: getEyewear(), eyewearColor: getEyewearColor(),
     species: getSpecies(), skin: getSkin(),
   }, cwx, cwy, dir, mirror, scaleVal);
-}
-
-function actionLook(l) {
-  if (!NEWBRO) return l;
-  return { ...l, facialhair: newBroBeard(l.facialhair, true),
-    hair: paintedTraitId('hair', l.hair, true),
-    headwear: paintedTraitId('headwear', l.headwear, true),
-    eyeStyle: paintedTraitId('eyestyle', l.eyeStyle, true),
-    eyewear: paintedTraitId('eyewear', l.eyewear, true) };
 }
 
 /** Place a whole appearance on the stand-in, in the same colours as the
@@ -12849,7 +12840,7 @@ export class EntityRenderer {
         const fc = playerFrameCount('mine', 'south') || 14;
         const cycle = cycleMs('mine', 'south');
         // Keep the full strike loop running while the gesture button is idle.
-        const _gp = skillPose01(S._extraction, now);
+        const _gp = gesturePose01(S._extraction, now);
         frameIdx = (_gp != null) ? Math.max(0, Math.min(fc - 1, Math.floor(_gp * fc)))
           : Math.floor((now / cycle) * fc) % fc;
       } else if (pose === 'fish') {
@@ -12860,7 +12851,7 @@ export class EntityRenderer {
         /* v2.3.2245: the reel drives the sway -- one finger-circle on the
            button is one turn of the sway loop, capped at ~one turn per 450ms
            (the same cap the reel marker has had since v2.3.1435). */
-        const _gpF = skillPose01(S._extraction, now);
+        const _gpF = gesturePose01(S._extraction, now);
         frameIdx = (_gpF != null) ? Math.max(0, Math.min(fc - 1, Math.floor(_gpF * fc)))
           : Math.floor((now / cycle) * fc) % fc;
       } else if (pose === 'dodge') {

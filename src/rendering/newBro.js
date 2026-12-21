@@ -36,6 +36,7 @@
  *
  * Classic uses the original figure in the current world.
  */
+import { paintedTraitId } from './traits/paintedItems.js';
 import { sw } from '../game/switches.js';
 import { getBroStyle, onBroStyleChange } from '../game/broStyle.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
@@ -458,3 +459,13 @@ const stopPickerChanges = onBroStyleChange(() => {
   NEWBRO_SWING = NEWBRO && swingReady;
   NEWBRO_BEARD_CATALOG = beardCatalog();
 });
+
+// Match gathering, shooting and smithing clothes to the current Bro style.
+export function actionLook(l) {
+  if (!NEWBRO) return l;
+  return { ...l, facialhair: newBroBeard(l.facialhair, true),
+    hair: paintedTraitId('hair', l.hair, true),
+    headwear: paintedTraitId('headwear', l.headwear, true),
+    eyeStyle: paintedTraitId('eyestyle', l.eyeStyle, true),
+    eyewear: paintedTraitId('eyewear', l.eyewear, true) };
+}

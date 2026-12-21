@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { dress, drawRunner } from '@/rendering/titleRun.js';
+import { loadTraitImg } from '@/rendering/traits/traitImg.js';
 
-function load(part) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = '/ui/welcome/run/' + part + '.webp';
-  });
+// The same decoded-image loader used by the picker caps each request
+// and retries twice with cache-busting URLs. The poster stays underneath.
+function part(key) {
+  return loadTraitImg('/ui/welcome/run/' + key + '.webp');
 }
 
 function sheet(w, h) {
@@ -64,7 +62,7 @@ export function RunningTitle({ loading = false }) {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let dead = false, raf, observer;
     let refresh;
-    Promise.all(['armor','cast','sky','road'].map(load)).then(([armor,cast,sky,road]) => {
+    Promise.all(['armor','cast','sky','road'].map(part)).then(([armor,cast,sky,road]) => {
       if (dead) return;
       const metal = sheet(armor.width,armor.height);
       const floor = sheet(road.width,road.height*2);
@@ -95,7 +93,13 @@ export function RunningTitle({ loading = false }) {
       }
       refresh = () => {
         cancelAnimationFrame(raf);
-        if (dead || document.hidden) return;
+        if (dead || document.hidden || !w || !h) return;
+        last = performance.now();
+        draw();
+        if (!motion.matches) raf = requestAnimationFrame(frame);
+      };
+      observer = new ResizeObserver(() => {
+        if (dead) return;
         const rect = canvas.getBoundingClientRect();
         w = rect.width; h = rect.height;
         if (!w || !h) return;
@@ -108,11 +112,8 @@ export function RunningTitle({ loading = false }) {
         cx = w*(wide ? .689 : .5);
         size = Math.min(w*(wide ? .64 : 1.19), Math.max(1,bottom-top)*1.06);
         y = (top+bottom-size)/2;
-        last = performance.now();
-        draw();
-        if (!motion.matches) raf = requestAnimationFrame(frame);
-      };
-      observer = new ResizeObserver(refresh);
+        refresh();
+      });
       for (const node of [canvas,title,actions]) if (node) observer.observe(node);
       document.addEventListener('visibilitychange',refresh);
       motion.addEventListener('change',refresh);

@@ -5,7 +5,7 @@ import { shotCrowns } from '../../src/rendering/tables/shotCrowns.js';
 import { ELEMENTS } from '../../src/data/elements.js';
 import { scatter, deathMaterial, ElementFalls } from '../../src/rendering/elementFalls.js';
 import { gatherLight, boltWake, arcaneBreak } from '../../src/rendering/arcaneBolt.js';
-import { skillPose01 } from '../../src/game/gesturePose.js';
+import { gesturePose01 } from '../../src/game/gesturePose.js';
 const table=JSON.parse(readFileSync(new URL('../../public/sprites/skills/crowns.json',import.meta.url)));
 for (const src of ['e','sw','s','nw','n']) {
   const key='bow_'+src;
@@ -14,9 +14,9 @@ for (const src of ['e','sw','s','nw','n']) {
 }
 for (const skill of ['mining','fishing','woodcutting','cooking']) {
   const ex={skill,status:'ready',cueFrame01:.63};
-  assert.equal(skillPose01(ex,1000),null);
+  assert.equal(gesturePose01(ex,1000),null);
   ex._gestureDown=true;
-  assert(Math.abs(skillPose01(ex,1016)-.63)<1e-6);
+  assert(Math.abs(gesturePose01(ex,1016)-.63)<1e-6);
 }
 let signature=new Set(), count=0;
 const pool={draw(name,...args) {

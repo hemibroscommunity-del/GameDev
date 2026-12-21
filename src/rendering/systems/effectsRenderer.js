@@ -206,7 +206,7 @@ import { WheelShatter } from '../wheelShatter.js';
 import { setLitPieces } from '../litPiecesQa.js';   /* v2.3.6973: QA only, __btLitPieces (card LIT, PR 14) */
 import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees asked for once pictures-as-numbers is decided, read as their numbers */
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
-import { skillPose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
+import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
 import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
 import { shirtFabric } from '../shirtFabric.js';
@@ -17722,7 +17722,7 @@ export class EffectsRenderer {
       /* v2.3.2245: the chop follows the thumb once the window is open --
          one stroke on the button is one downswing, capped at one per 700ms
          (a leisurely chop); the wind-up before `ready` keeps the clock. */
-      const _gpC = skillPose01(ex, now);
+      const _gpC = gesturePose01(ex, now);
       const k = (_gpC != null) ? Math.max(0, Math.min(CHOP_COUNT - 1, Math.floor(_gpC * CHOP_COUNT)))
         : Math.floor(now / CHOP_FRAME_MS) % CHOP_COUNT;
       const fi = Math.min(this._chopFrames.length - 1, CHOP_BASE + k);
@@ -17974,7 +17974,7 @@ export class EffectsRenderer {
       /* v2.3.2245: the flip follows the thumb once the window is open (one
          up-flick on the button is one flip, capped at one per 1600ms -- the
          pan marker's own v2.3.1442 rate); the wind-up keeps the clock loop. */
-      const _gpK = skillPose01(ex, now);
+      const _gpK = gesturePose01(ex, now);
       /* v2.3.3577: a flick plays a third of the loop, not all of it (the
          owner: "the frames are speeding too fast"; gesturePose.js
          gestureLoopFrame) */
@@ -18021,7 +18021,7 @@ export class EffectsRenderer {
        button's face (TouchControls rCueRef/rRingRef, stamped by BroTown's
        loop from ex.cueFrame01 / ex.progress).  The character stand-ins above
        (chopper, cook) and the SFX loops stay, and now play at the thumb's
-       pace (skillPose01).  The mining strike sparks + clink fire from the
+       pace (gesturePose01).  The mining strike sparks + clink fire from the
        pump slam (ExtractionSwipeLayer onSlam), so nothing here is needed for
        them either. */
     /* v2.3.2956: the wind-up bar that was drawn here, over whichever figure
