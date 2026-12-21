@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "2cdfe39e3a06451924d86e607202808c0b3b3d78",
+  "tree": "6ae57bc3ea80f33003e451b2361547edf5637c90",
+  "committedAt": "2026-12-20T18:01:57-08:00",
+  "subject": "Keep BroTown in daylight and make NPC names readable at phone zoom (v2.3.7128) (#2709)",
+  "files": 11944,
+  "bytes": 1366953633,
+  "listingSha256": "0dbc4d7f4808dcca0eef20ee28f57a90f861876372e01d03a2b89704bb7df7cf",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
