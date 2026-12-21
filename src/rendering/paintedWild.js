@@ -7,6 +7,7 @@ import { destroyTextures } from './bulkTexDestroy.js';
 import { loadSetLater } from './loadSetLater.js';
 import { laterRounds } from './retryLooks.js';
 import { fieldAim, sector } from '../game/fieldFacing.js';
+import { reactionElapsed } from '../game/impactFeel.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import { swHas } from '../game/switches.js';
 import { wheelLandAt } from '../data/zones.js';
@@ -311,7 +312,7 @@ export function fieldDraw(S, m, d, now) {
     const crit = m._paintedHit === m._hitAnimStart && m._paintedCrit;
     pose = w === 'arrow' ? (crit ? 'bow-critical' : 'bow') : w === 'bolt' ? (crit ? 'staff-critical' : 'staff')
       : crit ? 'critical' : w === 'sword' ? 'sword' : 'hit';
-    elapsed = now - m._hitAnimStart;
+    elapsed = reactionElapsed(m, now);
     span = m._hitAnimEnd - m._hitAnimStart;
   } else if (attacking) {
     pose = 'attack';

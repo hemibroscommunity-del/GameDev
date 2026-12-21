@@ -324,7 +324,10 @@ const FULL = 371;   /* a new character's full draw (draw-gather.test §1) */
     /var _bfGap = _mcDraws \? bowFeelGapMs\(S\) : null;\n\s*if \(_bfGap != null\) effectiveSwingCd = _bfGap;/.test(MC) && /\n\s*dr: bowFeelWire\(S, isStaff\),\n/.test(MC)
     && /S\._bowShotAng = arrAngle;\n\s*bowFeelLoosed\(S, arrAngle\);/.test(MC));
   check('9b EVERY claim of a drawn arrow names its shot: `sw` on monster_damage AND on player_attack (the PvP claim)',
-    /: \(staffSw\(S, a\) \?\? bowFeelSw\(a\)\)/.test(PJ) && /\n\s*sw: staffSw\(S, a\) \?\? bowFeelSw\(a\),\n\s*kind: isStaffProj \? 'staff' : 'ranged',/.test(PJ) && (PJ.match(/^\s*sw: /gm) || []).length === 2 && /if \(!isStaffProj\) bowFeelContact\(S, a, m\);/.test(PJ));
+    /: \(staffSw\(S, a\) \?\? bowFeelSw\(a\)\)/.test(PJ) && /\n\s*sw: staffSw\(S, a\) \?\? bowFeelSw\(a\),\n\s*kind: isStaffProj \? 'staff' : 'ranged',/.test(PJ) && (PJ.match(/^\s*sw: /gm) || []).length === 2);
+  const landed = PJ.slice(PJ.indexOf('function _projImpactFx('), PJ.indexOf('\n}', PJ.indexOf('function _projImpactFx(')));
+  check('9b the drawn arrow sparks and sounds once at the visible tip, only on landing',
+    PJ.split('bowFeelContact(').length === 2 && landed.includes("} else {\n    bowFeelContact(S, a, m, { hitX: tx, hitY: ty });\n    monsterHitSfx(m, 0.6, 'arrow'"));
   check('9c gated on the worker: bowFeelOn reads caps.bowDraw, and caps-audit no longer excuses it',
     /S\._serverCaps\.bowDraw/.test(BF) && !/\['bowDraw',/.test(CA));
   check('9d the loop\'s frame after the sword\'s, the walk, a computer\'s press; its release heard on the window',

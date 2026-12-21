@@ -370,7 +370,7 @@ const T0 = 1000000;
     && /import \{ staffFeelDraw \} from '\.\/staffFeelFx\.js';/.test(WF) && /registerFeelDrawer\(staffFeelDraw\);/.test(WF)
     && !/new Graphics\(|Texture\.from|Assets\.load/.test(SFX) && !/S\.player\.[xy]\s*=[^=]/.test(SFX));
   check('10h NOTHING HERE ROLLS DAMAGE: the rules send nothing and write no hit', !/channel\.send|\.dmg\s*=|curHp\s*=/.test(SF)
-    && (SF.match(/^import /gm) || []).length === 3);
+    && (SF.match(/^import /gm) || []).length === 4 && SF.includes("import { contactPunch } from './contactPunch.js';"));
   check('10i the caps audit: staffGather is gated on now (its allowlist row gone)', !/\['staffGather',/.test(read('./caps-audit.test.mjs')));
   check('10j QA probes: window.__btStaffFeel (the feel) and __btStaffFeelFx (its pictures)', /window\.__btStaffFeel = function/.test(SF) && /window\.__btStaffFeelFx = \(\) =>/.test(SFX));
   const RUN = read('../../tools/qa/mp/run.mjs');

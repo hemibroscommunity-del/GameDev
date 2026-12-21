@@ -44,6 +44,8 @@ import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* 
    memory; every body tint below goes through this, the hit flash aside. */
 import { wheelStageTint, wheelStageName } from '../../data/wheelStageLooks.js';
 import { whirlCatchFlash, whirlTintAt, WHIRL_GLOW_ALPHA } from '../../game/whirlCatch.js';   /* v2.3.3577: a monster the whirlwind will catch, in its amber */
+import { ImpactBodies } from '../impactBody.js';
+import { reactionElapsed, swingElapsed } from '../../game/impactFeel.js';
 import { fillBatchOn } from '../fillBatch.js';   /* v2.3.3577: ...drawn in one colour */
 import { getFrame as getSnowmanFrame, hasFrames as hasSnowmanFrames, frameCount as snowmanFrameCount, getHitFrame as getSnowmanHitFrame, hitFrameCount as snowmanHitFrameCount, getDeathFrame as getSnowmanDeathFrame, deathFrameCount as snowmanDeathFrameCount,
   getAttackFrame as getSnowmanAttackFrame, attackFrameCount as snowmanAttackFrameCount, /* v2.3.2215 */
@@ -7817,6 +7819,7 @@ export class EntityRenderer {
        hasn't been updated, which just restores the old behaviour. */
     this.monsterUiLayer = monsterUiLayer || entityLayer;
     this.monsterDisplays = new Map();
+    this._impactBodies = new ImpactBodies(SPAWN_WHITE_FILTER);
     _monsterDisplaysRef = this.monsterDisplays;   /* v2.3.2923: for monsterBodySprite */
     this.otherPlayerDisplays = new Map();
     this.playerDisplay = null;
@@ -7842,6 +7845,7 @@ export class EntityRenderer {
   }
 
   _updateMonsters(S, now) {
+    this._impactBodies.reset();
     const monsters = S.monsters || [];
     const activeIds = _freshSet(this, '_monActiveIds');
     /* v2.3.2989: in the Wheel its monsters' looks load as you walk toward
@@ -8542,6 +8546,8 @@ export class EntityRenderer {
          sprite set per frame.  display._spriteBody was already created
          at spawn time for any variant, so it's safe to reuse here. */
       const paintedBody = field && field.fieldDraw(S, m, display, now);
+      const hitProgress = !paintedBody && now < m._hitAnimEnd
+        ? reactionElapsed(m, now) / Math.max(1, m._hitAnimEnd - m._hitAnimStart) : 0;
       if (paintedBody) {
         // Snow throwers still need the previous position to aim this tick.
         if (!display._isSnowman) {
@@ -8774,9 +8780,7 @@ export class EntityRenderer {
           frame = tex ? { tex, mirror: false } : null;
         } else if (hitNow) {
           const hfc = hitSprites.count(facing);
-          const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-          const t = (now - m._hitAnimStart) / dur;
-          const hIdx = hfc > 0 ? Math.max(0, Math.min(hfc - 1, Math.floor(t * hfc))) : 0;
+          const hIdx = hfc > 0 ? Math.max(0, Math.min(hfc - 1, Math.floor(hitProgress * hfc))) : 0;
           frame = hitSprites.get(facing, hIdx);
         } else if (attackNow) {
           /* Fixed-rate playback then hold the last frame -- decouples the
@@ -8837,7 +8841,7 @@ export class EntityRenderer {
           let sqx = 1, sqy = 1;
           const hittingNow = m._hitAnimEnd && now < m._hitAnimEnd;
           if (hittingNow && !hitNow) {
-            const hp = (now - m._hitAnimStart) / Math.max(1, m._hitAnimEnd - m._hitAnimStart);
+            const hp = hitProgress;
             if (hp < 0.4) { const k = hp / 0.4; sqx = 1 + 0.35 * k; sqy = 1 - 0.30 * k; }
             else { const k = (hp - 0.4) / 0.6; sqx = 1.35 - 0.35 * k; sqy = 0.70 + 0.30 * k; }
           }
@@ -8892,9 +8896,7 @@ export class EntityRenderer {
           let frameIdx;
           const fc = slimeFrameCount(state);
           if (state === 'hit') {
-            const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-            const t = (now - m._hitAnimStart) / dur;
-            frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(t * fc)));
+            frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(hitProgress * fc)));
           } else if (state === 'shoot') {
             const dur = Math.max(1, m._shootAnimEnd - m._shootAnimStart);
             const t = (now - m._shootAnimStart) / dur;
@@ -8919,7 +8921,7 @@ export class EntityRenderer {
              back to neutral, matching Canvas 2D's _hitSquashX/Y. */
           let sqx = 1, sqy = 1;
           if (hittingNow) {
-            const hp = (now - m._hitAnimStart) / Math.max(1, m._hitAnimEnd - m._hitAnimStart);
+            const hp = hitProgress;
             if (hp < 0.4) { const k = hp / 0.4; sqx = 1 + 0.35 * k; sqy = 1 - 0.30 * k; }
             else { const k = (hp - 0.4) / 0.6; sqx = 1.35 - 0.35 * k; sqy = 0.70 + 0.30 * k; }
           }
@@ -9070,9 +9072,7 @@ export class EntityRenderer {
             const aFrame = getSnowmanAttackFrame(facing, aIdx);
             if (aFrame) { frameTex = aFrame.tex; mirror = aFrame.mirror; }
           } else if (!paintedBody && inHitWindow) {
-            const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-            const t = (now - m._hitAnimStart) / dur;
-            const idx = Math.max(0, Math.min(hitFc - 1, Math.floor(t * hitFc)));
+            const idx = Math.max(0, Math.min(hitFc - 1, Math.floor(hitProgress * hitFc)));
             frameTex = getSnowmanHitFrame(idx);
             /* Mirror to face the same way as idle would. */
             const idleMap = getSnowmanFrame(facing, 0);
@@ -9127,6 +9127,7 @@ export class EntityRenderer {
         display._spriteBody.scale.x *= _bsK;
         display._spriteBody.scale.y *= _bsK;
       }
+      this._impactBodies.pose(S, m, display, now);
       /* v2.3.3577: the whirlwind's catch -- the monster's own picture drawn
          again over it in the ring's amber, flashing, after every branch and
          the swell above have posed the body (game/whirlCatch.js,
@@ -13494,7 +13495,8 @@ export class EntityRenderer {
       let swingProgress = 0, swingOffset = 0, swingAng = 0;
       const aimAngleForSwing = aimRefAngle;
       if (swingActive && wpn) {
-        swingProgress = (now - S.swingTimer) / SWING_ANIM_MS;
+        const elapsed = now - S.swingTimer;
+        swingProgress = (activeSlot === 'melee' ? swingElapsed(S, elapsed, SWING_ANIM_MS) : elapsed) / SWING_ANIM_MS;
         const eased = 1 - (1 - swingProgress) * (1 - swingProgress);
         /* v2.3.222: special-swing visual sweeps a full half-circle. */
         const swingArcSpan = S._specialAttack ? Math.PI : SWING_FULL_ARC;
@@ -16876,6 +16878,7 @@ export class EntityRenderer {
        the sprite to render invisibly in some zones (probably a frame
        race between layer reattachment and the next _updatePlayer pass).
        app.destroy({children:true}) handles full cleanup at shutdown. */
+    this._impactBodies.reset();
     for (const [, d] of this.monsterDisplays) {
       /* v2.3.1472: sibling-layer UI container needs its own reap. */
       if (d._hpUi && !d._hpUi.destroyed) d._hpUi.destroy({ children: true });

@@ -20,6 +20,7 @@ import { playerGroundDy } from '@/rendering/systems/entityRenderer.js';   /* v2.
 import { isDazed, isStaggered, isFrozen } from '@/game/elemHits.js';   /* v2.3.3014: nor while a rock monster has you dazed; v2.3.3264: nor while a parry has you staggered */
 import { cue } from '@/game/eventSounds.js';   /* v2.3.3462: a refusal is heard (the owner's "denied" tick) */
 import { climbRefused } from '@/game/climbActions.js';   /* v2.3.3994: nor on the vines */
+import { startImpact } from './impactFeel.js';
 import { noteBlow } from '@/game/deathBlow.js';   /* v2.3.3985: your own blow at its contact, for the monster's own death */
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5206: what a fight left on the place you leave goes at the zone door (card L) */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
@@ -930,10 +931,12 @@ export function hurtPlayerLocal(S, R, amount) {
 export function spawnHitDebris(S, m, angle, opts) {
   if (!S || !m) return;
   var o = opts || {};
+  if (o.mine) startImpact(S, m, o.contactAngle ?? angle, o);
   if (m._paintedLook) {
     m._paintedHit = m._hitAnimStart;
     m._paintedWeapon = o.weapon;
-    m._paintedCrit = !!o.crit;
+    m._paintedStrike = o.strike || null;
+    m._paintedCrit = !!(o.crit || o.strike?.crit);
   }
   /* v2.3.2844: `arch` -- what the monster WAS when the hit landed on it.  A shot
      now flies on into the body before its burst (projectiles.js), and a mummy's
@@ -956,9 +959,9 @@ export function spawnHitDebris(S, m, angle, opts) {
     x: (typeof m.renderX === 'number') ? m.renderX : m.x,
     y: gy - h,
     gy: gy, h: h,
-    ang: (typeof angle === 'number') ? angle : -Math.PI / 2, side: o.side,
+    ang: o.contactAngle ?? (typeof angle === 'number' ? angle : -Math.PI / 2), side: o.side,
     t0: Date.now(),
-    weapon: o.weapon || null, crit: !!o.crit, big: !!o.big, heavy: !!o.heavy, elem: o.elem || null,
+    weapon: o.weapon || null, strike: o.strike, crit: !!(o.crit || o.perfect), big: !!o.big, heavy: !!o.heavy, elem: o.elem || null,
     hitX: (typeof o.hitX === 'number' && isFinite(o.hitX)) ? o.hitX : undefined,
     hitY: (typeof o.hitY === 'number' && isFinite(o.hitY)) ? o.hitY : undefined,
   });

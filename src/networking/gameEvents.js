@@ -217,6 +217,7 @@ import { nmlJoinFight } from '@/game/nmlAsk.js'; /* v2.3.3530: one of a group wh
 import { allyMomentText } from '@/game/alliance.js'; /* v2.3.3313: the alliance's moments on party_state */
 import { monsterShed } from '@/game/monsterNoises.js'; /* v2.3.3340: the mummy's bones rattle as it sheds */
 import { noteLootDrop, notePileShine } from '@/game/dropLines.js'; /* v2.3.3627: a kill's drops, a line of words each over the monster */
+import { confirmStrike } from '@/game/strikeFeedback.js';
 import { noteHitBlow } from '@/game/deathBlow.js'; /* v2.3.3985: the killing blow's direction and size, for the monster's own death */
 import { t2LeaveDrop, t2IgnoreBusy, t2Hushed, t2LiveTo } from '@/game/tradeSlot.js'; /* v2.3.4362: the trade window never outlives its server */
 import { peerFireOut } from '@/game/fireRefuse.js'; /* v2.3.4942: a peer's refused fire, put out */
@@ -2891,7 +2892,7 @@ export function processGameEvent(type, payload, S, deps) {
                      trailing second pulse read as "the flash is delayed"
                      (owner report, first playtest).  Everything
                      echo-driven now sits behind the same gate. */
-                  if (hitM._paintedLook && payload.attackerId === S.myId && hitM._paintedHit === hitM._hitAnimStart) hitM._paintedCrit = !!payload.isCrit;
+                  confirmStrike(hitM, payload, S.myId);
                   if (payload.attackerId !== S.myId || payload.ability || payload.thorns || payload.burst
                       || payload.splash /* v2.3.2481: a splashed neighbour has no local hit site of its own */
                       || payload.spark /* v2.3.3518: nor has a shock's spark */) {

@@ -154,13 +154,16 @@ const store = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? 
   check('8b three calls into the game: the swing begins (swingAttack, with the stamp before it), the loop\'s frame, the contact',
     /var _sfPrev = S\.swingTimer;[^\n]*\n\s*S\.swingTimer = Date\.now\(\);[\s\S]{0,300}swordFeelSwing\(S, _sfPrev, S\.swingTimer\);/.test(PA)
     && /updateMonsterCombat\(S, [^\n]*\n[\s\S]{0,400}swordFeelFrame\(S, Date\.now\(\)\);/.test(BRO)
-    && /var _sfk = swordFeelContact\(S, m, baseAngle\);/.test(MC));
+    && /var _sfk = swordFeelContact\(S, m, _bladeAngle, _bladePoint\);/.test(MC));
   check('8c ON ONLY in the game\'s own combat (the free swing) with a sword, unless `?swordfeel=0`; the glint only against caps.perfectStrike',
     /return !!\(_wanted && S && S\.rpg && S\.rpg\.weapon && mcFreeSwing\(S\)\);/.test(SF) && /const glints = !!mcPerfectOn\(S\);/.test(SF));
-  check('8d the contact scales the look only: knock-back, shake, debris -- each the look before it when the feel is off (null)',
-    /var kbForce = \(S\._specialAttack \? 10 : isCrit \? 7 : 6\) \* \(_sfk \? _sfk\.knock : 1\);/.test(MC)
-    && /S\.screenShake = _sfk \? Math\.max\(isCrit \? 6 : 0, _sfk\.shake\) : \(isCrit \? 6 : 3\);/.test(MC)
-    && /crit: !!isCrit \|\| !!\(_sfk && _sfk\.tier === 'perfect'\)/.test(MC));
+  check('8d the cut scales recoil and debris, with one directional kick and separate perfect and critical verdicts',
+    MC.includes('var kbForce = (S._specialAttack ? 10 : isCrit ? 7 : 6) * (_sfk ? _sfk.knock : 1);')
+    && MC.includes('if (!_sfk && _swingHitTarget === m)')
+    && MC.includes('contactPunch(S, _bladeAngle, S._specialAttack ? 6 : 3')
+    && !MC.slice(MC.indexOf('var _sfk = swordFeelContact'), MC.indexOf('var killAngle =', MC.indexOf('var _sfk = swordFeelContact'))).includes('S.screenShake =')
+    && MC.includes("perfect: _sfk?.tier === 'perfect'") && MC.includes("crit: !S._serverMonsters && !!isCrit")
+    && read('../../src/game/combatHelpers.js').includes('crit: !!(o.crit || o.perfect)'));
   check('8e NOTHING CHANGES DAMAGE: the feel never writes a hit\'s damage, the claim, or the worker\'s message',
     !/monster_damage|channel\.send|\.dmg\s*=|curHp\s*=/.test(SF) && !/monster_damage|channel\.send/.test(K));
   check('8f the pictures have a world layer of their own, after the light and under the damage numbers (TRAPS §218)',

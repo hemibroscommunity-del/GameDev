@@ -4,6 +4,7 @@
  * Uses PixiJS Graphics for procedural particles and Text for damage numbers.
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
+import { swingElapsed } from '../../game/impactFeel.js';
 import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
 import { coinPileTexture } from '../coinPileArt.js';   /* v2.3.3734: the owner's coin piles, one an amount */
@@ -8523,7 +8524,7 @@ export class EffectsRenderer {
              the RANGE stat gives this swing (monsterCombat's _mRm). */
           const _mRm = meleeRangeMult(S.rpg);   /* v2.3.2790: x depth, as monsterCombat's _mRm is */
           if (meleeSwinging) {
-            const p = Math.max(0, Math.min(1, (now - (S.swingTimer || now)) / SWORD_SWING_MS));
+            const p = Math.max(0, Math.min(1, swingElapsed(S, now - (S.swingTimer || now), SWORD_SWING_MS) / SWORD_SWING_MS));
             const a = 0.07 * Math.sin(p * Math.PI);   // swell-in then fade-out -- very subtle (owner: almost unnoticeable)
             const grow = 1 + 0.08 * p;                // slight outward drift
             if (a > 0.004) {
@@ -15510,7 +15511,10 @@ export class EffectsRenderer {
     if (!S || !S._swordSwinging || !S.player || !this.swordSprite) return;
     if (this._selfCorpse) return;   /* v2.3.2281: no swing on a corpse */
     const _cutDir = swordCutDir(S);
-    this._weaponMatter.localSwing(S, now - (S.swingTimer || now), SWORD_SWING_MS, _cutDir);
+    /* v2.3.6224: the blade, its elemental trail and both character styles share a
+       contact pose. The swing still ends on the original game clock. */
+    const elapsed = swingElapsed(S, now - (S.swingTimer || now), SWORD_SWING_MS);
+    this._weaponMatter.localSwing(S, elapsed, SWORD_SWING_MS, _cutDir);
     /* v2.3.1396: painted crescent over the special swing — placed before
        the facing gate below, so the slash shows on EVERY aim direction
        (the stand-in body only exists for its authored facings, but the
@@ -15518,7 +15522,7 @@ export class EffectsRenderer {
     if (S._specialAttack && SWORD_SLASH.frames.length) {
       const aimA = (S._aimAngle != null) ? S._aimAngle
         : (S._facingAngle != null) ? S._facingAngle : 0;
-      const p = Math.max(0, Math.min(1, (now - (S.swingTimer || now)) / SWORD_SWING_MS));
+      const p = Math.max(0, Math.min(1, elapsed / SWORD_SWING_MS));
       const spx = this.slashSprite;
       const frame = SWORD_SLASH.frames[Math.min(3, Math.floor(p * 4))];
       if (spx.texture !== frame) spx.texture = frame;
@@ -15532,7 +15536,7 @@ export class EffectsRenderer {
       spx.alpha = 0.95;
       spx.visible = true;
     }
-    if (this._newSwing) return drawNewBroSwing(this, S, (now - (S.swingTimer || now)) / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
+    if (this._newSwing) return drawNewBroSwing(this, S, elapsed / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
     /* entityRenderer published the active facing; resolve it to a sheet + mirror. */
     let fmap = this._swordFacing[S._swordSwingDir];
     if (!fmap) return;
@@ -15565,7 +15569,6 @@ export class EffectsRenderer {
     const frames = cfg && ((_swBody && _swBody.length) ? _swBody : this._swordFrames[fmap[0]]);
     if (!cfg || !frames || !frames.length) return;
     const n = frames.length;
-    const elapsed = now - (S.swingTimer || now);
     const _fi0 = Math.max(0, Math.min(n - 1, Math.floor((elapsed / SWORD_SWING_MS) * n)));
     const fi = _cutBack ? n - 1 - _fi0 : _fi0;   /* v2.3.4800: a backhand from the side, the frames run back */
     if (typeof window !== 'undefined' && window.__btSwordCutLog) window.__btSwordCutLog.push({ dir: _cutDir, back: _cutBack, sheet: fmap[0], mirror: !!fmap[1], fi, at: S.swingTimer });   /* QA (mp-swordfeel): only when a test asked */

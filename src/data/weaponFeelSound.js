@@ -106,14 +106,19 @@ export function feelSynth(ctx, out, kind, k, opts) {
     return true;
   }
   if (kind === 'contact') {
-    /* a tick for every cut; a thud under a full one; a deeper, longer thud
-       and a crack for a perfect one (k over 1) */
-    var tick = 0.05 + 0.05 * Math.min(1, x);
-    hiss(ctx, out, 3200, 1.2, tick * level, 0.05, 0);
+    /* v2.3.6224: vary the whole attack together by up to 6%. Leave the
+       material recording's rising combo pitch alone. A short bright snap
+       and a faster downward slide leave room for that recording to speak. */
+    var rate = 0.94 + Math.random() * 0.12;
+    var tick = 0.055 + 0.055 * Math.min(1, x);
+    hiss(ctx, out, 3650 * rate, 1.2, tick * level, 0.036, 0);
     if (x >= 0.6) {
       var heavy = x > 1.05;
-      tone(ctx, out, 'sine', heavy ? 120 : 150, heavy ? 42 : 60, (heavy ? 0.34 : 0.22) * level * Math.min(1.3, x), 0.004, heavy ? 0.26 : 0.16, 0);
-      if (heavy) hiss(ctx, out, 900, 0.8, 0.12 * level, 0.12, 0.004);
+      /* A triangle leaves a little of the thud above a phone speaker's
+         bass cutoff. Keep the extra crack exclusive to the heavy tier. */
+      tone(ctx, out, 'triangle', (heavy ? 155 : 190) * rate, (heavy ? 46 : 65) * rate,
+        (heavy ? 0.3 : 0.22) * level * Math.min(1.3, x), 0.002, heavy ? 0.19 : 0.12, 0);
+      if (heavy) hiss(ctx, out, 950 * rate, 0.8, 0.12 * level, 0.09, 0.004);
     }
     return true;
   }

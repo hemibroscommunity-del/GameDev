@@ -71,6 +71,7 @@ export function rememberStrike(b, rec) {
   b.contactY = rec.contactY;
   b.ez = rec.ez;
   b.ey = rec.contactY == null ? rec.ey : rec.contactY + rec.ez;
+  b.strike = rec.strike;
   b.crit = rec.crit;
   b.big = rec.big;
   b.heavy = rec.heavy;

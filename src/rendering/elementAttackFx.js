@@ -117,7 +117,7 @@ export class ElementAttackFx {
   }
 
   /* Called inside the existing accepted-burst path after deduplication.
-   * Keep only coordinates and scalar flags, never monster art references. */
+   * The optional verdict contains only time, weapon slot and crit. */
   impact(rec) {
     if (!rememberStrike(this.contacts[this.cursor], rec)) return;
     this.cursor = (this.cursor + 1) % CONTACTS;
@@ -131,6 +131,7 @@ export class ElementAttackFx {
       const m = frames[b.elem] && WEAPON_MATTER[b.elem];
       const t = (this.now - b.t0) / 1000;
       if (t < 0 || t >= (m ? m.life : STRIKE_LIFE)) { b.weapon = null; continue; }
+      if (b.strike?.crit) b.crit = true;
       if (m) {
         this.row = frames[b.elem];
         scatter(this, m, b, t);
