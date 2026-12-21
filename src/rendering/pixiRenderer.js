@@ -878,7 +878,7 @@ export async function initPixiRenderer(canvas) {
       catch (e) { if (!update._picErr) { update._picErr = true; console.error('[pixi-render] peerPics.place threw', e && e.message, e && e.stack); } }
       applyDepthBuckets(layers.entities, layers.gatherNodesFront, _pgy, _pgx);
       /* v2.3.4989: each plate drawn by the layer its figure ended up in */
-      try { plates.update(entityRenderer.otherPlayerDisplays, _isPeerPic); }
+      try { plates.update(entityRenderer.otherPlayerDisplays, _isPeerPic, entityRenderer.npcDisplays); }
       catch (e) { if (!update._plateErr) { update._plateErr = true; console.error('[pixi-render] plates.update threw', e && e.message, e && e.stack); } }
     }
     catch (e) { if (!update._depthErr) { update._depthErr = true; console.error('[pixi-render] depth sort threw', e && e.message); } }

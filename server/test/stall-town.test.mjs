@@ -36,6 +36,7 @@
  * (`stalltown` dropped from wheelSize.js: test-world-core's mirror check.)
  */
 import { readFileSync } from 'node:fs';
+import { fitCounterLabel } from '../../src/data/marketViews.js';
 import { findIn } from '../../tools/guards/lib/filesOf.mjs';   /* v2.3.7163: the page read by system, never by a big file's path */
 
 let passed = 0, failed = 0;
@@ -45,6 +46,57 @@ function ok(name, cond, detail) {
 }
 const ROOT = new URL('../../', import.meta.url);
 const src = (p) => readFileSync(new URL(p, ROOT), 'utf8');
+
+// v2.3.7128: The shared plate renderer sets its zoom before the market
+// positions each label. Reuse a display through zoom and text changes.
+{
+  const pill = { y: 36, scale: { set(s) { this.x = s; } } };
+  const d = { _namePill: pill, _pillName: { width: 55 }, _pillKey: 'Mayor Bro' };
+  const npc = { name: d._pillKey, x: 0, y: 0 };
+  for (const worldScale of [0.474, 1.4, 0.55]) {
+    d._pillZoom = 1 / worldScale;
+    pill.scale.set(d._pillZoom);
+    fitCounterLabel(d, npc, {});
+    ok('a short name keeps its CSS size at ' + worldScale, Math.abs(pill.scale.x * worldScale - 1) < 1e-6);
+  }
+  d._pillKey = npc.name = 'Woodworker Bro';
+  d._pillName.width = 105;
+  d._pillZoom = 2;
+  fitCounterLabel(d, npc, {});
+  ok('the wider north row leaves long names at full size', pill.scale.x === 2);
+  d._pillKey = npc.name = 'Old Man Reel';
+  d._pillName.width = 100;
+  for (const zoom of [d._pillZoom, 1, 2.2]) {
+    d._pillZoom = zoom;
+    pill.scale.set(zoom);
+    fitCounterLabel(d, npc, {});
+    ok('a long name fits the gutter after a text or zoom change at ' + zoom,
+      pill.scale.x === Math.min(zoom, 174 / 118));
+  }
+  fitCounterLabel(d, npc, { player: { x: 0, y: 50 } });
+  ok('a player under a name moves it above the figure', pill.y < 0);
+  fitCounterLabel(d, npc, {});
+  ok('the label returns under the feet', pill.y === 36);
+  d._pillKey = npc.name = 'Chef Blaze';
+  d._pillName.width = 74;
+  const view = { camera: { x: -20 }, _viewW: 760 };
+  fitCounterLabel(d, npc, view);
+  ok('the full name clears the left edge', pill.x + 20 >= 46 * pill.scale.x);
+  d._pillKey = npc.name = 'Sheriff Buck';
+  view.camera.x = -740;
+  fitCounterLabel(d, npc, view);
+  ok('the full name clears the right edge', 740 + pill.x + 46 * pill.scale.x <= 760);
+  view.camera.x = -380;
+  fitCounterLabel(d, npc, view);
+  ok('the name centres again away from the edge', pill.x === 0);
+  d.y = 0;
+  d._stall = { y: 167, height: 149, parent: {} };
+  fitCounterLabel(d, npc, view);
+  ok('an awning in a separate front layer cannot hide the name', pill.y < 0);
+  d.parent = d._stall.parent;
+  fitCounterLabel(d, npc, view);
+  ok('the plate returns when the player passes the awning', pill.y === 36);
+}
 
 // At the quest walk-up point Diego's torso and the store's Enter button
 // must be separate targets. Use the same 34px approach as the real clicks.

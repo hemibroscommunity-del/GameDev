@@ -85,11 +85,19 @@ export class PlateLayers {
     }
   }
 
+  _place(ui, want, stamp) {
+    if (want) ui._plateStamp = stamp;
+    const was = ui.parentRenderLayer || null;
+    if (was === want) return;
+    if (was) was.detach(ui);
+    if (want) want.attach(ui);
+  }
+
   /** After the depth pass (every figure in its final layer this frame):
       each other player's plate attached to the plates of the layer its
       figure is in, or to none (a picture, or a layer with no plates: the
       gesture layer a miner or angler is drawn in). */
-  update(displays, isPicture) {
+  update(displays, isPicture, npcs) {
     if (!this.on || !displays) return;
     const stamp = ++this._stamp;
     for (const d of displays.values()) {
@@ -97,11 +105,13 @@ export class PlateLayers {
       const ui = d._uiLayer;
       if (!ui || ui.destroyed) continue;
       const want = (isPicture && isPicture(d)) ? null : (this.rl.get(d.parent) || null);
-      if (want) ui._plateStamp = stamp;
-      const was = ui.parentRenderLayer || null;
-      if (was === want) continue;
-      if (was) was.detach(ui);
-      if (want) want.attach(ui);
+      this._place(ui, want, stamp);
+    }
+    /* v2.3.7128: Draw names after any counter in front of its keeper,
+       leaving the figures, tap targets and player depth alone. */
+    if (npcs) for (const d of npcs.values()) {
+      if (!d?._stall || d.destroyed || d._stall.y <= d.y || !d._namePill || d._namePill.destroyed) continue;
+      this._place(d._namePill, this.rl.get(d.parent) || null, stamp);
     }
     /* v2.3.4990 (on for everyone): a plate whose display left the players'
        list, or the scene, without being destroyed with its children (which

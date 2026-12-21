@@ -50,6 +50,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 26. **7126**: the townsfolk's heads (LIT 8's left). **Built** (notes: `docs/plan/census/LIT-8.md`, part 26): the head in every window where a townsperson talks (the dialogue, the shopkeeper's, Ace's, the quest's done card) lit by the portraits' light, its card's background left unlit (`rendering/litHead.js`, `?litportrait=0`). Left flat, with the reason: the old NFT picture a face falls back to (nothing sets it today; seen only before the lit portrait exists) and the placeholder (a menu icon). Left: the Hemi Bro headshot (dormant, the owner's question).
 
+27. **7128** — Outdoor daylight and readable NPC names. Pause the automatic clock in `timeOfDay.js` and preserve the screen size of names in `marketViews.js`. Check daylight at every former phase and test short and long names through a phone resize. Explicit lighting previews remain available.
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
