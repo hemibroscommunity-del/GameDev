@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a8867cc80be0382e259c5c9df28c0c856a4bb380",
+  "tree": "7818645372b3cc051a331e53478fc09dad39eecc",
+  "committedAt": "2026-12-21T14:19:54-08:00",
+  "subject": "Teach Points one choice at a time and preview each upgrade before saving (v2.3.6996) (#2717)",
+  "files": 12117,
+  "bytes": 1369304686,
+  "listingSha256": "aaecab9ffb5e56103e25ae0eb8ac4420916fabd865eb47e25c210a0b4fcb8e6f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
