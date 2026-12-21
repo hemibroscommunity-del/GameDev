@@ -36,7 +36,7 @@ export function preloadTraitThumbs() {
   try {
     for (const [cat, catalog] of THUMB_CATS) {
       for (const opt of (catalog || [])) {
-        if (!opt || !opt.id || opt.id === 'none') continue; // 'none' renders a dashed circle, no img
+        if (!opt || !opt.id || opt.id === 'none' || opt.onDemand) continue; // 'none' renders a dashed circle, no img
         const img = new Image();
         img.decoding = 'async';
         const idx = _imgs.length;

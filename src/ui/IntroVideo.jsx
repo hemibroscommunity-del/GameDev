@@ -264,11 +264,13 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
   return (
     <div className={'bt-intro' + (journey ? ' bt-intro--journey' : '') + (fading ? ' bt-intro--fading' : '')}>
       {journey && (
-        <div className="bt-intro-fallback">
-          <RunningTitle loading />
-          <img src="/ui/welcome/title/brotown-lockup.png" alt="BroTown" />
+        <>
+          <div className="bt-intro-fallback"><RunningTitle loading /></div>
+          <div className="bt-journey-logo">
+            <img src="/ui/welcome/title/brotown-lockup.png" width="732" height="298" alt="BroTown" />
+          </div>
           {!BAR_ON && <div className="bt-intro-fallback-text">Loading…</div>}
-        </div>
+        </>
       )}
       {!journey && <video
         /* v2.3.822: ocean clip (owner art) — the loading screen leads into

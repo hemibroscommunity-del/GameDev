@@ -3,7 +3,7 @@
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
 import { traitFacing, traitPictureReady } from '../traits/traitFacing.js';
-import { isPaintedItem, originalItemId, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
+import { isPaintedItem, originalItemId, paintedTraitId, frontOnly, traitPlacementMeta } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -119,7 +119,7 @@ import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, ba
 import { sideForDir, getShirtArt, sanitizeShirtArt, artHasInk } from '../traits/playerArt.js';   /* v2.3.1938 */
 import { getPattern, parsePattern, sanitizePattern } from '../traits/patternCatalog.js';   /* v2.3.1941 */
 import { bandOffsetX } from '../traits/bandFit.js';
-import { hatHairFit } from '../traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
+import { hatHairFit, hairUnderHat, tuckedHairTune, hairMaskApplies } from '../traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { AIM_CARET, AIM_CARET_EDGE, AIM_CARET_HOT } from '../aimCaret.js'; /* v2.3.1799 */
 import { BLOCK_ARM_ENABLED, BLOCK_ARM_FACING, BLOCK_ARM_CUT, blockArmTexture, blockArmSleeveTexture } from '../blockArm.js'; /* v2.3.1785, sleeve v2.3.1789, ENABLED v2.3.1798 */
 import { gearTint, gearArt, gearMaterial, gearIdFor } from '../gearVariants.js'; /* v2.3.1757: material recolor; v2.3.2872: + owned pieces -> art */
@@ -4548,7 +4548,7 @@ function _placeFishHead(display, sb, bodyTex, rodTex, plate) {
    downward from its top edge).  Keyed by hat id; loaded lazily. */
 const _hairMaskCache = {};
 function _ensureHairMaskLoaded(hatId) {
-  if (!hatHasMask(hatId)) return null;
+  if (!hairMaskApplies(hatId)) return null;
   let e = _hairMaskCache[hatId];
   if (!e) {
     e = _hairMaskCache[hatId] = {
@@ -4614,7 +4614,7 @@ function _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bod
   if (!hair || !maskSprite) return;
   const helmet = display._headwearSprite?.visible && !display._btHatBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
-  const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
+  const maskEntry = (meta?.clipsHair && hairMaskApplies(hatId, dir)) ? _ensureHairMaskLoaded(hatId) : null;
   if (!(meta && meta.clipsHair && hair.visible && maskEntry && traitPictureReady(maskEntry.tex[dir]))) {
     maskSprite.visible = false;
     /* ═══ v2.3.2186: THE HOOD CLIPS HAIR TOO ═══
@@ -4663,7 +4663,8 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   const colored = getColoredHairTextures(hairId, hairColorId);
   const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
-    isPaintedItem(hairId) ? null : hairPoseTune(pose, dir)); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
+    tuckedHairTune(display._headwearSprite?.visible && !display._btHatBorrowed ? paintedTraitId('headwear', hatId, usePaintedHead(pose, display)) : null, hairId, entry?.meta, dir,
+      isPaintedItem(hairId) ? null : hairPoseTune(pose, dir))); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
   _orderHairOverHat(display, hatId);
 }
@@ -4898,7 +4899,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
   if (!hair || !maskSprite) return;
   const helmet = sprites.hat?.visible && !sprites.hat._btBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
-  const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
+  const maskEntry = (meta?.clipsHair && hairMaskApplies(hatId, dir)) ? _ensureHairMaskLoaded(hatId) : null;
   /* The probe records at BOTH exits.  Recording only where the clip is applied
      left it reporting the last hat that DID clip — so taking a helmet off read
      as still-clipped, which is the failure the test caught in the instrument
@@ -4906,7 +4907,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
   const _rec = () => {
     if (typeof window === 'undefined') return;
     _standInHairClip.hat = hatId || null;
-    _standInHairClip.clipsHair = !!(meta && meta.clipsHair);
+    _standInHairClip.clipsHair = !!(meta?.clipsHair && hairMaskApplies(hatId, dir));
     _standInHairClip.masked = hairClippedBy(hair, maskSprite);   /* v2.3.3459 */
     _standInHairClip.maskVisible = !!maskSprite.visible;
     const _hm = sprites.capeHoodMask;                          /* v2.3.2192 */
@@ -4983,7 +4984,8 @@ export function placeSkillTraitsFor(sprites, worn, cwx, cwy, dir, mirror, scaleV
   const looks = actionLook(worn);
   const hairEntry = traitFacing(_ensureHairLoaded(looks.hair),
     getColoredHairTextures(looks.hair, looks.hairColor), dir);
-  _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal);
+  _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal, 0,
+    hairUnderHat(looks.headwear, looks.hair, hairEntry?.meta, dir));
 
   const fhEntry = traitFacing(_ensureFacialHairLoaded(looks.facialhair),
     getColoredFacialHairTextures(looks.facialhair, looks.facialHairColor), dir);
@@ -5093,7 +5095,9 @@ export function preloadTraits() {
   ];
   for (const [category, catalog] of cats) {
     for (const entry of catalog) {
-      if (!entry.id || entry.id === 'none') continue;
+      // v2.3.7437: the chosen set is loaded first above. Request other
+      // new outfits when a player wearing one appears, never all 513 at login.
+      if (!entry.id || entry.id === 'none' || entry.onDemand) continue;
       /* kicks meta + all dirs (retry-guarded).  v2.3.2776: the gate waits on
          THOSE loads (e.ready) -- they crop.  It used to Assets.load the same
          URLs a second time, which would now hold every whole frame in the

@@ -1,3 +1,4 @@
+import { wardrobe } from '../../data/wardrobe.js';
 /* ═══ v2.3.2361: EYEWEAR — THE FOURTH HEAD TRAIT ═══
  *
  * Owner: "I want to start adding eyewear options to my Hemi bros (see the
@@ -181,6 +182,7 @@ export const EYEWEAR_CATALOG = [
      other eye when the character faces west / northwest / southeast: those
      three are runtime mirrors, which no sheet can change. */
   { id: 'eye-patch', name: 'Eye Patch' },
+  ...wardrobe.eyewear,
 ];
 
 /** TRUE once there is something to pick.  The creator's Eyewear tab is gated

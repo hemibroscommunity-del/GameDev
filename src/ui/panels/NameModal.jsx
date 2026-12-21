@@ -515,30 +515,12 @@ export function NameModal(props) {
   };
   var _TAB_ICON = function (n) { return '/ui/welcome/cc/cc-tab-' + n + '.png?v=' + BUILD_INFO.version; };
   var _TABS = [
-    /* v2.3.3589: Species, its own tab (owner: "Yes make species it's own
-       button"), FIRST and `wide`: one button across the top of the grid, so
-       the nine below it stand exactly where they did (game.css
-       .bt-cc-tab--wide).  Its icon was the Skin tab's bald head made an alien
-       (cc-tab-species.png, tools/ui/make_species_tab_icon.py) until v2.3.3772. */
-    /* v2.3.3772: "Change species to bro type", and "for bro type just include
-       3 small heads of each type instead of just the weird shaped alien one":
-       its icon is the three bro types' heads side by side, Human, Monkey and
-       Alien, as its strip offers them (cc-tab-brotype.png,
-       tools/ui/make_brotype_tab_icon.py: their picker tiles' own heads), drawn
-       at the tabs' icon height with its own width (`trio`, game.css). */
-    { t: 'species', label: say(SAY, 'nameModal.speciesTab'), img: _TAB_ICON('brotype'), wide: true, trio: true },
+    // v2.3.7437. Both reading order and keyboard order follow the visible pairs.
+    { t: 'species', label: say(SAY, 'nameModal.speciesTab'), img: _TAB_ICON('brotype'), trio: true },
+    { t: 'skin', label: say(SAY, 'nameModal.skinTab'), img: _TAB_ICON('skin') },
     { t: 'hair', label: say(SAY, 'nameModal.hairTab'), img: _TAB_ICON('hair') },
     { t: 'hat', label: say(SAY, 'nameModal.hatTab'), img: _TAB_ICON('hat') },
-    { t: 'skin', label: say(SAY, 'nameModal.skinTab'), img: _TAB_ICON('skin') },
-    /* v2.3.1929: Eyes sits with the face traits, and lands the row at a clean
-       four-and-four in the 4-column grid rather than the old 4+3. */
     { t: 'eyes', label: say(SAY, 'nameModal.eyesTab'), img: _TAB_ICON('eyes') },
-    /* v2.3.2361: eyewear, beside Eyes.  Nine tabs is the clean 3x3 again.
-       v2.3.2389: the owner drew the icon ("Use this for the eyewear thumbnail
-       for the trait picker category"), so the placeholder inline glyph this
-       tab shipped with is gone and it wears painted art like the other eight.
-       Section 7 of docs/specs/eyewear.md, which held the recipe for making
-       one, is closed by this. */
     { t: 'eyewear', label: say(SAY, 'nameModal.eyewearTab'), img: _TAB_ICON('eyewear') },
     { t: 'beard', label: say(SAY, 'nameModal.beardTab'), img: _TAB_ICON('beard') },
     { t: 'shirt', label: say(SAY, 'nameModal.shirtTab'), img: _TAB_ICON('shirt') },
@@ -1810,8 +1792,7 @@ export function NameModal(props) {
     var on = x.t === _activeType;
     return /*#__PURE__*/React.createElement("button", {
       key: x.t, 'data-appearance': x.t, type: 'button', role: 'tab', "aria-selected": on ? 'true' : 'false',
-      className: 'bt-cc-tab' + (on ? ' bt-cc-tab--on' : '') + (x.wide ? ' bt-cc-tab--wide' : '')   /* v2.3.3589 */
-        + (x.trio ? ' bt-cc-tab--trio' : ''),   /* v2.3.3777: the three heads over the words (game.css) */
+      className: 'bt-cc-tab' + (on ? ' bt-cc-tab--on' : ''),
       onClick: function () { setActiveCat(x.t); }
     }, x.glyph === 'build' ? /*#__PURE__*/React.createElement("svg", {
       /* v2.3.1953: two figures, one short and one tall, which is the whole

@@ -100,7 +100,7 @@ info(`shipped hats that clip hair AND float or band: ${reachable.length ? reacha
        from this; if it went neutral the rest of the test would pass while
        measuring nothing, so the case is asserted to be live first.
    ══════════════════════════════════════════════════════════════════════ */
-const { hatHairFit } = await import(pathToFileURL(join(ROOT, 'src/rendering/traits/hatHairFit.js')).href);
+const { hatHairFit, hairUnderHat, tuckedHairTune, hairMaskApplies } = await import(pathToFileURL(join(ROOT, 'src/rendering/traits/hatHairFit.js')).href);
 
 const BAND_ID = BAND_IDS[0];                    /* a real band, so bandFit bites */
 const DIR = 'east';
@@ -126,6 +126,22 @@ ok('a hat that neither floats nor bands is left alone',
     return f.dy256 === 0 && f.mulX === 1; })());
 ok('a bare head still lifts a floating hat off the scalp',
   hatHairFit(BAND_ID, HAT_META, 'none', null, 'stand', DIR, DIR).dy256 < 0);
+
+ok('the painted horn profile stays open while the enclosed front still clips',
+  !hairMaskApplies('painted-devil-horns', 'east') &&
+  hairMaskApplies('painted-devil-horns', 'south') && hairMaskApplies('devil-horns', 'east'));
+const wideHair = { painted: true, underHat: { south: .86, east: .93 } };
+const jog = { mul: 1.4 };
+const tucked = tuckedHairTune('headwear-025', 'hair-055', wideHair, DIR, jog);
+ok('the world keeps the jog correction and uses the portrait width for this facing',
+  tucked.mul === jog.mul && tucked.mulX === .93 &&
+  tucked.mulX === hairUnderHat('headwear-025', 'hair-055', wideHair, DIR));
+ok('closed caps tuck bulky hair on both bodies',
+  hairUnderHat('red-cap', 'afro', {}, DIR) < 1 &&
+  hairUnderHat('painted-red-cap', 'painted-afro', { painted: true }, DIR) < 1);
+ok('open bands, headphones and bare heads leave the hair at full width',
+  ['none', 'bandana-2', 'painted-headphones', 'headwear-036', 'headwear-047'].every(hat =>
+    hairUnderHat(hat, 'hair-055', wideHair, DIR) === 1));
 
 /* ══════════════════════════════════════════════════════════════════════
    2.  The portrait, driven for real.

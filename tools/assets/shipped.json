@@ -4426,7 +4426,7 @@
     {"path":"public/ui/welcome/realms-phone.webp","bytes":260322,"sha256":"e0e6a06fbc07c559ecab4f929cf46e880887dc9d5d1218ffeaf6e42acc260ec4","family":"ui-welcome","kind":"made"},
     {"path":"public/ui/welcome/realms-square.webp","bytes":320276,"sha256":"161f54796764c4ddd2330aa4977f6caf161eb76f685c119e3900076eb6474f73","family":"ui-welcome","kind":"made"},
     {"path":"public/ui/welcome/realms-wide.webp","bytes":352370,"sha256":"8195cda90f060d2eab3884d00689f0c18bd263bd7a9bd3cb2e0606b733814999","family":"ui-welcome","kind":"made"},
-    {"path":"public/ui/welcome/run/armor.webp","bytes":180266,"sha256":"07c83bf9cc15fbd80680bdf88577633eb0ca1b39b6f90447c8ba8128c1f2f92b","family":"ui-run","kind":"made"},
+    {"path":"public/ui/welcome/run/armor.webp","bytes":243462,"sha256":"c01ca92a7111ab35592bea5e1de2852c4a04eae020c2aa8fc375ab696c548644","family":"ui-run","kind":"made"},
     {"path":"public/ui/welcome/run/cast.webp","bytes":214644,"sha256":"92db3a96551e647092e2d032d33b8ed24288fb65ee78c8e96ca249ec8acdbe7a","family":"ui-run","kind":"made"},
     {"path":"public/ui/welcome/run/road.webp","bytes":286626,"sha256":"9ea2bab548b44c9bfa8ab865690921134642391f10f56b2f96cebbbab23cc687","family":"ui-run","kind":"made"},
     {"path":"public/ui/welcome/run/sky.webp","bytes":356486,"sha256":"ce0684c26ecc5abdbf7d7152c88e523a3ae14f64f754eeac54f959a9a6491c11","family":"ui-run","kind":"made"},

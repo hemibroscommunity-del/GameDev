@@ -30,7 +30,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { ROOT, versionTable, pageTable, pageTableModule, sizeTable, sizeTableJson } from './versions.mjs';
+import { ROOT, versionTable, versionOfHash, pageTable, pageTableModule, sizeTable, sizeTableJson } from './versions.mjs';
 import { stampScript, stampCss, stampHtml, topFolders, unstampable } from './stamp.mjs';
 
 /* A LOADER THAT JOINS ITS OWN KEY to a stamped address (npcArtUrl's
@@ -47,7 +47,7 @@ import { stampScript, stampCss, stampHtml, topFolders, unstampable } from './sta
 const SCRIPT = /\.(?:js|jsx|mjs)$/;
 const STYLE = /\.css$/;
 
-export function keepVersions({ root = ROOT, report = process.env.KEEP_STAMP_REPORT || '', on = process.env.KEEP_STAMP !== '0' } = {}) {
+export function keepVersions({ root = ROOT, report = process.env.KEEP_STAMP_REPORT || '', on = process.env.KEEP_STAMP !== '0', extra = new Map() } = {}) {
   /* KEEP_STAMP=0 npm run build: the build as it was (the census's "before") */
   if (!on) return [];
   let table = null, folders = null;
@@ -59,6 +59,14 @@ export function keepVersions({ root = ROOT, report = process.env.KEEP_STAMP_REPO
   const load = () => {
     if (table) return;
     table = versionTable({ root });
+    /* v2.3.7437: generated assets have no file under public/. Each URL
+       carries the hash of the exact bytes the build emits for it. */
+    for (const [address, bytes] of extra) {
+      if (table.has(address)) throw new Error('Duplicate asset version: ' + address);
+      const version = versionOfHash(createHash('sha256').update(bytes).digest('hex'));
+      table.set(address, version);
+      checked.set(address, version);
+    }
     folders = topFolders(table);
   };
   /* the table's version, held to the file's own bytes (the header) */
@@ -130,6 +138,7 @@ export function keepVersions({ root = ROOT, report = process.env.KEEP_STAMP_REPO
       load(id) {
         if (typeof id !== 'string' || id.split('?')[0] !== sizesFile) return null;
         const t = sizeTable({ root });
+        for (const [address, bytes] of extra) t.set(address, bytes.length);
         const source = sizeTableJson(t);
         sizesBytes = Buffer.byteLength(source);
         sizesRows = t.size;

@@ -4136,15 +4136,9 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 /* v2.3.1309 (owner): FOUR columns since the Random cell retired, and
    the category cells/icons/labels grow — they were sized for the old
    five-across row. */
-/* v2.3.1525: seven FLAT tabs (Head and its subtype row are retired). Four per
-   row, so they wrap to a fixed two-row block — shorter than the tabs row plus
-   the reserved two-row subtab row it replaces. */
-/* v2.3.1953: THREE columns, not four.  The Build tab makes nine, and nine in a
-   4-wide grid is 4+4+1 — one lonely tab on its own row.  Three columns is a
-   clean 3x3 and makes every tab ~30% WIDER, which the labels and the 44px
-   touch-target floor both wanted anyway; the extra row costs ~56px in a
-   picker column that had several hundred spare (measured at 390x844). */
-.bt-cc-tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+/* v2.3.7437: Ten equal category buttons. The short landscape rail
+   keeps the two columns beside the choices instead of above them. */
+.bt-cc-tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:4px}
 /* v2.3.1576: the unselected tabs were background:transparent with a
    TRANSPARENT border — literally 1.00:1, so the category row read as
    floating labels rather than a row of controls, and only the selected
@@ -5454,7 +5448,7 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 /* v2.3.7429: the Shirt tab also needs room for a colour row and the
    drawing card. On short laptops keep the full-size tiles and swatches
    by tightening the tabs, which still measure 57px with desktop zoom. */
-@media (pointer:fine) and (max-height:800px){
+@media (pointer:fine) and (max-height:885px){
   .bt-cc-panel{row-gap:4px}
   .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:44px;gap:2px;padding-block:2px}
   .bt-cc-panel .bt-cc-tab-icon{width:23px;height:23px}
@@ -5714,7 +5708,11 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
     grid-template-areas:"title title" "tabs items" "tabs colors" "tabs card";
     column-gap:8px;row-gap:7px;
   }
-  .bt-cc-panel>.bt-cc-tabs{grid-area:tabs;align-self:start;grid-template-columns:repeat(2,52px)}
+  /* The longest label sets the height of every equal row if it wraps. */
+  .bt-cc-panel>.bt-cc-tabs{grid-area:tabs;align-self:start;grid-template-columns:repeat(2,52px);gap:3px}
+  .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:clamp(44px,13dvh,58px);padding:2px 0;gap:2px}
+  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-label{font-size:11px;white-space:nowrap}
+  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{height:clamp(22px,7dvh,30px);width:clamp(22px,7dvh,30px)}
   .bt-cc-panel>.bt-cc-scroll{grid-area:items}
   .bt-cc-panel>.bt-cc-colors{grid-area:colors}
   /* two rows of swatches showing, the rest a flick away (Skin has 25) */
@@ -5732,13 +5730,6 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    so only the pedestal's edge goes a little further under the plate. */
 @media (orientation:landscape) and (pointer:coarse) and (max-height:1000px) and (max-width:759px){
   .bt-name-modal{--cc-leftw:clamp(150px,calc(var(--cc-avw)*.25),300px)}
-}
-/* ...and on the shortest (568x320, or a phone with Safari's bar showing) the
-   five rows of tabs come down from 49px so they fit beside the options. */
-@media (orientation:landscape) and (pointer:coarse) and (max-height:350px){
-  .bt-cc-panel>.bt-cc-tabs{gap:3px}
-  .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:38px;gap:1px;padding-block:2px}
-  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{width:20px;height:20px}
 }
 /* ═══ v2.3.7380: THE CREATOR'S TOUCH FLOOR (card TCH; the review's 06, 07, 10 to 12) ═══
    The owner, 2026-12-16, of the menu review: "I want you to begin building
@@ -5813,13 +5804,9 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   .bt-tf .bt-cc-ink-pats>button{height:40px}
   .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
 }
-/* An upright phone with Safari's bars showing (390x664): the same two rows
-   and the cue as a tall one, the card GROWING to hold them over its 60 px
-   picture (the tools' 6 + 90 + 5 + 26 + 6, a 1 px rule, its border) -- one
-   row there showed 4 of the 16 where the old 22 px grid showed 12 (the audit
-   of PR #2677).  The column pays from the options' slack: Skin and Pants
-   scroll already, and on Shirt the colours give way (below). */
-@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:760px){
+/* Two rows plus a scroll cue above the brushes. Reserve their full height
+   even on a long phone so the five category rows cannot hide the brushes. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px){
   .bt-tf .bt-cc-ink{min-height:calc(60px + 6px + 36px*2 + 18px + 5px + 26px + 6px + 1px + 2px)}
 }
 /* A short upright phone (320x568): ONE row that scrolls sideways, the next
@@ -5829,7 +5816,7 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   /* ...and the card's floor is its real content, not 148: the picture's 60,
      the tools at 4 px of padding (40 + 5 + 26) and its border.  On Shoes the
      tools are two rows of patterns (40 + 4 + 40), so its floor is that. */
-  .bt-tf .bt-cc-ink{min-height:calc(60px + 4px + 36px + 4px + 5px + 26px + 4px + 2px)}
+  .bt-tf .bt-cc-ink{min-height:calc(60px + 4px + 36px + 4px + 5px + 26px + 4px + 1px + 2px)}
   .bt-tf .bt-cc-ink:has(.bt-cc-ink-pats){min-height:calc(60px + 4px + 40px + 4px + 40px + 4px + 1px + 2px)}
   .bt-tf .bt-cc-ink-tools{padding-top:4px;padding-bottom:4px}
   .bt-tf .bt-cc-colors-head{margin-bottom:0}
@@ -5941,27 +5928,51 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 @media (pointer:fine){
   .bt-tf .bt-cc-panel:has(>.bt-cc-colors:not(.bt-cc-colors--yield))>.bt-cc-ink{min-height:155px}
 }
-/* ═══ v2.3.3589: SPECIES, A WIDE BUTTON OVER THE OTHER NINE ═══
-   Owner: "Yes make species it's own button."  A tenth tab in the 3-wide grid
-   is 3+3+3+1, the lonely tab v2.3.1953 turned the grid down for, and the two
-   ways round it cost the options their room: two columns are five rows (115px
-   more than the 3x3 at 390x844), and four or five columns cut "Species",
-   "Eyewear" and "Shoes" off (39 and 31px tabs, measured).  So the species --
-   the choice the rest is built on, and the tab the creator opens on -- is one
-   wide button across the top, its icon beside its name, and under it the 3x3
-   is exactly as it was: one 44px row more, and nothing the player knows moved.
-   Not sideways: there the tabs are two narrow columns down the picker's side
-   (v2.3.3216), and the species is the first of them, with its icon over its
-   name like the rest. */
-@media not all and (orientation:landscape) and (pointer:coarse) and (max-height:1000px){
-  .bt-cc-tab--wide{grid-column:1/-1;flex-direction:row;gap:8px;min-height:44px}
-  /* v2.3.3777: the Bro type tab's three heads (v2.3.3772) are a strip five
-     times as wide as tall, and beside the words they took the whole button
-     at 390: "Bro type" was squeezed into a sliver at its right edge
-     (measured, the UI review's portrait shot).  Over the words instead, as
-     every other tab has its icon: the heads at the tabs' icon height, the
-     name under them, ~12px more than the 44px row. */
-  .bt-cc-tab--wide.bt-cc-tab--trio{flex-direction:column;gap:2px}
+/* The same picture, palette and brushes need 155px on Skin and Pants
+   even when the shorter laptop layout has reduced the default to 148px. */
+@media (pointer:fine) and (max-height:760px){
+  .bt-tf .bt-cc-panel>.bt-cc-ink:has(.bt-cc-ink-pal){min-height:155px}
+}
+/* Keep the active icon and label centered, including the three Bro types.
+   Constrain the icon strip to its own cell. Preserve the option area and
+   pinned drawing tools on smaller phones. */
+.bt-cc-panel .bt-cc-tab-icon--trio{width:100%!important;max-width:120px;min-width:0}
+@media (orientation:portrait) and (pointer:coarse) and (min-height:740px) {
+  .bt-cc-panel>.bt-cc-tabs{gap:5px}
+  .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:clamp(52px,6.9dvh,66px);padding-block:3px}
+  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{width:clamp(29px,4dvh,37px);height:clamp(29px,4dvh,37px)}
+  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-label{font-size:clamp(12px,3.1vw,14px)}
+}
+/* Five tones per row at 390px keeps all 26 visible above the tattoo editor. */
+@media (orientation:portrait) and (pointer:coarse) and (min-width:390px) and (max-width:599px) {
+  .bt-cc-strip--compact{--cc-swatch:clamp(30px,7.68vw,44px);gap:4px}
+}
+@media (orientation:portrait) and (max-height:739px) {
+  .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:44px;gap:2px;padding-block:2px}
+  .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{width:23px;height:23px}
+}
+/* Only Shirt shares the column with both dyes and a drawing card. Where
+   height is tight, put its preview alongside the tools as in landscape.
+   Keep enough width for two ink cells next to a 56px preview at 320px. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:779px),
+       (pointer:fine) and (max-height:975px){
+  .bt-tf .bt-cc-panel>.bt-cc-colors:not(.bt-cc-colors--yield)+.bt-cc-ink{
+    flex-direction:row;min-height:auto;flex:none;margin-top:0}
+  .bt-tf .bt-cc-colors:not(.bt-cc-colors--yield)+.bt-cc-ink>.bt-cc-ink-pane{flex:1 0 35%;width:auto;min-width:56px}
+  .bt-tf .bt-cc-colors:not(.bt-cc-colors--yield)+.bt-cc-ink>.bt-cc-ink-tools{
+    flex:1 1 65%;justify-content:center;border-top:0;border-left:1px solid rgba(20,30,34,.38);padding-inline:1px}
+}
+@media (pointer:fine) and (max-height:975px){
+  .bt-tf .bt-cc-colors:not(.bt-cc-colors--yield)+.bt-cc-ink .bt-cc-ink-pal{max-height:calc(22px*2 + 5px)}
+}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:599px){
+  .bt-tf .bt-cc-colors:not(.bt-cc-colors--yield)+.bt-cc-ink{margin-top:0}
+}
+@media (orientation:portrait) and (max-height:659px){
+  .bt-cc-panel{row-gap:4px}
+}
+@media (orientation:portrait) and (min-width:360px) and (max-width:389px){
+  .bt-cc-strip:not(.bt-cc-strip--compact){gap:4px}
 }
 .bt-avatar-pick{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
 .bt-avatar-opt{width:56px;height:56px;border-radius:10px;border:2px solid var(--line);cursor:pointer;overflow:hidden;transition:border-color .15s,transform .15s}
@@ -7112,16 +7123,45 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 .bt-run-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
 .bt-intro--journey .bt-intro-fallback{background:#0b1532 url('/ui/welcome/realms-phone.webp') center 58%/cover no-repeat;justify-content:flex-start}
-.bt-intro--journey .bt-intro-fallback img{position:relative;margin-top:max(4dvh,env(safe-area-inset-top));width:min(78vw,49dvh,410px);height:auto;filter:drop-shadow(0 3px 9px #031421aa)}
-.bt-intro--journey .bt-ldb-card{
-  position:absolute;left:50%;top:auto;bottom:max(58px,calc(env(safe-area-inset-bottom) + 42px));
-  width:min(84vw,400px);aspect-ratio:auto;transform:translateX(-50%)
+/* v2.3.7221: flow the real progress and server wait together. The long
+   connection message can wrap without climbing on top of the byte count.
+   The legacy video with baked progress retains its own status position. */
+.bt-intro--journey{
+  flex-direction:column;justify-content:flex-start;gap:12px;
+  padding:max(4dvh,env(safe-area-inset-top)) 0 max(22px,env(safe-area-inset-bottom))
 }
-html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{height:100%}
-.bt-intro--journey .bt-ldb{left:0;width:100%;bottom:0}
+.bt-journey-logo{position:relative;z-index:1;width:min(78vw,49dvh,410px);height:auto;flex:none;filter:drop-shadow(0 3px 9px #031421aa)}
+/* WebKit can stretch an image sized in the flex column itself. */
+.bt-journey-logo img{display:block;width:100%;height:auto}
+.bt-intro--journey .bt-intro-fallback-text{position:relative;z-index:1;margin-top:auto}
+.bt-intro--journey .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{
+  position:relative;inset:auto;container-type:normal;width:min(84vw,400px);height:auto;flex:none;margin-top:auto
+}
+.bt-intro--journey .bt-ldb-frame:last-child{margin-bottom:36px}
+.bt-intro--journey .bt-ldb-card{position:relative;inset:auto;aspect-ratio:auto;transform:none;width:100%}
+.bt-intro--journey .bt-ldb{position:relative;left:0;bottom:0;width:100%;white-space:normal}
 .bt-intro--journey .bt-ldb .bt-ldb-words,.bt-intro--journey .bt-ldb .bt-ldb-mb{font-size:clamp(12px,3.5cqw,14px)}
 .bt-intro--journey .bt-ldb .bt-ldb-track{height:22px}
 .bt-intro--journey .bt-ldb-pct{font-size:13px}
+.bt-intro--journey .bt-intro-status{position:static;z-index:1;flex:none}
+/* A wide join has the title screen's two columns. Keep the entire readout
+   to the left of the cast in RunningTitle, including the raised sword. */
+@media (min-aspect-ratio:6/5){
+  .bt-intro--journey{
+    justify-content:center;gap:clamp(6px,3dvh,32px);
+    padding:max(6px,env(safe-area-inset-top)) 59% max(6px,env(safe-area-inset-bottom)) max(3%,env(safe-area-inset-left))
+  }
+  .bt-intro--journey .bt-intro-fallback{background-image:url('/ui/welcome/realms-wide.webp')}
+  .bt-intro--journey .bt-intro-fallback::after{
+    content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040c23ca,#07142c99 32%,transparent 55%)
+  }
+  .bt-journey-logo{width:min(100%,67dvh,480px)}
+  .bt-intro--journey .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{
+    width:min(100%,400px);margin:0
+  }
+  .bt-intro--journey .bt-ldb-frame:last-child,.bt-intro--journey .bt-intro-fallback-text{margin:0}
+  .bt-intro--journey .bt-intro-status{max-width:400px;padding:0}
+}
 @media (prefers-reduced-motion:reduce){
   .bt-intro--journey{transition:none}
   .bt-name-modal:not(.bt-login-modal) .bt-cc-stage *{animation:none!important}

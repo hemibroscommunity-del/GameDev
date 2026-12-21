@@ -7,6 +7,7 @@ import { shirtStyle } from './traits/shirtStyles.js';
 import { sideForDir } from './traits/playerArt.js';
 
 const maps = new Map();
+const FABRIC_LIMIT = 24;
 export function shirtFabric(id) {
   if (!shirtStyle(id)) return null;
   if (!maps.has(id)) {
@@ -26,9 +27,10 @@ export function shirtFabric(id) {
         cv.width = cv.height = 0;
       }
     }).catch(err => {
-      maps.delete(id);
+      if (maps.get(id) === ready) maps.delete(id);
       throw err;
     });
+    if (maps.size >= FABRIC_LIMIT) maps.delete(maps.keys().next().value);
     maps.set(id, ready);
   }
   return maps.get(id).then(p => p.idx ? pixelsOfNumbers(p, 0, 0, 192, 64) : p.slice());
@@ -133,9 +135,15 @@ export function dressFabric(data, base, width, height, step, look, pieces, print
         if (k < 0) k = 0;
         const r = rgb[k], g = rgb[k+1], b = rgb[k+2];
         const neutral = Math.max(r,g,b) - Math.min(r,g,b) < 28;
+        const dyed = style?.startsWith('shirts-') && tint && r+g+b > 115 && r+g+b < 605;
         const light = Math.min(1.17, base[p] / 194);
         for (let c = 0; c < 3; c++) {
-          const dye = neutral && tint ? tint[c] / 223 : 1;
+          if (dyed) {
+            const luma = .299*r + .587*g + .114*b;
+            data[p+c] = light * (tint[c] * Math.min(1, luma/135) + Math.max(0, luma-135) * .55);
+            continue;
+          }
+          const dye = neutral && tint && !style?.startsWith('shirts-') ? tint[c] / 223 : 1;
           data[p+c] = rgb[k+c] * light * dye;
         }
       }

@@ -126,6 +126,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 1 ── the Species tab */
   const opened = await onTab(A);
   rec.ok(`the creator opens on the Bro type tab (on "${opened}")`, opened === 'Bro type', { opened });
+  const grid = await A.page.evaluate(() => [...document.querySelectorAll('.bt-cc-tabs [data-appearance]')].map(tab => {
+    const { x, y, width, height } = tab.getBoundingClientRect();
+    return { id: tab.dataset.appearance, x, y, width, height };
+  }));
+  rec.ok('Ten equal tabs, two per row with Bro type and Skin first',
+    grid.map(t => t.id).join(' ') === 'species skin hair hat eyes eyewear beard shirt pants shoes' &&
+    grid.every((t,i) => Math.abs(t.x-grid[i%2].x)<1 && Math.abs(t.width-grid[0].width)<1 &&
+      Math.abs(t.height-grid[0].height)<1 && t.width >= 44 && t.height >= 44 &&
+      (i%2 ? t.x > grid[i-1].x && t.y === grid[i-1].y : !i || t.y > grid[i-2].y)), grid);
   const icon = await A.page.evaluate(() => {
     const b = [...document.querySelectorAll('.bt-cc-tabs .bt-cc-tab')].find((x) => (x.textContent || '').trim() === 'Bro type');
     const img = b && b.querySelector('img.bt-cc-tab-icon');

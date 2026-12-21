@@ -1,3 +1,4 @@
+import { fittedStyle } from '../../data/wardrobe.js';
 // v2.3.7428: Fit the Short Box beard and Arabian Robe.
 import { eyeStyles, beardStyles } from '../../data/paintedStyles.js';
 // Saved appearance IDs always refer to the original catalog. Only a draw call
@@ -44,10 +45,10 @@ export function traitPlacementMeta(group, id, meta) {
     ? { ...meta, reflectArt: 'east' } : meta;
 }
 export function isPaintedItem(id) {
-  return typeof id === 'string' && id.startsWith('painted-');
+  return fittedStyle(id) || (typeof id === 'string' && id.startsWith('painted-'));
 }
 export function originalItemId(id) {
-  return isPaintedItem(id) ? id.slice(8) : id;
+  return typeof id === 'string' && id.startsWith('painted-') ? id.slice(8) : id;
 }
 // One tone curve per material across every facing. Samples are the dark
 // contour, the illuminated base and a highlight in 8-bit luma respectively.
@@ -75,7 +76,11 @@ export function shadeItemPixels(data, id, target) {
   id = originalItemId(id);
   if (!target) return;
   const beard = paintedFaces.facialhair.includes(id);
-  const curve = Object.hasOwn(ramps, id) ? ramps[id] : beard ? ramps['newbro-beard']
+  // Existing IDs keep their authored ramps. New copper and leather are darker
+  // than glass and enamel, and share one ramp across all views.
+  const fitted = fittedStyle(id), eyes = fitted && id.startsWith('eyes-');
+  const curve = fitted ? (beard || id.startsWith('hair-') ? [12,92,182] : eyes ? [18,94,188] : [18,133,226])
+    : Object.hasOwn(ramps, id) ? ramps[id] : beard ? ramps['newbro-beard']
     : paintedItems.headwear.includes(id) ? [20,115,202] : null;
   if (!curve) return;
   const [black, lit, spec] = curve;
@@ -92,6 +97,9 @@ export function shadeItemPixels(data, id, target) {
     const r=data[i], g=data[i+1], b=data[i+2];
     const y=Math.round(.299*r+.587*g+.114*b);
     if (y<=black) continue;
+    // Leave sclera, catchlights, deep pupils and the darkest keylines untouched.
+    if (eyes && (y > 183 || y < 31)) continue;
+    if (fitted && !eyes && y > 224) continue;
     // Keep whites, pupils, specular highlights and metal fittings independent.
     if (id==='one-eye' || id==='fierce') { if (b < r+22 || b < g+8) continue; }
     if (id==='wink' && (g < r+12 || g < b+10)) continue;

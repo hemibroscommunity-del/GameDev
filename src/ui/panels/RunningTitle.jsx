@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { dress, drawRunner } from '@/rendering/titleRun.js';
+import { dress, drawRunner, runnerFeet } from '@/rendering/titleRun.js';
 import { loadTraitImg } from '@/rendering/traits/traitImg.js';
 
 // The same decoded-image loader used by the picker caps each request
@@ -15,8 +15,9 @@ function sheet(w, h) {
   return canvas;
 }
 
-// The skyline drifts over 16 seconds. The road advances twelve complete
-// lengths per loop. Sample the doubled texture at increasing depth.
+// v2.3.7437. The runner and road share a camera. One texture represents
+// 1200 units, the distance covered in one second, or three footfalls.
+// For a row with projected scale s, the ground is 960/s units away.
 function scenery(g, sky, floor, w, h, cx, size, y, t) {
   const phase = t * Math.PI / 8;
   const horizon = y + .66 * size;
@@ -26,30 +27,62 @@ function scenery(g, sky, floor, w, h, cx, size, y, t) {
   g.fillStyle = '#080923';
   g.fillRect(0,0,w,h);
   g.drawImage(sky, centre-sw/2, horizon-sh*.73, sw, sh);
-  const depth = .3 * size;
+  const depth = (212/800) * size;
   const bottom = Math.min(h,horizon+depth*1.5);
   const half = floor.height / 2;
   const step = Math.max(1, Math.ceil((bottom-horizon)/100));
-  const wrap = t*.75 % 1;
+  const wrap = t % 1;
   for (let row = horizon; row < bottom; row += step) {
-    const z = (row-horizon)/depth;
-    const s = .17+z;
-    const sample = 1.6 - .59/s - wrap;
+    const s = (row + .5*step - horizon)/depth;
+    if (s < .075) continue;
+    const sample = 1.8 - .8/s - wrap;
     const src = half*(sample-Math.floor(sample));
-    const len = half*.59*(step/depth)/(s*s);
+    const len = half*.8*(step/depth)/(s*s);
     const wide = Math.max(w*1.1, size*1.8*s);
-    g.globalAlpha = Math.min(.84,z*1.7);
+    g.globalAlpha = Math.min(.9, (s-.075)*1.8);
     g.drawImage(floor,0,src,floor.width,Math.min(half,len), Math.min(0,Math.max(w-wide,cx-wide/2)),row,wide,step+1);
   }
   g.globalAlpha=1;
   const shade=g.createLinearGradient(0,horizon,0,bottom);
   shade.addColorStop(0,'#15093700'); shade.addColorStop(.75,'#06061b66'); shade.addColorStop(1,'#06061b');
   g.fillStyle=shade;g.fillRect(0,horizon,w,h);
+
   g.save();
-  g.translate(cx,y+.926*size);g.scale(size,size*.118);
-  const shadow=g.createRadialGradient(0,0,0,0,0,.28);
-  shadow.addColorStop(0,'#050217ed');shadow.addColorStop(1,'#05021700');
-  g.fillStyle=shadow;g.fillRect(-.3,-.3,.6,.6);
+  g.translate(cx-size/2,y);
+  g.scale(size/800,size/800);
+  const feet = runnerFeet(t);
+  const opacity = 1-Math.min(.32,Math.min(feet[0].lift,feet[1].lift)/90);
+  function shadow(x, ground, radius, alpha) {
+    g.save();
+    g.translate(x, ground);
+    g.scale(radius,radius*.185);
+    const grad=g.createRadialGradient(0,0,0,0,0,1);
+    grad.addColorStop(0,'#06041b');
+    grad.addColorStop(1,'#06041b00');
+    g.globalAlpha=alpha;
+    g.fillStyle=grad;
+    g.fillRect(-1,-1,2,2);
+    g.restore();
+  }
+  shadow(400,740,213,.73*opacity);
+  for (const foot of feet) {
+    const { x, y:ground, lift, scale, phase:p, side } = foot;
+    if (lift < 76) shadow(x,ground,91*scale, .95*(1-Math.max(0,lift)/76));
+    // A short burst of grit from the planted toe. Each chip falls to the
+    // same receding patch of road. No random draw or per-frame emitters.
+    if (p > .42) continue;
+    g.fillStyle='#e6bb8b';
+    for (let i=0; i<6; i++) {
+      const age = (p-.008*(i%3))/(.22+.035*i);
+      if (age < 0 || age > 1) continue;
+      const travel = (49 + age*(28+12*i))*side;
+      const h = (14+9*(i%4))*4*age*(1-age);
+      g.globalAlpha = .58*(1-age)*(1-age);
+      g.beginPath();
+      g.ellipse(x+travel*scale,ground+(6*(i%3)-h)*scale,(2+i%3)*scale,1.7*scale,side*.3,0,Math.PI*2);
+      g.fill();
+    }
+  }
   g.restore();
 }
 
@@ -84,8 +117,8 @@ export function RunningTitle({ loading = false }) {
       }
       function frame(now) {
         if (dead || document.hidden || motion.matches) return;
-        if (now-last >= 31) {
-          elapsed += Math.min(100, now-last) / 1000;
+        if (now-last >= 15) {
+          elapsed += Math.min(66, now-last) / 1000;
           last = now;
           draw();
         }
@@ -106,11 +139,13 @@ export function RunningTitle({ loading = false }) {
         const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1250000/(w*h)));
         canvas.width = Math.round(w*scale); canvas.height = Math.round(h*scale);
         g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-        const wide = !loading && w/h >= 1.2;
+        // v2.3.7221: the loading readout uses the login's two columns
+        // too. Leave room for the sword at its widest point in a stride.
+        const wide = w/h >= 1.2;
         const top = wide ? 0 : title ? title.getBoundingClientRect().bottom-rect.top : h*.17;
         const bottom = wide ? h : actions ? actions.getBoundingClientRect().top-rect.top : h-Math.min(158,h*.23);
-        cx = w*(wide ? .689 : .5);
-        size = Math.min(w*(wide ? .64 : 1.19), Math.max(1,bottom-top)*1.06);
+        cx = w*(wide ? (loading ? .724 : .689) : .5);
+        size = Math.min(w*(wide ? (loading ? .55 : .64) : 1.19), Math.max(1,bottom-top)*(loading && wide ? .94 : 1.06));
         y = (top+bottom-size)/2;
         refresh();
       });
