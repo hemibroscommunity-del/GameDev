@@ -29,6 +29,7 @@ import {
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { petsLanding, petsOwned, petsOne, petsJournal, PET_HOLDS, PET_STAGES } from '@/game/petPages.js';
 import { petbookOn, petList, activePet, sendPetActive, sendPetName, sendPetRelease, pethouseOn, sendPetHouseBuy } from '@/game/petBook.js';
+import { PET_FETCH } from '@/game/petFetch.js';
 import { trapLevel, petlevelsOn, petwardsOn } from '@/game/trapping.js';
 import { cleanPetName, PET_NAME, PET_HOUSE, TRAP_WORDS, petKindName } from '@/data/trapping.js';
 import { storePetsEnabled, storeListPet } from '@/ui/storeApi.js';
@@ -37,6 +38,7 @@ import { OWNER_ICON } from '@/data/ownerIcons.js';
 import { SAY } from '@/data/say/pets.js';
 import { say, sayPieces } from '@/game/say.js';
 import { useClock, useRoom } from '../sheet/CharacterPage.jsx';
+import { placeOf } from '../placeName.js';
 import { deskWideActive } from '../../deskWide.js';
 import { openCodexMonster } from './codexPageOpen.js';
 import { openPetsPage, petsTop, keepPetsSel, petsKeepGetter, petsPressNow, petsMarks, petsPendCount } from './petsPageOpen.js';
@@ -45,6 +47,13 @@ import './petsUi2.css';
 const POLL_MS = 400;
 const revOf = (S) => (S ? Math.floor(Number(S._petBookRev) || 0) : -1);
 const STAGE_WORDS = { 1: say(SAY, 'pets.stageLow'), 2: say(SAY, 'pets.stageHigh') };
+
+// Read the same land as the top bar, including its brief crossings of water.
+const petLand = (S) => S && !S._zoneLoading && S.currentZone === 'wheel' ? placeOf(S).land : null;
+function hiddenPet(S) {
+  const h = S?._trap?.hidePet;
+  return h && h.until > Date.now() ? h.id : null;
+}
 
 /* what a page hands petPages.js, read once a draw from the game's state */
 function readS(S, extra) {
@@ -56,6 +65,8 @@ function readS(S, extra) {
     T: trapLevel(S),
     levels: petlevelsOn(S),
     wards: petwardsOn(S),
+    land: petLand(S),
+    hiddenId: hiddenPet(S),
     house: pethouseOn(S),
     coins: Math.floor(Number(S && S.rpg && S.rpg.coins) || 0),
     ...(extra || {}),
@@ -66,7 +77,7 @@ function clockKey(getS, controls) {
   const S = getS();
   const m = petsMarks(revOf(S), controls);
   return [revOf(S), (S && S._trap && S._trap.rev) || 0, Math.floor(Number(S && S.rpg && S.rpg.coins) || 0),
-    controls.map((c) => m[c]).join(','), petsPendCount()].join('|');
+    petLand(S), hiddenPet(S), trapLevel(S), petwardsOn(S), controls.map((c) => m[c]).join(','), petsPendCount()].join('|');
 }
 
 /* the name over the doors: the name, then its kind (when it has its own name) and badges, then its XP bar */
@@ -79,12 +90,25 @@ function PetHead({ v, short, tags }) {
     </span>
   );
 }
-function petFacts(v) {
+function petFacts(v, local = false) {
   const out = [{ id: 'level', k: say(SAY, 'pets.factLevel'), v: v.level.words }];
   if (v.xp) out.push({ id: 'xp', k: say(SAY, 'pets.factXp'), v: v.xp.words, attrs: { 'data-pet-xp': v.xp.capped ? 'cap' : v.xp.xp + '/' + v.xp.need } });
   /* today's "Softens chills 34%", its verb the label and the rest the value: a third of the strip holds it */
-  if (v.ward) out.push({ id: 'ward', k: say(SAY, 'pets.factWard'), v: say(SAY, 'pets.wardValue', { what: v.ward.what, pct: v.ward.pct }), attrs: { 'data-pet-ward': v.ward.pct } });
+  if (v.ward) out.push({ id: 'ward', k: local ? say(SAY, 'pets.localWard') : say(SAY, 'pets.factWard'),
+    v: say(SAY, 'pets.wardValue', { what: v.ward.what, pct: v.ward.pct }), attrs: { 'data-pet-ward': v.ward.pct } });
   return out;
+}
+
+function WardLabel({ v }) {
+  return (
+    <span className="u2-pets-ward" data-pets-ward={v.id}>
+      <PetPortrait pet={v.pet} size={32} />
+      <span>
+        <strong>{say(SAY, 'pets.useWard', { name: v.name })}</strong>
+        <span>{say(SAY, 'pets.wardBenefit', { pct: v.ward.pct, what: v.ward.what })}</span>
+      </span>
+    </span>
+  );
 }
 /* a press: out through the one pending state, and drawn at once (its control's pending mark), not at the next look */
 function usePress(getS) {
@@ -108,7 +132,9 @@ export function PetsPage({ getS, who, wire }) {
   const marks = petsMarks(revOf(S), [PET_HOLDS.active]);
   const short = room.short;
   const px = short ? 56 : deskWideActive() ? 120 : 96;
-  const doors = m.doors.map((d) => ({ id: d.id, label: d.label, summary: d.summary, onClick: () => openPetsPage(d.page, getS), attrs: { 'data-pets-door': d.id } }));
+  const doors = m.doors.map((d) => ({ id: d.id, label: d.label,
+    summary: d.id === 'owned' && m.local && !m.local.out ? say(SAY, 'pets.localOffer', { pct: m.local.ward.pct }) : d.summary,
+    onClick: () => openPetsPage(d.page, getS), attrs: { 'data-pets-door': d.id } }));
   let identity = null;
   let summary = null;
   let doorZone = null;
@@ -123,7 +149,7 @@ export function PetsPage({ getS, who, wire }) {
           ? <button type="button" className="u2-pets-figure" data-pets-figure={v.id} aria-label={v.name} onClick={() => openPetsPage('petsOne', getS, v.id)}>{portrait}</button>
           : <span className="u2-pets-figure" data-pets-figure="">{portrait}</span>}
         head={<PetHead v={v} short={short} tags={tags} />}
-        doors={doors} facts={petFacts(v)} />
+        doors={doors} facts={petFacts(v, m.local?.out)} />
     );
     if (m.note) summary = <span className="u2-pets-note" data-pets-note="">{m.note}</span>;
     else if (v.level.note && !short) summary = <span className="u2-pets-note" data-pets-held="">{v.level.note}</span>;
@@ -141,8 +167,11 @@ export function PetsPage({ getS, who, wire }) {
   /* sideways (about 63 px of page) the companion, its level and its two doors take the row: Put away is on the
      pet's own page, one tap on the pet (what cannot fit becomes a door, never smaller words) */
   const actions = m.actions.length && !short ? (
-    <Ui2Actions marks={{ away: marks[PET_HOLDS.active] }}
-      actions={m.actions.map((a) => ({ ...a, label: say(SAY, 'pets.putAway'), c: 'silver',
+    <Ui2Actions marks={{ away: marks[PET_HOLDS.active], ward: marks[PET_HOLDS.active] }}
+      actions={m.actions.map((a) => a.id === 'ward'
+        ? { ...a, label: <WardLabel v={m.local} />, c: 'gold',
+          onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, a.target)) }
+        : ({ ...a, label: say(SAY, 'pets.putAway'), c: 'silver',
         onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, null)) }))} />
   ) : null;
   return (
@@ -154,14 +183,15 @@ export function PetsPage({ getS, who, wire }) {
 
 /* ── Owned ── */
 function Owned({ getS }) {
-  useClock(() => clockKey(getS, [PET_HOLDS.house]), POLL_MS);
+  useClock(() => clockKey(getS, [PET_HOLDS.house, PET_HOLDS.active]), POLL_MS);
   const [ref, room] = useRoom();
   const [ask, setAsk] = useState(false);
   const press = usePress(getS);
   const S = getS();
   const f = readS(S);
   const m = petsOwned(f);
-  const mark = petsMarks(revOf(S), [PET_HOLDS.house])[PET_HOLDS.house];
+  const marks = petsMarks(revOf(S), [PET_HOLDS.house, PET_HOLDS.active]);
+  const mark = marks[PET_HOLDS.house];
   const side = room.short;
   const big = !side && deskWideActive();
   const px = big ? 72 : 48;
@@ -193,6 +223,13 @@ function Owned({ getS }) {
   return (
     <div ref={ref} className={ui2RootClass('u2-pets')} data-pets-page="petsOwned" data-pets-owned="" data-pets-count={m.cards.length} data-pets-side={side ? 1 : 0}>
       <Ui2Collection side={side} big={big} label={say(SAY, 'pets.ownedAria')} head={m.cards.length ? m.head : null}>
+        {m.local && !m.local.out ? (
+          <div className="u2-pets-house" data-pets-local={m.local.id}>
+            <span className="u2-pets-house-words">{m.local.land}</span>
+            <Ui2Action intent="commit" c="gold" label={<WardLabel v={m.local} />} pending={marks[PET_HOLDS.active] === 'out'}
+              disabled={marks[PET_HOLDS.active] !== 'free'} onClick={() => press(PET_HOLDS.active, () => sendPetActive(S, m.local.id))} />
+          </div>
+        ) : null}
         {house}
         {m.cards.map((c) => (
           <Ui2CollectionCard key={c.id} data-pets-card={c.id} data-pets-out={c.out ? 1 : 0}
@@ -242,6 +279,9 @@ function One({ getS, id }) {
       head={<PetHead v={v} short={short} tags={tags} />} facts={petFacts(v)} />
   );
   const notes = [];
+  if (v.out && S?._serverCaps?.petfetch && S._serverCaps.petLoot) {
+    notes.push(<span key="fetch" className="u2-pets-note">{say(SAY, 'pets.fetchRoute', { n: PET_FETCH.MAX_STOPS })}</span>);
+  }
   if (v.level.note) notes.push(<span key="held" className="u2-pets-note" data-pets-held="">{v.level.note}</span>);
   if (v.ward && !v.out) notes.push(<span key="ward" className="u2-pets-note" data-pets-ward-note="">{say(SAY, 'pets.wardOutNote')}</span>);
   if (m.trade && !sellOn) notes.push(<span key="trade" className="u2-pets-note" data-pet-trade={m.trade.ok ? 'ok' : m.trade.why}>{m.trade.words}</span>);

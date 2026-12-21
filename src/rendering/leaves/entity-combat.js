@@ -15,6 +15,7 @@ import { getEquip } from '../gearCatalog.js';
 import { getGearFrame } from '../gearSheets.js';
 import { getWeaponHandle } from '../playerAnchors.js';
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
+import { setWeaponScale } from '../swordCarry.js';
 import { weaponTint } from '../traits/materialTints.js';
 import { newBroPose, newBroGripHole } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART); his fist over the grip */
 import { forgetGripHole } from '../textFill.js';   /* v2.3.7191: the hole's cache is told when the hole is emptied */
@@ -254,7 +255,7 @@ export function _placeSouthBlockWeapon(display, wpn, bobY, quiet) {   /* v2.3.29
   /* v2.3.2910: size by weaponFitH, not th -- the widened greatsword's canvas
      is taller than its blade is long (weaponSprites.js SHEETS). */
   const k = targetH / Math.max(8, weaponFitH(wpn.type, wpn.gearBase, artDir, th));
-  spr.scale.set(k, k);
+  setWeaponScale(spr, k, k);   /* same sprite as the carry, without its diagonal fit */
   /* Every weapon icon runs grip-to-tip along the same diagonal (see
      BLOCK_OFFHAND_ART_ANG), so one constant turns "point it this way" into a
      rotation.  A staff is reflected about the horizon for the same reason it

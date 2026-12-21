@@ -23,6 +23,8 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { GameRoom } from '../src/index.js';
+import { gearRoom } from '../../src/game/gearAdopt.js';
+import { GEAR_STASH_CAP, GEAR_STASH_CAP_LEGACY, WEAPON_STASH_CAP_NEW, WEAPON_STASH_CAP_LEGACY } from '../src/gearstash.js';
 import { setProg3Enabled, prog3Live } from '../../src/data/prog3.js';
 import { canEquipItem, getEquipReqLabel, WEAPON_STASH_MAX } from '../../src/data/gameSystems.js';
 
@@ -151,6 +153,30 @@ function phone(R) {
   let ok3 = 'not run';
   try { ok3 = P3.ctx.equipStashWeapon(steel, 0); } catch (e) { ok3 = String(e).slice(0, 200); }
   check('2f no prog3 record: no gate, as the worker passes it', ok3 === true && R3.weapon === steel, ok3);
+}
+
+// v2.3.7472: taking off armour or a shield checks its own list first.
+for (const [slot, field, fn] of [
+  ['armor', 'armorStash', 'unequipArmorDirect'],
+  ['legsArmor', 'legsStash', 'unequipLegsDirect'],
+  ['shield', 'shieldStash', 'unequipShieldDirect'],
+]) {
+  for (const [bagWeapons, cap] of [[WEAPON_STASH_CAP_NEW, GEAR_STASH_CAP], [WEAPON_STASH_CAP_LEGACY, GEAR_STASH_CAP_LEGACY]]) {
+    const worn = { gid: 'worn' };
+    const R = { [slot]: worn, [field]: Array.from({ length: cap }, (_, i) => ({ gid: 'spare' + i })) };
+    const P = phone(R);
+    P.S._serverCaps = { bagWeapons };
+    const sync = () => P.sent.push(slot);
+    Object.assign(P.ctx, { gearRoom, syncShieldWorn: sync, syncArmorChange: sync, recalcDerived() {}, syncArmorLayers() {} });
+    vm.runInContext(fnSrc(EA, 'gearBagFull') + '\n' + fnSrc(EA, fn), P.ctx);
+    P.ctx[fn]();
+    check(slot + ' stays worn at ' + cap + ' and the phone says why', R[slot] === worn &&
+      R[field].length === cap && !P.sent.length && P.popups.includes('GEAR BAG FULL'));
+    R[field].pop();
+    P.ctx[fn]();
+    check(slot + ' comes off into the last place', !R[slot] && R[field].length === cap &&
+      R[field][cap - 1] === worn && P.sent.length === 1);
+  }
 }
 
 /* ── 3. the Hero page's weapon picker, its toggle run as written ── */

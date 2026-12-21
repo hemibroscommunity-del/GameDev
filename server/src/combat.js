@@ -153,6 +153,7 @@ import {
   elementUpMult, soakHitMult, SHOCK_SPARK, ELEM_UP, // v2.3.3518: every gem pulls its weight
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
+import { ARMOR_FORGE } from './data.js';
 import { PROV_MINTED } from './gearprov.js'; /* v2.3.2664: godly armour needs a ledger row */ // v2.3.1451: t2Accel/T2_UNITS reads replaced by the ps.t2Flat accumulator
 import { BLOCK_COSTS_STAMINA } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too (v2.3.6987: its price is blockhit.js _blockHitCost)
 import { LIVEOPS } from './liveops.js';
@@ -421,7 +422,7 @@ export const combatMethods = {
          weapon: the ITEM is exceptional, your character is unchanged.
          Clamped by the same [0,8] as before, so no grade can escape it. */
       const g = grade(a);
-      const tm = Math.max(0, Math.min(8, (Number(a.tierMult) || 1) * g.mult));
+      const tm = Math.max(0, Math.min(8, ARMOR_FORGE.rating(a, g.mult)));
       return Math.min(0.75 + g.armorLift, base + perTier * (tm - 1));   /* v2.3.2664: a piece stops at its own ceiling */
     };
     const chest = piece(ps.armor, 0.30, 0.075);   /* v2.3.2664: +7.5 % per tier (was 5 %) */

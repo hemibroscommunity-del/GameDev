@@ -56,3 +56,17 @@
 }
 .ui2 .u2-pets-input > .u2-act { flex: 0 0 auto; touch-action: manipulation; }
 .ui2 .u2-pets-input > .u2-why { flex: 1 1 100%; }
+
+/* Keep the local ward's portrait and benefit readable on half a phone row.
+   Only a custom name may need an ellipsis. */
+.ui2.u2-pets [data-u2-action='ward'] .u2-act,
+.ui2.u2-pets [data-pets-local] .u2-act { padding-inline: var(--ui2-space-s); }
+.ui2.u2-pets [data-u2-action='ward'] .u2-act > span,
+.ui2.u2-pets [data-pets-local] .u2-act > span { min-width: 0; }
+.ui2.u2-pets [data-pets-local] .u2-act { flex: 1 1 165px; min-width: 128px; }
+.ui2 .u2-pets-ward { display: flex; align-items: center; gap: var(--ui2-space-s); text-align: left; }
+.ui2 .u2-pets-ward > span { display: grid; min-width: 0; line-height: 1.2; }
+.ui2 .u2-pets-ward strong { overflow: hidden; text-overflow: ellipsis; }
+.ui2 .u2-pets-ward > span > span { font-size: var(--ui2-fs-small); }
+.ui2 .u2-coll.is-side [data-pets-local] { grid-column: auto; }
+.ui2 .u2-coll.is-side [data-pets-local] .u2-pets-house-words { display: none; }

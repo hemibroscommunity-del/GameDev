@@ -7,6 +7,8 @@ import { destroyTextures } from './bulkTexDestroy.js';
 import { loadSetLater } from './loadSetLater.js';
 import { laterRounds } from './retryLooks.js';
 import { fieldAim, sector } from '../game/fieldFacing.js';
+import { queueWaterBlow } from './waterAttackFx.js';
+import { queueStormZap } from './stormSparksFx.js';
 import { reactionElapsed } from '../game/impactFeel.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import { swHas } from '../game/switches.js';
@@ -25,6 +27,21 @@ const pages = new Map();
 let requests = 0, lastSweep = 0;
 const metrics = { failures: 0, made: 0, retired: 0 };
 const weak = new WeakMap();
+
+const directions = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast',
+  S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
+
+// Painted bodies bypass the native variant's attack hook. Bring back the
+// water jets and electric discharge on ordinary attacks. Pattern impacts
+// are drawn from the confirmed server beat, never from a local timer.
+function releaseElement(S, m, shot, facing, x, y, now) {
+  const at = m._shootAnimEnd;
+  if (!at || now < at || m._wbFor === m._shootAnimStart || (m.element !== 'water' && m.element !== 'storm')) return;
+  m._wbFor = m._shootAnimStart;
+  if (now - at >= 180 || shot?.beat || m._stunUntil > m._shootAnimStart || m._burstUntil > 0) return;
+  if (m.element === 'water') queueWaterBlow(S, m, directions[facing], x, y, at);
+  else queueStormZap(S, m, x, y, at, 0);
+}
 
 // A held page cannot be recycled until the last display leaves. Slots
 // count attempts, including retries, and release on timeout or zone exit.
@@ -303,6 +320,7 @@ export function fieldDraw(S, m, d, now) {
   }
   if (!d._wildPage) return false;
   d._wildPage.last = now;
+  releaseElement(S, m, shot, face, x, y, now);
   if (d._wildDeath != null) d.alpha = 1;
   d._wildDeath = null;
   m._paintedLook = a.id;

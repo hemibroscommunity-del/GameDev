@@ -122,7 +122,7 @@ export function useWardrobeRev() {
 export function localPortraitOpts(dir, weapon, shield, extra) {
   const hair = getHair();
   const weaponNow = weapon || null;
-  const shieldNow = !!shield;
+  const shieldNow = shield || null;
   return {
     dir: dir || 'southwest',
     skin: getSkin(), pants: getPants(), shoes: getShoes(),
@@ -179,11 +179,9 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
       .then(() => { if (alive && onDrawn) onDrawn(cv); })
       .catch(() => { /* a missing sheet degrades to a bare figure, never a throw */ });
     return () => { alive = false; };
-    /* Keyed on the weapon's identity and whether a shield is worn, not on the
-       object: the RPG state is replaced wholesale on every server delta, so
-       keying on the reference alone would repaint the canvas several times a
-       second. */
-  }, [rev, size, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
+    /* The weapon and shield materials drive their art. The server replaces
+       the objects on each delta, so key on the values that change the drawing. */
+  }, [rev, size, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, shield && shield.gearBase, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
 
   const winW = crop ? cropWidth(size) : size;
   /* Slide the canvas so the figure's measured centre lands in the window's

@@ -532,8 +532,8 @@ function ws2Ref() {
      worker after a rollback, a carrot-only one included.  Now a potato or a
      pumpkin makes a record a 2 while it grows, and its harvest a 1 again. */
   const vs = Object.values(FARM.CROPS).map((c) => Math.floor(Number(c.v) || 1));
-  check('FARM.V is the highest crop version, and the potato and the pumpkin are the 2s',
-    FARM.V === Math.max(...vs) && C.potato.v === 2 && C.pumpkin.v === 2
+  check('FARM.V covers the v4 room and the highest crop version, and the potato and the pumpkin are the 2s',
+    FARM.V === Math.max(4, ...vs) && C.potato.v === 2 && C.pumpkin.v === 2
     && ['carrot', 'firebloom', 'rock_vine', 'cloudpetal'].every((id) => (C[id].v || 1) === 1), { V: FARM.V, vs });
   const PV = 'bp_farm_v';
   const wsV = fakeWs();
@@ -573,7 +573,7 @@ function ws2Ref() {
   check('sixteen crops, the ten new ones appended in order', FARM_CROP_IDS.length === 16
     && FARM_CROP_IDS.slice(0, 6).join(',') === 'carrot,firebloom,rock_vine,cloudpetal,potato,pumpkin'
     && FARM_CROP_IDS.slice(6).join(',') === NEW.join(','), FARM_CROP_IDS);
-  check('...each a 3, and FARM.V is 3', FARM.V === 3 && NEW.every((id) => C[id].v === 3), { V: FARM.V });
+  check('...each a 3, and FARM.V is 4 (furniture)', FARM.V === 4 && NEW.every((id) => C[id].v === 3), { V: FARM.V });
   check('...five everyday crops (crop_*) and five magic ones (herb_*), each with its own seed',
     ['wheat', 'strawberry', 'tomato', 'corn', 'cabbage'].every((id) => C[id].item === 'crop_' + id && C[id].seed === 'seed_' + id)
     && ['frostberry', 'dewmelon', 'thunder_pepper', 'gloomcap', 'heartroot'].every((id) => C[id].item === 'herb_' + id && C[id].seed === 'seed_' + id));
@@ -621,6 +621,61 @@ function ws2Ref() {
     if (room._shopBaseValue(c.item) !== c.base || room._shopBaseValue(c.seed) !== c.price) bad.push({ id, step: 'diego', item: room._shopBaseValue(c.item), seed: room._shopBaseValue(c.seed) });
   }
   check('every one of the sixteen: bought at its price, planted, stamped with its version, ripe at its time, harvested for its yield and XP, and valued by Diego', bad.length === 0, bad);
+}
+
+// ── 17. v2.3.7471: farmhouse furniture. The worker owns every log and slot.
+{
+  resetRate();
+  const pid = 'bp_farm_home', w = fakeWs();
+  await join(w, pid);
+  const P = room.playerState[pid];
+  const saved = () => st._store.get('farm:' + pid);
+  const bag = () => st._store.get('rpg:' + pid).inventory;
+  const wood = 'wood_pine_log';
+  const make = (piece, slot, key = wood, extras = {}) => farm(w, 'farm_act', { op: 'furnish', piece, slot, wood: key, ...extras });
+  const place = (piece, slot) => farm(w, 'farm_act', { op: 'arrange', piece, slot });
+  const cap = w.sent.find(m => m.type === 'state_sync' && m.caps)?.caps.furnish;
+  const view = await farm(w, 'farm_open', {});
+  check('the farmhouse offers six designs and places on the free deed', cap === 6 && view.house?.designs.length === cap && view.house.slots.every(x => x === null));
+  P.inventory = { [wood]: 5, wood_softwood: 2, wood_madeup: 50 };
+  check('a forged craft away from home spends nothing', (await make('table',0))?.err === 'home' && P.inventory[wood] === 5);
+  P.z = 'farm_home';
+  check('the gate is too far from the house', (await make('stool',0))?.err === 'home');
+  P.x = 132; P.y = 505;
+  const stale = JSON.stringify(saved());
+  for (const row of [['stool', -1], ['stool','0'], ['bed', 6], ['clock', 1.5], ['__proto__', 2],
+    ['constructor',0], ['bed',0,'wood_madeup'], ['fern',0,'__proto__']]) {
+    await make(...row);
+  }
+  const mixed = await make('table', 0, wood, { beds: [0] });
+  const crop = await farm(w, 'farm_act', { op: 'water', beds: [0], piece: 'table' });
+  check('mixed room and crop requests report no work in either direction',
+    [mixed, crop].every(r => r?.err === 'design' && r.did?.n === 0));
+  await place('clock', 1);
+  check('unknown pieces, extra beds, forged timber and unowned moves never reach storage', JSON.stringify(saved()) === stale && P.inventory[wood] === 5);
+  const a = await make('bed',1,wood,{ cost: 0, slots: ['clock'] });
+  check('the worker alone charges 3 pine, saves v4 and puts the bed where requested', a?.did?.n === 1 && a.house?.slots[1] === 'bed' &&
+    saved().v === 4 && saved().room[1] === 'bed' && !saved().room.includes('clock') && P.inventory[wood] === 2 && bag()[wood] === 2, a);
+  await make('bed', 3);
+  await make('stool',1);
+  await make('shelf',2);
+  check('replay, occupied and too few logs cost nothing', P.inventory[wood] === 2 && saved().room.filter(Boolean).length === 1);
+  await make('table', 3, 'wood_softwood');
+  check('only the timber you chose is spent', !bag().wood_softwood && bag()[wood] === 2 && saved().room[3] === 'table');
+  await place('table', 4);
+  await place('table', 1);
+  await place('table', 1);
+  await make('table', 0);
+  await act(w, 'dig', [0]);
+  const reopened = await farm(w, 'farm_open', {});
+  check('move, swap, replay, dig and reopen keep both pieces for free', saved().v === 4 && saved().plots[0].s === 'tilled' &&
+    JSON.stringify(reopened.house?.slots) === '[null,"table",null,null,"bed",null]' && bag()[wood] === 2, reopened);
+  room._liveFlags = { furnish: false };
+  check('furnish off keeps a placed piece, hides designs and spends nothing', room._furnishCap() === undefined &&
+    !(await farm(w, 'farm_open', {})).house && (await make('stool', 0))?.err === 'off' && saved().room[1] === 'table' && P.inventory[wood] === 2);
+  room._liveFlags = {};
+  const healed = room._farmHeal({ ...saved(), room: ['table','table','toString', true, null, 'shelf', 'stool'] });
+  check('a corrupt room stays bounded, named and unique', JSON.stringify(healed.room) === '["table",null,null,null,null,"shelf"]');
 }
 
 Date.now = realNow;

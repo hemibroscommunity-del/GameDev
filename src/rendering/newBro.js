@@ -228,13 +228,14 @@ export function newBroFrameAt(dir, t, fc, even) {
    today's, untouched. */
 export const NEWBRO_SCALE = RUN.SCALE;
 
-/* v2.3.7169: the side view needs a little more mass in motion. Its swing
-   was also shorter than the other cuts. Apply once to the complete figure. */
+/* v2.3.7461: the side jog already averages 2,581 opaque pixels against
+   1,982–2,242 in the other runs. Take the extra bulk out of both profiles
+   around the planted foot. Standing art is exactly 94 px tall in all views.
+   The shorter, 85 px sword swing still needs its own correction. */
 export function newBroSize(pose, dir) {
   if (srcDir(dir) !== 'east') return 1;
   if (pose === 'swing') return 1.13;
-  if (pose === 'jog') return 1.06;
-  return (pose === 'stand' || pose === 'hit') ? 1.04 : 1;
+  return pose === 'jog' ? 0.95 : 1;
 }
 /** His crown and feet rows for a drawn pose and facing (256 units: his
  *  run's, the cycle's median; standing, his one frame's). */

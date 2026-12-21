@@ -1,34 +1,42 @@
-# The pet's fetch (v2.3.3806)
+# The pet's fetch (updated in v2.3.7472)
 
 The owner: "Also make pets run towards loot drops and pick them up for you".
 
 ## What a player sees
 
-- When a monster you fought drops its loot up to **450 px** from you (a little
-  under half a sideways phone screen, so only loot you can see), your pet
-  leaves your heels and **runs** to it: its walking frames, faster (70 ms a
-  frame where a walk is 105), at **1.5 times your run** (your own step that
-  frame, never under the base walk).
-- It reaches the pile, the pile goes into your bag (the coins and the pickup
-  sound, as the pet's 80 px vacuum always did), and it runs back to your heels.
-- Several piles: one at a time, the nearest to you first.
+- Your pet runs to the nearest monster pile you can claim within **450 px**
+  of you. It runs at **1.5 times your speed**, with your base walk as the
+  minimum speed used for that calculation.
+- It can visit **up to three eligible piles per run**. After each pickup
+  request, it looks for the next pile nearest its own feet within **240 px**.
+  Every new target must still lie within **450 px of you**. It skips further
+  stops that already have a pickup pending. It returns after the third stop
+  or sooner if it finds no reachable next target.
+- Your companion leans into its sprint, dips low at the pile and springs
+  towards its next stop. Its stride slows on the way back. Coin and item
+  credit still come from the server.
 - It goes round a bush, a rock, a tree or a wall on the way (it tries a few
   turns either side). It never sets off across water. A pile dropped against
   a wall is taken from as close as it can get (70 px).
-- It gives up and comes back when the pile goes (someone else's hand, its
-  time up), when you walk 550 px from the pile, after 4 seconds of running, or
+- It gives up and comes back when a pile vanishes without pickup, when
+  you walk over 550 px from the pile, after 4 seconds on one leg, or
   when it is boxed in. A pile it gave up on is left alone for 8 seconds (one
   behind water for 1 second, as you may step round). Leaving the zone ends it.
-- Only your own pet, only on your screen; everyone else sees your pet follow
-  you as before.
-- Never a death drop or an item someone (you included) put down: the pet
-  still only vacuums those at your heels (240 px from you).
+- Only you see the fetch. Everyone else sees your pet follow you.
+- Death drops and dropped items are excluded from the route. Their existing
+  pickup limit stays at 240 px from you.
 
 ![The run on a phone held upright: orange going out, blue coming home](pet-fetch/run-phone.png)
 ![The run on a computer (the sideways layout)](pet-fetch/run-wide.png)
 
 ## How it works
 
+- `src/game/petFetch.js` checks eligibility and the water crossing again at
+  every stop. `MAX_STOPS` counts the first pile. `NEXT_RADIUS` limits the
+  distance between stops. The client can move on when the pickup is pending
+  or when a fast credit already removed the pile before the next frame.
+  `src/rendering/petMotion.js` animates the sprite without moving the
+  position used for collision or collection.
 - **The phone** (`src/game/petFetch.js`, no imports so node tests it;
   hooked in `BroTown.jsx`'s pet follow, §18.1): each frame `petFetchStep`
   either moves `S._petX/_petY` (running) or hands the pet back to the follow.
@@ -64,6 +72,10 @@ same kills, because a fighter's piles land at its feet.
 
 ## Tests
 
+- `server/test/pet-companion.test.mjs` covers three-stop routes, nearest
+  neighbours, pending pickups, quick credits, water, eligibility, range and
+  the return home. It also checks the companion's gestures and the Pets
+  panel's suggestion of the strongest local ward at your Trapping level.
 - `server/test/petfetch.test.mjs`: the cap and the switch; a far pet pickup
   of your monster pile taken (450, 590) and refused past 600; your own death
   pile and a dropped item refused at 400 (max 240) and taken at 200; someone

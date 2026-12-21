@@ -230,6 +230,9 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
           <Icon src="/icons/ui/bldg-farm.webp" size={40} />
           {say(SAY, 'feedSeed.visit')}
         </button>
+        {!closed && S._serverCaps?.furnish >= 1 && <div style={{ marginTop: 7, fontSize: 12, color: C.sub }}>
+          {say(SAY, 'feedSeed.cottage')}
+        </div>}
         {!closed && summary && summary.text ? (
           <div style={{ marginTop: 8 }}>
             <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute }}>{say(SAY, 'feedSeed.plots')}</div>

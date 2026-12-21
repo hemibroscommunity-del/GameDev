@@ -140,7 +140,9 @@ export const gridMethods = {
     const wasGrade = wornGradeLetter(ps[slot]);
     /* v2.3.4840: the worker's armour stash follows the swap: the piece put on
        leaves it, the piece taken off goes in (gearstash.js _gearStashLiveAdd) */
-    if (this._gearStashLiveAdd) {
+    const exchange = this._gearSwapAtCap(ps, slot, next);
+    if (exchange === 'full') { _armourBack(); return false; }
+    if (exchange === 'room' && this._gearStashLiveAdd) {
       if (next) this._gearStashLiveTake(ps, slot, next, 'gear_swap_on');   /* v2.3.5281: their roads */
       if (ps[slot]) this._gearStashLiveAdd(ps, slot, ps[slot], 'gear_swap_off');
     }

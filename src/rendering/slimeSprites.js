@@ -5,9 +5,11 @@
  *   /sprites/monsters/slime-shoot-v2.png      — attack lunge
  *   /sprites/monsters/slime-hit-v1.png        — squash on damage
  *   /sprites/monsters/slime-death-v10.png     — death burst (15 frames, strict-keyed)
+ *   /sprites/monsters/slime-rupture-v1.png    — 7 pressure poses and 9 spray frames
  *   /sprites/monsters/slime-projectile-v1.png — single-frame ranged orb
  *
- * All sheets are horizontal strips of 128×128 frames.  Frame count is
+ * All sheets are horizontal strips of 128×128 frames except the 256px
+ * rupture, whose full-size silhouette reaches the blast radius. Frame count is
  * auto-detected from the loaded texture width so we can swap art with
  * different frame counts without touching this file.
  *
@@ -38,9 +40,9 @@ import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5317: the page'
    looks.  The two single frames stay global, loaded behind the first loading
    screen as before (loadSlimeSingles): the splat is every monster's remnants
    that has none of its own, the orb a thrown ball, 64 KB each.
-   `?slimewalk=0`: all six as before, Assets.load behind the loading screen,
+   `?slimewalk=0`: all sheets as before, Assets.load behind the loading screen,
    kept. */
-const WALKING = ['idle', 'shoot', 'hit', 'death'];   /* v2.3.5256: the strips; the rest are SINGLES */
+const WALKING = ['idle', 'shoot', 'hit', 'death', 'rupture'];   /* v2.3.7463: the strips; the rest are SINGLES */
 export const SLIME_WALK = (() => {
   try { return !/(^|[?&])slimewalk=(0|off|false)(&|$)/.test(pageAddress()); } catch (e) { return true; }
 })();
@@ -91,6 +93,7 @@ const SHEETS = {
   shoot:      { url: '/sprites/monsters/slime-shoot-v2.png',      frames: [] },
   hit:        { url: '/sprites/monsters/slime-hit-v1.png',        frames: [] },
   death:      { url: '/sprites/monsters/slime-death-v10.png',     frames: [] },
+  rupture:    { url: '/sprites/monsters/slime-rupture-v1.png',   side: 256, frames: [] },
   /* Single-frame splat that lands on the ground after the death anim
      ends.  Loaded as a 1-frame "sheet" so the same machinery applies. */
   remnants:   { url: '/sprites/monsters/slime-remnants-v1.png',   frames: [] },
@@ -106,7 +109,7 @@ let loadPromise = null;
 async function loadSheetTracked(state) {
   const entry = SHEETS[state];
   try {
-    const frames = await loadTrackedStrip('slime', entry.url, FRAME_W, FRAME_H);
+    const frames = await loadTrackedStrip('slime', entry.url, entry.side || FRAME_W, entry.side || FRAME_H);
     if (frames && frames.length) entry.frames = frames;
   } catch {
     /* sheet missing: no frames, so a slime falls back to its procedural
@@ -122,12 +125,13 @@ async function loadSheet(state) {
     /* Frame count = source width / FRAME_W.  v5 idle/death are 24 frames
        (3072×128), v2 shoot ≈ 8 frames (1024×128), v1 hit ≈ 8.  Using the
        texture width lets art swaps just bump the file. */
-    const count = Math.max(1, Math.floor((tex.source.width || tex.width || 0) / FRAME_W));
+    const width = entry.side || FRAME_W, height = entry.side || FRAME_H;
+    const count = Math.max(1, Math.floor((tex.source.width || tex.width || 0) / width));
     const list = [];
     for (let i = 0; i < count; i++) {
       list.push(new Texture({
         source: tex.source,
-        frame: new Rectangle(i * FRAME_W, 0, FRAME_W, FRAME_H),
+        frame: new Rectangle(i * width, 0, width, height),
       }));
     }
     entry.frames = list;
@@ -136,12 +140,12 @@ async function loadSheet(state) {
   }
 }
 
-/** Kick off all 4 sheet loads.  Idempotent; same promise on repeat
+/** Kick off all strip loads.  Idempotent; same promise on repeat
  *  calls.  Caller can `await loadSlimeSprites()` if it cares about
  *  completion (the renderer doesn't — it polls hasState() per frame). */
 export function loadSlimeSprites() {
   if (loadPromise) return loadPromise;
-  /* v2.3.5256: walking, the four strips through the door (the singles are loadSlimeSingles') */
+  /* Walking: the strips through the door (the singles are loadSlimeSingles') */
   loadPromise = SLIME_WALK ? Promise.all(WALKING.map(loadSheetTracked)) : Promise.all(Object.keys(SHEETS).map(loadSheet));
   return loadPromise;
 }

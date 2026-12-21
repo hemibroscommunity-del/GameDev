@@ -79,14 +79,16 @@ export function farmDigSpot(b, anim, k) {
 }
 
 /* The places the old farm had as invisible spots, now things you can see:
-   your bed for the night (the haystack until the owner's Farmhouse picture
-   comes), the Dungeon Workshop (the notice board until its own picture), and
+   your bed for the night in the farmhouse, the Dungeon Workshop (the notice board until its own picture), and
    the Pet House: the barn's big door -- animals live in the barn. */
 export const FARM_SPOTS = Object.freeze({
-  sleep: { x: 132, y: 556, r: 86, label: 'Sleep in the hay' },
+  sleep: { x: 132, y: 556, r: 86, label: 'Farmhouse' },
   workshop: { x: 890, y: 548, r: 92, label: 'Dungeon Workshop' },
   petHouse: { x: 512, y: 566, r: 82, label: 'Pet House' },
 });
+
+// v2.3.7471: the cottage stands a step up from the threshold.
+export const FARM_HOUSE = Object.freeze({ x: FARM_SPOTS.sleep.x, y: FARM_SPOTS.sleep.y - 16 });
 
 /* The gate out (the zone's exit tiles) and where a visit arrives: your body's
    middle (S.player), your boots 52 px below it -- three tiles from the exit,
@@ -102,7 +104,7 @@ export const FARM_THINGS = Object.freeze([
      to the big door begins */
   { art: 'farm:barn', x: 512, y: 566, block: [-186, -176, 372, 128] },
   { art: 'farm:tool-rack', x: 262, y: 528, block: [-44, -18, 88, 18] },
-  { art: 'obj:commons-2/haystack-1', x: 132, y: 540, block: [-46, -26, 92, 26] },
+  { art: 'obj:commons-2/haystack-1', x: 193, y: 552, scale: .46, block: [-21, -12, 42, 12] },
   { art: 'obj:town-4/noticeboard-1', x: 890, y: 532, block: [-52, -16, 104, 16] },
   { art: 'farm:seed-sacks', x: 760, y: 624, block: [-58, -24, 116, 24] },
   { art: 'farm:wheelbarrow', x: 690, y: 690, block: [-74, -26, 148, 26] },
@@ -158,6 +160,7 @@ export const FARM_EDGE = Object.freeze({ top: 196, left: 44, right: 44, bottom: 
 export function farmBlockers() {
   const W = FARM_ZONE.w, H = FARM_ZONE.h, out = 400;
   const boxes = [
+    { x0: FARM_HOUSE.x - 62, y0: FARM_HOUSE.y - 68, x1: FARM_HOUSE.x + 62, y1: FARM_HOUSE.y - 9, id: 'farmhouse' },
     { x0: -out, y0: -out, x1: W + out, y1: FARM_EDGE.top, id: 'edge' },
     { x0: -out, y0: -out, x1: FARM_EDGE.left, y1: H + out, id: 'edge' },
     { x0: W - FARM_EDGE.right, y0: -out, x1: W + out, y1: H + out, id: 'edge' },

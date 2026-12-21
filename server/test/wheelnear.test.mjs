@@ -185,9 +185,16 @@ room._wheelInterest = _interest;
 }
 /* the town-square phone walks out to the Flame Fields' first stretch:
    set where it stands, as wheelzone.test.mjs does -- a long `move` is a
-   teleport the anticheat refuses, and walking is not what this is about */
+   teleport the anticheat refuses, and walking is not what this is about.
+   Mark the move as movement.js does. A quiet tick skips interest entirely
+   when nearby monsters hold still to cast and nothing else changed. */
+function placeNearPhone(x, y) {
+  room.playerState.pa.x = x;
+  room.playerState.pa.y = y;
+  room.dirtyPlayers.add('pa');
+}
 const ember = midOf('ember', 1);
-room.playerState.pa.x = Math.round(ember.x); room.playerState.pa.y = Math.round(ember.y + 60);
+placeNearPhone(Math.round(ember.x), Math.round(ember.y + 60));
 /* one of them dead when first met */
 const deadOne = wheel.find((q) => q.id === ember.ids[0]);
 deadOne.alive = false; deadOne.hp = 0;
@@ -218,10 +225,10 @@ deadOne.alive = true; deadOne.hp = deadOne.maxHp;
 {
   /* out of reach (past INTEREST_OUT) and back: by the tick alone */
   const back = { x: room.playerState.pa.x, y: room.playerState.pa.y };
-  room.playerState.pa.x = ARRIVE.x; room.playerState.pa.y = ARRIVE.y;
+  placeNearPhone(ARRIVE.x, ARRIVE.y);
   await run(room, 2);
   check('out of reach: no longer heard', ![...(sA._wheelSeen || [])].some((id) => ember.ids.includes(id)));
-  room.playerState.pa.x = back.x; room.playerState.pa.y = back.y;
+  placeNearPhone(back.x, back.y);
   wsA.sent.length = 0;
   await run(room, 3);
   const reachA = nearIds(back.x, back.y);

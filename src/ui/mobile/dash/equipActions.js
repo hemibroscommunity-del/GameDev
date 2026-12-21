@@ -10,6 +10,7 @@
    InventoryPanel — importing back would create a cycle. */
 
 import { getState } from './common.js';
+import { gearRoom } from '@/game/gearAdopt.js';
 import { BT_AUDIO } from '@/data/index.js'; /* v2.3.2638: the equip tick */
 import { t1StatsPayload } from '@/game/t1Sync.js'; /* v2.3.1633: one gate, every sender */
 import { GEAR_CATALOG, getEquip, setEquip, syncArmorLayers } from '../../../rendering/gearCatalog.js';
@@ -113,12 +114,21 @@ export function unequipWeaponSlot(slot /* 'weapon' | 'ranged' | 'staff' */) {
   persist(R);
 }
 
+/* v2.3.7472: the full bag stays full on the server too. Don't put
+   the piece in a local 49th place or play the success sound. */
+function gearBagFull(S, slot) {
+  if (gearRoom(S, slot)) return false;
+  const P = S.player;
+  if (P) pushDmgPopup(S, P.x, P.y - 40, 'GEAR BAG FULL', '#D8A94D');
+  return true;
+}
+
 export function unequipShieldDirect() {
-  _equipTick();
   const S = getState();
   if (!S || !S.rpg) return;
   const R = S.rpg;
-  if (!R.shield) return;
+  if (!R.shield || gearBagFull(S, 'shield')) return;
+  _equipTick();
   if (!R.shieldStash) R.shieldStash = [];
   R.shieldStash.push(R.shield);
   R.shield = null;
@@ -189,11 +199,11 @@ export function syncArmorChange(R, opts) {
 }
 
 export function unequipArmorDirect() {
-  _equipTick();
   const S = getState();
   if (!S || !S.rpg) return;
   const R = S.rpg;
-  if (!R.armor) return;
+  if (!R.armor || gearBagFull(S, 'armor')) return;
+  _equipTick();
   if (!R.armorStash) R.armorStash = [];
   R.armorStash.push(R.armor);
   R.armor = null;
@@ -212,11 +222,11 @@ export function unequipArmorDirect() {
    including the `legs: true` push without which the worker keeps the piece
    and the next full player_state puts it back on. */
 export function unequipLegsDirect() {
-  _equipTick();
   const S = getState();
   if (!S || !S.rpg) return;
   const R = S.rpg;
-  if (!R.legsArmor) return;
+  if (!R.legsArmor || gearBagFull(S, 'legsArmor')) return;
+  _equipTick();
   if (!R.legsStash) R.legsStash = [];
   R.legsStash.push(R.legsArmor);
   R.legsArmor = null;
@@ -252,10 +262,10 @@ export function unequipLegsDirect() {
    bag with a bare "BAG:" popup (wsClient.js v2.3.2122) — the "nothing
    happens" report again.  Said out loud instead, in the WEAPON BAG FULL
    posture, and no equip tick for an equip that did not happen. */
-function _armorBlocked(S, R, piece) {
-  if (canEquipItem(R, piece, 'armor')) return false;
+function _armorBlocked(S, R, piece, slot = 'armor') {
+  if (canEquipItem(R, piece, slot)) return false;
   try {
-    const req = getEquipReqLabel(piece, 'armor', R);
+    const req = getEquipReqLabel(piece, slot, R);
     const P = S.player;
     /* v2.3.3544: "NEEDS LEVEL 5" where armour asks your level (gear.js
        _gearOnLevel), "NEEDS 5 DEFENSE" against an older worker */
@@ -438,9 +448,11 @@ export function equipStashShield(shield) {
   const S = getState();
   if (!S || !S.rpg || !shield) return false;
   const R = S.rpg;
+  if (shield.slot === 'shield' && shield.mat && _armorBlocked(S, R, shield, 'shield')) return false;
   if (!R.shieldStash) R.shieldStash = [];
   const idx = R.shieldStash.indexOf(shield);
-  if (idx >= 0) R.shieldStash.splice(idx, 1);
+  if (idx < 0) return false;
+  R.shieldStash.splice(idx, 1);
   if (R.shield) R.shieldStash.push(R.shield);
   R.shield = shield;
   BT_AUDIO.uiEquip();   /* v2.3.2877: the equip sample, not the generic click */

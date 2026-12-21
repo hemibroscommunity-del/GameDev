@@ -255,6 +255,7 @@ const LANDS = Object.keys(WHEEL_SPAWNS);
     /* a monster mid-swing (the first case starts one at B) does not re-pick
        its target until the swing resolves: clear it, so each case starts
        from a monster at rest */
+    room._clearMonsterMove(m);
     m._bwUntil = 0; m._bwTarget = null; m._bwKind = null; m._attackingUntil = 0; m.atkCd = 0;
   };
   for (const other of monsters) if (other !== m) { other.alive = false; other.respawnAt = 0; }

@@ -20,6 +20,7 @@
  * No '@/' imports: mirror-audit loads this file in node.
  */
 import { BLACKSMITH_TIERS, getEquipReqLabel, getGearStatReq } from './gameSystems.js';
+export { forgeAlternate } from './forgeMaterials.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 

@@ -14,8 +14,10 @@
  *      a baked waist.
  */
 import { readFileSync } from 'node:fs';
-import { gearTint } from '../../src/rendering/gearVariants.js';
-import { MATERIALS } from '../../src/rendering/traits/materialTints.js';
+import { BLACKSMITH_TIERS } from '../../src/data/index.js';
+import { getEquip, syncArmorLayers } from '../../src/rendering/gearCatalog.js';
+import { armorIconFor, gearArtSafe, gearIdIcon, gearMaterial, gearTint } from '../../src/rendering/gearVariants.js';
+import { forgeMaterial, materialRgb, MATERIALS, metalIconPath, weaponMaterial, weaponTint } from '../../src/rendering/traits/materialTints.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -54,6 +56,43 @@ const root = new URL('../../', import.meta.url);
   check('3a the bake\'s cache key holds the worn ids (chest:copperplate, chest:ironplate)', key);
   const wornK = (er.match(/k: _?sl \+ ':' \+ _?it/g) || []).length;
   check('3b ...and the worn ids are the gear ids, metal and all (not the art id)', wornK >= 3, wornK);
+}
+
+// v2.3.7470. Equipping an actual stat piece must reach the same source
+// geometry in both renderers. Only the tint and inventory pictures differ.
+{
+  const tiers = Object.keys(BLACKSMITH_TIERS).filter(t => t !== 'wood');
+  const tints = new Set(), paths = new Set();
+  for (const tier of tiers) {
+    const mat = forgeMaterial(tier);
+    syncArmorLayers({ armor: { mat }, legsArmor: { mat } });
+    const chest = getEquip('chest'), legs = getEquip('legs');
+    const tint = gearTint(chest);
+    tints.add(tint);
+    check('4a ' + tier + ' painted and classic share the same armor mapping',
+      !!mat && gearMaterial(chest) === mat && gearMaterial(legs) === mat &&
+      gearArtSafe('chest', chest) === 'steelplate' && gearArtSafe('legs', legs) === 'steelgreaves' &&
+      tint !== 0xffffff && gearTint(legs) === tint &&
+      materialRgb(mat).join() === [tint >> 16, (tint >> 8) & 255, tint & 255].join());
+    const icons = [gearIdIcon(chest), gearIdIcon(legs)];
+    for (const [type, file] of [['sword', 'sword'], ['greatsword', 'great-sword']]) {
+      const weapon = weaponMaterial(type, tier);
+      check('4b ' + tier + ' ' + type + ' matches the plate', weapon === mat && weaponTint(type, tier) === tint);
+      icons.push(metalIconPath('/icons/items/' + file + '.webp?v=1', weapon));
+    }
+    check('4c ' + tier + ' equipped, inventory and weapon icons are shipped WebPs',
+      icons[0] === armorIconFor('chest', mat) && icons[1] === armorIconFor('legs', mat) &&
+      icons.every(p => {
+        paths.add(p);
+        return p.endsWith('-' + mat + '.webp') &&
+          readFileSync(new URL('public' + p, root)).toString('ascii', 8, 12) === 'WEBP';
+      }));
+  }
+  check('4d every metal has a distinct finish and four pictures', tiers.length === 19 &&
+    tints.size === tiers.length && paths.size === tiers.length * 4);
+  check('4e wood and unknown ids stay off the forge palette', !forgeMaterial('wood') &&
+    !forgeMaterial('constructor') && !weaponMaterial('staff', 'mythril') && !weaponMaterial('bow', 'copper') &&
+    !gearArtSafe('chest', '../copperplate') && forgeMaterial('steel') === 'blacksteel');
 }
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

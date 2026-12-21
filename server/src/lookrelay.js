@@ -105,7 +105,7 @@ export const LOOK_PACE = Object.freeze({
    2026-11-17), by its form: 'text' a string (or null), 'num' a finite number,
    an object a nested one, each of its fields by its form.
      equipModel.js (the equipment sheet): weapon, armor, shield, amulet;
-     entityRenderer.js (a slung shield, the block pose): shield;
+     entityRenderer.js (a slung shield, the block pose): shield, shieldBase;
      LeaderboardPanel.jsx (the room's live list): lifeTotal, ap, kills,
        dungeons, goldEarned, playtime, clanTag;
      ClanPanel.jsx: clanTag, clanName, clanColor1;
@@ -113,7 +113,7 @@ export const LOOK_PACE = Object.freeze({
        clanTag, combat {melee, bow, staff}, farmReady, kills, petInfo {name,
        species, level, kind, stage, gold}, quests, svKills, title, rarest. */
 export const RPGDATA_READ = Object.freeze({
-  weapon: 'text', armor: 'text', shield: 'text', amulet: 'text',
+  weapon: 'text', armor: 'text', shield: 'text', shieldBase: 'text', amulet: 'text',
   clanTag: 'text', clanName: 'text', clanColor1: 'text', title: 'text', rarest: 'text',
   ap: 'num', kills: 'num', svKills: 'num', quests: 'num', dungeons: 'num',
   goldEarned: 'num', lifeTotal: 'num', playtime: 'num', farmReady: 'num',

@@ -58,3 +58,14 @@ Verify with the field-combos, field-facing, monster-moves and hit-door suites in
 Gale Serpent, Thunderbird and Riptide Octopus have their own painted directions and attacks. To repack one species, run `node tools/art/elemental-poses.mjs M024 Thunderbird.png` with its six-by-six source. The five directional rows run from south to north through east. West uses their reflections. The last row ends in the remains. The tool writes the directional pages and the matching portrait. Stage the new and retired files, refresh the asset inventory with `node tools/assets/shipped.mjs --write` and run `node tools/art/check-painted-world.mjs`.
 
 A released volley leaves landing circles for the duration of its flight. Bash, death and a teammate's parry stop pending attack marks. A ball in flight and a death fuse keep their own deadlines. Each strike's effect uses the impact point the Worker sent. These changes leave damage and collision on the Worker.
+
+## First encounters
+
+Across the seven non-starter lands, the 28 ordinary first-stretch
+encounters introduce one damaging part of the same signature move as
+the later version. The warning lasts at least 1.15 seconds. One impact
+uses 80% of a normal blow with a 7.2-second cooldown. Aimed patterns
+can start at 210 pixels and other patterns at 145. Before the first Frost quest is turned in, snowmen keep their snowballs and burrowing. The first meadow,
+bosses, named quest encounters and their scripted moves keep their
+original behavior. The painted and classic renderers share the warning
+geometry, target and timing. A late packet cannot add a second hit.

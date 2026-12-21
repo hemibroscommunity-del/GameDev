@@ -27,9 +27,13 @@
  * Forge (each tier's gold), Harden (500 x 2^H), the Amulet's craft and
  * taking a gem out; the rest spend materials only. */
 import React from 'react';
+import { benchStock, benchTiers, armorTiers } from '@/data/benchStock.js';
+import { gearRoom } from '@/game/gearAdopt.js';
+import { shieldIconFor } from '@/rendering/metalShield.js';
+import { shieldSavingPct } from '@/data/blockByHit.js';
 import {
   AMULET_TIERS, BLACKSMITH_TIERS, NUGGETS_PER_BAR, SMELT_RECIPES, smeltRecipe, WEAPON_STASH_MAX,
-  gemExtractCost, ARMOR_FORGE_RECIPES, getArmorPieceDr, armorDefReq,
+  gemExtractCost, ARMOR_FORGE_RECIPES, getArmorPieceDr, armorDefReq, getEquipReqLabel,
 } from '@/data/index.js';
 import { armorIconFor } from '@/rendering/gearVariants.js';
 import { BAR_THUMBS, thumbFor } from '@/ui/mobile/dash/InventoryPanel.jsx';
@@ -91,9 +95,8 @@ function smeltRows(S, R, lvl) {
 function forgeRows(S, R, lvl) {
   const old = !(S._serverCaps && S._serverCaps.forgeladder);
   const keys = Object.keys(BLACKSMITH_TIERS).filter((k) => forgeOffered(k, old));
-  let shown = keys.filter((k) => forgeLevelFor(k, old) <= lvl);
-  const next = keys.find((k) => forgeLevelFor(k, old) > lvl);
-  if (next) shown = shown.concat([next]);
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const shown = benchTiers(full, keys, lvl, k => forgeLevelFor(k, old));
   const stash = (R.weaponStash || []).length;
   const stashFull = !!R.weapon && stash >= WEAPON_STASH_MAX;
   /* the weapon bag's room: the new blade goes in hand, the one held into the bag */
@@ -101,8 +104,8 @@ function forgeRows(S, R, lvl) {
   const I = R.inventory || {};
   return shown.map((key) => {
     const bt = BLACKSMITH_TIERS[key];
-    const resKey = bt.bar ? bt.bar : bt.wood ? 'wood_' + bt.wood : 'ore_' + bt.oreName + '_ore';
     const resNeed = bt.bar ? bt.bars : bt.oreCost;
+    const { resKey, order } = benchStock(full, I, bt, bt.bar ? bt.bar : bt.wood ? 'wood_' + bt.wood : 'ore_' + bt.oreName + '_ore', resNeed);
     const req = forgeStatReq(WTYPE, key, R, old);
     const meets = req.value === 0 || (req.prog3 ? req.met : (R[req.stat] || 0) >= req.value);
     const needLvl = forgeLevelFor(key, old);
@@ -111,14 +114,14 @@ function forgeRows(S, R, lvl) {
     const name = bt.label + ' ' + TYPE_LABEL[WTYPE];
     const xp = bt.xp || (bt.minLvl || 1) * 5;
     return {
-      key, icon: ic.src, fallback: ic.fallback, title: name, name, badge: bt.slots > 1 ? bt.slots + '◆' : null,
+      key, icon: ic.src, fallback: ic.fallback, title: name, name, sub: order.material ? say(SAY_S, 'smithy.obsidianOre') : null, badge: bt.slots > 1 ? bt.slots + '◆' : null,
       costs: [{ icon: bt.bar ? BAR_THUMBS[bt.bar] : thumbFor(resKey), have: Math.floor(I[resKey] || 0), need: resNeed },
         { icon: COIN, have: R.coins || 0, need: bt.goldCost }],
       room, ok: skillOk && meets && !stashFull,
       lock: !skillOk ? say(SAY_S, 'smithy.needSmithing', { lvl: needLvl }) : !meets ? req.label + ' ' + req.value : null,
       chips: [<span key="xp" data-forge-xp={xp} style={{ display: 'contents' }}><Chip icon={XP} color="#9FD3F0">+{xp}</Chip></span>],
       multi: true, per: 1, verb: say(SAY_S, 'smithy.forgeButton'),
-      send: () => act('forge_weapon', { weaponType: WTYPE, tierKey: key, isWoodwork: false }),
+      send: () => act('forge_weapon', { weaponType: WTYPE, tierKey: key, isWoodwork: false, ...order }),
       sig: () => { const w = S.rpg && S.rpg.weapon; return w ? w.gearBase + ':' + w.type + ':' + (S.rpg.weaponStash || []).length : ''; },
       kind: 'forge', workMs: () => SMITH_STRIKE_MS * 4,
       done: say(SAY_S, 'smithy.forgedDone', { name }), fail: say(SAY_S, 'smithy.forgeFail'),
@@ -127,27 +130,30 @@ function forgeRows(S, R, lvl) {
 }
 
 function armorRows(S, R, lvl) {
-  const keys = Object.keys(ARMOR_FORGE_RECIPES);
-  const nextLvl = keys.map((k) => ARMOR_FORGE_RECIPES[k].minLvl).filter((m) => m > lvl).sort((a, b) => a - b)[0];
-  const shown = keys.filter((k) => ARMOR_FORGE_RECIPES[k].minLvl <= lvl || ARMOR_FORGE_RECIPES[k].minLvl === nextLvl);
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const shown = armorTiers(full, ARMOR_FORGE_RECIPES, lvl);
   const I = R.inventory || {};
   return shown.map((key) => {
     const r = ARMOR_FORGE_RECIPES[key];
+    const shield = r.slot === 'shield';
+    const need = r.bars || r.oreCost;
+    const { resKey, order } = benchStock(full, I, r, r.bar || r.ore, need);
     const locked = lvl < r.minLvl;
+    const room = gearRoom(S, r.slot);
     const legs = r.slot === 'legsArmor';
-    const piece = { name: r.name, mat: r.mat, slot: r.slot, tierMult: r.tierMult };
-    const dr = Math.round(getArmorPieceDr(piece, legs ? 'legs' : 'chest') * 1000) / 10;
-    const def = armorDefReq(piece);
-    const icon = armorIconFor(legs ? 'legs' : 'chest', r.mat);
-    const chips = [<Chip key="dr" icon="/icons/ui/stat-defense.webp" color="#CFE3D8">-{dr}%</Chip>, <Chip key="xp" icon={XP} color="#9FD3F0">+{r.xp}</Chip>];
+    const dr = shield ? 0 : Math.round(getArmorPieceDr(r, legs ? 'legs' : 'chest') * 1000) / 10;
+    const def = shield ? (getEquipReqLabel(r, 'shield', R)?.req || 0) : armorDefReq(r);
+    const icon = shield ? shieldIconFor(r) : armorIconFor(legs ? 'legs' : 'chest', r.mat);
+    const chips = [<Chip key="dr" icon="/icons/ui/stat-defense.webp" color="#CFE3D8">{shield ? say(SAY_S, 'smithy.blockSaving', { pct: shieldSavingPct(r) }) : '-' + dr + '%'}</Chip>, <Chip key="xp" icon={XP} color="#9FD3F0">+{r.xp}</Chip>];
     if (def > 0) chips.push(<Chip key="def">{isGearOnLevel() ? say(SAY_S, 'smithy.wearLevel', { def }) : say(SAY_S, 'smithy.wearDefense', { def })}</Chip>);
     return {
-      key, icon, fallback: icon, title: r.name, name: r.name,
-      costs: [{ icon: BAR_THUMBS[r.bar], have: Math.floor(I[r.bar] || 0), need: r.bars }],
-      ok: !locked, lock: locked ? say(SAY_S, 'smithy.needSmithing', { lvl: r.minLvl }) : null, chips,
+      key, icon, fallback: icon, title: r.name, name: r.name, sub: order.material ? say(SAY_S, 'smithy.obsidianOre') : null,
+      costs: [{ icon: r.bar ? BAR_THUMBS[resKey] : thumbFor(resKey), have: Math.floor(I[resKey] || 0), need }],
+      room, ok: !locked && room > 0,
+      lock: locked ? say(SAY_S, 'smithy.needSmithing', { lvl: r.minLvl }) : !room ? say(SAY_S, 'smithy.gearBagFull') : null, chips,
       multi: true, per: 1, verb: locked ? say(SAY_S, 'smithy.locked') : say(SAY_S, 'smithy.forgeButton'),
-      send: () => act('forge_armor', { recipe: key }),
-      sig: () => String(inv(S, r.bar)), kind: 'armor', workMs: () => SMITH_STRIKE_MS * 4,
+      send: () => act('forge_armor', { recipe: key, ...order }),
+      sig: () => String(inv(S, resKey)), kind: 'armor', workMs: () => SMITH_STRIKE_MS * 4,
       done: null, fail: say(SAY_S, 'smithy.forgeFail'),
     };
   });
@@ -187,7 +193,7 @@ function upgradeRows(S, R, lvl) {
     const slots = [
       { slot: 'weapon', item: R.weapon, icon: R.weapon ? weaponIcon(R.weapon.type, R.weapon.gearBase) : null },
       { slot: 'amulet', item: R.amulet, icon: { src: '/icons/items/amulet.webp' } },
-      { slot: 'shield', item: R.shield, icon: { src: '/icons/items/shield.webp' } },
+      { slot: 'shield', item: R.shield, icon: { src: shieldIconFor(R.shield) } },
     ];
     for (const s of slots) {
       if (!gemOf(s.item, s.slot)) continue;

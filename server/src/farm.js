@@ -75,7 +75,7 @@
  * Spec: docs/specs/farm.md.  Suite: server/test/farm.test.mjs.  The crop
  * table is mirrored in src/data/farmCrops.js and pinned by mirror-audit. */
 
-import { bagGive, bagTake } from './bag.js'; /* v2.3.4810: the bag door */
+import { bagCount, bagGive, bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 import { lifeOf, LIFE } from './life.js';   /* v2.3.5920: the dying seconds, read in each handler that takes (TRAPS §150) */
 
 export const FARM = {
@@ -98,7 +98,9 @@ export const FARM = {
      raises both.
      v2.3.3135: 3 -- the ten new crops (wheat to heartroot).  A worker at 2
      has never heard of them; a farm growing one is a 3 while it grows. */
-  V: 3,
+  // v2.3.7471: the first piece of furniture makes this farm a 4.
+  // No room yet? Its version is still determined by the planted crops.
+  V: 4,
   /* The free deed: six beds, the plan's starter farm. */
   FREE_BEDS: 6,
   /* The most a farm can ever hold (the Land Office's top step, Phase 3) --
@@ -205,8 +207,40 @@ export const FARM_CROP_IDS = Object.freeze(Object.keys(FARM.CROPS));
    (farmspots.js): a dug plot back to grass.  A message filling the farm's
    beds is dropped. */
 const OPS = Object.freeze(Object.assign(Object.create(null), {
+  furnish: true, arrange: true,
   dig: true, plant: true, water: true, feed: true, harvest: true, fill: true,
 }));
+// v2.3.7471: only these six one-off designs, each in one of six places.
+// Furniture has no resale or combat value. Costs are quoted by the worker
+// in farm_state, then checked again at the bench. No implicit use of
+// valuable materials. A craft names the ONE timber the player chose.
+const DESIGNS = [
+  { id: 'stool', cost: 1 },
+  { id: 'table', cost: 2 },
+  { id: 'fern', cost: 2 },
+  { id: 'bed', cost: 3 },
+  { id: 'shelf', cost: 4 },
+  { id: 'clock', cost: 5 },
+];
+const TIMBER = [
+  'wood_pine_log',
+  'wood_softwood',
+  'wood_hardwood',
+  'wood_cedar_wood',
+  'wood_maple_wood',
+];
+const ROOM_V = 4;
+const SLOTS = 6;
+function roomOf(src) {
+  const slots = Array(SLOTS).fill(null);
+  if (!Array.isArray(src)) return slots;
+  for (let i = 0; i < SLOTS; i++) {
+    const id = src[i];
+    if (DESIGNS.some(d => d.id === id) && !slots.includes(id)) slots[i] = id;
+  }
+  return slots;
+}
+
 const STATES = Object.freeze(Object.assign(Object.create(null), {
   rough: true, tilled: true, planted: true,
 }));
@@ -292,6 +326,11 @@ export const farmMethods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'farm') && !f.farm);
   },
 
+  _furnishCap() {
+    const f = this._liveFlags;
+    return this._farmOff() || (f && own(f, 'furnish') && !f.furnish) ? undefined : DESIGNS.length;
+  },
+
   _farmNew() {
     const plots = [];
     for (let i = 0; i < FARM.FREE_BEDS; i++) plots.push({ s: 'rough' });
@@ -301,8 +340,8 @@ export const farmMethods = {
   /* v2.3.3131: the record version these beds need -- the highest crop `v`
      planted in them (FARM.V's note).  A farm of the first four crops is a 1,
      which every farm worker reads. */
-  _farmShape(plots) {
-    let v = 1;
+  _farmShape(plots, room) {
+    let v = room?.some(Boolean) ? ROOM_V : 1;
     for (const p of plots || []) {
       if (p && p.s === 'planted' && own(FARM.CROPS, p.crop)) v = Math.max(v, Math.floor(Number(FARM.CROPS[p.crop].v) || 1));
     }
@@ -327,7 +366,10 @@ export const farmMethods = {
       }
       plots.push({ s: 'planted', crop: p.crop, plantedAt: p.plantedAt, readyAt: p.readyAt, water: p.water ? 1 : 0, feed: p.feed ? 1 : 0 });
     }
-    return { v: this._farmShape(plots), beds, plots };
+    const room = roomOf(rec.room);
+    const healed = { v: this._farmShape(plots, room), beds, plots };
+    if (room.some(Boolean)) healed.room = room;
+    return healed;
   },
 
   /* v2.3.3127: written by a newer worker (FARM.V above): never healed, never
@@ -347,8 +389,9 @@ export const farmMethods = {
   /* What the window is sent.  `now` is the worker's clock, so a phone whose
      own clock is wrong still counts down to the right moment (the client
      subtracts its arrival time, never its own idea of the date). */
-  _farmView(rec, now) {
+  _farmView(rec, now, withHouse = false) {
     return {
+      ...(withHouse && this._furnishCap() ? { house: { slots: roomOf(rec.room), designs: DESIGNS, timber: TIMBER } } : {}),
       beds: rec.beds,
       now,
       plots: rec.plots.map((p) => (p.s === 'planted'
@@ -413,7 +456,7 @@ export const farmMethods = {
   _farmCommit(pid, ps, rec) {
     /* v2.3.3131: stamped by what the beds hold NOW -- a plant of a potato
        makes this record a 2, its harvest a 1 again (_farmShape). */
-    rec.v = this._farmShape(rec.plots);
+    rec.v = this._farmShape(rec.plots, rec.room);
     const p = this.state.storage.put('farm:' + pid, rec);
     if (p && p.catch) p.catch(() => { /* the next action rewrites the whole record */ });
     if (ps) this._saveRpg(pid, ps);
@@ -430,12 +473,54 @@ export const farmMethods = {
        exists from then on (and a second tab sees the same rough beds). */
     if (fresh) this._farmCommit(session.id, null, rec);
     const now = Date.now();
-    const view = this._farmView(rec, now);
+    const view = this._farmView(rec, now, true);
     /* v2.3.3134: and today's order board (farmorders.js) -- null when it is
        switched off, so the window drops a board it was showing (a bed
        action's answer carries no `orders` at all and leaves it be). */
     if (this._farmOrdersForOpen) view.orders = await this._farmOrdersForOpen(session.id, ps, now);
     this._farmSend(session.id, view);
+    return view;
+  },
+
+  // v2.3.7471: a craft never moves a piece, a move never crafts one.
+  // Even a late replay after rearranging cannot spend a second log.
+  async _farmRoom(session, ps, op, piece, slot, wood) {
+    const pid = session.id;
+    const reject = err => this._farmSend(pid, { err, did: { op, n: 0 } });
+    if (!this._furnishCap()) return reject('off');
+    const design = DESIGNS.find(d => d.id === piece);
+    if (!design || !Number.isInteger(slot) || slot < 0 || slot >= SLOTS) return reject('design');
+    if (op === 'furnish' ? !TIMBER.includes(wood) : wood !== undefined) return reject('design');
+    const { rec, newer } = await this._farmLoad(pid);
+    if (newer) return reject('newer');
+    if (ps !== this.playerState[pid] || ps.disconnected || lifeOf(ps) !== LIFE.ALIVE || ps.dead) return reject('dead');
+    // The door's centre is (132,504) at player height. Allow the final
+    // move packet either side of the prompt. No client position is read.
+    if (ps.z !== 'farm_home' || !(Math.hypot(ps.x - 132, ps.y - 504) <= 170)) return reject('home');
+    if (this._bagLockedByFight?.(pid)) return reject('fight');
+    const slots = roomOf(rec.room);
+    const from = slots.indexOf(piece);
+    const craft = op === 'furnish';
+    let err;
+    if (craft) {
+      if (from !== -1 || slots[slot]) err = 'occupied';
+      else if (bagCount(ps.inventory, wood) < design.cost) err = 'wood';
+    } else if (from === -1 || from === slot) err = 'nothing';
+    if (!err) {
+      if (craft) bagTake(ps.inventory, wood, design.cost, 'farm_furnish');
+      else slots[from] = slots[slot];
+      slots[slot] = piece;
+      rec.room = slots;
+      this._farmCommit(pid, craft ? ps : null, rec);
+    }
+    const view = this._farmView(rec, Date.now(), true);
+    view.did = { op, piece, slot, n: err ? 0 : 1 };
+    if (err) view.err = err;
+    this._farmSend(pid, view);
+    if (craft && !err) {
+      const ws = this._wsBySessionId(pid);
+      if (ws) this._sendPlayerState(ws, pid);
+    }
     return view;
   },
 
@@ -459,7 +544,18 @@ export const farmMethods = {
        (farmspots.js), read before the op is judged */
     const rawBeds = payload && payload.beds;
     const rawSpots = payload && payload.spots;
+    const piece = payload && payload.piece;
+    const slot = payload && payload.slot;
+    const wood = payload && payload.wood;
+    const cropId = payload && payload.crop;
     if (!own(OPS, op)) return null;
+    const furniture = op === 'furnish' || op === 'arrange';
+    if (furniture ? (rawBeds !== undefined || rawSpots !== undefined || cropId !== undefined)
+      : (piece !== undefined || slot !== undefined || wood !== undefined)) {
+      this._farmSend(session.id, { err: 'design', did: { op, n: 0 } });
+      return null;
+    }
+    if (furniture) return this._farmRoom(session, ps, op, piece, slot, wood);
     /* v2.3.3183: seeds and compost don't leave the bag in a fight with a
        player (nomansland.js _bagLockedByFight) */
     if ((op === 'plant' || op === 'feed') && this._bagLockedByFight && this._bagLockedByFight(session.id)) {
@@ -537,7 +633,6 @@ export const farmMethods = {
         did.n += 1;
       }
     } else if (op === 'plant') {
-      const cropId = payload.crop;
       if (!own(FARM.CROPS, cropId)) return null;
       const crop = FARM.CROPS[cropId];
       did.crop = cropId;

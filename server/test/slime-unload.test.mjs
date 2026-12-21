@@ -2,7 +2,7 @@
  *
  * TRAPS §49: an unload and its module's state are checked against each other
  * as a list.  slimeSprites.js's unload (unloadSlimeSprites, v2.3.5256) lets
- * the four walking strips go when no slime is near; the splat, the orb and the
+ * the walking strips go when no slime is near; the splat, the orb and the
  * hit's still are loaded once behind the first loading screen and kept for
  * the page's life (`singlesPromise`, `_stillSet`: each declared `kept:`, which
  * tools/guards/traps-phone-memory.test.mjs reads).  This runs the real module
@@ -10,7 +10,7 @@
  *   1. the singles load once: the splat and the orb have their frame, the
  *      hit's still is in;
  *   2. the strips load through the strip door, into the 'slime' bundle;
- *   3. the unload empties the four strips and lets the 'slime' bundle go,
+ *   3. the unload empties the strips and lets the 'slime' bundle go,
  *      and leaves the splat, the orb and the still as they were;
  *   4. after it the singles are not asked for again (the same promise, no
  *      new load), and the still is the same picture;
@@ -40,7 +40,9 @@ export const Cache = { has: () => false, remove: () => {} };
 const ZONE_STUB = `
 export async function loadTrackedStrip(bundle, url, w, h) {
   globalThis.__slimeT.strips.push(bundle + ' ' + url);
-  return Array.from({ length: 8 }, (_, i) => ({ url, i, alive: true }));
+  const rupture = url.includes('/slime-rupture-');
+  if (rupture && (w !== 256 || h !== 256)) throw Error('wrong rupture cell');
+  return Array.from({ length: rupture ? 16 : 8 }, (_, i) => ({ url, i, alive: true }));
 }
 export async function unloadBundle(b) { globalThis.__slimeT.unloads.push(b); return 0; }
 `;
@@ -70,8 +72,9 @@ function check(name, cond, detail) {
   if (cond) console.log('PASS', name);
   else { failures++; console.log('FAIL', name, detail !== undefined ? JSON.stringify(detail).slice(0, 600) : ''); }
 }
-const STRIPS = ['idle', 'shoot', 'hit', 'death'];
-const counts = () => Object.fromEntries(['idle', 'shoot', 'hit', 'death', 'remnants', 'projectile'].map((k) => [k, M.frameCount(k)]));
+const STRIPS = ['idle', 'shoot', 'hit', 'death', 'rupture'];
+const counts = () => Object.fromEntries([...STRIPS, 'remnants', 'projectile'].map((k) => [k, M.frameCount(k)]));
+const loaded = () => STRIPS.every((k) => M.frameCount(k) === (k === 'rupture' ? 16 : 8));
 
 check('0: the walking road is the default (guard)', M.SLIME_WALK === true);
 
@@ -90,14 +93,13 @@ const slimeStrips = () => T.strips.filter((x) => x.startsWith('slime '));
 
 /* 2. the strips, through the strip door */
 await M.loadSlimeSprites();
-const firstCount = M.frameCount('idle');
 check('2: the strips load through the strip door into the \'slime\' bundle',
-  STRIPS.every((k) => M.frameCount(k) === 8) && slimeStrips().length === 4 && T.strips.length === 6, { counts: counts(), strips: T.strips });
+  loaded() && slimeStrips().length === STRIPS.length && T.strips.length === STRIPS.length + 2, { counts: counts(), strips: T.strips });
 
 /* 3. the unload */
 const splat = M.getFrame('remnants', 0), orb = M.getFrame('projectile', 0);
 await M.unloadSlimeSprites();
-check('3: the unload empties the four strips and lets the \'slime\' bundle go',
+check('3: the unload empties the strips and lets the \'slime\' bundle go',
   STRIPS.every((k) => M.frameCount(k) === 0 && M.getFrame(k, 0) === null) && T.unloads.join() === 'slime', { counts: counts(), unloads: T.unloads });
 check('3: ...and leaves the splat, the orb and the still as they were',
   M.getFrame('remnants', 0) === splat && M.getFrame('projectile', 0) === orb && M.getHitStill() === still1, counts());
@@ -113,7 +115,7 @@ check('4: after the unload the singles are not asked for again (the same promise
 /* 5. back again: the strips refill, never stacked */
 await M.loadSlimeSprites();
 check('5: a load after the unload fills the strips again, the same count (never stacked on what went)',
-  STRIPS.every((k) => M.frameCount(k) === firstCount) && slimeStrips().length === 8, { counts: counts(), strips: T.strips.length });
+  loaded() && slimeStrips().length === 2 * STRIPS.length, { counts: counts(), strips: T.strips.length });
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

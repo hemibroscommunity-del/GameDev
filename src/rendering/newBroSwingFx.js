@@ -42,6 +42,7 @@
  */
 import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroSize, newBroBeard } from './newBro.js';
 import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
+import { placePeerAttackShield } from './backShield.js';
 import { clipBoxOrSelf } from './hairClip.js';
 import { getEquip } from './gearCatalog.js';
 import { gearArtSafe, gearTint } from './gearVariants.js';
@@ -338,6 +339,7 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
     cape: o.cape, species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,
   }), set.traits);
   swordOverHead(set.weapon, set.chest, set.traits, newBroSwingFront(at.src, at.fi));
+  placePeerAttackShield(set, o, SECTORS.indexOf(sector(ang)), g.footY, bodyH);
   active.add(id);
   return true;
 }

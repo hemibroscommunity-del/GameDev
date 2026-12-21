@@ -163,6 +163,23 @@ function readBook(o) {
   return { f, book, list, cap, T: Math.max(1, int(f.T, 1)) };
 }
 
+/* v2.3.7472. A suggestion only. Use the ward the pet can provide now,
+ * including the Trapping cap, and keep the current pet on an equal score.
+ * The record still decides which pet follows and which ward actually works. */
+function localWard(f, list, T) {
+  if (!f.live || !f.wards || !f.land || f.who != null || !f.book || f.book.unavailable) return null;
+  let best = null, pct = 0;
+  for (const p of list) {
+    if (!p.id || p.id === f.hiddenId || !has(PET_KINDS, p.kind) || PET_KINDS[p.kind].home !== f.land) continue;
+    const ward = petWardView(p, T);
+    if (ward.pct > pct || (ward.pct === pct && p.id === f.active?.id)) {
+      best = p;
+      pct = ward.pct;
+    }
+  }
+  return best && petView(best, T, { out: best.id === f.active?.id, live: true, wards: true });
+}
+
 /**
  * The landing.  `o`: { live (caps.petbook), book (S._petBook), list
  * (petBook.js petList), active (petBook.js activePet: null while a pet is
@@ -174,7 +191,8 @@ function readBook(o) {
  *          player 'other' / 'otherNone';
  *   pet    the one out (petView), or null;
  *   doors  Owned and All (none for another player);
- *   actions  [Put away] when one is out with you.
+ *   local    best owned ward for the current land, if any;
+ *   actions  Put away with an active pet, plus a switch to a stronger local ward.
  */
 export function petsLanding(o) {
   const { f, book, list, cap, T } = readBook(o);
@@ -191,13 +209,15 @@ export function petsLanding(o) {
       empty: Object.freeze({ kind: 'absent', title: say(SAY, 'pets.emptyTitle'), why: null, how: 'pets.emptySteps' }) });
   }
   const out = f.active && list.find((p) => p && f.active && p.id === f.active.id) ? f.active : null;
+  const local = localWard(f, list, T);
+  const actions = f.live && out ? [Object.freeze({ id: 'away', slot: 0, cost: 'routine', check: () => null })] : [];
+  if (local && !local.out) actions.push(Object.freeze({ id: 'ward', target: local.id, slot: actions.length, cost: 'routine', check: () => null }));
   if (!out) {
-    return Object.freeze({ state: 'none', pet: null, doors, actions: [],
+    return Object.freeze({ state: 'none', pet: null, doors, local, actions: Object.freeze(actions),
       empty: Object.freeze({ kind: 'absent', title: say(SAY, 'pets.noneOut'), why: say(SAY, 'pets.noneOutWhy'), how: null }) });
   }
   const pet = petView(out, T, { out: true, levels: f.levels, wards: f.wards, live: f.live });
-  const actions = f.live ? [Object.freeze({ id: 'away', slot: 0, cost: 'routine', check: () => null })] : [];
-  return Object.freeze({ state: 'pet', pet, doors, actions: Object.freeze(actions), empty: null });
+  return Object.freeze({ state: 'pet', pet, local, doors, actions: Object.freeze(actions), empty: null });
 }
 
 /** Another player's: only the pet out with them, from their record's `pw`
@@ -237,7 +257,8 @@ export function petsOwned(o) {
       house = Object.freeze({ state: 'offer', cap, price, can: coins >= price, have: coins < price ? coins : null });
     }
   }
-  return Object.freeze({ cards: Object.freeze(cards), head: say(SAY, 'pets.ownedSum', { n: list.length, cap }), house });
+  return Object.freeze({ cards: Object.freeze(cards), head: say(SAY, 'pets.ownedSum', { n: list.length, cap }), house,
+    local: localWard(f, list, T) });
 }
 
 /**

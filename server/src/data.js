@@ -1564,8 +1564,7 @@ export function isArmourLadderPiece(item) {
 }
 export function armorDefReq(item) {
   if (!item || typeof item !== 'object') return 0;
-  const tm = Number(item.tierMult);
-  const rung = Math.round(Math.max(1, Math.min(8, (Number.isFinite(tm) && tm > 0) ? tm : 1)));
+  const rung = ARMOR_FORGE.rung(item);
   return Math.max(0, rung - ARMOR_FREE_TIERS) * ARMOR_DEF_REQ_PER_TIER;
 }
 
@@ -1625,6 +1624,8 @@ export const BLACKSMITH_TIER_LABELS = {
   starforged: 'Starforged', celestial: 'Celestial', antimatter: 'Antimatter',
   worldbreaker: 'Worldbreaker',
 };
+import { makeArmorForge } from '../../src/data/forgeMaterials.js';
+export const ARMOR_FORGE = makeArmorForge(BLACKSMITH_TIERS, BLACKSMITH_TIER_LABELS);
 export const WOODWORKING_TIER_LABELS = {
   /* v2.3.1763: 'wood' -> 'pine' at tier one, and the old lvl-16 'pine' is
      'cedar'.  Key ORDER is checked against the client table by

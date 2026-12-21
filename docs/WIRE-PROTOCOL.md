@@ -198,7 +198,9 @@ Server cases in `GameRoom.webSocketMessage`, `server/src/index.js`
 | `sell_weapon` | Sell to vendor | ~3944 |
 | `build_point_earned` | T1 build-point tick for the server-side BP level gate (v2.3.154, `docs/specs/build-points-gate-server.md`) | ~3961 |
 | `set_active_slot` | Switch weapon slot (melee/ranged/staff) | ~3971 |
-| `forge_weapon` | Blacksmithing forge | ~3991 |
+| `forge_weapon` | Blacksmith and Woodworker. Send `{weaponType, tierKey, isWoodwork, material?}`. With `armorforgefull` after skill 20, a request may name Obsidian ore or Maple wood for the matching trade. The worker checks one entire stack, coins and both skill gates. | gear.js |
+| `forge_armor` | Send `{recipe, material?}` for a torso, greaves or shield. The six bar recipes work with `armorforge`. Metal shields, advanced recipes and alternative ore require `armorforgefull`. Wait for `forge_armor_result` and `player_state`. | armorforge.js |
+| `farm_act` | At the farmhouse, `{op:'furnish', piece, slot, wood}` builds a design once. Omit wood and use `op:'arrange'` to move or swap it. `caps.furnish` counts designs. Read the quote and the saved slots from `farm_state.house`. | farm.js |
 | `amulet_forge_request` | v2.3.1192 server amulet forge — `{op:'smelt'\|'craft'\|'gem', ...}` under `caps.amuletForge`; echo is `player_state` only (see `docs/specs/amulet-forge.md`) | amulet.js |
 | `chat_mute` | v2.3.1981 persistent chat mute — `{target, on, name?}` under `caps.chatMute`. Stored in `chat_mute:<pid>` against the stable `bp_` identity and enforced on the FAN-OUT: a muted player's `chat`/`emote` is filtered out of the muter's own tick frame (tick.js), and their party chat / friend DM is not sent. Answers `chat_mute_list`. Its own case, never rebroadcast — an old worker would relay it and announce your mute to the room, which is why the client gates the send on the cap | chatmod.js |
 | `chat_report` | v2.3.1981 abuse report — `{target, reason?}` under `caps.chatMute`. Stored in `chat_report:<id>` with the SERVER's copy of the recent chat; a client-supplied text/name is ignored outright (rule 16). Reason clamped to an allowlist; rate-limited per reporter (60 s per target, 5/h, 20/day). Answers `chat_report_ack`. Operator reads them at `GET /api/admin/reports` | chatmod.js |
@@ -380,7 +382,7 @@ The phones merge it, writing only the keys it carries.
   counters (LAZY_IN: `rpgData`'s `kills`, `svKills`, `goldEarned`, `playtime`)
   never send a relay on their own; they ride along in one that goes.  Any
   other change to `rpgData` relays it, whole, at once: the phone draws a
-  peer's slung shield from `rpgData.shield`.
+  peer's slung shield from `rpgData.shield`. The optional `shieldBase` selects a known metal finish. Older presences can use the shield name.
 - `hg`/`fr` are in every relay that has them: the phone sets the build from
   each relay unconditionally.
 - A whole copy goes every minute.

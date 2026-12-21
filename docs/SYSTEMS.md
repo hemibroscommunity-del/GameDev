@@ -242,7 +242,7 @@ Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 The townspeople: their days, walks, talk and reactions.
 
 - **Files**: `src/rendering/tables/`: townsfolk
-- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
+- **Files**: `src/game/`: marketDay, townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#townsfolk)
 - **Words**: `townsfolk`, `npc`, `mayor`, `folk`
@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, dragAim, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, dragAim, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padTray, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)

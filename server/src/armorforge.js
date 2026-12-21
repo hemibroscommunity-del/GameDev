@@ -39,33 +39,14 @@
 
 import { bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 
-export const ARMOR_FORGE = Object.freeze({
-  /* recipe key -> what it takes and what it makes.  `bar` is a SMELT.RECIPES
-     key (smelting.js); `slot` the gear slot the piece is worn in; `mat` the
-     metal it is drawn and iconed in (the material ids of
-     src/rendering/traits/materialTints.js -- 'blacksteel', not the forge's
-     'steel' or the ore's 'black_steel'); `tierMult` the armour ladder's step.
-     Smithing 1, 5 and 10: the owner's "levels of 5", the bars' own gates
-     (each metal's armour opens with its bar).  XP is 200 / 300 / 400 a bar
-     used -- half what smelting that bar paid.
-     v2.3.3141: FOUR bars a piece, torso and greaves alike (was five and
-     three) -- the owner: "maybe chest, legs, and sword each take 4 bars to
-     make (5 ore makes 1 bar).  If you salvage them you get 2 bars back"
-     (salvage.js).  The XP moves with the bars (800 / 1,200 / 1,600).
-     v2.3.3525: FIVE bars a piece, as a bow or a staff takes five hardened
-     wood -- the owner: "Bows/staffs should require 5 hard wood ... It should
-     mirror the cost of making armor" (data.js, the five-bar note at
-     BLACKSMITH_TIERS.copper).  The XP moves with them again, 200 / 300 / 400
-     a bar (1,000 / 1,500 / 2,000); salvage still gives two back. */
-  RECIPES: Object.freeze({
-    copper_torso: Object.freeze({ bar: 'bar_copper', bars: 5, slot: 'armor', mat: 'copper', tierMult: 1, minLvl: 1, xp: 1000, name: 'Copper Torso' }),
-    copper_greaves: Object.freeze({ bar: 'bar_copper', bars: 5, slot: 'legsArmor', mat: 'copper', tierMult: 1, minLvl: 1, xp: 1000, name: 'Copper Greaves' }),
-    iron_torso: Object.freeze({ bar: 'bar_iron', bars: 5, slot: 'armor', mat: 'iron', tierMult: 2, minLvl: 5, xp: 1500, name: 'Iron Torso' }),
-    iron_greaves: Object.freeze({ bar: 'bar_iron', bars: 5, slot: 'legsArmor', mat: 'iron', tierMult: 2, minLvl: 5, xp: 1500, name: 'Iron Greaves' }),
-    blacksteel_torso: Object.freeze({ bar: 'bar_black_steel', bars: 5, slot: 'armor', mat: 'blacksteel', tierMult: 3, minLvl: 10, xp: 2000, name: 'Black Steel Torso' }),
-    blacksteel_greaves: Object.freeze({ bar: 'bar_black_steel', bars: 5, slot: 'legsArmor', mat: 'blacksteel', tierMult: 3, minLvl: 10, xp: 2000, name: 'Black Steel Greaves' }),
-  }),
-});
+/* v2.3.7468. Copper through Worldbreaker. See makeArmorForge for
+   the shared shape. Only a shield has gearBase. The original six keys
+   still cost the same five bars. The rest use the sword's bar or ore cost. */
+import { ARMOR_FORGE } from './data.js';
+import { gearStashCap } from './gearstash.js';
+import { stashGive } from './stash.js';
+import { forgeResource } from './forgeladder.js';
+export { ARMOR_FORGE };
 
 export const armorForgeMethods = {
   _armorForgeOff() {
@@ -73,12 +54,16 @@ export const armorForgeMethods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'armorforge') && !f.armorforge);
   },
 
-  /* forge_armor { recipe }.  Returns the result sent, or null when refused
+  _armorForgeFullOn() {
+    return !this._armorForgeOff() && !this._forgeLadderOff();
+  },
+
+  /* forge_armor { recipe, material? }. Returns the result sent, or null when refused
      (v2.3.4880: the bag and skill echoed back, the refusal door; the panel says "Could not
      forge" when no receipt comes). */
   _handleForgeArmor(session, payload) {
     if (!session || !session.id || this._armorForgeOff()) return null;
-    const key = payload && payload.recipe;
+    const { recipe: key, material } = payload || {};
     if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(ARMOR_FORGE.RECIPES, key)) return null;
     const r = ARMOR_FORGE.RECIPES[key];
     const ps = this.playerState[session.id];
@@ -88,18 +73,39 @@ export const armorForgeMethods = {
     /* v2.3.4880: refused for the level or the bars, the bag and the skill go
        back to the phone (it was silent: the refusal door) */
     if (lvl < r.minLvl) { this._refusalEcho(session, ['inventory', 'lifeSkills']); return null; }
-    const have = Math.floor(Number(ps.inventory[r.bar]) || 0);
-    if (have < r.bars) { this._refusalEcho(session, ['inventory', 'lifeSkills']); return null; }
-
-    bagTake(ps.inventory, r.bar, r.bars, 'armor_forge'); /* v2.3.4810: the bag door */
+    const shield = r.slot === 'shield';
+    const full = this._armorForgeFullOn();
+    if ((shield || r.ore) && !full) {
+      this._refusalEcho(session, ['inventory', 'lifeSkills']);
+      return null;
+    }
+    const source = forgeResource(r, material, full);
+    const cost = r.bars || r.oreCost;
+    const have = source && Math.floor(Number(ps.inventory[source]) || 0);
+    const field = shield ? 'shieldStash' : r.slot === 'armor' ? 'armorStash' : 'legsStash';
+    if (!source || !(have >= cost) || (Array.isArray(ps[field]) && ps[field].length >= gearStashCap())) {
+      this._refusalEcho(session, ['inventory', 'lifeSkills', field]);
+      return null;
+    }
 
     /* minted into the ledger before it leaves -- the daily chest's and the
        loot pickup's order (dailychest.js, index.js) */
-    const piece = this._gearProvRecord(session.id, r.slot,
-      { name: r.name, mat: r.mat, slot: r.slot, tierMult: r.tierMult, quality: this._rollWeaponQuality() }, 'forge');
+    const piece = { name: r.name, mat: r.mat, slot: r.slot, tierMult: r.tierMult };
+    if (shield) {
+      // Like the shop shield, the stash holds the object the ledger stamps.
+      // Shields do not roll body armour quality. Their metal sets block cost.
+      piece.gearBase = r.gearBase;
+      piece.tier = 'common';
+      if (!stashGive(ps, 'shieldStash', piece, 'shield_forge', this)) {
+        this._refusalEcho(session, ['inventory', 'lifeSkills', 'shieldStash']);
+        return null;
+      }
+    } else piece.quality = this._rollWeaponQuality();
+    bagTake(ps.inventory, source, cost, 'armor_forge');
+    this._gearProvRecord(session.id, r.slot, piece, 'forge');
     /* v2.3.4840: into the worker's armour stash too, so a No man's land loss
        can take it this session (gearstash.js _gearStashLiveAdd) */
-    if (this._gearStashLiveAdd) this._gearStashLiveAdd(ps, r.slot, piece, 'gear_forge');   /* v2.3.5281: its road */
+    if (!shield && this._gearStashLiveAdd) this._gearStashLiveAdd(ps, r.slot, piece, 'gear_forge');   /* v2.3.5281: its road */
 
     const res = this._addLifeSkillXp(ps, 'blacksmithing', r.xp);
     /* v2.3.3525: armour made counts for the tour's smith_2 as a sword does

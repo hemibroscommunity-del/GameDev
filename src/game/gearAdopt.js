@@ -56,6 +56,15 @@ export const GEAR_ADOPT = Object.freeze({
   GID_MAX: 40,  /* the longest id read (shieldAdopt.js SHIELD_ADOPT.GID_MAX) */
 });
 
+/* v2.3.7472: disable_bigbags lowers weapons to 8 and each gear list
+   to 32 together (liveops.js _syncBagCaps). Only the weapon limit is
+   advertised. Each type of armour, including shields, has its own list. */
+export function gearRoom(S, slot) {
+  const cap = S?._serverCaps?.bagWeapons === 8 ? 32 : GEAR_ADOPT.CAP;
+  const list = S?.rpg?.[slot === 'shield' ? 'shieldStash' : slot === 'legsArmor' ? 'legsStash' : 'armorStash'];
+  return Math.max(0, cap - (list?.length || 0));
+}
+
 /* The five bag lists and the worn slot beside each (the cosmetic's worn piece
    is read through `wornOf(slot)`, the page's gearCatalog getEquip). */
 const WORN = Object.freeze({ armorStash: 'armor', legsStash: 'legsArmor', shieldStash: 'shield', amuletStash: 'amulet', gearStash: null });

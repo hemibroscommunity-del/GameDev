@@ -690,6 +690,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `fishvariants` | worker | switch | v2.3.3948 | 2026-11-03 | false | logic |  | no | No fish variant is rolled: every fish plain. |
 | `fishweigh` | worker | switch | v2.3.3948 | 2026-11-03 | false | logic |  | no | Counts no catch, weighs nothing and shows no board (what was weighed stays). |
 | `forgeladder` | worker | switch | v2.3.3524 | 2026-10-20 | false | logic |  | no | The forge's four ladders as they were, and the cap un-advertised. |
+| `furnish` | worker | switch | v2.3.7471 | 2026-12-20 | false | logic | `farm` | no | The farmhouse keeps its furniture. No timber spent and no placement until the workshop returns. |
 | `gatherhits` | worker | switch | v2.3.2956 | 2026-10-01 | false | logic |  | no | Un-advertises gather hits and answers a phone that joined before with off. |
 | `gatherreq` | worker | switch | v2.3.3038 | 2026-10-06 | false | logic |  | no | Lifts the level a resource asks: every resource harvestable at level 1, cap un-advertised. |
 | `gscopper` | worker | switch | v2.3.3947 | 2026-11-03 | false | logic |  | no | Stops the boundary heals and the Marketplace's mapping of a new order (the migration stays). |

@@ -13,6 +13,13 @@
 /** Is this texture source one of these (an R8 texture of colour numbers)? */
 export function isPaletteSource(src) { return !!(src && src._btPal && !src.destroyed); }
 
+/** A canvas or bitmap fit for drawImage. A packed palette has no such
+ *  image, and a closed bitmap can outlive its pixels in Pixi's cache. */
+export function decodedImage(src) {
+  if (!src || src.destroyed || isPaletteSource(src)) return null;
+  const image = src.resource;
+  return image?.width > 0 && image.height > 0 ? image : null;
+}
 
 /** RGBA (straight alpha, as a canvas holds it) for the source's pixels
  *  (x0, y0)-(x0 + w, y0 + h), clamped to the picture. */

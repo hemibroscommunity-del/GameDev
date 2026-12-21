@@ -22,6 +22,7 @@ const DIRECTIONS = { E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W:
 /* Use the Bro's own eight standing poses. A passing customer can turn
  * him, never the stall. Other folk keep their ordinary facing. */
 export function counterFacing(display, npc, player) {
+  if (npc._folkDay?.working) return 'south';
   const view = MARKET_VIEWS[npc.name];
   if (!view) return null;
   const dir = player ? marketFacing(view.face, display._shopDir, player.x - npc.x, player.y - npc.y) : view.face;

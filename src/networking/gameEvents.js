@@ -93,6 +93,7 @@ import { noteWard } from '@/game/trapping.js';   /* v2.3.3123: a hit the pet out
 import { sparkLine } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's spark, drawn */
 import { moveGeometry } from '@/game/monsterMoves.js';   /* v2.3.4011: the moves' warnings' shapes */
 import { abilityPoint, cancelWindup, markThrowLanding } from '../game/fieldWarnings.js';
+import { fieldImpact } from '../game/fieldFacing.js';
 import { monsterMoveEvent, moveColor } from '@/networking/monsterMoveEvents.js';   /* v2.3.4011: an enrage, a volley's balls */
 
 /* ═══ v2.3.2232: THE DAMAGE NUMBER NAMES THE WEAPON THAT DEALT IT ═══
@@ -1467,6 +1468,7 @@ export function processGameEvent(type, payload, S, deps) {
                  player has to learn. */
               if (payload.ability === 'burst') {
                 var _sbM = monsterById(S.monsters, payload.monsterId);
+                if (_sbM && _sbM._burstPeakFrom) break; // already detonated this life
                 if (payload.phase === 'swell') {
                   var _sbMs = Math.max(120, Math.min(4000, Number(payload.ms) || 800));
                   if (_sbM) {
@@ -1724,13 +1726,12 @@ export function processGameEvent(type, payload, S, deps) {
                  ring -- none past 1,150).  The ring and MISS are drawn where
                  they happen, as before. */
               var _exK = earVol(S, _maX, _maY);
+              var _field = fieldImpact(monsterById(S.monsters, payload.monsterId), payload, Date.now());
+              if (_field || payload.hit) (S._impactRings ||= []).push(_field || {
+                x: _maX, y: _maY, ts: Date.now(), color: _maColors[payload.ability] || '#f5c542',
+                maxR: payload.radius || 55, duration: 400,
+              });
               if (payload.hit) {
-                if (!S._impactRings) S._impactRings = [];
-                S._impactRings.push({
-                  x: _maX, y: _maY, ts: Date.now(),
-                  color: _maColors[payload.ability] || '#f5c542',
-                  maxR: payload.radius || 55, duration: 400,
-                });
                 if (_exK > 0) {
                   S.screenShake = Math.max(S.screenShake || 0, Math.round((_maShake[payload.ability] || 5) * _exK));
                   /* v2.3.2200: a landed telegraph also KICKS the camera
@@ -3195,8 +3196,8 @@ export function processGameEvent(type, payload, S, deps) {
                      the spawn-time max-HP reference used by the HP bar
                      denominator.  Zeroing it broke every slime's bar
                      on its 2nd life after respawn. */
-                  /* Death particles */
-                  for (var dp = 0; dp < 8; dp++) {
+                  /* The slime's burst already throws its own droplets. */
+                  if (!deadM._burstPeakFrom && !deadM._burstUntil && deadM._paintedLook !== 'M000') for (var dp = 0; dp < 8; dp++) {
                     S.hitParticles.push({
                       x: deadM.x || deadM.renderX, y: deadM.y || deadM.renderY,
                       vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3,

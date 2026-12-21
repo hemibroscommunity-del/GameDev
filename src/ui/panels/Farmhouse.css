@@ -1,0 +1,132 @@
+.bt-inspect .bt-farmhouse {
+  background: linear-gradient(#22343d,#131e26);
+  border: 1px solid #b59056;
+  width: min(432px,calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 0 10px 10px;
+  color: #fff1da;
+  line-height: 1.2;
+  font-size: 13px;
+  text-align: left;
+  box-shadow: 0 14px 42px #100c17a8;
+  overscroll-behavior: contain;
+}
+.bt-farmhouse header {
+  display:flex;
+  gap: 10px;
+  align-items: center;
+  height: 44px;
+  padding-left: 4px;
+  font-size: 19px;
+  letter-spacing: .25px;
+  font-weight: 800;
+}
+.bt-farmhouse small { font-size: 11px; font-weight: 600; color: #edc785; }
+.bt-farmhouse button, .bt-farmhouse select { cursor:pointer; touch-action: manipulation; }
+.bt-farmhouse :focus-visible { outline: 3px solid #ffe282; outline-offset: 0; }
+.bt-farmhouse .bt-inspect-close { color: #fff; font-size: 20px; }
+.fh-scene {
+  position: relative;
+  border: 1px solid #8b6242;
+  overflow: hidden;
+  border-radius: 8px;
+  margin: auto;
+  max-width: min(100%, max(260px, 61vh));
+}
+.fh-scene svg { display:block; width:100%; }
+.fh-place {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  padding:0;
+  display:grid;
+  place-items:center;
+  background:none;
+  border:none;
+  width: 28%;
+  height:35%;
+}
+.fh-place[aria-pressed=true]::before {
+  content: "";
+  position:absolute;
+  bottom: -2%;
+  inset-inline: 1%;
+  border: 2px solid #fff7ac;
+  background:#ffc05370;
+  border-radius:50%;
+  height:24%;
+  box-shadow: 0 0 10px #fff2a4;
+}
+.fh-place b {
+  font-size: 21px;
+  line-height: 27px;
+  width: 27px;
+  color: #f8ddab;
+  background: #341c2099;
+  border: 1px dashed #fdd495;
+  border-radius: 50%;
+}
+.fh-place span { display:block; width:82%; position:relative; }
+.fh-ghost { opacity:.78; }
+.fh-notice { color:#ffe5b6; font-size:12px; text-align:center; padding:8px 0; }
+.fh-recipes { display:grid; grid-template-columns: repeat(3,1fr); gap:5px; }
+.fh-recipes button, .fh-bottom select, .fh-loading button {
+  display:flex;
+  gap:2px;
+  align-items:center;
+  border:1px solid #495861;
+  border-radius:7px;
+  min-height:48px;
+  padding:4px;
+  background:#11212a;
+  text-align:left;
+  color:#f7eee1;
+  font:inherit;
+  font-size:12px;
+  font-weight:650;
+}
+.fh-recipes svg { flex:none; width:32%; }
+.fh-recipes [aria-pressed=true] { background:#4a3b32; border-color:#f4c571; }
+.fh-recipes small, .fh-bottom small { display:block; margin-top:2px; }
+.fh-bottom {
+  display:grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap:8px;
+  align-items:center;
+  padding-top:9px;
+}
+.fh-bottom > div { padding-left: 7px; }
+.fh-bottom select { min-width:0; padding:0 5px; width:100%; }
+.fh-bottom button {
+  border:1px solid #ffe098;
+  border-radius:8px;
+  padding:4px;
+  min-height:48px;
+  background:linear-gradient(#ffe29b,#d59d43);
+  color:#39200e;
+  font:inherit;
+  font-weight:800;
+}
+.fh-bottom button:disabled { color:#b6c1c5; background:#293942; border-color:#52616c; cursor:default; }
+.fh-loading { padding:16px 6px; }
+.fh-loading button { margin-top:12px; padding:6px 14px; }
+@media (prefers-reduced-motion:no-preference) {
+  .fh-scene .farm-tick { transform-origin:40px 35px; animation: fh-tick 1s ease-in-out infinite alternate; }
+  @keyframes fh-tick { from { transform:rotate(-17deg); } to { transform:rotate(17deg); } }
+}
+@media (max-width:350px) {
+  .fh-recipes button { font-size:11px; padding:2px; }
+  .fh-recipes svg { width:28%; }
+  .fh-notice { font-size:11px; }
+}
+/* Keep the build button in sight above the bottom controls on short phones.
+   The next design peeks in at the end of the row. */
+@media (max-height:695px) {
+  .bt-inspect .bt-farmhouse { padding-bottom:6px; }
+  .fh-scene { max-width: min(100%, max(218px, calc(160vh - 672px))); }
+  .fh-notice { padding:5px 0; }
+  .fh-recipes { display:flex; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-width:none; touch-action:pan-x pan-y; }
+  .fh-recipes::-webkit-scrollbar { display:none; }
+  .fh-recipes button { flex:0 0 105px; scroll-snap-align:start; min-height:44px; padding:2px; }
+  .fh-bottom { padding-top:6px; }
+  .fh-bottom button,.fh-bottom select { min-height:44px; }
+}

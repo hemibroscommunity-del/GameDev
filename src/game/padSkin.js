@@ -340,6 +340,7 @@ export function specialLayout(layout, shown) {
   if (!layout || !layout.wells || !shown) return null;
   const kinds = SPECIAL_KINDS.filter((k) => shown[k] === true);
   if (!kinds.length) return null;
+  if (layout.tray) return { rise: layout.tray.ledge?.rise || 0, wells: layout.tray.abilities };
   const W = layout.wells;
   const topBox = Math.max(...['mobility', 'mid', 'special'].map((n) => W[n].box.y + W[n].box.size / 2));
   /* both places are worked out whichever shows, so neither one's coming or

@@ -23,6 +23,7 @@
  * a bow or a staff here, as today (its "Made Pine Bow!", the woodworker's
  * sound, and the flag a dormant chain reads). */
 import React from 'react';
+import { benchStock, benchTiers } from '@/data/benchStock.js';
 import { WEAPON_STASH_MAX, WOODWORKING_TIERS, getGearStatReq, getEquipReqLabel, STAT_LABELS } from '@/data/index.js';
 import { HARDENED_WOOD_RECIPES, HARDENED_WOOD_MAX_PER_REQUEST, hardenedWoodRecipe } from '@/data/hardenedWood.js';
 import { TRAPPING } from '@/data/trapping.js';
@@ -63,9 +64,8 @@ const inv = (S, k) => Math.floor(Number(S && S.rpg && S.rpg.inventory && S.rpg.i
 function craftRows(S, R, lvl, type) {
   const tg = !!(S._serverCaps && S._serverCaps.tourgear);
   const keys = Object.keys(WOODWORKING_TIERS);
-  let shown = keys.filter((k) => WOODWORKING_TIERS[k].minLvl <= lvl);
-  const next = keys.find((k) => WOODWORKING_TIERS[k].minLvl > lvl);
-  if (next) shown = shown.concat([next]);
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const shown = benchTiers(full, keys, lvl, k => WOODWORKING_TIERS[k].minLvl);
   const slot = SLOT_OF[type];
   const cur = R[slot] || null;
   const stash = (R.weaponStash || []).length;
@@ -78,8 +78,8 @@ function craftRows(S, R, lvl, type) {
   return shown.map((key) => {
     const wt = WOODWORKING_TIERS[key];
     const hw = tg && wt.hardened ? wt.hardened : null;
-    const resKey = hw || ('wood_' + wt.wood);
     const resNeed = hw ? wt.hardenedCost : wt.woodCost;
+    const { resKey, order } = benchStock(full, I, wt, hw || ('wood_' + wt.wood), resNeed);
     let req = getGearStatReq(type, keys.indexOf(key), R);
     if (tg) {
       const eq = getEquipReqLabel({ type, gearBase: 'ww_' + key, tierMult: wt.tierMult }, 'weapon', R);
@@ -92,13 +92,13 @@ function craftRows(S, R, lvl, type) {
     /* the worker pays a tier's `xp`, else 5 x its level (gear.js) */
     const xp = wt.xp || (wt.minLvl || 1) * 5;
     return {
-      key, icon, title: name, name, badge: wt.slots > 1 ? wt.slots + '◆' : null,
+      key, icon, title: name, name, sub: order.material ? say(SAY_W, 'woodwork.mapleWood') : null, badge: wt.slots > 1 ? wt.slots + '◆' : null,
       costs: [{ icon: thumbFor(resKey), have: Math.floor(I[resKey] || 0), need: resNeed }, { icon: COIN, have: R.coins || 0, need: wt.goldCost }],
       room, ok: skillOk && meets && !stashFull,
       lock: !skillOk ? sayPieces(SAY_W, 'woodwork.needSkill', { lvl: wt.minLvl }) : !meets ? (req.prog3 ? req.label : (STAT_LABELS[req.stat] || req.stat)) + ' ' + req.value : null,
       chips: [<span key="xp" data-ww-xp={xp} style={{ display: 'contents' }}><Chip icon={XP} color="#9FD3F0">+{xp}</Chip></span>],
       multi: true, per: 1, verb: say(SAY_W, skillOk ? 'woodwork.make' : 'woodwork.locked'),
-      send: () => act('forge_weapon', { weaponType: type, tierKey: key, isWoodwork: true }),
+      send: () => act('forge_weapon', { weaponType: type, tierKey: key, isWoodwork: true, ...order }),
       sig: () => { const w = S.rpg && S.rpg[slot]; return w ? w.gearBase + ':' + w.type + ':' + (S.rpg.weaponStash || []).length : ''; },
       kind: 'craft', workMs: () => SMITH_STRIKE_MS * 4,
       done: say(SAY_W, 'woodwork.made', { name }), fail: say(SAY_W, 'woodwork.couldNot'),

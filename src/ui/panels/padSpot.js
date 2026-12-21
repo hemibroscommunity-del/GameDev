@@ -9,12 +9,14 @@
  * off or the control has no socket (it keeps today's place).
  */
 import { padOn, padLayout, padSpot, padWidthOf, specialSpot, clearOfTier, padArtSet } from '@/game/padSkin.js';
+import { padTray } from '@/game/padTray.js';
+import { padTierBus, padButtons } from './padTier.js';
 import { sw } from '@/game/switches.js';
 import { stickCleanOn } from '@/game/stickShow.js';   /* v2.3.6927 */
 import { fineInput } from '@/game/deviceProfile.js';
 import { playVw } from '@/ui/mobile/playViewport.js';
 import { canvasCssW, watchCanvasCssW } from '@/game/renderRes.js';
-import { useState, useEffect, startTransition } from 'react';
+import { useState, useEffect, startTransition, useSyncExternalStore } from 'react';
 import { bigHudOn, bigAttack, BIG_HUD, padFitOf } from '@/game/bigHud.js';   /* v2.3.6847: Attack about twice as big (card UI4); v2.3.6956 padFitOf: inside its plate */
 
 export function padLive() {
@@ -43,6 +45,8 @@ export function padWidth() {
  *  at the top of each control that asks padNow or padAnchor.  The width is
  *  told, never measured (renderRes.js watchCanvasCssW). */
 export function usePadWidth() {
+  useSyncExternalStore(padButtons.subscribe, padButtons.get, padButtons.get);
+  useSyncExternalStore(padTierBus.subscribe, padTierBus.get, padTierBus.get);
   const st = useState(canvasCssW), w = st[0], setW = st[1];
   useEffect(function () {
     /* told at the top of a frame (resize()): the redraw is a transition, never inside it (CLAUDE.md 7) */
@@ -60,6 +64,10 @@ export function padGrowSeen() { return _lastGrow; }
 /** the controller on this screen (padSkin padLayout), or null when off */
 export function padNow(isLandscape) {
   if (!padLive()) return null;
+  return padFor(isLandscape);
+}
+
+function referencePad(isLandscape) {
   const L = padLayout(!!isLandscape, padWidth());
   /* v2.3.6847 (card UI4): the owner, 2026-11-28, "Attack button and HUD need
      to be about twice as big": Attack's well grows towards twice, as far as
@@ -76,8 +84,14 @@ export function padNow(isLandscape) {
   return G;
 }
 
+function padFor(isLandscape, mounting, shown = padTierBus.get()) {
+  const G = referencePad(isLandscape);
+  const visible = padButtons.get();
+  return padTray(G, mounting && !visible[mounting] ? { ...visible, [mounting]: 1 } : visible, shown);
+}
+
 export function padAnchor(name, isLandscape, today) {
-  const L = padNow(isLandscape);
+  const L = padLive() && padFor(isLandscape, name);
   const s = L && padSpot(name, L, today && today.size);
   if (!s) return today;
   return { size: s.size, right: s.edge, bottomPx: s.bottom, face: s.face, pad: true, well: s.well, dy: s.dy };
@@ -88,7 +102,7 @@ export function padAnchor(name, isLandscape, today) {
  *  rule shows now; null when the controller is off or that one is not shown
  *  (the caller keeps its old anchor).  { size, right, bottomPx, face, dy } */
 export function padSpecialAnchor(kind, isLandscape, shown) {
-  const L = padNow(isLandscape);
+  const L = padLive() && padFor(isLandscape, null, shown);
   const s = L && specialSpot(kind, L, shown);
   if (!s) return null;
   return { size: s.size, right: s.edge, bottomPx: s.bottom, face: s.face, dy: s.dy, pad: true };

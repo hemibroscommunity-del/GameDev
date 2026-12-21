@@ -16,6 +16,8 @@ import { CODEX_ENTRIES, CODEX_TYPES } from '../../src/data/monsterCodex.js';
 import { applyZoneVariant } from '../../src/data/monsterVariants.js';
 import { noteMoveCaps, moveGeometry } from '../../src/game/monsterMoves.js';
 import { drawTelegraphShape } from '../../src/rendering/systems/telegraphShapes.js';
+import { noteFieldAim, fieldImpact } from '../../src/game/fieldFacing.js';
+import { drawWorldImpact } from '../../src/rendering/systems/impactRings.js';
 
 let now = 1_800_000_000_000;
 Date.now = () => now;
@@ -346,3 +348,56 @@ for (let i = 1; i <= 32; i++) {
 }
 console.log('PASS', all.length, 'spawns, 32 unique signatures and original slime,', beatCount,
   'timed beats, 256 rotations, guarded sides, overlap, interrupts and live rollback');
+
+// Outside the tutorial meadow the first encounter teaches a single,
+// slower beat. Observe a vertical approach through the real AI selector.
+const first = new Map();
+for (const m of all.filter(m => !(m.tier >= 2))) {
+  const n = fieldNumber(m, p, true);
+  if (m.home === 'verdant') { assert.equal(n, 0); continue; }
+  assert.equal(GUIDE[n].land, m.home);
+  first.set(n, m);
+}
+assert.equal(first.size, 28);
+for (const [n, m] of first) {
+  seen.set(100, m);
+  reset(100, 0, n === 27 ? 178 : 105);
+  const cast = fieldPattern(n, m, p, true);
+  assert.equal(cast.beats.length, 1);
+  assert.ok(cast.beats[0][0] >= 1150 && !cast.guard);
+  if (n !== 27) continue;
+  room.monsters[WHEEL_ZONE] = [m];
+  room._tickMonsters();
+  assert.equal(m._mvAim?.id, n, 'Cannon Claw opens with its water attack instead of chasing or throwing');
+  const tell = room.eventBuffer.find(e => e.type === 'monster_ability' && e.payload.phase === 'telegraph').payload;
+  assert.equal(tell.ms, m._mvUntil - now);
+  noteFieldAim(m, tell, now);
+  assert.equal(fieldImpact(m, tell, now), null);
+  p.x += 500;
+  tick(m, m._mvUntil);
+  const shot = room.eventBuffer.find(e => e.type === 'monster_ability' && e.payload.phase === 'execute').payload;
+  assert.equal(shot.hit, false);
+  assert.equal(hit().length, 0);
+  assert.equal(m._mvPhase, null);
+  assert.ok(m._mvCd.combo > now);
+  const ring = fieldImpact(m, shot, now);
+  assert.equal(ring.element, 'water');
+  assert.deepEqual([ring.x, ring.y, ring.beat], [tell.ax, tell.ay, tell.beats[0]]);
+  shapes.length = 0;
+  drawWorldImpact(gfx, ring, .4, {});
+  assert.ok(shapes.length > 3, 'the dodge still shows water striking the empty lane');
+  assert.equal(fieldImpact(m, shot, now + 2000), null);
+}
+console.log('PASS 28 first encounters, vertical water attack, dodge, matching landing spray and expiry');
+
+// The first Frost encounter keeps its introductory snowball lesson.
+// On returning after the quest, the same player sees the signature.
+const earlyFrost = first.get(10);
+seen.set(101, earlyFrost);
+room.monsters[WHEEL_ZONE] = [earlyFrost];
+for (const stage of [null, 'active', 'complete', 'turnedIn']) {
+  reset(101, 130, 0);
+  p._quests = { ...quests, tut_2: stage };
+  room._tickMonsters();
+  assert.equal(earlyFrost._mvAim?.id === 10, stage === 'turnedIn', 'first Frost lesson ' + stage);
+}

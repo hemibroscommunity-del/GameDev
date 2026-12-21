@@ -149,14 +149,37 @@ would have paid 10 coins for a 2-coin seed.
 - **`login: true`** marks the farm as it stood at join (`_farmOnJoin`). It is
   sent only to a player who has a farm.
 
+## Farmhouse furniture (v2.3.7471)
+
+The cottage to the left of the barn shares the existing sleep point. The
+Farmhouse button opens a cutaway interior with six places. Choose a design,
+a spot and a single kind of timber from your bag, then build. Each piece
+can be made once. Selecting a placed design lets you preview a move to
+another spot or a swap. Confirming a move never spends wood. There are no
+stat bonuses or refunds.
+
+The workshop needs both `caps.farm` and `caps.furnish`, the number of
+designs available. The `farm` and `furnish` switches can each close it.
+The worker sends `farm_state.house` with `slots`, `designs` and `timber` on
+`farm_open` and a placement answer. The page sends one `farm_act` per
+confirmation. A build supplies `op: 'furnish'`, `piece`, `slot` and `wood`.
+A move supplies `op: 'arrange'`, `piece` and `slot`. Neither accepts beds or
+town plots. A build requires an empty place and a design the player has
+never made. A move needs the piece already in the room. The worker checks
+the player's own position and bag, then commits the room with the bag
+debit and echoes `player_state` after a purchase. Furniture never enters the
+bag or the RPG record. Both a switched-off workshop and ordinary gardening
+preserve the room, and character reset clears it along with the deed.
+See server/test/farm.test.mjs section 17.
+
 ## Storage
 
-`farm:<pid>` holds `{v, beds, plots}`. It is registered in
+`farm:<pid>` holds `{v, beds, plots, room?}`. It is registered in
 ARCHITECTURE-HANDOFF's storage-key table.
 
 - **`v` is the record's shape** (`FARM.V`: 1, then 2 since v2.3.3131 added
   the potato and the pumpkin, then 3 since v2.3.3135 added the ten new
-  crops). A worker refuses a record
+  crops, then 4 since v2.3.7471 added the room). A worker refuses a record
   newer than it knows whole: opening, any action and the dev op answer
   `err: 'newer'`, the join says nothing, and nothing is read into it or
   written back.
@@ -168,12 +191,12 @@ ARCHITECTURE-HANDOFF's storage-key table.
   - **A phase that adds a crop, a field or a state to the record must bump
     `FARM.V`.** A rollback then costs a farm visit, never a bed.
   - **A record is stamped with what its beds HOLD** (`_farmShape`, at every
-    write): the highest `v` of the crops planted in it. A farm of the first
+    write) is 4 with furniture, otherwise the highest `v` of the crops planted in it. A farm of the first
     four crops is a 1 that every farm worker reads; a potato or a pumpkin
     makes it a 2 while it grows, and its harvest a 1 again. Stamping `FARM.V`
     on every write (v2.3.3131 at first) closed every farm touched under the
     new worker after a rollback, carrot-only ones included (found by the
-    review). `FARM.V` is the highest crop `v`; farm.test pins both.
+    review). `FARM.V` covers both the room and all crops. The farm suite checks both.
 - **`caps.farmCrops`** says how many crops the worker grows, in the order they
   came (`FARM_CROP_IDS`, append-only). The window offers a crop's seeds and
   planting only below it: `caps.farm` alone let a newer page offer an older

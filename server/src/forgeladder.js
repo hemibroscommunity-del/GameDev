@@ -49,6 +49,7 @@
 
 import { BLACKSMITH_TIERS, WOODWORKING_TIERS } from './data.js';
 import { hardenIsWood } from './hardening.js';
+import { forgeAlternate } from '../../src/data/forgeMaterials.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -73,6 +74,16 @@ export function forgeLevelFor(tierKey, old) {
 export function forgeOffered(tierKey, old) {
   if (typeof tierKey !== 'string' || !own(BLACKSMITH_TIERS, tierKey)) return false;
   return !!old || BLACKSMITH_TIERS[tierKey].forge !== false;
+}
+
+// v2.3.7468. Gathering currently ends at Obsidian and Maple. An explicit
+// choice may use that raw resource at the recipe's full cost. Never pick
+// another stack based on a player's balance or accept a client-set price.
+export function forgeResource(tier, selected, full) {
+  const normal = tier.bar || tier.hardened || tier.ore ||
+    (tier.wood ? 'wood_' + tier.wood : 'ore_' + tier.oreName + '_ore');
+  if (selected === undefined || selected === normal) return normal;
+  return full && typeof selected === 'string' && selected === forgeAlternate(tier) ? selected : null;
 }
 
 export const forgeLadderMethods = {

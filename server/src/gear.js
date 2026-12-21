@@ -20,7 +20,7 @@
  * with their only consumers (mirror-audit still pins them). */
 
 import { BLACKSMITH_TIERS, WOODWORKING_TIERS, QUALITY_GRADES, AMULET_TIER_POWER, AMULET_GEMS, armorDefReq, isArmourLadderPiece /* v2.3.2664 */ } from './data.js';
-import { forgeLevelFor, forgeOffered } from './forgeladder.js'; /* v2.3.3524: the forge's ladder */
+import { forgeLevelFor, forgeOffered, forgeResource } from './forgeladder.js'; /* v2.3.3524: the forge's ladder */
 import { ELEMENT_STATUS } from './elemental.js'; /* v2.3.3513: a weapon's gems are checked on the way in */
 import { isVolatilePair } from './weapongem.js'; /* v2.3.3513 */
 import { bagTake } from './bag.js'; /* v2.3.4810: the bag door */
@@ -533,7 +533,7 @@ export const gearMethods = {
     // v2.3.1129: forging mints INTO the active slot -- that's a gear
     // change, so the guard lock covers it (see threat.js).
     if (this._threatGearLocked(session.id, ps)) return;
-    const { tierKey, isWoodwork } = payload || {};
+    const { tierKey, isWoodwork, material } = payload || {};
     let { weaponType } = payload || {};
     if (weaponType !== 'greatsword' && weaponType !== 'sword' && weaponType !== 'bow' && weaponType !== 'staff') return;
     /* v2.3.3895: the one-handed sword is retired (swordconvert.js; the owner:
@@ -629,7 +629,8 @@ export const gearMethods = {
        from five of it (data.js WOODWORKING_TIERS `hardened`), as a sword
        from five bars (four of each until the owner's "It should mirror the
        cost of making armor"). */
-    const resourceKey = tier.bar ? tier.bar : tier.hardened ? tier.hardened : tier.wood ? ('wood_' + tier.wood) : ('ore_' + tier.oreName + '_ore');
+    const resourceKey = forgeResource(tier, material, this._armorForgeFullOn());
+    if (!resourceKey) return refuse();
     const have = ps.inventory[resourceKey] || 0;
     const cost = tier.bar ? tier.bars : tier.hardened ? tier.hardenedCost : wantWw ? tier.woodCost : tier.oreCost;
     if (have < cost) return refuse();
@@ -691,9 +692,9 @@ export const gearMethods = {
     if (ws) this._sendPlayerState(ws, session.id);
   },
 
-  // Unequip an active equipment slot.  Weapons move to stash (if
-  // room); armor/shield/amulet simply null out since they don't have
-  // a stash today.  Closes the cheat where a client unequips locally
+  // Unequip an active equipment slot. Weapons, armour and shields
+  // return to their respective bags when there is room.
+  // Closes the cheat where a client unequips locally
   // and gets "lost" gear that server still thinks is equipped --
   // future damage/def math would diverge from client view otherwise.
   _handleUnequipRequest(session, payload) {
@@ -719,7 +720,12 @@ export const gearMethods = {
       if (w) this._resendPlayerState(w, session.id, [slot]);
       return;
     }
-    // Weapons go to stash; armor/shield/amulet just null out.
+    // v2.3.7472: the legacy request must also keep a piece worn if
+    // the worker has nowhere to put it.
+    if (slot === 'shield' && !this._stowShield(ps)) return this._refusalEcho(session, ['shield', 'shieldStash']);
+    if (slot === 'armor' && this._gearSwapAtCap(ps, slot, null) === 'full') {
+      return this._refusalEcho(session, ['armor', 'armorStash']);
+    }
     if (slot === 'weapon' || slot === 'rangedWeapon' || slot === 'staffWeapon') {
       /* v2.3.4883: stash full -- the phone took the weapon off its hand when it
          asked, so the hand and the bag go back (a bare return: the refusal door).

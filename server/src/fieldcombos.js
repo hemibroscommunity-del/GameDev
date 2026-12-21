@@ -11,10 +11,17 @@ const WINDUP = Object.freeze([0,
   1000, 1200, 900, 1050, 850, 1100, 1000, 1200,
   1000, 900, 950, 1200, 950, 1000, 1150, 1050]);
 
-export function fieldNumber(m, player) {
+// v2.3.7464: the same creature picks its first-stretch attack and its full
+// pattern by the same draw as paintedWild. Never use the player's skin.
+export function fieldNumber(m, player, firstStretch = false) {
   const quests = player?._quests;
-  if (!m || m.boss || !(m.tier >= 2) || typeof m.id !== 'string' ||
-      !Object.hasOwn(FIRST, m.home) || !m.id.startsWith('wm-' + m.home + '-t')) return 0;
+  if (!m || m.boss || typeof m.id !== 'string' || !Object.hasOwn(FIRST, m.home)) return 0;
+  if (firstStretch) {
+    // Starter meadow is all blue slimes. Named quest targets still use
+    // their own tricks (e.g. burrowing snowmen) at every tier.
+    if (m.tier >= 2 || m.home === 'verdant' || !m.id.startsWith('wm-' + m.home + '-') ||
+        !/^\d+$/.test(m.id.slice(4 + m.home.length))) return 0;
+  } else if (!(m.tier >= 2) || !m.id.startsWith('wm-' + m.home + '-t')) return 0;
   const job = JOB[m.home];
   if (job && (quests?.[job] === 'active' || quests?.[job] === 'complete')) return 0;
   if (m.home === 'verdant' && quests?.tut_1 !== 'turnedIn') return 0;
@@ -27,7 +34,15 @@ export function fieldNumber(m, player) {
  * wind-up origin, in whole world pixels. The very same rounded arrays are
  * sent once, drawn and tested. Dots [x,y,r], rims [x,y,r,inner], strips
  * [x,y,halfWidth,bx,by]. All parts of a beat together can hit only once. */
-export function fieldPattern(id, m, p) {
+// The first attack introduces ONE footprint of the signature. Prefer
+// the actual contact over an opening feint (paws before the fault, etc.).
+// Keep the old melee range for fixed-length patterns. A cast anchored at
+// the target's feet or aimed through it can start from further out.
+const FIRST_HIT = new Set([6, 10, 16, 20, 21, 22, 24, 28, 31]);
+const AIMED = new Set([1, 2, 3, 4, 6, 7, 10, 12, 13, 16, 17, 18, 20, 23, 25, 27, 28, 29, 30, 31, 32]);
+export function fieldReach(id) { return AIMED.has(id) ? 210 : 145; }
+
+export function fieldPattern(id, m, p, firstStretch = false) {
   const opening = WINDUP[id];
   if (!opening) return null;
   const x = Math.round(m.x), y = Math.round(m.y);
@@ -111,6 +126,12 @@ export function fieldPattern(id, m, p) {
     case 32: // Pitcher Maw. Two live pads, open on the near side.
       beat(0, dot(d + 30, -37, 40), dot(d + 30, 37, 40)); break;
   }
+  if (firstStretch) {
+    const hit = beats[FIRST_HIT.has(id) ? 1 : 0];
+    hit[0] = Math.max(1150, opening);
+    beats.length = 1;
+    beats[0] = hit;
+  }
   let radius = 0;
   for (const [, ...parts] of beats) for (const s of parts) {
     radius = Math.max(radius, Math.hypot(s[0], s[1]) + s[2]);
@@ -124,7 +145,8 @@ export function fieldPattern(id, m, p) {
   if (id === 5) guard = [shield(a + Math.PI, Math.PI / 2)];
   if (id === 25) guard = [shield(a - Math.PI / 2, Math.asin(.6)), shield(a + Math.PI / 2, Math.asin(.6))];
   if (id === 31) guard = [shield(0, Math.PI)];
-  return { x, y, id, u, v, beats, radius: Math.ceil(radius), guard };
+  return { x, y, id, u, v, beats, radius: Math.ceil(radius),
+    guard: firstStretch ? undefined : guard, firstStretch };
 }
 
 export function containsPart(part, x, y) {

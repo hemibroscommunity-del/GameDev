@@ -43,6 +43,7 @@ import { dayPhase, lightingAt, windAt, zoneHasSky } from '@/game/timeOfDay.js';
 import { isWheelTrialZone } from '@/game/worldTrial.js';          /* v2.3.3000: the Wheel's air by its lands */
 import { wheelHere, wheelGroundAt } from '@/game/wheelTrial.js';
 import { fxTex, SOFTBOX_EDGE } from './worldFxTextures.js';
+import { airOf, MOTE_STYLE, dressMote, driftMote, stillWeather } from './landAir.js';
 import { ZONES } from '@/data/zones.js';
 /* v2.3.7199: groundColors.js (45.5 KB of non-Wheel zone RGB tables) is loaded
    lazily on demand when groundColorAt() is called in a non-Wheel zone. */
@@ -58,25 +59,6 @@ const rgbHex = (r, g, b) => ((Math.max(0, Math.min(255, Math.round(r * 255))) <<
   | (Math.max(0, Math.min(255, Math.round(g * 255))) << 8)
   | Math.max(0, Math.min(255, Math.round(b * 255))));
 
-/* ── per-zone character ──
-   `dust`: the colour your feet kick up (null = no prints; frost has its own
-   snow prints, and the water caves are wet).  `motes`: what hangs in the air.
-   `fireflies`: whether the night has them. */
-const ZONE_AIR = Object.create(null);
-ZONE_AIR.town      = { dust: 0xd8c7a0, motes: 'pollen', fireflies: true };
-ZONE_AIR.meadow    = { dust: 0xcdb98a, motes: 'pollen', fireflies: true };
-ZONE_AIR.farm_home = { dust: 0xc9a878, motes: 'pollen', fireflies: true };
-ZONE_AIR.verdant   = { dust: 0xc4b488, motes: 'pollen', fireflies: true };
-ZONE_AIR.mist      = { dust: 0xa6b388, motes: 'spores', fireflies: true };
-ZONE_AIR.ember     = { dust: 0x8c817a, motes: 'embers' };
-ZONE_AIR.sky       = { dust: 0xe6cf9c, motes: 'sand' };
-ZONE_AIR.radiant   = { dust: 0xeee3c4, motes: 'glints' };
-ZONE_AIR.frost     = { dust: null,     motes: 'snow' };
-ZONE_AIR.thunder   = { dust: 0xaea89e };
-ZONE_AIR.hollows   = { dust: 0xb6ab9c };
-ZONE_AIR.shadow    = { dust: 0x8a8196 };
-ZONE_AIR.worldview = { dust: 0xcdb98a };   /* v2.3.2825: the overworld had no dust at all */
-const airOf = (z) => (z && Object.prototype.hasOwnProperty.call(ZONE_AIR, z) ? ZONE_AIR[z] : null);
 /* ═══ v2.3.3000: THE WHEEL'S AIR IS ITS LANDS' ═══
    Owner: "I liked the old shadows (and any other visual effect enhancements?)
    of the old map put that on this wheel world too".  Each old zone had its
@@ -87,14 +69,12 @@ const airOf = (z) => (z && Object.prototype.hasOwnProperty.call(ZONE_AIR, z) ? Z
    ids), so the air is read off the land under you: the commons is the
    meadow, the town is town's, the water caves stay wet (no dust).  The
    motes and the dust change as you cross into another land. */
-const WHEEL_AIR_OF = Object.assign(Object.create(null), { commons: 'meadow' });
 function airHere(S) {
   const z = S && S.currentZone;
   if (!isWheelTrialZone(z)) return airOf(z);
   const P = S.player;
   const here = P ? wheelHere(P.x, P.y) : null;
-  const r = (here && here.region) || 'commons';
-  return airOf(WHEEL_AIR_OF[r] || r);
+  return airOf(here?.region || 'commons');
 }
 /* ...and the dust is the colour of the swatch under the foot (the worker's
    catalog carries each one's plan colour), -1 on water, null when the piece
@@ -148,15 +128,6 @@ const PROP_LIGHT_TINT = { flame: 0xffa65a, lamp: 0xffd27a, window: 0xffd890 };
 /* v2.3.6970 (card LIT, PR 11): the Flame Fields' own glow at night (_renderLightMap), `?litfx=0` none */
 const EMBER_NIGHT = !sw('litfx');
 const EMBER_NIGHT_TINT = 0xff9a5c;
-
-const MOTE_STYLE = {
-  pollen: { n: 16, tint: 0xfff4c8, size: [2.2, 3.6], alpha: [0.25, 0.6], drift: 0.55, rise: -3, add: false },
-  spores: { n: 16, tint: 0xc8f08c, size: [2.4, 4.0], alpha: [0.25, 0.55], drift: 0.35, rise: -6, add: false },
-  embers: { n: 18, tint: 0xff8a3a, size: [2.0, 3.4], alpha: [0.45, 0.9], drift: 0.45, rise: -22, add: true },
-  sand:   { n: 22, tint: 0xf2dcae, size: [1.6, 2.6], alpha: [0.25, 0.5], drift: 2.2, rise: 0, add: false },
-  glints: { n: 14, tint: 0xffffff, size: [2.0, 3.2], alpha: [0.2, 0.7], drift: 0.3, rise: -4, add: true },
-  snow:   { n: 22, tint: 0xffffff, size: [2.2, 4.2], alpha: [0.45, 0.85], drift: 0.6, rise: 16, add: false },
-};
 
 /* Dust prints: a print every STEP px of travel, alternating feet. */
 const STEP = 17;
@@ -298,6 +269,7 @@ export class WorldFx {
     /* air */
     this._motes = [];
     this._moteKind = null;
+    this._haze = 0;
 
     /* dust */
     this._prints = []; this._printI = 0;
@@ -399,7 +371,7 @@ export class WorldFx {
     const wind = windAt(now);
     /* QA: the harness turns the drifting air off so pixel tests do not depend
        on where a cloud or a mote happened to be (tools/qa/mp/harness.mjs). */
-    this._calm = typeof window !== 'undefined' && window.__btAmbienceOff === true;
+    this._calm = stillWeather() || (typeof window !== 'undefined' && window.__btAmbienceOff === true);
     try { this._updateSky(S, cam, now, dt, wind); } catch (e) { this._err('sky', e); }
     try { this._updateAir(S, cam, now, dt, wind); } catch (e) { this._err('air', e); }
     try { this._updateDust(S, now, dt, wind); } catch (e) { this._err('dust', e); }
@@ -472,11 +444,16 @@ export class WorldFx {
       c.alpha = 0.5 * dayK;
       c.visible = true;
     }
-    /* dawn fog: low white drifts, only in the green zones */
+    /* v2.3.7466: a thin bank of sea spray or marsh mist uses the same
+       three wisps as dawn fog. Ease it out across the land boundary. */
     const ph = glow.phase;
-    const fogK = (sky && air && air.fireflies && !this._calm)
+    if (air?.haze) this._hazeTint = air.haze;
+    const wanted = air?.haze ? 0.47 : 0;
+    this._haze = sky && !this._calm ? this._haze + (wanted - this._haze) * dt * 0.75 : 0;
+    const dawn = (sky && air && air.fireflies && !this._calm)
       ? (ph < 0.14 ? (ph < 0.04 ? 1 : 1 - (ph - 0.04) / 0.10) : (ph > 0.96 ? (ph - 0.96) / 0.04 : 0))
       : 0;
+    const fogK = Math.max(this._haze, dawn);
     for (let i = 0; i < this._fog.length; i++) {
       const f = this._fog[i];
       if (fogK < 0.02 || !fxTex('cloud' + ((i + 1) % 3))) { f.visible = false; continue; }
@@ -487,7 +464,7 @@ export class WorldFx {
       f.x = bx + (((f._ox * W + i * W / 3) - (cx % W) + 2 * W) % W);
       f.y = by + (((f._oy * H + i * H / 3) - (cy % H) + 2 * H) % H);
       f.width = viewW * 1.1; f.height = viewW * 0.45;
-      f.tint = 0xe8eef4;
+      f.tint = this._haze > 0.02 ? this._hazeTint : 0xe8eef4;
       f.alpha = 0.22 * fogK;
       f.visible = true;
     }
@@ -747,10 +724,8 @@ export class WorldFx {
     let kind = air && air.motes ? air.motes : null;
     /* at night the green zones trade pollen for fireflies */
     if (night && air && air.fireflies) kind = 'fireflies';
-    if (!this.airLayer || !fxTex('mote') || this._calm) kind = null;
-    const style = kind === 'fireflies'
-      ? { n: 14, tint: 0xe6ff9a, size: [2.6, 3.6], alpha: [0.0, 1.0], drift: 0.15, rise: 0, add: true, firefly: true }
-      : (kind ? MOTE_STYLE[kind] : null);
+    if (!this.airLayer || !fxTex('mote') || this._calm || S._inDungeon) kind = null;
+    const style = kind ? MOTE_STYLE[kind] : null;
     const { cx, cy, viewW, viewH } = cam;
     const n = style ? style.n : 0;
     if (kind !== this._moteKind) {
@@ -776,22 +751,13 @@ export class WorldFx {
         m._ph = Math.random() * Math.PI * 2;
         m._sz = rand(style.size[0], style.size[1]);
         m._sp = 0.6 + Math.random() * 0.8;
-        m.tint = style.tint;
-        m.blendMode = style.add ? 'add' : 'normal';
-        m._firefly = !!style.firefly;
+        m.texture = fxTex(dressMote(m, style, i)) || fxTex('mote');
       }
-      /* drift with the wind, bob on its own phase */
-      m.x += (wind.x * style.drift * m._sp + Math.sin(now / 900 + m._ph) * 6) * dt;
-      m.y += (wind.y * style.drift * m._sp + style.rise * m._sp + Math.cos(now / 1100 + m._ph) * 4) * dt;
+      driftMote(m, style, now, dt, wind, L.lamp);
       /* wrap round the view with a margin, so the field never empties */
-      const mx = 40;
+      const mx = m._stamp === 'gust' ? 56 : 40;
       if (m.x < cx - mx) m.x += viewW + mx * 2; else if (m.x > cx + viewW + mx) m.x -= viewW + mx * 2;
       if (m.y < cy - mx) m.y += viewH + mx * 2; else if (m.y > cy + viewH + mx) m.y -= viewH + mx * 2;
-      const tw = 0.5 + 0.5 * Math.sin(now / (style.firefly ? 520 : 1400) * m._sp + m._ph);
-      m.alpha = style.alpha[0] + (style.alpha[1] - style.alpha[0]) * (style.firefly ? tw * tw : tw);
-      if (style.firefly) m.alpha *= Math.min(1, (L.lamp - 0.4) / 0.3);
-      /* a firefly is a soft ball of light with the bug at its heart */
-      m.width = m.height = m._sz * (style.firefly ? 4.2 : 1.4);
       m.visible = true;
     }
     /* ═══ v2.3.2717: THE FIREFLY IN THE LIGHT ═══

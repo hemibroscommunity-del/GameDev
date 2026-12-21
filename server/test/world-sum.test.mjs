@@ -466,6 +466,17 @@ let PLAYED = null;
     for (const pc of pieces) A.armorStash = [...(A.armorStash || []), { ...pc }];
     await send(room, ws.a, 'stats_update', { armorRef: pieces[0].gid });
     await send(room, ws.a, 'stats_update', { armorRef: pieces[1].gid });
+    // v2.3.7472: play a real exchange at capacity. Make the one
+    // remaining spare a full bag for the duration of the swap.
+    const { gearStashCap, setGearStashCap } = await import('../src/gearstash.js');
+    const limit = gearStashCap();
+    try {
+      setGearStashCap(A.armorStash.length);
+      await send(room, ws.a, 'stats_update', { armorRef: pieces[0].gid });
+      check('1. full bag keeps both torsos through a swap', A.armor?.gid === pieces[0].gid &&
+        A.armorStash.some(g => g.gid === pieces[1].gid));
+      await send(room, ws.a, 'stats_update', { armorRef: pieces[1].gid });
+    } finally { setGearStashCap(limit); }
     const wore = A.armor && A.armor.gid;
     await send(room, ws.a, 'unequip_request', { slot: 'armor' });
     check('1. A put on one torso, then the other, then took it off', wore === pieces[1].gid && !(A.armor && A.armor.gid), { wore, now: A.armor });

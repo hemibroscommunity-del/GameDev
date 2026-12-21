@@ -1,4 +1,5 @@
 import React from 'react';
+import { benchStock, benchTiers } from '@/data/benchStock.js';
 import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import { LIFE_SKILL_XP, WEAPON_STASH_MAX, WOODWORKING_TIERS, getGearStatReq, getEquipReqLabel, STAT_LABELS } from '@/data/index.js';
 import { thumbFor } from '@/ui/mobile/dash/InventoryPanel.jsx';
@@ -174,9 +175,8 @@ export function WoodworkPanel({ rpgState, stateRef }) {
 function CraftTab({ S, R, inv, coins, lvl, ask, busy, type }) {
   const tg = !!(S._serverCaps && S._serverCaps.tourgear);
   const keys = Object.keys(WOODWORKING_TIERS);
-  let shown = keys.filter((k) => WOODWORKING_TIERS[k].minLvl <= lvl);
-  const next = keys.find((k) => WOODWORKING_TIERS[k].minLvl > lvl);
-  if (next) shown = shown.concat([next]);
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const shown = benchTiers(full, keys, lvl, k => WOODWORKING_TIERS[k].minLvl);
   const slot = SLOT_OF[type];
   const cur = R[slot] || null;
   const stashFull = !!cur && (R.weaponStash || []).length >= WEAPON_STASH_MAX;
@@ -194,8 +194,8 @@ function CraftTab({ S, R, inv, coins, lvl, ask, busy, type }) {
       {shown.map((key) => {
         const wt = WOODWORKING_TIERS[key];
         const hw = tg && wt.hardened ? wt.hardened : null;
-        const resKey = hw || ('wood_' + wt.wood);
         const resNeed = hw ? wt.hardenedCost : wt.woodCost;
+        const { resKey, order } = benchStock(full, inv, wt, hw || ('wood_' + wt.wood), resNeed);
         const have = Math.floor(inv[resKey] || 0);
         let req = getGearStatReq(type, keys.indexOf(key), R);
         if (tg) {
@@ -213,7 +213,7 @@ function CraftTab({ S, R, inv, coins, lvl, ask, busy, type }) {
           <Row key={key} data-ww-row={key} icon={icon} title={name}
             badge={wt.slots > 1 ? wt.slots + '◆' : null}
             action={<Btn on={ok && !busy} primary data-ww-go={key} onClick={() => ask('craft-' + key, {
-              type: 'forge_weapon', payload: { weaponType: type, tierKey: key, isWoodwork: true },
+              type: 'forge_weapon', payload: { weaponType: type, tierKey: key, isWoodwork: true, ...order },
             }, {
               kind: 'craft',
               sig: () => { const w = S.rpg && S.rpg[slot]; return w ? w.gearBase + ':' + w.type + ':' + (S.rpg.weaponStash || []).length : ''; },
@@ -222,6 +222,7 @@ function CraftTab({ S, R, inv, coins, lvl, ask, busy, type }) {
             {!skillOk && <Lock>{sayPieces(SAY, 'woodwork.needSkill', { lvl: wt.minLvl })}</Lock>}
             {skillOk && !meets && <Lock>{req.prog3 ? req.label : (STAT_LABELS[req.stat] || req.stat)} {req.value}</Lock>}
             <Cost icon={thumbFor(resKey)} have={have} need={resNeed} />
+            {order.material && <Chip>{sayWords(SAY, 'woodwork.mapleWood')}</Chip>}
             <Cost icon={COIN} have={coins} need={wt.goldCost} />
             <span data-ww-xp={xp} style={{ display: 'contents' }}><Chip icon={XP} color="#9FD3F0">+{xp}</Chip></span>
           </Row>

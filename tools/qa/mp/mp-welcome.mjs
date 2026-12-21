@@ -24,9 +24,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       .flatMap(el => el.getAnimations({ subtree: true }).map(a => [a.animationName, a.effect.getTiming().duration])));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const loop = await tracks();
-    rec.ok('four looks share a seamless period with the blade, armor and lights',
-      loop.filter(([name]) => /Look$/.test(name)).length === 4 &&
-      loop.some(([name]) => name === 'btRealmSteel') && loop.every(([, ms]) => 16000 % ms === 0), loop);
+    rec.ok('twelve combinations align face, sword and glow in a one-minute loop',
+      loop.filter(([name]) => /Look$/.test(name)).length === 12 && loop.some(([name]) => name === 'btRealmSkin') &&
+      loop.some(([name]) => name === 'btRealmSteel') && loop.every(([, ms]) => 60000 % ms === 0), loop);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     rec.ok('reduced motion leaves both doors usable without a moving layer',
       !(await tracks()).length && await tut('login-key').isEnabled() && await tut('login-create').isEnabled());

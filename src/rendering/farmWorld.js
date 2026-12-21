@@ -45,7 +45,8 @@
  * letting go of its copy never takes the farm's.  docs/specs/farm-walk.md.
  */
 import { Sprite, Assets, Container, Graphics, Text, Texture } from 'pixi.js';
-import { FARM_THINGS, FARM_BEDS, FARM_CROP_FOOT_DY, farmBlockers } from '../data/farmLayout.js';
+import { farmCottage } from './farmCottage.js';
+import { FARM_HOUSE, FARM_THINGS, FARM_BEDS, FARM_CROP_FOOT_DY, farmBlockers } from '../data/farmLayout.js';
 import { FARM_ART } from '../data/farmArt.js';
 import { farmArtUrl } from '../data/farmArtUrl.js';
 import { setZoneBlockerHook } from '../data/worldProps.js';
@@ -226,6 +227,7 @@ export class FarmWorld {
 
   _build() {
     if (this._built) return;
+    if (!this.cottage) this.cottage = this.layers.entities.addChild(farmCottage(FARM_HOUSE));
     let missing = 0;
     for (const t of FARM_THINGS) {
       if (this.things.some((s) => s._farmThing === t)) continue;
@@ -242,6 +244,7 @@ export class FarmWorld {
         const da = tx.defaultAnchor;
         sp.anchor.set(da ? da.x : 0.5, da ? da.y : 1);
       }
+      if (t.scale) sp.scale.set(t.scale);
       if (t.flip) sp.scale.x = -sp.scale.x;
       sp._vShade = SHADE.prop;
       sp.x = t.x; sp.y = t.y;
@@ -551,6 +554,8 @@ export class FarmWorld {
   destroy() {
     if (_live === this) _live = null;
     if (this._offHook) { try { this._offHook(); } catch (e) { /* gone */ } this._offHook = null; }
+    this.cottage?.destroy();
+    this.cottage = null;
     for (const s of this.things) { try { s.destroy(); } catch (e) { /* gone */ } }
     this.things = [];
     for (const B of this.beds) {

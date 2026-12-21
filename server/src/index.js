@@ -1750,6 +1750,8 @@ export class GameRoom {
          null = the full loop (another zone, a handful of players, the kill
          switch, a position that is not a plain number) */
       const _aggroCells = zoneId === WHEEL_ZONE ? this._aggroGridOf(playersInZone) : null;
+      const fieldMoves = zoneId === WHEEL_ZONE && this._monsterMovesOn() &&
+        this._moveKindOn('monstercombo') && this._moveKindOn('fieldmoves');
       /* v2.3.3299: and which of them rest this tick -- no player near and
          nothing in flight (wheelzone.js WHEEL.REST_CELL); the rest are the
          ones swept apart below */
@@ -2032,7 +2034,11 @@ export class GameRoom {
         /* v2.3.2790: a far monster notices you as far off as it LOOKS (x _dk).
            The 1200 sticky bump is not scaled: it means "whoever shot me,
            from anywhere on screen", and anywhere on screen is still that. */
-        const effAggroRange = stickyAggroActive ? 1200 : _archAggro * _dk;
+        // v2.3.7464: the 120 px default hid most of a field creature's
+        // range, especially on a vertical approach. Keep the meadow gentle.
+        const fieldLand = fieldMoves && !!m.home && !m.boss && m.arch !== 'swarm' && !(m.home === 'verdant' && !m.tier);
+        const reach = fieldLand ? Math.max(_archAggro, 210) : _archAggro;
+        const effAggroRange = stickyAggroActive ? 1200 : reach * _dk;
         /* v2.3.3201: in the Wheel, the cells near the monster answer instead
            of every player in it -- the same player (aggrogrid.js); -2 is "the
            grid cannot answer", and the full loop does */
@@ -2141,6 +2147,11 @@ export class GameRoom {
           }
         }
         if (nearest && nearestDist < effAggroRange) {
+          // The first Frost quest teaches the snowball and burrow. Keep
+          // their approach and cadence until it is handed in. Opening with
+          // a rooted cast here put beginning sword users at a disadvantage.
+          const fieldActor = fieldLand && (m.home !== 'frost' || m.tier >= 2 ||
+            this.playerState[nearest.id]?._quests?.tut_2 === 'turnedIn');
           m.targetId = nearest.id;
           const dxA = nearest.x - m.x;
           const dyA = nearest.y - m.y;
@@ -2165,6 +2176,13 @@ export class GameRoom {
                  monster that loses aggro or wanders keeps its ground rather
                  than gliding, and the debt is dropped on aggro loss below. */
               let step = m.spd * ccMoveMult * _dk;   /* v2.3.2790: slower where it is drawn smaller */
+              // Close the gap while the long attack cools. Ease back to
+              // walking speed at melee range. A hit still repays the same
+              // knockback and a slow still scales the entire step.
+              if (fieldActor && dist > 80 && m.arch !== 'snowman' && m.home !== 'verdant') {
+                const close = Math.max(1.1, m.spd * 1.35);
+                step += (close - m.spd) * Math.min(1, (dist - 80) / 55) * ccMoveMult * _dk;
+              }
               if (m._kbDebt > 0) {
                 const repay = Math.min(m._kbDebt, this.KB_RECOVER_PX_PER_TICK * _dk) * ccMoveMult;
                 step += repay;
@@ -2182,6 +2200,14 @@ export class GameRoom {
               this._markMonsterDirty(zoneId, m.id);
             }
           }
+
+          // One decision per tick. A ranged basic used to take the
+          // cooldown first, so a snowball could suppress every volley
+          // and a slime orb every signature for the entire fight.
+          if (ccMoveMult > 0 && this._startBurrow(zoneId, m, nearest.id, now)) continue;
+          if (ccMoveMult > 0 && fieldActor && !m._projImpactAt &&
+              (this._maybeStartFieldCombo(zoneId, m, nearest, now) ||
+               this._maybeStartMove(zoneId, m, nearest, now))) continue;
 
           /* ═══ v2.3.1640: RANGED ATTACK (the snowman's snowball) ═══
              Owner: "the snow men are way too passive ... might be good to
@@ -2210,7 +2236,7 @@ export class GameRoom {
           if (_rangedCfg
               && !m._projImpactAt                      /* one ball in the air at a time */
               && attackDist > Math.max(_atkRange, _rangedCfg.minRange)
-              && attackDist <= _rangedCfg.range
+              && (fieldActor ? nearestDist : attackDist) <= _rangedCfg.range
               && now > m.atkCd
               && ccMoveMult > 0                        /* frozen/rooted can't throw either */
               /* v2.3.1686: the `!nearest.blocking` term that used to sit here
@@ -2235,16 +2261,6 @@ export class GameRoom {
                _resolveBasicWindup — travelMs remains the dodge window, this
                just puts a tell in front of it. */
             this._startBasicWindup(zoneId, m, nearest.id, now, 'throw', this._monsterSwingCd(m, _rangedCfg.cd));   /* v2.3.4011: ...and throws faster */
-          }
-
-          /* v2.3.2221: START the snow-pile burrow — ABOVE the telegraph kits
-             and the basic swing, because it is the move that replaces them.
-             Needs a live target for the same reason a cast does (he has to
-             have somewhere to grind toward), which is why the start lives
-             here in the aggro branch while the resolve runs unconditionally
-             above.  Gated on ccMoveMult with everything else: a frozen
-             snowman cannot dig either. */
-          if (ccMoveMult > 0 && this._startBurrow(zoneId, m, nearest.id, now)) {
             continue;
           }
 
@@ -2256,11 +2272,8 @@ export class GameRoom {
              branch); only starting one needs a live target.
              Gated on ccMoveMult like the swing below: a frozen or rooted
              monster cannot begin a cast either (v2.3.1139's rule). */
-          /* v2.3.4011: START a move of its tier (monstermoves.js), ABOVE the
-             kits for the reason the kits sit above the swing: one special at
-             a time, never two on one tick.  Tier 1 has none. */
-          if (ccMoveMult > 0 && (this._maybeStartFieldCombo(zoneId, m, nearest, now) ||
-              this._maybeStartMove(zoneId, m, nearest, now))) {
+          // Other zones and the rollback keep the former family priority.
+          if (ccMoveMult > 0 && !fieldActor && this._maybeStartMove(zoneId, m, nearest, now)) {
             continue;
           }
 

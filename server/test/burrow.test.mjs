@@ -51,6 +51,8 @@ ps.x = snowman.x - 120; ps.y = snowman.y; ps._zoneEntryGraceUntil = 0;
 
 /* Put him next to the player and drop him to half health so the move arms. */
 function arm(distance) {
+  // A full-health control can now have a first-stretch cast in flight.
+  room._clearMonsterMove(snowman);
   snowman.alive = true;
   snowman.hp = Math.floor(snowman.maxHp * BURROW.HP_FRAC);
   snowman.x = ps.x + (distance === undefined ? 120 : distance);
@@ -520,13 +522,15 @@ const burstPhases = () => room.eventBuffer
   room.eventBuffer.length = 0;
   for (let i = 0; i < 10; i++) room._tickMonsters();
   check('daze: while dazed he neither moves nor starts a swing, right beside the player',
-    snowman.x === x0 && snowman.y === y0 && !snowman._bwUntil && attacks().length === 0,
+    snowman.x === x0 && snowman.y === y0 && !snowman._bwUntil && !snowman._mvPhase && attacks().length === 0,
     { moved: [snowman.x - x0, snowman.y - y0], bwUntil: snowman._bwUntil, attacks: attacks().length });
   /* ...and the daze is not permanent: when it lapses he fights again. */
   snowman._stunUntil = Date.now() - 1; snowman.atkCd = 0;
   for (let i = 0; i < 5; i++) room._tickMonsters();
-  check('daze: when it ends he fights again', !!snowman._bwUntil || attacks().length > 0,
-    { bwUntil: snowman._bwUntil, attacks: attacks().length });
+  const warning = snowman._mvPhase === 'windup' && room.eventBuffer.some(e =>
+    e.type === 'monster_ability' && e.payload.monsterId === snowman.id && e.payload.phase === 'telegraph');
+  check('daze: when it ends he fights again', warning || !!snowman._bwUntil || attacks().length > 0,
+    { warning, bwUntil: snowman._bwUntil, attacks: attacks().length });
 
   /* CONTROL: the same touch with the shield facing AWAY.  No bonk, and the
      touch hurts as it always has -- "shield up" means facing it, the same as

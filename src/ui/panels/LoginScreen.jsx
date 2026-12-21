@@ -188,8 +188,8 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
       <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
         <div className="bt-login-title">
           <span className="bt-login-brand">{say(SAY, 'loginScreen.brand')}</span>
-          <img className="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453"
-            alt={say(SAY, 'loginScreen.logoAlt')} draggable={false} />
+          <span className="bt-login-wordmark"><img className="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453"
+            alt={say(SAY, 'loginScreen.logoAlt')} draggable={false} /></span>
           <span className="bt-login-genre">{say(SAY, 'loginScreen.genre')}</span>
         </div>
         <div className="bt-login-actions">

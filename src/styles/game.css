@@ -6956,6 +6956,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   padding:clamp(4px,2dvh,24px) 0 0;
 }
 .bt-login-title{position:relative;flex:none}
+.bt-login-wordmark{position:relative;display:block;margin:auto;width:fit-content}
 .bt-login-brand{
   display:block;font:700 clamp(10px,1.5dvh,15px)/1.25 Georgia,"Times New Roman",serif;
   text-transform:uppercase;letter-spacing:.32em;padding-left:.32em;
@@ -7153,7 +7154,12 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
 }
 /* v2.3.7439. The light layer matches the painting's cover scale and
    position. Each spark, halo and glint moves independently, under the UI. */
-.bt-login-motes{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;container-type:size}
+.bt-login-motes{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+  container-type:size;background:inherit;transform-origin:54% 45%;
+  animation:btRealmApproach 30s ease-in-out infinite
+}
+@keyframes btRealmApproach{0%,100%{transform:scale(1)}50%{transform:scale(1.026)}}
 .bt-realms-fx{
   position:absolute;left:50%;top:66%;transform:translate(-50%,-66%);
   width:max(100cqw,50cqh);aspect-ratio:1/2;
@@ -7171,16 +7177,14 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
 @media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.bt-realms-fx{left:72%;transform:translate(-72%,-59%)}}
 .bt-realms-fx span{
   position:absolute;display:block;top:var(--sky);width:var(--orb);aspect-ratio:1;
-  translate:-50% -50%;border-radius:50%;animation:btRealmLight 8s ease-in-out infinite
+  translate:-50% -50%;border-radius:50%;animation:btRealmLight 10s ease-in-out infinite
 }
 .bt-realms-eclipse{
   left:var(--night);background:radial-gradient(circle,transparent 14%,#eddcff8c 20%,#b155ff69 26%,transparent 68%)
 }
 .bt-realms-fx .bt-realms-sun{
-  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-4s
+  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-5s
 }
-/* One sixteen-second cycle. All shorter accents divide it evenly. Colour
-   only the metal so skin, cape, highlights and the two realms stay intact. */
 .bt-realms-fx svg{position:absolute;inset:0;width:100%;height:100%;display:none;overflow:visible}
 .bt-realms-fx .bt-realms-phone{display:block}
 @media(min-aspect-ratio:4/5){
@@ -7191,29 +7195,51 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
   .bt-realms-fx .bt-realms-square{display:none}
   .bt-realms-fx .bt-realms-wide{display:block}
 }
+/* v2.3.7460. A minute, in twelve five-second portraits. Only the
+   two inks change hue, keeping the eyes, mouth and specular trim clear.
+   Each portrait fades down before the next brim reaches the brow. */
 .bt-realms-metal{mix-blend-mode:color}
-.bt-metal-ink{fill:currentColor;animation:btRealmSteel 16s ease-in-out infinite}
+.bt-realms-skin{mix-blend-mode:hard-light}
+.bt-metal-ink{opacity:.84;animation:btRealmSteel 60s ease-in-out var(--entry) infinite}
+.bt-skin-ink{animation:btRealmSkin 60s ease-in-out var(--entry) infinite}
+.bt-realm-portrait{opacity:0;animation:btRealmLook 60s ease-in-out calc(var(--entry) + var(--arrival)) infinite}
+
+@keyframes btRealmLook{0%,8.333%,100%{opacity:0}.86%,7.47%{opacity:1}}
 @keyframes btRealmSteel{
-  0%,4%,100%{color:#ffb537;opacity:0}
-  10%,19%{color:#ff4b0d;opacity:.82}
-  26%,36%{color:#37cfff;opacity:.89}
-  44%,62%{color:#993cff;opacity:.87}
-  72%,91%{color:#ffb512;opacity:.94}
+  0.9%,7.4%{fill:#ff510f}
+  9.23%,15.73%{fill:#65d6ff}
+  17.57%,24.07%{fill:#127de9}
+  25.9%,32.4%{fill:#9d84ff}
+  34.23%,40.73%{fill:#4fcd90}
+  42.57%,49.07%{fill:#cd9766}
+  50.9%,57.4%{fill:#a1e943}
+  59.23%,65.73%{fill:#89efdd}
+  67.57%,74.07%{fill:#902bfc}
+  75.9%,82.4%{fill:#ffbc23}
+  84.23%,90.73%{fill:#7334e4}
+  92.57%,99.07%{fill:#ffc32d}
+  0%,100%{fill:#ff8a1e}
 }
-.bt-realms-fx image{opacity:0;animation:16s ease-in-out infinite}
-.bt-realms-fx .bt-fire-look{animation-name:btFireLook}
-.bt-realms-fx .bt-frost-look{animation-name:btFrostLook}
-.bt-realms-fx .bt-dark-look{animation-name:btDarkLook}
-.bt-realms-fx .bt-light-look{animation-name:btLightLook}
-@keyframes btFireLook{4%,23%{opacity:0}9%,19%{opacity:1}}
-@keyframes btFrostLook{22%,40%{opacity:0}26%,36%{opacity:1}}
-@keyframes btDarkLook{39%,67%{opacity:0}44%,62%{opacity:1}}
-@keyframes btLightLook{66%,98%{opacity:0}72%,91%{opacity:1}}
+@keyframes btRealmSkin{
+  0.9%,7.4%{fill:#807f7d}
+  9.23%,15.73%{fill:#928982}
+  17.57%,24.07%{fill:#573f3a}
+  25.9%,32.4%{fill:#43322f}
+  34.23%,40.73%{fill:#867e7c}
+  42.57%,49.07%{fill:#786e62}
+  50.9%,57.4%{fill:#5a534e}
+  59.23%,65.73%{fill:#745f56}
+  67.57%,74.07%{fill:#493936}
+  75.9%,82.4%{fill:#978b84}
+  84.23%,90.73%{fill:#645458}
+  92.57%,99.07%{fill:#5a4440}
+  0%,100%{fill:#6d625f}
+}
 .bt-realm-stream path{
   fill:none;stroke-linecap:round;stroke-dasharray:13 87;stroke-width:3;
-  stroke:#fff9ce;animation:btWindThread 4s ease-in-out infinite
+  stroke:#fff9ce;animation:btWindThread 5s ease-in-out infinite
 }
-.bt-realm-stream .bt-blade-glow{stroke-width:6;stroke:#fff;stroke-dasharray:18 82;animation-delay:-2s}
+.bt-realm-stream .bt-blade-glow{stroke-width:6;stroke:#fff;stroke-dasharray:18 82;animation-delay:-2.5s}
 .bt-realm-stream .bt-dusk-stream{stroke:#f3ceff;animation-delay:-.4s}
 @keyframes btWindThread{
   0%{opacity:0;stroke-dashoffset:13}
@@ -7223,7 +7249,7 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
 .bt-realms-fx i{
   position:absolute;top:67%;left:35%;width:3px;height:3px;border-radius:50%;
   background:currentColor;color:#ffe9a3;box-shadow:0 0 6px 1px currentColor;opacity:0;
-  animation:btRealmSpark 8s ease-out infinite
+  animation:btRealmSpark 10s ease-out infinite
 }
 .bt-realms-fx i:nth-of-type(2){left:27%;top:57%;color:#cf95ff;animation-delay:-3s}
 .bt-realms-fx i:nth-of-type(3){left:61%;animation-delay:-5s}
@@ -7237,6 +7263,48 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
   22%{opacity:.9}54%{transform:translate(10px,-8dvh) scale(1.05);opacity:.58}
   100%{transform:translate(-7px,-18dvh) scale(.48)}
 }
+.bt-realm-stream .bt-ember-stream{stroke:#ffe89c;stroke-width:4;stroke-dasharray:7 21;animation-duration:6s}
+.bt-realm-stream .bt-foam-stream{stroke:#dbfeff;stroke-width:3.5;stroke-dasharray:11 29;animation-duration:6s;animation-delay:-3s}
+.bt-realm-stream .bt-cape-rim{stroke:#ffa7ff;animation-duration:10s;animation-delay:-5s}
+.bt-realm-stream .bt-cloud-line{stroke:#e7ddff24;stroke-width:2;animation-duration:15s;animation-delay:-6s}
+.bt-sky-coals circle{fill:#ffdf75;animation:btCoals 5s ease-out infinite}
+.bt-sky-spray circle{fill:#cbfaff;animation:btSpray 5s ease-in-out infinite}
+@keyframes btCoals{
+  0%{opacity:0;transform:translate(0,0)}
+  25%{opacity:1}65%{opacity:.52;transform:translate(-19px,-67px)}
+  100%{opacity:0;transform:translate(-8px,-125px)}
+}
+@keyframes btSpray{
+  0%{opacity:0;transform:translate(0,0)}
+  25%{opacity:.9}44%{transform:translate(24px,-36px)}
+  100%{opacity:0;transform:translate(67px,44px)}
+}
+.bt-realm-star{fill:#fffee3;animation:btStar 10s ease-in-out infinite}
+@keyframes btStar{
+  0%,50%,100%{opacity:0;transform:scale(.2) rotate(-12deg)}
+  25%{opacity:.86;transform:scale(1) rotate(12deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .bt-login-brand,.bt-login-genre{animation:btGoldAir 10s ease-in-out infinite}
+  .bt-login-title{animation:btTitleRise 15s ease-in-out infinite}
+  .bt-login-wordmark::after,.bt-login-btn::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:linear-gradient(107deg,transparent 40%,#fff9c478 49%,#fffee2bb 50%,transparent 59%) 104% 50%/260% 100% no-repeat;
+    animation:btGoldBand 15s ease-in-out infinite;
+    mask:center/contain no-repeat;mix-blend-mode:screen
+  }
+  /* The shimmer needs only the alpha. Keep it separate from the
+     preloaded title, which the browser fetches as an image. */
+  .bt-login-wordmark::after{mask-image:url('/ui/welcome/title/gold-mask.webp');animation-delay:-3s}
+  .bt-login-btn--key::after{mask-image:url('/ui/welcome/title/light.webp');animation-delay:-1s}
+  .bt-login-btn--new::after{mask-image:url('/ui/welcome/title/dark.webp');animation-delay:-.4s}
+}
+@keyframes btGoldBand{
+  0%{background-position:105% 50%;opacity:0}
+  12%{opacity:.58}28%,100%{background-position:-5% 50%;opacity:0}
+}
+@keyframes btTitleRise{50%{transform:translateY(-3px)}}
+@keyframes btGoldAir{50%{text-shadow:0 1px 4px #160d02,0 0 12px #ffd687be}}
 @media(prefers-reduced-motion:reduce){.bt-login-motes{display:none}}
 
 /* ═══ v2.3.1820: THE NPC MESSAGE WINDOW AND THE OFFER THAT FOLLOWS ═══
@@ -8551,48 +8619,36 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}
 html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
-/* v2.3.7244: the stick curves away from the edge over the bottom 100 of
-   262 art pixels. Back both ends under the painted rim, below the low
-   centre rail. The border box includes both grips at every width. */
-.bt-pad-shell{
-  background:linear-gradient(transparent 60%,#202326 60%,#0A1419) border-box;
+/* v2.3.7467: the tray's middle flat strip supplies the same top and
+   bottom bevel all the way across. The end caps meet the dashboard.
+   Only a full centre rail can raise the small extension on the right. */
+.bt-pad-shell,.bt-pad-ledge{
+  background:#242629;
+  border-image:var(--pad-leather) 24 125 24 610 fill / var(--rim) 0 var(--rim) 0 stretch;
 }
-/* v2.3.7244: extend the straight leather and steel rails to the left
-   edge. Use the housing's own top and bottom strips at the same scale
-   (860 x 262 art, 110 x 221 grip). Leave the circular stick well intact. */
-.bt-pad-grip{
-  position:absolute;left:0;bottom:0;pointer-events:none;
-  overflow:hidden;
-  background:var(--pad-leather) 38% bottom/781.82% 118.55% no-repeat;
-  -webkit-mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
-  mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
-  -webkit-mask-composite:source-in;
-  mask-composite:intersect;
+.bt-pad-shell::before,.bt-pad-shell::after,.bt-pad-ledge::after{
+  content:'';position:absolute;inset:0 auto 0 0;width:var(--rim);
+  background:linear-gradient(90deg,#262729,#54565a 50%,#34373a 76%,#111);
+  clip-path:polygon(0 0,100% var(--rim),100% calc(100% - var(--rim)),0 100%);
 }
-.bt-pad-grip::after{
-  content:'';position:absolute;inset:0 0 37.5%;
-  background:var(--pad-leather) 83% top/781.82% 241% no-repeat;
+.bt-pad-shell::after,.bt-pad-ledge::after{left:auto;right:0;transform:scaleX(-1)}
+.bt-pad-ledge{
+  position:absolute;right:0;pointer-events:none;
+  border-image-slice:24 125 36 610 fill;
+  border-image-width:var(--rim) 0 0 0;
+  clip-path:inset(0 round 17px 0 0 0);
+  z-index:1;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 4px),transparent);
+  mask-image:linear-gradient(#000 calc(100% - 4px),transparent);
 }
-.bt-pad-grip::before{
-  content:'';position:absolute;top:0;bottom:0;left:0;width:19%;z-index:1;
-  background:linear-gradient(90deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
-  clip-path:polygon(0 0,100% 9.5%,100% 89%,0 100%);
+.bt-pad-ledge::before{
+  content:'';position:absolute;inset:0 0 0 -1px;
+  border-radius:17px 0 0;box-shadow:inset 2px 1px 3px #17191b,inset 4px 2px 1px #989a9c,inset 7px 1px 2px #282a2e;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 8px),transparent);
+  mask-image:linear-gradient(#000 calc(100% - 8px),transparent);
 }
-/* A flat 74 px strip from the same 860 x 262 tray. Fade the join
-   before the old corner starts. Both rows share one continuous bevel. */
-.bt-pad-grip-right{
-  position:absolute;bottom:0;pointer-events:none;background:#202326;
-  -webkit-mask-image:linear-gradient(to right,transparent,black 18%);
-  mask-image:linear-gradient(to right,transparent,black 18%);
-}
-.bt-pad-grip-right::before{
-  content:'';position:absolute;inset:0;
-  border-image:var(--pad-leather) 21 141 21 645 fill / var(--rim) 0 var(--rim) 0 stretch;
-}
-.bt-pad-grip-right::after{
-  content:'';position:absolute;inset:0 0 0 auto;width:var(--rim);
-  background:linear-gradient(270deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
-  clip-path:polygon(100% 0,0 var(--rim),0 calc(100% - var(--rim)),100% 100%);
+.bt-pad-ledge::after{
+  clip-path:polygon(0 0,100% var(--rim),100% 100%,0 100%);
 }
 @media not (pointer:fine){
   html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}

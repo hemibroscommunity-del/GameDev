@@ -1,3 +1,5 @@
+import { useLayoutEffect } from 'react';
+
 /* ═══ v2.3.6642: THE RIGHT LOBE'S TIER, TOLD (card PAD part 6) ═══
  * Whirlwind and Shield Bash sit in a tier over the right lobe while either
  * shows (game/padSkin.js specialLayout).  Whether one shows is
@@ -23,3 +25,27 @@ export const padTierBus = {
   },
   subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
 };
+
+/* v2.3.7467. Mounted controls tell the tray exactly what's visible.
+   Nothing samples the DOM or reimplements an ability's visibility check.
+   A layout effect and an external store put the art and every hit target
+   in the same paint, even when a weapon or shield changes mid-fight. */
+let buttons = Object.create(null);
+const changes = new Set();
+export const padButtons = {
+  get() { return buttons; },
+  subscribe(f) { changes.add(f); return () => { changes.delete(f); }; },
+};
+export function usePadButtons(names) {
+  useLayoutEffect(() => {
+    if (!names) return;
+    const keys = names.split(',');
+    const update = (delta) => {
+      buttons = { ...buttons };
+      for (const k of keys) buttons[k] = (buttons[k] || 0) + delta;
+      changes.forEach(f => f());
+    };
+    update(1);
+    return () => update(-1);
+  }, [names]);
+}

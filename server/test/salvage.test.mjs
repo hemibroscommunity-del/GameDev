@@ -105,8 +105,9 @@ const bars = (k) => Math.floor(inv()[k] || 0);
      hardened wood, "It should mirror the cost of making armor"), two back:
      half, rounded down */
   check('salvage gives back half of what a piece takes, rounded down: two of five bars', SALVAGE.COST_BARS === 5 && SALVAGE.BARS === Math.floor(SALVAGE.COST_BARS / 2) && SALVAGE.BARS === 2);
-  check('the armour forge takes five bars for every torso and greaves (v2.3.3525)',
-    Object.values(ARMOR_FORGE.RECIPES).every((r) => r.bars === SALVAGE.COST_BARS), Object.values(ARMOR_FORGE.RECIPES).map((r) => r.bars));
+  check('the armour forge takes five bars for every salvageable metal, and no bars for the others',
+    Object.values(ARMOR_FORGE.RECIPES).every((r) => Object.hasOwn(SALVAGE.METALS, r.mat)
+      ? r.bars === SALVAGE.COST_BARS : !r.bar && !r.bars && r.oreCost > 0));
   const metals = Object.keys(SALVAGE.METALS);
   check('every metal salvage knows is one the smelter makes a bar of', metals.every((m) => Object.prototype.hasOwnProperty.call(SMELT.RECIPES, SALVAGE.METALS[m].bar)));
   check('...and its swords are forged from five of those bars (data.js BLACKSMITH_TIERS)',

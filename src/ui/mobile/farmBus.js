@@ -41,6 +41,8 @@ export const farmBus = {
   /* {beds, plots:[{s, crop?, plantedAt?, readyAt?, water?, feed?}]} or null
      before the first answer. */
   view: null,
+  // v2.3.7471: only farm_open and a workshop answer contain a room.
+  house: null,
   /* worker clock minus this phone's clock, ms. */
   offset: 0,
   /* v2.3.3134: today's order board (server farmorders.js) --
@@ -85,6 +87,9 @@ export const farmBus = {
     }
     /* v2.3.7004: a town act's answer carries your own plots, all of them */
     if (Array.isArray(payload.spots)) this._townMine(payload);
+    const h = payload.house;
+    if (Array.isArray(h?.slots) && Array.isArray(h.designs) && Array.isArray(h.timber)) this.house = h;
+    else if (payload.err === 'off' || payload.err === 'newer' || this.pending?.op === 'open') this.house = null;
     /* v2.3.3134: the board rides farm_open's answer (null with it switched
        off) and every delivery's; a bed action's answer has no `orders` key
        and leaves it be. */
@@ -119,6 +124,11 @@ export const farmBus = {
   actTown(S, op, spots, crop) {
     const payload = crop ? { op, spots, crop } : { op, spots };
     return this._out(S, op, () => act('farm_act', payload));   /* through the action door (actions.js) */
+  },
+  furnish(S, piece, slot, wood) {
+    if (!S?._serverCaps?.farm || !(S._serverCaps.furnish >= 1)) return false;
+    const payload = wood ? { op: 'furnish', piece, slot, wood } : { op: 'arrange', piece, slot };
+    return this._out(S, payload.op, () => act('farm_act', payload));
   },
   buy(S, item, count) {
     return this._out(S, 'buy', () => act('farm_buy', { item, count }));   /* v2.3.5191: through the action door (actions.js) */
@@ -261,7 +271,7 @@ export const farmBus = {
 
   /* A new session (a re-login as someone else) starts with no farm. */
   reset() {
-    this.view = null; this.offset = 0; this.pending = null; this.last = null; this.orders = null; this.ordersSeen = false;
+    this.view = null; this.house = null; this.offset = 0; this.pending = null; this.last = null; this.orders = null; this.ordersSeen = false;
     this.town = { long: 0, cells: new Map(), rev: this.town.rev + 1, stale: true, askedAt: 0, looks: 0, err: null };   /* v2.3.7004 */
     this.rev += 1;
     emit();

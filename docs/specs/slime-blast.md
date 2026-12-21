@@ -9,6 +9,28 @@ The owner, 2026-10-27:
 
 ## What a player sees
 
+### One swell and one blast (v2.3.7463)
+
+At zero health the blue slime swells for **1.6 seconds**. It holds its
+largest pose until the server fires the burst. The surface splits at that
+size and the droplets disperse over **400 ms**. The painted death strip and
+the older slime death both stay off for that kill. The giant slime's smaller
+split animation, the server's 110 px damage radius for a blue slime, the
+shockwave, the shove and the loot rules are unchanged.
+
+`node tools/art/slime-rupture.mjs` builds the indexed sheet and its lighting
+map together. Seven pressure poses and nine spray frames use 256 px square
+cells. The sheet loads and unloads with the other slime strips. The renderer
+reuses the living monster's sprite. A mid-fuse snapshot resumes at the same
+point as the ground warning. An already dead monster that arrives without
+a display stays gone.
+
+`server/test/slime-rupture.test.mjs` checks the baked files, all 16 poses,
+delayed execution, repeated snapshots, missing textures and respawn.
+`server/test/slime-unload.test.mjs` checks release and reload of the strip.
+
+### Blast aftermath
+
 When a blue slime goes off (its death burst), or the Goo Grotto's giant slime
 splits:
 
