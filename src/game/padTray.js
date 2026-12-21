@@ -40,7 +40,12 @@ export function padTray(base, visible, shown) {
       const size = large ? main : small;
       const x = centre(first + i);
       const face = size - (key === 'attack' ? 2 : large || key === 'special' ? 4 : 5);
-      put(key === 'jump' ? 'big' : key, x, y, size, face);
+      // v2.3.6652. Leave room for Equip even with a charge above the
+      // bow or the staff folded up. Preserve every target's full size.
+      const weapon = key === 'w1' || key === 'w2' || key === 'w3';
+      const inset = !wide && (weapon || key === (compact ? 'skate' : 'charge'));
+      const dy = inset ? (y === bottom ? -2 : 2) : 0;
+      put(key === 'jump' ? 'big' : key, x, y + dy, size, inset ? face - 3 : face);
       if (y > h && !ledge) ledge = { left: Math.floor(x - size / 2 - 9), rise: size + 2 };
     });
   };

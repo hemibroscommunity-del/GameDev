@@ -10,7 +10,11 @@ import { weaponWell } from '@/game/padSkin.js';
 import { usePadButtons } from './padTier.js';
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
 
-/* ═══ v2.3.4130: THE WEAPON PILL, CENTRED AT THE FOOT OF THE WORLD ═══
+/* v2.3.6652. Touch keeps all three choices in the Equip tray. Missing
+ * weapons are dim and disabled, and bare hands are labelled Fists. The
+ * floating pill below still gives keyboard hints and refusal messages.
+ *
+ * ═══ v2.3.4130: THE WEAPON PILL, CENTRED AT THE FOOT OF THE WORLD ═══
  *
  * The owner, 2026-11-03, sending a picture of it: "I uploaded ... different
  * pill shape weapon swap type bar.  Put it centered bottom of screen area."
@@ -92,9 +96,9 @@ export function weaponPillView(R) {
     return {
       slot: s,
       on: s === slot,
+      fists: s === 'melee' && !w,
       owned: has,
-      /* melee is always owned: empty, it is fists (weaponSlots.js), drawn as
-         the sword's picture all the same -- the well is where a sword goes */
+      /* The floating pill keeps its original art. */
       src: has ? WPN_PILL_ICONS[s][s === slot ? 'on' : 'off'] : null,
       name: w ? weaponDisplayName(w) : (s === 'melee' ? 'Fists' : null),
     };
@@ -104,7 +108,7 @@ export function weaponPillView(R) {
     owned: owned,
     wells: wells,
     canSwap: nextWeaponSlot(R) !== (R.activeSlot || 'melee'),
-    key: slot + '|' + owned.join(','),
+    key: slot + '|' + owned.join(',') + '|' + wells.map(x => x.name).join('|'),
   };
 }
 
@@ -141,9 +145,7 @@ export function WeaponPill(props) {
   var isLandscape = !!props.isLandscape;
   var _v = React.useState(null);
   var view = _v[0], setView = _v[1];
-  /* A missing weapon has no slot on the touch tray. The desktop pill
-     still has all three slots and their keyboard hints. */
-  usePadButtons(view && view.owned.map(slot => 'w' + (WPILL_ORDER.indexOf(slot) + 1)).join(','));
+  usePadButtons(view && 'w1,w2,w3');
   /* { slot, n }: n re-keys the empty well so its shake restarts */
   var _n = React.useState(null);
   var nope = _n[0], setNope = _n[1];
@@ -197,14 +199,17 @@ export function WeaponPill(props) {
 
   if (!view) return null;
 
+  var P = padNow(isLandscape);
   var act = function (slot) {
     var S = stateRef && stateRef.current;
     if (!S || !S.rpg) return;
+    var R = S.rpg;
+    var available = ownedWeaponSlots(R).includes(slot);
+    if (P && !available) return;   /* equipment may change between press and lift */
     qa.taps++;
     qa.last = slot;
-    var R = S.rpg;
     var cur = R.activeSlot || 'melee';
-    if (ownedWeaponSlots(R).indexOf(slot) < 0) {
+    if (!available) {
       var note = 'No ' + SLOT_WORD[slot] + ' equipped';   /* v2.3.4303: said in full (was "yet"), and in a readable line over the pill (below) */
       qa.notes.push(note);
       if (qa.notes.length > 10) qa.notes.shift();
@@ -229,6 +234,7 @@ export function WeaponPill(props) {
     /* React delegates touch events passively. The button has touch-action
        none and onClick ignores the mouse echo after the lift. */
     e.stopPropagation();
+    if (e.currentTarget.disabled) return;
     var t = e.changedTouches && e.changedTouches[0];
     var slot = e.currentTarget.getAttribute('data-wpill-slot');
     touchRef.current = t ? { id: t.identifier, x: t.clientX, y: t.clientY, at: Date.now(), slot: slot } : null;
@@ -237,10 +243,11 @@ export function WeaponPill(props) {
   var onTouchEnd = function (e) {
     e.stopPropagation();
     if (e.currentTarget.removeAttribute) e.currentTarget.removeAttribute('data-pressed');
-    var s = touchRef.current;
-    touchRef.current = null;
     lastTouchEndRef.current = Date.now();
-    if (!s) return;
+    var s = touchRef.current;
+    if (!s || s.slot !== e.currentTarget.getAttribute('data-wpill-slot')) return;
+    touchRef.current = null;
+    if (e.currentTarget.disabled) return;
     var t = null;
     var list = e.changedTouches || [];
     for (var i = 0; i < list.length; i++) if (list[i].identifier === s.id) t = list[i];
@@ -260,16 +267,15 @@ export function WeaponPill(props) {
      assistive tech */
   var onClick = function (e) {
     e.stopPropagation();
-    if (Date.now() - lastTouchEndRef.current < 800) return;
+    if (e.currentTarget.disabled || Date.now() - lastTouchEndRef.current < 800) return;
     act(e.currentTarget.getAttribute('data-wpill-slot'));
   };
   var stop = function (e) { e.stopPropagation(); };
 
   var a = weaponPillAnchor(isLandscape);
   var W = a.well;   /* 40 px; less only on a phone narrower than 360 px (ShieldButton) */
-  /* The tray keeps owned weapons in sword, bow, staff order. Only the
-     buttons take touch. A tap between them still reaches the world. */
-  var P = padNow(isLandscape);
+  /* Only the three buttons take touches. The inset behind them is
+     painted on the housing so it never captures a joystick drag. */
   var WELL = ['w1', 'w2', 'w3'];
   var padStyle = P ? {
     position: 'fixed', left: 0, bottom: ctlBottom(0), width: P.shell.w, height: P.shell.h,
@@ -281,7 +287,7 @@ export function WeaponPill(props) {
     className: 'bt-wpill',
     'data-weapon-pill': view.slot,
     role: 'group',
-    'aria-label': 'Weapons',
+    'aria-label': P ? 'Equip a weapon' : 'Weapons',
     onMouseDown: stop,
     onPointerDown: stop,
     'data-pad': P ? '1' : undefined,
@@ -306,7 +312,7 @@ export function WeaponPill(props) {
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
   }, view.wells.map(function (x, i) {
-    if (P && (!x.owned || !P.wells[WELL[i]])) return null;
+    if (P && !P.wells[WELL[i]]) return null;
     var label = !x.owned ? 'No ' + SLOT_WORD[x.slot] + ' yet'
       : x.on ? 'Weapon in hand: ' + x.name : 'Switch to ' + x.name;
     var shaking = nope && nope.slot === x.slot;
@@ -350,10 +356,14 @@ export function WeaponPill(props) {
     var pw = P && P.wells[WELL[i]];
     if (pw) {
       var bx = pw.box;
+      attrs.disabled = !x.owned;
+      attrs['aria-label'] = !x.owned ? 'No ' + SLOT_WORD[x.slot] + ' equipped'
+        : x.on ? x.name + ' equipped' : 'Equip ' + x.name;
       attrs.style = {
         position: 'absolute', left: Math.round(bx.x - bx.size / 2), bottom: Math.round(bx.y - bx.size / 2),
         width: Math.round(bx.size), height: Math.round(bx.size), padding: 0, margin: 0, border: 0,
-        background: 'none', cursor: 'pointer', pointerEvents: 'auto', touchAction: 'none', WebkitTapHighlightColor: 'transparent',
+        background: 'none', cursor: x.owned ? 'pointer' : 'default', opacity: x.owned ? 1 : .5, transform: x.owned ? undefined : 'none',
+        pointerEvents: 'auto', touchAction: 'none', WebkitTapHighlightColor: 'transparent',
       };
       attrs['data-pad-well'] = WELL[i];
     }
@@ -364,15 +374,22 @@ export function WeaponPill(props) {
     }
     if (pw) {
       var look = weaponWell(x.slot, view.slot, x.owned);
-      var d = Math.round(pw.d), ic = Math.round(pw.d * 0.6);
+      var d = Math.round(pw.d), ic = Math.round(pw.d * .68);
+      var raised = pw.y > P.wells.w1.y;
       return React.createElement('button', attrs,
         React.createElement('img', { src: padArtUrl(look.ring), alt: '', draggable: false, width: d, height: d, 'data-pic': look.ring, className: 'bt-pad-wellpic',
           style: { position: 'absolute', left: '50%', top: '50%', width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, pointerEvents: 'none' } }),
         /* v2.3.6941 (card OG part 21): the well's PRESSED twin, shown while a thumb is on it (game.css .bt-pad-wellpic[data-down]) */
-        padArtOn() ? React.createElement('img', { src: padArtUrl(look.ring + '-down'), alt: '', draggable: false, width: d, height: d, 'data-down': '1', className: 'bt-pad-wellpic',
+        x.owned && padArtOn() ? React.createElement('img', { src: padArtUrl(look.ring + '-down'), alt: '', draggable: false, width: d, height: d, 'data-down': '1', className: 'bt-pad-wellpic',
           style: { position: 'absolute', left: '50%', top: '50%', width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, pointerEvents: 'none' } }) : null,
-        look.icon ? React.createElement('img', { src: padArtUrl(look.icon), alt: '', draggable: false, width: ic, height: ic, 'data-pic': look.icon,
-          style: { position: 'absolute', left: '50%', top: '50%', width: ic, height: ic, marginLeft: -ic / 2, marginTop: -ic / 2, objectFit: 'contain', pointerEvents: 'none' } }) : null);
+        x.fists ? <span style={{ position: 'relative', color: '#fff3cf', font: 'bold 11px/1 sans-serif', pointerEvents: 'none' }}>Fists</span>
+          : look.icon ? React.createElement('img', { src: padArtUrl(look.icon), alt: '', draggable: false, width: ic, height: ic, 'data-pic': look.icon,
+          style: { position: 'absolute', left: '50%', top: '50%', width: ic, height: ic, marginLeft: -ic / 2, marginTop: -ic / 2, objectFit: 'contain', pointerEvents: 'none' } }) : null,
+        x.on && <svg data-equipped="" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"
+            style={{ position: 'absolute', right: 1, top: raised ? 1 : undefined, bottom: raised ? undefined : 1, pointerEvents: 'none' }}>
+          <circle cx="8" cy="8" r="7" fill="#ffdc79" stroke="#211607" strokeWidth="1.4" />
+          <path d="M4.6 8.1 7 10.6 11.6 5.5" fill="none" stroke="#32200a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>);
     }
     return React.createElement('button', attrs, x.src ? React.createElement('img', {
       src: x.src, alt: '', draggable: false, width: a.icon, height: a.icon,

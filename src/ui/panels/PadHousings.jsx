@@ -40,8 +40,40 @@ export function PadHousings(props) {
       position: 'fixed', left: 0, bottom: 'var(--sheet-h, var(--dash-h))', width: sh.w, height: sh.h, zIndex: 7, pointerEvents: 'none',
     },
   }, React.createElement(Plate, { w: sh.w, h: sh.h, lip, art2 }),
+  <WeaponTray wells={W} />,
   wells(pic, W, art2 ? WELL : null),
   pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb'));
+}
+
+/* v2.3.6652. The inset follows the weapon wells, including the raised
+   staff on narrow screens. Its outline belongs to the plate, behind the
+   buttons. A notch over the middle leaves the neighbouring actions free. */
+function WeaponTray({ wells }) {
+  const { w1, w2, w3 } = wells;
+  if (!w1 || !w2 || !w3) return null;
+  const compact = w3.y > w1.y;
+  const r = w1.d / 2 + 3;
+  const width = (compact ? w2.x : w3.x) - w1.x + 2 * r;
+  const height = w3.y - w1.y + 2 * r;
+  const corner = height - 2 * r;
+  const tight = compact || wells.charge?.y > w1.y;
+  const titleY = tight ? corner + r - ((compact ? w3 : wells.charge).y - w1.y) / 2 : -7;
+  const path = compact
+    ? `M0 ${r} a${r} ${r} 0 0 1 ${2*r} 0 V${corner-6} q0 6 6 6 H${width-r}
+       a${r} ${r} 0 0 1 0 ${2*r} H${r} a${r} ${r} 0 0 1 -${r} -${r} Z`
+    : `M${r} 0 H${width-r} a${r} ${r} 0 0 1 0 ${2*r} H${r} a${r} ${r} 0 0 1 0 -${2*r} Z`;
+  return (
+    <div data-weapon-tray="" style={{ position: 'absolute', width, height, left: w1.x-r, bottom: w1.y-r, pointerEvents: 'none' }}>
+      <svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+        <path d={path} fill="#101923" stroke="#070b10" strokeWidth="3" />
+        <path d={path} fill="none" stroke="#928570" strokeWidth="1" />
+      </svg>
+      <span style={{ position: 'absolute', left: '50%', top: titleY, transform: 'translate(-50%, -50%)',
+        color: '#f8dd9c', font: tight ? 'bold 11px/12px sans-serif' : "bold 12px/16px 'Source Sans 3', sans-serif", letterSpacing: '.08em',
+        textTransform: 'uppercase', padding: tight ? '0 3px' : '0 8px', border: tight ? 0 : '1px solid #928570',
+        borderBottom: 0, borderRadius: '8px 8px 0 0', background: '#101923' }}>Equip</span>
+    </div>
+  );
 }
 
 /* The right disc can disappear without unmounting, so its ring belongs to

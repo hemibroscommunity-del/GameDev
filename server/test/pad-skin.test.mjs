@@ -301,10 +301,11 @@ const ALL = (L) => {
     && attackFace('hot', 'melee').glow === true && attackFace('', 'melee').glow === false && attackFace('idle', 'melee').glow === false);
   check('5g. a picture that is not an attack\'s (a tool, a door) sits on the empty well',
     attackFace('', 'axe').pic === 'socket' && attackFace('hot', 'door').glow === true && attackWeapon('__proto__') === null && attackWeapon('toString') === null);
-  check('5h. a weapon well: lit on the weapon in hand, the icon when the slot holds one, the plain well when empty',
+  check('5h. a weapon well: every icon visible, only the available weapon in hand lights',
     weaponWell('melee', 'melee', true).ring === 'slot-on' && weaponWell('melee', 'melee', true).icon === 'icon-sword'
     && weaponWell('ranged', 'melee', true).ring === 'slot' && weaponWell('ranged', 'melee', true).icon === 'icon-bow'
-    && weaponWell('staff', 'melee', false).ring === 'slot' && weaponWell('staff', 'melee', false).icon === null
+    && weaponWell('staff', 'melee', false).ring === 'slot' && weaponWell('staff', 'melee', false).icon === 'icon-staff'
+    && weaponWell('ranged', 'ranged', false).icon === 'icon-bow' && weaponWell('ranged', 'ranged', false).ring === 'slot'
     && weaponWell('staff', 'staff', false).ring === 'slot' && weaponWell('bogus', 'bogus', true).icon === null);
   /* the CSS draws attackFace's table (the attack's knob is stamped by the
      game loop, not rendered): every bow and staff key shows that face */
