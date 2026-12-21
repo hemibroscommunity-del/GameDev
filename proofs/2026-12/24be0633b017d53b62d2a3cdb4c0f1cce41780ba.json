@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "24be0633b017d53b62d2a3cdb4c0f1cce41780ba",
+  "tree": "bb8ccf19401536e0dcdf0b692dce04c2fef96131",
+  "committedAt": "2026-12-21T14:17:05-08:00",
+  "subject": "Frame all three weapon levels under the Bro preview (v2.3.7282) (#2715)",
+  "files": 12115,
+  "bytes": 1369275393,
+  "listingSha256": "03c1aa59f167a4356480994f83c9b2bab2a121ada00dc3e42805b8d08e80b1f2",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
