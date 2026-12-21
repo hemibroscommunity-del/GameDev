@@ -26,6 +26,7 @@
  * QA_RECOVER_ONLY=DE (any of A-F) runs just those parts, after the baseline.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import net from 'node:net';
 export const lane = 'full';
 
@@ -205,27 +206,7 @@ async function chopOne(P, wsPort, myId, rec, label, opts = {}) {
   }
   const bar = await P.page.evaluate(() => (window.__btNodeHpBar ? Object.assign({}, window.__btNodeHpBar) : null));
   if (opts.beforeGesture) await opts.beforeGesture();
-  const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-  const g = await P.page.evaluate(([cx, cy]) => {
-    const S = window._gameState.current;
-    const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-      pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-    ev('pointerdown', cx, cy);
-    const t0 = performance.now();
-    let step = 0, lastProg = 0, next = t0;
-    while (performance.now() - t0 < 12000) {
-      while (performance.now() < next) { /* the phone's 16 ms */ }
-      next += 16;
-      const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-      ev('pointermove', cx + v, cy + Math.sin(step) * 3);
-      step++;
-      const ex = S._extraction;
-      if (ex) lastProg = ex.progress || 0;
-      if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-    }
-    ev('pointerup', cx, cy);
-    return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0), moves: step };
-  }, [cue ? cue.x : 200, cue ? cue.y : 700]);
+  const g = await touchGather(P, 'woodcutting');
   const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the harvest ends' }).catch(() => false);
   let got = 0, inv = null;
   const t0 = Date.now();

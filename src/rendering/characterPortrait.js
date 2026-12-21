@@ -15,7 +15,7 @@
  * sheet is hair-only, so no region isolation is needed).
  */
 
-import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, hatHasMask, traitPlacementMeta } from './traits/paintedItems.js';
+import { paintedTraitId, isPaintedItem, shadeItemPixels, paintedFace, paintedFaces, frontOnly, traitPlacementMeta } from './traits/paintedItems.js';
 import { skinTarget, pantsTarget, shoesTarget, recolorBodyToCanvas } from './playerSkins.js';
 import EYE_MASK from './eyeMask.json';                              /* v2.3.1928 */
 import EYE_BLANK from './eyeBlankMask.json';                        /* v2.3.2643 */
@@ -40,7 +40,7 @@ import { eyewearColorTarget, getEyewearRef } from './traits/eyewearColorCatalog.
 import { materialIndex } from './traits/traitMaterials.js'; /* v2.3.1926 */
 import { headwearIsSolid, headwearBehindBeard } from './traits/headwearCatalog.js';   /* v2.3.1934 */
 import { bandOffsetX } from './traits/bandFit.js';
-import { hatHairFit } from './traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
+import { hatHairFit, hairUnderHat, hairMaskApplies } from './traits/hatHairFit.js';   /* v2.3.1943 band refit + v2.3.1561 float lift, in one place since v2.3.1959 */
 import { buildScale, getBuildHeight, getBuildFrame, DEFAULT_HEIGHT, DEFAULT_FRAME, PORTRAIT_FIT } from './traits/buildCatalog.js';   /* v2.3.1953 */
 import { SOLID_ONLY_HAT_COLOR } from './traits/recolorOptions.js'; /* v2.3.1109: shared per-hat recolour reference (call-time use; cyclic import is safe) */
 import { upscaleToFrameHeight } from './spriteScale.js'; /* v2.3.1110: restore downscaled shirt sheet to 256 frame */
@@ -712,7 +712,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     wantHw ? loadMeta('headwear', headwear) : null,
     /* hat's hair-clip mask (downward-filled helmet silhouette) -- present
        only for hats with clipsHair; 404 -> null -> no clipping. */
-    wantHw && hatHasMask(headwear) ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
+    wantHw && hairMaskApplies(headwear, DIR) ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
     /* v2.3.1109: one shared recolour reference across the hat's facings so the
        preview's hat shade is identical per angle AND matches the in-game hat. */
     (wantHw && !isPaintedItem(headwear) && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
@@ -1313,7 +1313,8 @@ export async function drawCharacterPortrait(canvas, opts) {
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0,
+      hairUnderHat(hwImg && hwMeta?.clipsHair ? headwear : null, hair, hairMeta, DIR), _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
       const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
@@ -1484,7 +1485,7 @@ export function prewarmPortraitDirs(opts) {
     if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', paintedTraitId('eyestyle', eyeStyle, _nb), DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
-      if (hatHasMask(headwear)) loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
+      if (hairMaskApplies(headwear, DIR)) loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
     }
   }
 }
@@ -1541,7 +1542,8 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
     // Classic shows the original standing sprite. New items without a bust
     // layer also use the game's own headshot, preserving the complete look.
     const useFigure = !newBroPortrait(opts) || paintedFaces.eyestyle.includes(opts?.eyeStyle)
-      || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt);
+      || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt)
+      || isPaintedItem(opts?.hair) || isPaintedItem(opts?.headwear) || isPaintedItem(opts?.eyewear);
     const hemi = useFigure ? '' : await hemiBustUrl(opts);
     if (hemi) return hemi;
   }

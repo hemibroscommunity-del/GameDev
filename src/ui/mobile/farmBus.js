@@ -13,7 +13,7 @@
  * so a phone whose own clock is minutes off still counts down to the moment
  * the worker will actually pay (a phone's clock is never the date). */
 
-import { act } from '../../game/actions.js';   /* v2.3.5191: the action door (card K PR 7), its only import: it has none of its own, so node still reads this file */
+import { act, makeReqId } from '../../game/actions.js';   /* v2.3.5191: the action door (card K PR 7), its only import: it has none of its own, so node still reads this file */
 import { plotFromRow } from '../../game/townPlots.js';   /* v2.3.7004: the town's plots' form (card FRM PR 4); no imports of its own either */
 import { WHEEL_DIG } from '../../data/wheelDig.js';      /* v2.3.7004: the dig grid by the Wheel's length (data only) */
 
@@ -37,6 +37,14 @@ export const FARM_BUY_ANSWER_MS = 12000;
    a frame (the worker's farm minute counts every look) */
 export const TOWN_LOOK_GAP_MS = 8000;
 
+const workshop = op => op === 'furnish' || op === 'arrange';
+function validHouse(h) {
+  return Array.isArray(h?.slots) && h.slots.length > 0 &&
+    Array.isArray(h.designs) && h.designs.length > 0 &&
+    h.designs.every(d => typeof d?.id === 'string' && Number.isInteger(d.cost) && d.cost > 0) &&
+    Array.isArray(h.timber) && h.timber.length > 0 && h.timber.every(k => typeof k === 'string');
+}
+
 export const farmBus = {
   /* {beds, plots:[{s, crop?, plantedAt?, readyAt?, water?, feed?}]} or null
      before the first answer. */
@@ -54,7 +62,7 @@ export const farmBus = {
      null the window tells "not asked yet" from "closed" by this; it used to
      show "…" for both, forever. */
   ordersSeen: false,
-  /* {op, at} while a request is out. */
+  /* {op, at, roomVisit?} while a request is out. */
   pending: null,
   /* The last answer: {did, err, op, at} (op: what it answered). */
   last: null,
@@ -80,7 +88,15 @@ export const farmBus = {
 
   /* A farm_state from the worker. */
   apply(payload) {
-    if (!payload || typeof payload !== 'object') return;
+    if (!payload || typeof payload !== 'object') return false;
+    /* v2.3.7012: a late answer must not unlock Build, replace a newer
+       room or dismiss its pending request. Older workers omit roomVisit. */
+    const waiting = this.pending?.op;
+    const did = payload.did?.op;
+    if (payload.roomVisit != null && payload.roomVisit !== this.pending?.roomVisit) return false;
+    if (workshop(did) && waiting !== did) return false;
+    if (payload.house && !did && waiting !== 'open') return false;
+    if (waiting === 'open' && did) return false;
     if (Array.isArray(payload.plots) && typeof payload.beds === 'number') {
       this.view = { beds: payload.beds, plots: payload.plots };
       if (Number.isFinite(payload.now)) this.offset = payload.now - Date.now();
@@ -88,8 +104,8 @@ export const farmBus = {
     /* v2.3.7004: a town act's answer carries your own plots, all of them */
     if (Array.isArray(payload.spots)) this._townMine(payload);
     const h = payload.house;
-    if (Array.isArray(h?.slots) && Array.isArray(h.designs) && Array.isArray(h.timber)) this.house = h;
-    else if (payload.err === 'off' || payload.err === 'newer' || this.pending?.op === 'open') this.house = null;
+    if (!payload.login && validHouse(h)) this.house = h;
+    else if (h || payload.err === 'off' || payload.err === 'newer' || waiting === 'open') this.house = null;
     /* v2.3.3134: the board rides farm_open's answer (null with it switched
        off) and every delivery's; a bed action's answer has no `orders` key
        and leaves it be. */
@@ -105,6 +121,7 @@ export const farmBus = {
     }
     this.rev += 1;
     emit();
+    return true;
   },
 
   /* The three requests, each a literal send so precheck's shim-allowlist
@@ -112,7 +129,14 @@ export const farmBus = {
      to send on or a request is already out (a double-tap is the normal way a
      phone presses once). */
   open(S) {
-    return this._out(S, 'open', () => act('farm_open', {}));   /* v2.3.5191: through the action door (actions.js) */
+    if (this.pending) return false;
+    this.house = null;
+    const roomVisit = makeReqId();
+    if (this._out(S, 'open', () => act('farm_open', { roomVisit }), roomVisit)) return true;
+    this.last = { did: null, err: 'offline', op: 'open', at: Date.now() };
+    this.rev += 1;
+    emit();
+    return false;
   },
   act(S, op, beds, crop) {
     const payload = crop ? { op, beds, crop } : { op, beds };
@@ -126,7 +150,7 @@ export const farmBus = {
     return this._out(S, op, () => act('farm_act', payload));   /* through the action door (actions.js) */
   },
   furnish(S, piece, slot, wood) {
-    if (!S?._serverCaps?.farm || !(S._serverCaps.furnish >= 1)) return false;
+    if (!this.house || !S?._serverCaps?.farm || !(S._serverCaps.furnish >= 1)) return false;
     const payload = wood ? { op: 'furnish', piece, slot, wood } : { op: 'arrange', piece, slot };
     return this._out(S, payload.op, () => act('farm_act', payload));
   },
@@ -144,11 +168,11 @@ export const farmBus = {
     return this._out(S, 'order', () => act('farm_order', { slot, day: b.day, id: o.id }));   /* v2.3.5191: through the action door (actions.js) */
   },
 
-  _out(S, op, fire) {
+  _out(S, op, fire, roomVisit) {
     if (!S || !S.channel || this.pending) return false;
-    try { fire(); } catch (e) { return false; }
-    const at = Date.now();
-    this.pending = { op, at };
+    try { if (fire() === false) return false; } catch (e) { return false; }
+    const request = { op, at: Date.now(), roomVisit };
+    this.pending = request;
     this.rev += 1;
     emit();
     /* v2.3.3134 (review): a delivery waits as long as a buy, and its silence
@@ -158,8 +182,9 @@ export const farmBus = {
        says what is done (the worker's done flag never pays twice). */
     const slow = op === 'buy' || op === 'order';
     setTimeout(() => {
-      if (this.pending && this.pending.at === at) {
+      if (this.pending === request) {
         this.pending = null;
+        if (op === 'open' || workshop(op)) this.house = null;
         this.last = { did: null, err: op === 'buy' ? 'timeout-buy' : op === 'order' ? 'timeout-order' : 'timeout', op, at: Date.now() };
         this.rev += 1;
         emit();
@@ -186,8 +211,7 @@ export const farmBus = {
      false (no moment of its own) */
   take(type, payload) {
     if (type === 'farm_spots') { this.applySpots(payload); return false; }
-    this.apply(payload);
-    return true;
+    return this.apply(payload);
   },
 
   /* the grid of the Wheel the copy is of, or null */

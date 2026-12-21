@@ -15,6 +15,29 @@ minutes:
 > why is the character doing this? ... Keep the dialog witty and funny (it's
 > an unserious game bro)."
 
+## v2.3.6622 / Choose the town jobs in any order
+
+The only fixed first step is Into the Blue. A player who goes straight from
+the Mayor to Farmer Bro can finish Carrot Comeback before either the ore
+or the fish. In that case Farmer Bro now points to Blacksmith Bro at the
+forge. When those jobs are done he points to the Mayor as before.
+
+Six hand-ins use the journal's `afterOf` projection for the last sentence.
+The forge, the bench, the fish, both farm jobs and the race can send you to
+a person standing in town or back to work you already accepted. They keep
+the thanks and reward text if there is no next stop. The quest table marks
+these lines with `dialogue.handoff`. This also keeps the next farm offer
+from opening over the directions, independent of the words on screen.
+A quest's own direct follow-up still opens. No progress, rewards, unlocks
+or tracking choices change. The first hunt keeps the Mayor's surprise.
+
+Run `node server/test/quest-lines.test.mjs` for all six orders of the
+smith, Diego and the Farmer, a tracked quest and absent givers. Run
+`node tools/qa/mp/run.mjs questdetour` after a build for the carrots-first
+route with a local worker. The harness supplies the Mayor hand-in and
+watering count. It checks the Farmer's dialogue, the worker's acceptance
+and completed quest, and the gold road after the claim.
+
 ## v2.3.3924: farming before the snowmen; the dungeon says Lv 10+; Diego plainly
 
 The owner's playtest list, 2026-11-02:

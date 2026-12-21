@@ -23,6 +23,8 @@ import { BLACKSMITH_TIERS, WOODWORKING_TIERS } from './gameSystems.js';
 import { HARDENED_WOOD_RECIPES, HARDEN_WOOD_BY_TIER } from './hardenedWood.js';
 
 export const HARDEN_COSTS = Object.freeze({
+  ODDS: Object.freeze([0.80, 0.20, 0.05, 0.01, 0.005]),
+  LIMIT: Object.freeze([1, 4, 10, 20, 40]),
   COST_BASE: 500,
   COST_FACTOR: 2,       /* 500, 1,000, 2,000, 4,000, 8,000 for the attempt at H1..H5 */
   OLD_COST_FACTOR: 4,   /* the ladder before: 500 ... 128,000 */
@@ -32,6 +34,13 @@ export const HARDEN_COSTS = Object.freeze({
   /* a bow's or a staff's hardened wood by its wood: pine ... maple, then maple */
   WOOD_BY_TIER: HARDEN_WOOD_BY_TIER,
 });
+
+/** v2.3.5096: inclusive, with no promise against an older worker. */
+export function hardenAttempt(h, temper, limited) {
+  const spent = Number.isFinite(temper) ? Math.max(0, Math.floor(temper)) : 0;
+  const left = limited ? Math.max(1, HARDEN_COSTS.LIMIT[h] - spent) : null;
+  return { left, pct: left === 1 ? 100 : 100 * HARDEN_COSTS.ODDS[h] };
+}
 
 /* A material's name, one and many ("Need 3 Iron Bars", "2 Hardened Pine Wood"). */
 export const HARDEN_MATERIAL_NAMES = Object.freeze(Object.assign({

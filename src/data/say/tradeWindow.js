@@ -14,6 +14,7 @@ export const SAY = Object.freeze({
   'tradeWindow.petGoldenTail': ' · Golden',
   'tradeWindow.goldRow': 'Gold',
   'tradeWindow.weaponFallback': 'Weapon',
+  'tradeWindow.boundLesson': ' · Clear shard first',
 
   /* the receipt */
   'tradeWindow.receiptThey': 'They',

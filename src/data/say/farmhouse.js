@@ -13,7 +13,7 @@ export const SAY = Object.freeze({
   'farmhouse.errDesign': 'This design is unavailable.',
   'farmhouse.errDead': 'Return to the farm to build.',
   'farmhouse.errNewer': 'Your room needs a newer server.',
-  'farmhouse.errTimeout': 'No answer. Reopen to check your room.',
+  'farmhouse.errTimeout': 'No answer. Try again to check your room.',
   'farmhouse.errOff': 'The workshop is closed for now.',
   'farmhouse.errGeneric': 'Could not place that here.',
   'farmhouse.opening': 'Opening the farmhouse…',

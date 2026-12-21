@@ -24,8 +24,8 @@
  *      branches on `!_ctxPress` (`_ctxPress = ctxButtonsLive()`); its stamp
  *      reads `_ex = _ctxOn ? null : S._extraction` and `_harvestCtx =
  *      S._btnHarvest && !_ctxOn` (today's condition kept whole in
- *      S._btnHarvest); ONE frame call; the gesture's anchor prefers the
- *      button while it shows.  v2.3.6922 (card OG): the press and the stamp
+ *      S._btnHarvest); ONE frame call; the gesture always belongs to the
+ *      player HUD.  v2.3.6922 (card OG): the press and the stamp
  *      ask ctxHarvestLive (`_ctxHv`), the frame passes `harvest: _ctxHv`;
  *  10. HARVEST BACK ON ATTACK (v2.3.6922): with `harvest: false` nothing
  *      under a node or during the work, TALK stays; `?ctxharvest=1` only.
@@ -81,6 +81,7 @@ import fs from 'node:fs';
 import { ctxButtonsOn, ctxHarvestOn, ctxPick, ctxScreen, ctxTap, ctxExtractionNode, ctxSkillOf, ctxLook, CTX_TALK_REACH, CTX_BELOW_CSS,
   ctxPlateTop, ctxTalkBelow, CTX_PLATE_CSS, CTX_QUEST_CSS, CTX_TALK_GAP, CTX_QUEST_OFFER,
   CTX_NODE_WORDS, CTX_BEAT_WORDS, CTX_TALK_W, CTX_TALK_H, CTX_TOUCH, CTX_TALK_PIC } from '../../src/game/contextButton.js';
+import { fitCounterLabel } from '../../src/data/marketViews.js';
 import { TALK_PILL_DATA, TALK_PILL_W, TALK_PILL_H } from '../../src/data/talkPill.js';
 
 let failures = 0, passes = 0;
@@ -157,6 +158,22 @@ const base = (over) => Object.assign({ player: { x: 100, y: 100 }, rpg: { hp: 50
     !!tq && tq.y === t.y + CTX_QUEST_CSS && tq.x === t.x
     && ctxScreen({ kind: 'talk', thing: { x: 150, y: 160, _questMarker: '\u2754' } }, cam, 2, 2, box, 1, FIG).y === t.y
     && ctxScreen({ kind: 'talk', thing: { x: 150, y: 160, _questMarker: '\u2753' } }, cam, 2, 2, box, 1, FIG).y === t.y, { tq, t });
+  /* v2.3.7246: the market moves the Mayor's name up when approached
+     from the south, then restores the original drop when we step aside.
+     The talk picture stays below his feet in both cases. */
+  const mayor = { name: 'Mayor Bro', x: 150, y: 160, _questMarker: CTX_QUEST_OFFER };
+  const display = { _namePill: { y: 40, scale: { set() {} } }, _pillName: { width: 80 }, _pillZoom: 0.5 };
+  const placement = (dx, dy) => {
+    fitCounterLabel(display, mayor, { player: { x: mayor.x + dx, y: mayor.y + dy } });
+    const feetY = box.top + (mayor.y - cam.y) * 2;
+    const bottom = feetY + display._namePill.y * 2 + 40;
+    const point = ctxScreen({ kind: 'talk', thing: mayor }, cam, 2, 2, box, 1, FIG);
+    return { bottom, feetY, top: point.y - 15, x: point.x };
+  };
+  const raised = placement(0, 34), normal = placement(54, -10);
+  check('3b. Talk stays under the Mayor as his name lifts, then clears both lines by 6 px when it drops',
+    raised.bottom < raised.feetY && raised.top > raised.feetY && raised.x === normal.x && raised.top === normal.top
+    && normal.top - normal.bottom === 6, { raised, normal });
   check('3b. the tag\'s drop is the renderer\'s: max(14, round(figH * 38 / 121.9)), 14 with none',
     ctxPlateTop(FIG) === 40 && ctxPlateTop(121.9) === 38 && ctxPlateTop(117.2) === 37 && ctxPlateTop(30) === 14 && ctxPlateTop(undefined) === 14 && ctxPlateTop(-5) === 14 && ctxPlateTop(NaN) === 14,
     [ctxPlateTop(FIG), ctxPlateTop(121.9), ctxPlateTop(30), ctxPlateTop(undefined)]);
@@ -249,12 +266,19 @@ const base = (over) => Object.assign({ player: { x: 100, y: 100 }, rpg: { hp: 50
     check('6b. Attack\'s stamp: `_ex = _ctxHv ? null : S._extraction`, `_harvestCtx = S._btnHarvest && !_ctxHv`, today\'s condition whole in S._btnHarvest',
       (decl._ctxOn || []).join() === 'ctxButtonsLive()' && (decl._ctxHv || []).join() === 'ctxHarvestLive()' && (decl._ex || []).includes('_ctxHv ? null : S._extraction')
       && (decl._harvestCtx || []).join() === 'S._btnHarvest && !_ctxHv' && assigns.join() === '!!(S._nearNode && !_lockHeld && !_monNear)', { decl, assigns });
-    check('6c. ONE frame call, with the fight, the zone and the controls\' showing',
-      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
-    let esl = '';
-    for (const [file, text] of readSystem('ui')) if (text.includes('export function buttonCueScreenPos')) esl = text;
-    check('6d. the beat\'s anchor: the button under the node while it shows, else the Attack disc',
-      esl.includes("document.querySelector('.bt-ctx-btn[data-show=\"1\"]') || document.querySelector('.bt-rjoy-base')"));
+    check('6c. one context frame, suspended during extraction, with the fight and visibility checks',
+      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn && !S._extraction, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
+    /* Match actual lookups, not comments describing the former controls. */
+    const anchors = [];
+    for (const text of readSystem('ui', { only: /ExtractionSwipeLayer\.jsx$/ }).values()) {
+      B.traverse(B.parse(text, { sourceType: 'module', plugins: ['jsx'] }), {
+        CallExpression({ node }) {
+          if (node.callee.property?.name === 'querySelector') anchors.push(node.arguments[0]?.value);
+        },
+      });
+    }
+    check('6d. the gesture uses the player HUD even when a node button starts the harvest',
+      anchors.includes('[data-gather-surface]') && !anchors.some((s) => /\.bt-(ctx-btn|rjoy-base)/.test(s)), anchors);
   }
 }
 

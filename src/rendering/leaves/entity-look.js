@@ -8,6 +8,7 @@
  * docs/plan/census/M-tables.md (tools/dev/render-code-census.mjs).
  */
 import { Assets, Cache, Rectangle, Sprite, Texture } from 'pixi.js';   /* v2.3.7125: + Sprite (headShow) */
+import { packedSource } from '../packedSource.js';
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.6203 */
 import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUNE, LOCAL_BODY_SCALE, NECK_ROWS, PLAYER_SIZE_MULT, STAND_HAT_TUNE, _CAPE_HOOD_DX_K, _CAPE_HOOD_TILT_K, _CAPE_JOG_DX, _CAPE_JOG_TILT, _CAPE_PIVOT_Y } from '../tables/look.js';
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
@@ -244,7 +245,7 @@ export const _localWornSig = () => wornSigOf(getEquip('chest'), getEquip('legs')
    cropFrame): one cell at 0,0, so frame = the whole canvas, trim = where it
    sat, orig = the whole display frame. */
 export function _croppedTexture(cv, c, later) {
-  const src = Texture.from(cv).source;   /* cached: __btTex counts it, eviction removes it (see _storeBake) */
+  const src = packedSource(cv) || Texture.from(cv).source;   /* cached: __btTex counts it, eviction removes it (see _storeBake) */
   /* v2.3.6203: kept as an image of itself once the bakes are quiet (`later`:
      the renderer's _afterBakes), as _cropBakedFrame's (card EN PR 4) */
   if (later) later(() => keepAsImage(src, Cache, { quiet: true }));

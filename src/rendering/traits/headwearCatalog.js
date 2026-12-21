@@ -1,3 +1,4 @@
+import { wardrobe } from '../../data/wardrobe.js';
 import { withoutPending, PENDING_HEADWEAR } from './pendingTraits.js';
 /* Headwear trait catalog + active-selection store.
  *
@@ -104,6 +105,7 @@ const _ALL = [
   /* v2.3.1490: floats clear of the scalp, like new-idea — it only imports at
      all because the core test is open at the top (see import_headwear.py). */
   { id: 'halo', name: 'Halo' },
+  ...wardrobe.headwear,
 ];
 
 /* v2.3.1497: entries stay in the list above -- they are merged, just not shown.

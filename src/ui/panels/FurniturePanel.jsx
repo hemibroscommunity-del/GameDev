@@ -32,6 +32,7 @@ const errors = {
   dead: say(SAY, 'farmhouse.errDead'),
   newer: say(SAY, 'farmhouse.errNewer'),
   timeout: say(SAY, 'farmhouse.errTimeout'),
+  offline: say(SAY, 'farmhouse.offline'),
   off: say(SAY, 'farmhouse.errOff'),
 };
 

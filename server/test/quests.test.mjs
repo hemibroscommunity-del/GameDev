@@ -16,6 +16,8 @@
  *      etc.) is rejected by the own-property guard — no free AP, no
  *      _quests pollution.
  */
+import { bagGive, bagTake } from '../src/bag.js';
+import { withoutShardLesson } from '../src/weapongem.js';
 import { GameRoom } from '../src/index.js';
 import { QUEST_REWARDS } from '../src/data.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
@@ -201,6 +203,88 @@ check('an unchecked quest whose giver is not in the world is not paid (trader_1)
     && !Object.prototype.hasOwnProperty.call(ps._quests, 'toString')
     && !Object.prototype.hasOwnProperty.call(ps._quests, 'valueOf'),
     { ap: ps.achievementPoints, coins: ps.coins });
+}
+
+// v2.3.5097: a first Mayor hand-in can teach one bound Floral infusion.
+// A different saved field from a bag count, so trading or spending can't
+// put a character back in the eligible group.
+{
+  async function player(name, on = true) {
+    const id = 'bp_lsn_' + name, socket = fakeWs(name);
+    const r = new GameRoom(state, mockEnv);
+    r._liveFlags = { weaponshard: true, weapongem: true, shardlesson: on };
+    r.sessions.set(socket, baseSession());
+    await r.webSocketMessage(socket, JSON.stringify({ type: 'join', id, name: 'T', phrase: 'p-' + id,
+      data: { z: 'town', x: 0, y: 0, rpgLifeSkills: { shardLesson: 'ready' } } }));
+    const p = r.playerState[id], session = r.sessions.get(socket);
+    const send = (type, payload) => r.webSocketMessage(socket, JSON.stringify({ type, payload }));
+    if (!p._quests?.tut_1) await send('quest_accept', { questId: 'tut_1' });
+    if (!p.weapon && p.weaponStash?.[0]) await send('equip_request', { slot: 'weapon', stashIdx: 0, gid: p.weaponStash[0].gid });
+    const turn = () => send('quest_turn_in', { questId: 'tut_1' });
+    const hand = () => { p.inventory['slime-remnants'] = 4; return turn(); };
+    const apply = (gid = p.weapon?.gid) => r._handleWeaponGem(session, { slot: 'weapon', gid, shard: 'lesson' });
+    return { r, p, session, id, send, apply, hand, turn, caps: socket.sent.find(m => m.type === 'state_sync')?.caps };
+  }
+  const a = await player('first');
+  await a.turn();
+  const baseGold = a.p.coins;
+  check('no forged join or early claim', a.caps.shardlesson && a.p.lifeSkills.shardLesson === 'waiting'
+    && a.p._quests.tut_1 === 'active' && a.apply()?.reason === 'no_shard', a.p._quests);
+  await a.hand();
+  await a.turn();
+  check('the first Mayor payout teaches once, with no item or extra gold',
+    a.p._quests.tut_1 === 'turnedIn' && a.p.coins === baseGold + 25 && a.p.lifeSkills.shardLesson === 'ready'
+    && !Object.keys(a.p.inventory).some(k => k.startsWith('shard_')));
+  const b = await player('first');
+  b.r._liveFlags.shardlesson = false;
+  check('the lesson survives a reconnect and a paused feature', b.apply()?.reason === 'off' && b.p.lifeSkills.shardLesson === 'ready');
+  b.r._liveFlags.shardlesson = true;
+  check('a swapped weapon does not consume the lesson', b.apply('g1.1.abcd')?.reason === 'changed' && b.p.lifeSkills.shardLesson === 'ready');
+  bagGive(b.p.inventory, 'shard_verdant', 1, 'loot_shard');
+  const learned = b.apply(), bound = b.p.weapon;
+  check('one Flora success without spending a later shard or earning XP, gems or item value',
+    learned?.ok && learned.xp === 0 && bound.element1 === 'flora' && bound.shardLand === 'lesson'
+    && b.p.lifeSkills.shardLesson === 'spent' && b.p.inventory.shard_verdant === 1
+    && !b.r._extractableGems(bound, 'weapon').length && b.r._weaponSellValue(bound) === b.r._weaponSellValue(withoutShardLesson(bound)), learned);
+  const lost = withoutShardLesson({ ...bound, element2: 'storm', tier: 'fusion' });
+  check('a forced PvP loss removes only the free effect', !lost.shardLand && lost.element1 === 'storm' && !lost.element2
+    && lost.gid === bound.gid && lost.tier === 'elemental' && !withoutShardLesson(bound).element1);
+  const c = await player('first');
+  check('the spent lesson and bound effect survive another reconnect', c.p.lifeSkills.shardLesson === 'spent' && c.p.weapon.shardLand === 'lesson');
+  const w = c.p.weapon;
+  c.p.weaponStash = [w]; c.p.weapon = null;
+  await c.r._stEnsureIndex();
+  const listed = await c.r._stCreateListing({ playerId: c.id, kind: 'weapon', stashIndex: 0, gid: w.gid, price: 200 });
+  check('the bound effect cannot enter the auction house', !listed.ok && /lesson/.test(listed.error) && c.p.weaponStash[0] === w, listed);
+  c.r._t2SessionFor = () => ({ a: c.id, b: 'buyer' });
+  c.r._t2Wire = () => ({});
+  let blocked = false;
+  c.r._t2Send = (_pid, _type, payload) => { blocked = payload.reason === 'bound-shard'; };
+  await c.r._handleTrade2StageWeapon(c.session, { stashIdx: 0, gid: w.gid });
+  check('the bound effect cannot enter direct weapon escrow', blocked && c.p.weaponStash[0] === w);
+  c.p.weapon = c.p.weaponStash.pop();
+  c.r._stripGems(c.p.weapon, 'weapon');
+  await c.send('stats_update', { lifeSkills: { shardLesson: 'ready' }, shardLesson: 'ready' });
+  await c.turn();
+  check('clearing, claiming again and a client grant cannot replay it', c.apply()?.reason === 'no_shard'
+    && c.p.lifeSkills.shardLesson === 'spent' && c.p.inventory.shard_verdant === 1);
+  for (const road of ['loot_shard', 'mail_item', 'bank_withdraw', 'harvest_shard']) {
+    const d = await player(road);
+    bagGive(d.p.inventory, 'shard_ember', 1, road);
+    bagTake(d.p.inventory, 'shard_ember', 1, 'trade_window');
+    await d.r._saveRpg(d.id, d.p);
+    const e = await player(road);
+    await e.hand();
+    check('receipt before trading and reconnect counts on ' + road,
+      e.p.lifeSkills.shardLesson === 'received' && e.p._quests.tut_1 === 'turnedIn' && e.apply()?.reason === 'no_shard');
+  }
+  await state.storage.put('rpg:bp_lsn_old', { level: 8, coins: 900, inventory: {}, lifeSkills: {} });
+  const old = await player('old');
+  await old.hand();
+  check('older saves have no inferred eligibility even with forged join data', !old.p.lifeSkills.shardLesson && old.p._quests.tut_1 === 'turnedIn');
+  const off = await player('off', false);
+  await off.hand();
+  check('disabled at turn-in gives no credit', !off.caps.shardlesson && off.p.lifeSkills.shardLesson === 'closed');
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);

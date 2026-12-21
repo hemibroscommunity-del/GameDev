@@ -7148,11 +7148,9 @@ export const QUEST_CHAINS = {
       /* v2.3.4025: said plainly -- tut_1's v2.3.4025 note */
       start: "Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. Here are 3 carrot seeds, 3 compost and a shovel. Open my shop, the Feed & Seed, and tap Visit Your Farm. Then dig, plant and water 3 beds. Watered carrots grow in about six minutes.",
       progress: "Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visit Your Farm. Then come back to me.",
-      /* v2.3.3533: true whether or not Diego's fish_1 is in yet */
-      /* v2.3.3924: farming comes before the snowmen now (tut_2's `after`),
-         so his hand-in sends you back to the Mayor -- said plainly, one
-         friendly sentence and then the next step (the owner's lane G) */
-      complete: "Three carrots, planted and watered. Thank you, friend! They take a few minutes to grow, so come back later and I'll show you what to make with them. Next, go see Mayor Bro at the Town Hall. He has a job for you.",
+      /* v2.3.6622: finish the line with the journal's live next step.
+         The Mayor has nothing to offer if you did the carrots first. */
+      complete: "Three carrots, planted and watered. Thanks, friend! Let them grow while you help out in town.", handoff: true,
     },
   },
   /* v2.3.4303 (owner): two copper ore, not five (server/src/data.js smith_1); the five bars stay, smith_2's forging costs five */
@@ -7200,7 +7198,7 @@ export const QUEST_CHAINS = {
       /* v2.3.4025: said plainly -- tut_1's v2.3.4025 note */
       start: "Now let's get you some real gear. Use my forge to make a greatsword, a chest plate or greaves. Each one takes 5 Copper Bars, and you have exactly 5.",
       progress: "Use my forge to make one thing: a greatsword, a chest plate or greaves. Then come back and talk to me.",
-      complete: "Looking strong! You made your first piece of gear. Next, go see Diego at the General Store. He has a job for you.",
+      complete: "Looking strong! You made your first piece of gear.", handoff: true,
     },
   },
   wood_1: {
@@ -7254,7 +7252,7 @@ export const QUEST_CHAINS = {
       /* v2.3.4025: said plainly -- tut_1's v2.3.4025 note */
       start: "Use my bench to make a Pine Bow or a Pine Staff with your 5 Hardened Pine. Then bring it to me, and I'll trade you a better Softwood one for it. I like to study what new makers build.",
       progress: "Make a Pine Bow or a Pine Staff at my bench, then bring it to me. I'll trade you a Softwood one for it.",
-      complete: "Thank you! I'll study your pine weapon, and here's your new Softwood one. Next, go see Farmer Bro at the Feed & Seed. Your carrots should be ready to pick.",
+      complete: "Thank you! I'll study your pine weapon, and here's your new Softwood one.", handoff: true,
     },
   },
   fish_1: {
@@ -7304,7 +7302,7 @@ export const QUEST_CHAINS = {
       progress: "I still need 2 cooked fish, amigo. Catch 2 fish at a fishing spot, tap a log in your Bag to light a campfire, then tap the fire to cook them. Bring both to me.",
       /* v2.3.3533: the road leads to the Mayor's snowmen next */
       /* v2.3.3924: to Farmer Bro's carrots next (farming before the snowmen) */
-      complete: "Two cooked fish, perfect! My cookbook finally has its first page. Here are 10 Cooked Clownfish: eat one from your Bag when you're hurt. Next, go see Farmer Bro at the Feed & Seed. He needs help with his crops.",
+      complete: "Two cooked fish, perfect! My cookbook finally has its first page. Here are 10 Cooked Clownfish: eat one from your Bag when you're hurt.", handoff: true,
     },
   },
   farm_2: {
@@ -7329,9 +7327,9 @@ export const QUEST_CHAINS = {
       /* v2.3.3575: the owner's satire pass replaces v2.3.3570's script; the Life Skills lines stay reworded (docs/specs/npc-dialogue-v2.md) */
       /* v2.3.3570: the owner's rewrite -- each townsperson a sharper stereotype, every mechanic and number kept (docs/specs/npc-dialogue-v2.md) */
       /* v2.3.4025: said plainly -- tut_1's v2.3.4025 note */
-      start: "Your carrots should be grown now! Visit your farm and pick all 3 carrots, then cook them into Zoom Juice at the Cookhouse. Zoom Juice makes you run 25% faster for 5 minutes.",
+      start: "Once your carrots are ripe, pick all 3 on your farm and make Zoom Juice at the Cookhouse. Zoom Juice makes you run 25% faster for 5 minutes.",
       progress: "Pick 3 carrots on your farm, then cook them into Zoom Juice at the Cookhouse. Then come back to me.",
-      complete: "You made Zoom Juice! Drink it from your Bag right before you race Lil Bro, and it will help you win. Lil Bro is waiting for you on the town square.",
+      complete: "You made Zoom Juice! Drink it from your Bag when you need a burst of speed.", handoff: true,
     },
   },
   race_1: {
@@ -7355,7 +7353,7 @@ export const QUEST_CHAINS = {
       /* v2.3.3583: a getter -- once he has beaten you he says so and dares
          you again (lilBroRaceLine, below; the races lost: data/raceTally.js) */
       get progress() { return lilBroRaceLine(raceLosses()); },
-      complete: "You beat me! Okay, you really are fast. Here's your 50 gold. Next, go see Beastmaster Bro by the Woodworker. He catches monsters with box traps.",
+      complete: "You beat me! Okay, you really are fast. Here's your 50 gold.", handoff: true,
     },
   },
 

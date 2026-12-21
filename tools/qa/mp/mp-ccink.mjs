@@ -117,6 +117,10 @@ const layout = (P) => P.page.evaluate(() => {
     /* a button inside a button is markup the browser un-nests unpredictably */
     nestedButtons: document.querySelectorAll('button button').length,
     tiles: document.querySelectorAll('.bt-cc-strip > *').length,
+    visibleRows: sb ? new Set([...document.querySelectorAll('.bt-cc-strip > *')]
+      .map((tile) => tile.getBoundingClientRect())
+      .filter((r) => r.height && r.top >= sb.top - 1 && r.bottom <= sb.bottom + 1)
+      .map((r) => Math.round(r.top))).size : 0,
     colorsLive,   /* v2.3.3321 */
     colorTiles: colorsLive ? document.querySelectorAll('.bt-cc-colors-row > *').length : 0,
     colorsHidden: (colorsLive && colRow) ? Math.max(0, colRow.scrollHeight - colRow.clientHeight) : null,
@@ -338,10 +342,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`${tag}: ...and Hats shows NO card at all, so a tab with nothing to `
       + `draw on spends none of its height reserving one`,
       H1.card === null, H1);
-    /* The number: 427.1 -> 496.1 at 390x844, 265.1 -> 334.1 at 390x664. */
-    rec.ok(`${tag}: ...which gives its strip 60px+ more catalogue than the `
-      + `ghosted button left it (${H1.strip && H1.strip.h}px of strip)`,
-      !!H1.strip && H1.strip.h >= (S.h === 844 ? 490 : 328), H1);
+    /* Five rows of paired categories grow with screen height. Keep at least
+       seven whole rows of hats on the tall phone and five on the short one. */
+    const hatRows = S.h === 844 ? 7 : 5;
+    rec.ok(`${tag}: ...the catalogue still shows at least ${hatRows} whole rows of hats `
+      + `(${H1.strip && H1.strip.h}px of strip)`,
+      H1.visibleRows >= hatRows, H1);
 
     /* ════ 6. THE CARD IS ON EVERY TAB THAT HAS A DRAWING, AND NO OTHER ════
        _PAINT_FROM_TAB has FOUR targets, not one: shirt, pants, skin (tattoo)

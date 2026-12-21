@@ -279,8 +279,10 @@ export function turnInQuest(S, questPanel, deps, xpCat, opts) {
      mayor bro has a quest for you."  farm_2 (same giver, unlocked by farm_1
      AND fish_1) opened straight on top of farm_1's hand-in.  So a different
      quest of his, not this one's own `next`, waits for the next visit. */
+  /* v2.3.6622: this is a property of the quest, independent of which
+     directions the player just heard or how that sentence was worded. */
   if (_nextFromGiver && _nextFromGiver.quest.id !== questPanel.quest.next
-    && /\bnext, go see\b/i.test((questPanel.quest.dialogue && questPanel.quest.dialogue.complete) || '')) _nextFromGiver = null;
+    && questPanel.quest.dialogue?.handoff) _nextFromGiver = null;
   var _nextPanel = _nextFromGiver
     ? _objectSpread(_objectSpread({}, questPanel), {}, {
       quest: _nextFromGiver.quest,

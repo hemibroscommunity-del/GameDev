@@ -24,17 +24,12 @@
  *      ends with is swallowed (no lock, no new harvest);
  *   3. a minnow spot, by the mouse CIRCLING away from the button (its heading
  *      turns, wherever it is drawn) -- paid;
- *   4. at a tree's window the right button is on the computer's screen, in
- *      the game's column, with "Drag <-> or hold E" over it; and the fallback
- *      anchor (the button hidden) lies on the figure, inside the column --
- *      not in the margin;
- * and on a phone held SIDEWAYS (844 x 390, touch), unchanged:
- *   5. a tree started by a real tap on the HARVEST button; at the window the
- *      computer's line is not shown; a finger pressed on the world (not the
- *      button) does not start the gesture; a finger chopping on the button
- *      finishes it and the worker pays.
+ *   4. the player HUD stays in the game column, with the desktop hint.
+ * On a sideways phone (844 x 390), a real tap on HARVEST starts the chop.
+ * Only a stroke on the player HUD finishes it and earns the log.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { DESK_GESTURE_HINT, PHONE_GESTURE_HINT } from '../../../src/game/gesturePose.js';   /* v2.3.5640: the two lines' words (no imports: node reads it) */
 export const lane = 'full';
 
@@ -98,25 +93,49 @@ async function arrive(P, wsPort) {
 const ready = (P) => H.waitFor(P, (S) => (S._extraction ? S._extraction.status : null), (v) => v === 'ready' || v == null,
   { timeout: 90000, label: 'the window opens' }).catch(() => 'timeout');
 
-/* what a computer's screen shows at the window: the right button's box and
-   the line over it */
-const deskLook = (P) => P.page.evaluate(() => {
-  const z = document.querySelector('.bt-rjoy-zone'), h = document.querySelector('.bt-rjoy-deskhint');
-  const zr = z ? z.getBoundingClientRect() : null;
-  const root = document.getElementById('root').getBoundingClientRect();
-  return {
-    zone: zr ? { shown: getComputedStyle(z).display !== 'none' && z.style.opacity === '1', x: Math.round(zr.x), w: Math.round(zr.width),
-      inColumn: zr.left >= root.left - 1 && zr.right <= root.right + 1 } : null,
-    hint: h ? { shown: getComputedStyle(h).display !== 'none', text: h.textContent } : null,
-  };
-});
+/* The keyboard hint belongs to the gesture surface. */
+const deskLook = async (P) => {
+  await P.page.locator('[data-gather-surface][data-ready="1"]:visible').waitFor({ timeout: 5000 });
+  return P.page.evaluate(() => {
+    const z = document.querySelector('[data-gather-surface]'), h = z.querySelector('.bt-gather-hint');
+    const zr = z ? z.getBoundingClientRect() : null;
+    const root = document.getElementById('root').getBoundingClientRect();
+    return {
+      zone: zr ? { shown: getComputedStyle(z).display !== 'none' && getComputedStyle(z).visibility !== 'hidden', x: Math.round(zr.x), w: Math.round(zr.width),
+        inColumn: zr.left >= root.left - 1 && zr.right <= root.right + 1 } : null,
+      hint: h ? { shown: getComputedStyle(h).display !== 'none', text: h.textContent } : null,
+    };
+  });
+};
+
+/* The bigger gesture can cover the old fixed offset. Find a genuinely
+   uncovered bit of world for the desktop free-drag and phone rejection. */
+const worldPoint = (P, touch = false) => P.page.evaluate((touch) => {
+  const canvas = document.querySelector('canvas.brotown-canvas');
+  const cv = canvas.getBoundingClientRect();
+  const b = document.querySelector('[data-gather-surface]').getBoundingClientRect();
+  for (const dy of [.5,.4,.6,.3,.7,.2,.8]) {
+    for (const dx of [.42,.58,.32,.68,.22,.78,.12,.88,.04,.96]) {
+      const x = cv.left + cv.width * dx;
+      const y = cv.top + cv.height * dy;
+      if (x < cv.left || x >= cv.right || y < cv.top || y >= cv.bottom) continue;
+      if (Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2) < b.width / 2 + 40) continue;
+      const el = document.elementFromPoint(x, y);
+      if (el === canvas || (touch && el && !el.closest('[data-gather-surface], .bt-rjoy-zone, button')))
+        return { x, y, top: el.tagName };
+    }
+  }
+  throw new Error('no exposed world beside the gesture ' + JSON.stringify({
+    canvas: cv.toJSON(), instrument: b.toJSON(), top: document.elementsFromPoint(cv.left+cv.width*.4, cv.top+cv.height*.55).map(el => el.tagName + '.' + el.className).slice(0,8)
+  }));
+}, touch);
 
 /* a gesture, in the page (this box draws a few frames a second, and a real
    mouse's moves would come too far apart for the active clock): moves every
    16 ms from (x, y), the way `skill` wants, on `target` */
-const gestureIn = (P, { skill, x, y, pointerType, onCanvas, ms = 9000, offX = 0, pointerId = null }) => P.page.evaluate(async (o) => {
+const gestureIn = (P, { skill, x, y, pointerType, ms = 9000, offX = 0, pointerId = null }) => P.page.evaluate(async (o) => {
   const S = window._gameState.current;
-  const tgt = o.onCanvas ? document.querySelector('canvas.brotown-canvas') : window;
+  const tgt = document.elementFromPoint(o.x, o.y);
   const pid = o.pointerId != null ? o.pointerId : (o.pointerType === 'mouse' ? 1 : 9);   /* the real press's own id when there was one */
   const fire = (t, px, py) => tgt.dispatchEvent(new PointerEvent(t, { pointerId: pid, clientX: px, clientY: py,
     pointerType: o.pointerType, bubbles: true, cancelable: true, isPrimary: true, buttons: t === 'pointerup' ? 0 : 1 }));
@@ -139,7 +158,7 @@ const gestureIn = (P, { skill, x, y, pointerType, onCanvas, ms = 9000, offX = 0,
     if (!ex || ex.status !== 'ready') break;
   }
   return { steps: step, armed, maxProg: +maxProg.toFixed(2), after: S._extraction ? S._extraction.status : 'gone' };
-}, { skill, x, y, pointerType, onCanvas, ms, offX, pointerId });
+}, { skill, x, y, pointerType, ms, offX, pointerId });
 
 export async function run({ browser, wsPort, webPort, rec }) {
   /* ═══ A COMPUTER ═══ */
@@ -196,20 +215,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const r = await ready(P);
       const look = r === 'ready' ? await deskLook(P) : null;
       rec.ok('2. a tap of E starts mining; at the window the line reads "Drag ↕ or hold E"', r === 'ready' && !!look && look.hint && look.hint.shown && look.hint.text === 'Drag ↕ or hold E', { r, look });
-      /* a REAL press on the world, beside the figure and well away from the button */
-      const at = await P.page.evaluate(() => {
-        const S = window._gameState.current;
-        const cv = document.querySelector('canvas.brotown-canvas').getBoundingClientRect();
-        const x = cv.left + (S.player.x - S.camera.x) * S._worldScaleX - 70;
-        const y = cv.top + (S.player.y - S.camera.y) * S._worldScaleY - 30;
-        const top = document.elementFromPoint(x, y);
-        return { x: Math.round(x), y: Math.round(y), top: top ? top.tagName + '.' + top.className : null };
-      });
+      const at = await worldPoint(P);
       await P.page.evaluate(() => { window.__dhArmed = false; const S = window._gameState.current; S._touchHandledAt = 0; });
       await P.page.mouse.move(at.x, at.y);
       await P.page.mouse.down();
       const h0 = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest() : null));
-      const g = await gestureIn(P, { skill: 'mining', x: at.x, y: at.y, pointerType: 'mouse', onCanvas: true, pointerId: h0 ? h0.pointerId : null });
+      const g = await gestureIn(P, { skill: 'mining', x: at.x, y: at.y, pointerType: 'mouse', pointerId: h0 ? h0.pointerId : null });
       await P.page.mouse.up();
       await P.page.waitForTimeout(500);
       const afterUp = await H.readState(P, (S) => ({ ex: S._extraction ? S._extraction.status : null, auto: !!S.autoAttack,
@@ -231,15 +242,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.keyboard.press('e');
       const r = await ready(P);
       const look = r === 'ready' ? await deskLook(P) : null;
-      const at = await P.page.evaluate(() => {
-        const S = window._gameState.current;
-        const cv = document.querySelector('canvas.brotown-canvas').getBoundingClientRect();
-        return { x: Math.round(cv.left + (S.player.x - S.camera.x) * S._worldScaleX - 90), y: Math.round(cv.top + (S.player.y - S.camera.y) * S._worldScaleY - 60) };
-      });
+      const at = await worldPoint(P);
       await P.page.mouse.move(at.x, at.y);
       await P.page.mouse.down();
       const h3 = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest() : null));
-      const g = await gestureIn(P, { skill: 'fishing', x: at.x, y: at.y, pointerType: 'mouse', onCanvas: true, offX: 50, pointerId: h3 ? h3.pointerId : null });
+      const g = await gestureIn(P, { skill: 'fishing', x: at.x, y: at.y, pointerType: 'mouse', offX: 50, pointerId: h3 ? h3.pointerId : null });
       await P.page.mouse.up();
       const got = await paidSince(P, wsPort, myId, RES.fishSpot, before);
       rec.ok(`3. fishing: "Circle ↻ or hold E", and the mouse circling on the world, away from the button, reels it in (+${got})`,
@@ -254,14 +261,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.keyboard.press('e');
       const r = await ready(P);
       const look = r === 'ready' ? await deskLook(P) : null;
-      rec.ok('4. at a tree\'s window the right button is on the computer\'s screen, in the game\'s column, with "Drag ↔ or hold E" over it',
+      rec.ok('4. the player HUD is inside the game column with "Drag ↔ or hold E"',
         r === 'ready' && !!look && !!look.zone && look.zone.shown && look.zone.inColumn && !!look.hint && look.hint.shown && look.hint.text === 'Drag ↔ or hold E',
         { r, look });
-      /* v2.3.3407: on a laptop's 419 px column the keys strip's rows lay over
-         the button's left half ("X Jump" on CHOP, the UI review's laptop
-         view): it stands aside while a harvest's button is up */
+      /* The keyboard strip must leave the stroke clear. */
       const clear = await P.page.evaluate(() => {
-        const z = document.querySelector('.bt-rjoy-zone[data-harvest="1"]');
+        const z = document.querySelector('[data-gather-surface]');
         const strip = document.querySelector('.bt-kb-hints');
         if (!z) return null;
         const b = z.getBoundingClientRect();
@@ -275,11 +280,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
           /* v2.3.3526: drawn in the margin beside the game it covers nothing */
           margin: !!(strip && strip.getAttribute('data-kb-place') === 'side' && sr && sr.right <= col.left) };
       });
-      rec.ok('4. ...and the keys strip covers none of it (in the margin beside the game, or standing aside): a click anywhere across the button reaches it',
+      rec.ok('4. ...and the keys strip covers none of it (in the margin beside the game, or standing aside): a click across the gesture reaches it',
         !!clear && (clear.strip === 'none' || clear.strip === 'gone' || clear.margin) && clear.hits.every(Boolean), clear);
       const fb = await P.page.evaluate(async () => {
         const st = document.createElement('style');
-        st.textContent = 'html body .bt-rjoy-zone[data-harvest]{display:none!important}';   /* out-ranks game.css's own [data-harvest] rule */
+        st.textContent = 'html body .bt-rjoy-zone[data-harvest]{display:none!important}';
         document.head.appendChild(st);
         await new Promise((res) => requestAnimationFrame(() => res()));
         const S = window._gameState.current;
@@ -289,8 +294,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
         st.remove();
         return { cue, cv: { l: Math.round(cv.left), r: Math.round(cv.right) }, px: Math.round(px) };
       });
-      rec.ok(`4. with the button hidden the gesture's anchor is the figure, inside the game's column (x ${fb.cue && Math.round(fb.cue.x)} in ${fb.cv.l}..${fb.cv.r}), not the margin`,
-        r === 'ready' && !!fb.cue && fb.cue.on === 'player' && fb.cue.x > fb.cv.l && fb.cue.x < fb.cv.r && Math.abs(fb.cue.x - fb.px) < 2, fb);
+      rec.ok(`4. hiding Attack leaves the gesture anchored by the figure, inside the game's column (x ${fb.cue && Math.round(fb.cue.x)} in ${fb.cv.l}..${fb.cv.r}), not the margin`,
+        r === 'ready' && !!fb.cue && fb.cue.on === 'player' && fb.cue.x > fb.cv.l && fb.cue.x < fb.cv.r && Math.abs(fb.cue.x - fb.px) >= fb.cue.r && Math.abs(fb.cue.x - fb.px) <= 2 * fb.cue.r, fb);
       await P.page.evaluate(() => { const S = window._gameState.current; S._extraction = null; });
     }
     rec.ok('the computer: no page errors', errors.length === 0, errors.slice(0, 4));
@@ -321,30 +326,34 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const started = await H.readState(L, (S) => (S._extraction ? S._extraction.skill : null));
     rec.ok(`5. sideways: a real tap on the ${disc.label} button (${Math.round(disc.w)} px, on top) starts chopping`, disc.onTop && started === 'woodcutting', { disc, started });
     const r = await ready(L);
-    /* v2.3.5640 (card J2): since v2.3.4196 a phone's first FIRST_HINTS harvests show a line in the same place -- the
-       PHONE's words, "Now swipe side to side!" (gesturePose.js PHONE_GESTURE_HINT; BroTown stamps data-first) -- so the
-       line shown here is the phone's (red on main each run: "block").  What is asked stays: never the computer's words
-       (DESK_GESTURE_HINT, "or hold E") on a phone */
-    const hl = await L.page.evaluate(() => { const h = document.querySelector('.bt-rjoy-deskhint'); return h ? { d: getComputedStyle(h).display, text: h.textContent, first: h.getAttribute('data-first') } : { d: 'missing' }; });
+    await L.page.locator('[data-gather-surface][data-ready="1"]:visible').waitFor({ timeout: 5000 });
+    const hl = await L.page.evaluate(() => { const h = document.querySelector('[data-gather-surface] > .bt-gather-hint'); return h ? { d: getComputedStyle(h).display, text: h.textContent, first: h.getAttribute('data-first') } : { d: 'missing' }; });
     const hint = hl.d;
     const phoneWords = hint === 'none' || (hl.first === '1' && hl.text === PHONE_GESTURE_HINT.woodcutting);
     rec.ok(`5. at the window the computer's line is not shown on a phone (${hint === 'none' ? 'no line' : '"' + hl.text + '"'})`,
       r === 'ready' && phoneWords && !Object.values(DESK_GESTURE_HINT).includes(hl.text), { r, hl });
-    /* a finger on the WORLD, away from the button: not the gesture (the phone's rule: on the button) */
-    const off = await L.page.evaluate(() => {
-      const S = window._gameState.current;
-      const cv = document.querySelector('canvas.brotown-canvas').getBoundingClientRect();
-      return { x: Math.round(cv.left + (S.player.x - S.camera.x) * S._worldScaleX - 80), y: Math.round(cv.top + (S.player.y - S.camera.y) * S._worldScaleY) };
-    });
-    await L.page.evaluate(([x, y]) => document.querySelector('canvas.brotown-canvas').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true })), [off.x, off.y]);
-    const g0 = await gestureIn(L, { skill: 'woodcutting', x: off.x, y: off.y, pointerType: 'touch', onCanvas: true, ms: 1500 });
-    await L.page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true })), [off.x, off.y]);
-    rec.ok('5. a finger chopping on the world, not the button, does not work the gesture on a phone', g0.maxProg === 0 && g0.after === 'ready', g0);
-    await L.page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true })), [disc.x, disc.y]);
-    const g = await gestureIn(L, { skill: 'woodcutting', x: disc.x, y: disc.y, pointerType: 'touch', onCanvas: false });
-    await L.page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true })), [disc.x, disc.y]);
+    const off = await worldPoint(L, true);
+    await L.page.evaluate(([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true })), [off.x, off.y]);
+    const g0 = await gestureIn(L, { skill: 'woodcutting', x: off.x, y: off.y, pointerType: 'touch', ms: 1500 });
+    await L.page.evaluate(([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true })), [off.x, off.y]);
+    rec.ok('5. a finger on the open world cannot advance the phone gesture', g0.maxProg === 0 && g0.after === 'ready', g0);
+    const grabbed = await L.page.evaluate(({ x, y }) => {
+      const target = document.elementFromPoint(x, y);
+      if (!target?.closest('.bt-rjoy-base')) throw new Error('Attack unexpectedly covered');
+      const b = document.querySelector('[data-gather-surface]').getBoundingClientRect();
+      const fire = (type, px, py) => target.dispatchEvent(new PointerEvent(type, { pointerId: 10,
+        clientX: px, clientY: py, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
+      fire('pointerdown', x, y);
+      const down = window.__btHarvest().pressed;
+      fire('pointermove', b.left + b.width / 2, b.top + b.height / 2);
+      const moved = window.__btHarvest().pressed;
+      fire('pointerup', x, y);
+      return down || moved;
+    }, disc);
+    rec.ok('5. the original action button cannot take the gesture', !grabbed, { disc });
+    const g = await touchGather(L, 'woodcutting');
     const got = await paidSince(L, wsPort, myId, RES.tree, before);
-    rec.ok(`5. a finger chopping on the button finishes it and the worker pays (+${got})`, g.after === 'gone' && got >= 1, { g, got });
+    rec.ok(`5. a finger chopping on the player HUD finishes it and the worker pays (+${got})`, g.after === 'gone' && got >= 1, { g, got });
     rec.ok('sideways: no page errors', lerr.length === 0, lerr.slice(0, 4));
   } finally {
     stopL();

@@ -1,9 +1,6 @@
-/* Warm the "Customize Your Bro" trait thumbnails so they don't pop in slowly
- * when the player opens a category tab.  The grid renders plain
- * <img src=/sprites/traits/<cat>/<id>/thumb.png?v=BUILD_INFO.version> on demand
- * (BroTown _thumbTile); we kick the same URLs into the browser cache up front
- * via new Image() while the welcome modal is showing, so the tiles are instant.
- * Only the thumb categories (the rest are color swatches). */
+/* Only warm the first picker category. Other thumbnails load when their
+ * category opens, with the old catalog warm-up for the diagnostic rollback. */
+import { heapTrimOn } from "./heapTrim.js";
 
 import { NEWBRO } from './newBro.js';
 import { paintedTraitId } from './traits/paintedItems.js';
@@ -35,8 +32,9 @@ export function preloadTraitThumbs() {
   _warmed = true;
   try {
     for (const [cat, catalog] of THUMB_CATS) {
+      if (cat !== 'species' && heapTrimOn()) continue;
       for (const opt of (catalog || [])) {
-        if (!opt || !opt.id || opt.id === 'none') continue; // 'none' renders a dashed circle, no img
+        if (!opt || !opt.id || opt.id === 'none' || opt.onDemand) continue; // 'none' renders a dashed circle, no img
         const img = new Image();
         img.decoding = 'async';
         const idx = _imgs.length;

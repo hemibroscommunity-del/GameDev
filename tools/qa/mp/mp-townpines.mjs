@@ -29,6 +29,7 @@
  *   node tools/qa/mp/run.mjs townpines
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -82,28 +83,6 @@ async function tapTree(P, id, tries = 6) {
   }
   return false;
 }
-
-/* mp-wheelnodes' swipe: pointer moves 16 ms apart in one run on the page's thread */
-const swipeChop = (P, cue) => P.page.evaluate(([cx, cy]) => {
-  const S = window._gameState.current;
-  const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-    pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-  ev('pointerdown', cx, cy);
-  const t0 = performance.now();
-  let step = 0, lastProg = 0, next = t0;
-  while (performance.now() - t0 < 12000) {
-    while (performance.now() < next) { /* the phone's 16 ms */ }
-    next += 16;
-    const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-    ev('pointermove', cx + v, cy + Math.sin(step) * 3);
-    step++;
-    const ex = S._extraction;
-    if (ex) lastProg = ex.progress || 0;
-    if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-  }
-  ev('pointerup', cx, cy);
-  return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0), moves: step };
-}, [cue.x, cue.y]);
 
 const srvInv = async (wsPort, id) => {
   const a = await H.adminPlayer(wsPort, id).catch(() => ({}));
@@ -261,7 +240,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const probe = ready ? await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest() : null)) : null;
     rec.ok('its hits land and the swipe opens (guard)', !!(probe && probe.status === 'ready' && probe.cue), probe);
     if (probe && probe.cue) {
-      const sw = await swipeChop(P, probe.cue);
+      const sw = await touchGather(P, 'woodcutting');
       const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the chop ends' }).catch(() => false);
       rec.ok('the swipe finishes the chop', ended === true && sw.lastProg >= 0.85, sw);
       let got = {};

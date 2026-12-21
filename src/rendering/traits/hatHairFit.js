@@ -44,6 +44,7 @@
  * floating hat a mask, is a one-line content change that would otherwise
  * silently produce a wrong clip.
  */
+import { hatHasMask, originalItemId } from './paintedItems.js';
 import { bandFit } from './bandFit.js';
 
 /* v2.3.1561, moved here v2.3.1959 (owner: "make the halo appear higher above
@@ -103,4 +104,42 @@ export function hatHairFit(hatId, hatMeta, hairId, hairMeta, pose, dir, screenDi
     dy256: floatAboveHairLift(hatMeta, hairMeta, pose, dir, screenDir),
     mulX: bandFit(hatId, hairId, dir),
   };
+}
+
+// Bulky hair narrows under a cap. The mask alone cuts straight through a
+// wide style at its brim, leaving little shelves at the temples. Keep the
+// full length and the crown anchor so the nape still follows the neck.
+// Widths are measured in the 14 rows across the temples. Wardrobe cuts
+// carry their per-view factors in their own metadata.
+const paintedTuck = {
+  afro: { south: .78, southwest: .79, east: .81, northeast: .83, north: .81 },
+  long: { south: .94, southwest: .93, east: .96 },
+  wavy: { south: .95, southwest: .94 },
+  'split-hair': { south: .94, southwest: .94, east: .94, northeast: .96, north: .93 },
+  'dirty-blonde': { southwest: .96, east: .94 },
+  'blonde-hair': { southwest: .95 },
+};
+const classicTuck = { afro: .80, long: .92, wavy: .92, 'split-hair': .93 };
+const openBand = new Set(['headwear-036', 'headwear-047', 'headwear-050',
+  'headwear-052', 'headwear-053', 'headwear-054', 'headwear-061']);
+
+// The painted horn profile is a single horn on a narrow band. Its
+// front has an enclosed top, but the profile leaves the back of the
+// head open. East art is also used for the mirrored west view.
+export function hairMaskApplies(hatId, dir) {
+  return hatHasMask(hatId) && !openBand.has(hatId) &&
+    !(hatId === 'painted-devil-horns' && dir === 'east');
+}
+
+export function hairUnderHat(hatId, hairId, meta, dir) {
+  if (!meta || !hairMaskApplies(hatId, dir)) return 1;
+  if (meta.underHat) return meta.underHat[dir] || 1;
+  const id = originalItemId(hairId);
+  return (meta.painted ? paintedTuck[id]?.[dir] : classicTuck[id]) || 1;
+}
+
+// Keep the classic jog correction when applying the same fit in the world.
+export function tuckedHairTune(hatId, hairId, meta, dir, tune) {
+  const mulX = hairUnderHat(hatId, hairId, meta, dir);
+  return mulX === 1 ? tune : { ...tune, mulX };
 }

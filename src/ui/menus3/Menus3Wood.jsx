@@ -34,7 +34,7 @@ import { TRAP_ICON_URL } from '@/rendering/controlsPreload.js';
 import { OWNER_ICON } from '@/data/ownerIcons.js';
 import { SMITH_STRIKE_MS } from '@/game/smithing.js';
 import { cue } from '@/game/eventSounds.js';
-import { C, COIN, XP, Icon, Chip, Lock } from '../panels/buildings/BenchParts.jsx';
+import { C, COIN, XP, HardenOdds, Icon, Chip, Lock } from '../panels/buildings/BenchParts.jsx';
 import { NAMES as TRAP_LOG_NAMES } from '../panels/buildings/TrapsTab.jsx';
 import { act } from '@/game/actions.js';
 import { SAY as SAY_W } from '@/data/say/woodwork.js';
@@ -47,7 +47,6 @@ const BOW_ICON = '/icons/items/bow.webp';
 const STAFF_ICON = '/icons/items/staff.webp';
 const TYPE_WORD = { bow: say(SAY_W, 'woodwork.bow'), staff: say(SAY_W, 'woodwork.staff') };
 const SLOT_OF = { bow: 'rangedWeapon', staff: 'staffWeapon' };
-const H_ODDS = [80, 20, 5, 1, 0.5];   /* WoodworkPanel's */
 
 /* the tabs' words and pictures, today's (WoodworkPanel.jsx `tabs`) */
 const TAB_LOOK = {
@@ -151,7 +150,7 @@ function upgradeRows(S, R, lvl) {
     if (!maxed && hc.material) costs.push({ icon: thumbFor(hc.material), have: Math.floor(((R.inventory || {})[hc.material]) || 0), need: hc.amount });
     if (!maxed) costs.push({ icon: COIN, have: coins, need: hc.gold });
     const chips = [];
-    if (!maxed) chips.push(<Chip key="odds" color={H_ODDS[h] >= 20 ? C.good : '#E5B36A'}>{H_ODDS[h]}%</Chip>);
+    if (!maxed) chips.push(<HardenOdds key="odds" S={S} w={w} h={h} />);
     if (!maxed && h > 0) chips.push(<Chip key="keep" color={C.mute}>{SC.hardenkeep ? say(SAY_W, 'woodwork.failKeeps', { h }) : say(SAY_W, 'woodwork.failDrops')}</Chip>);
     rows.push({
       key: 'harden-' + type, icon: type === 'bow' ? BOW_ICON : STAFF_ICON, badge: say(SAY_W, 'woodwork.hardness', { h }), name: weaponDisplayName(w),

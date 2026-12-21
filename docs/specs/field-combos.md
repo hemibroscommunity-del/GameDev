@@ -69,3 +69,24 @@ can start at 210 pixels and other patterns at 145. Before the first Frost quest 
 bosses, named quest encounters and their scripted moves keep their
 original behavior. The painted and classic renderers share the warning
 geometry, target and timing. A late packet cannot add a second hit.
+
+## Rejoining during a signature (v2.3.6210)
+
+`state_sync.fieldWarnings` is an optional list for the joining socket only.
+Each record has the caster ID, original heading, fixed origin and radius,
+all beat times and footprints, any still-active guard, elapsed milliseconds
+at the next scheduled deadline's pace, and the worker's send timestamp.
+Only the monsters in this join snapshot are eligible. No target positions,
+new client requests or stored state are involved.
+
+The client replaces its field marks, leaving other warnings alone. It
+validates the original sequence, backdates the marker and the creature's
+pose, and skips spent beats. A sampled worker clock accounts for extra
+network delay. A cold client uses the elapsed time at send until it has
+a clock estimate. Empty means no pending fields. Absent retains the
+previous behavior for old workers. Old clients ignore this extra list.
+There is no replay of a sound, release or hit. The room still resolves
+each strike at its original deadline.
+
+Run `node server/test/field-rejoin.test.mjs` for both protocol versions,
+the mixed-quest Bell Yak rejoin and the timing matrix.

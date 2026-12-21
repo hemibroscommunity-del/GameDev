@@ -16,6 +16,8 @@ import { QUEST_CHAINS, QUEST_STATUS, questSteps, getNpcQuest } from '../../../da
 import { QUEST_AP_REWARD } from '../../../data/items.js';
 import { ZONES } from '../../../data/zones.js';
 import { TILE } from '../../../data/constants.js';
+import { SAY } from '../../../data/say/questPanel.js';
+import { say } from '../../../game/say.js';
 import { TOUR_MEET } from '../../../game/tour.js';
 import { folkDisplayName } from '../../../data/folkNames.js';   /* v2.3.4048: the giver's nickname */
 import { tourOffer } from '../../../game/questRoute.js';
@@ -108,6 +110,27 @@ export function afterOf(S, qid) {
   const offers = deriveQuestOffers(Object.assign({}, S, { rpg: sim }));
   if (offers.length) return { npc: offers[0].npc, title: offers[0].title, meet: TOUR_MEET[offers[0].npc] || '' };
   return null;
+}
+
+/* v2.3.6622: give the player the same directions in person as in the
+   journal. Its last fallback can name a giver who isn't here right now. */
+export function handoffLine(quest, S) {
+  const thanks = quest.dialogue.complete;
+  if (!quest.dialogue.handoff || !S?.rpg?._quests) return thanks;
+  const after = afterOf(S, quest.id);
+  if (!after) return thanks;
+  if (after.carryOn) {
+    /* When several jobs are open the road can lead to a ready hand-in
+       before the journal's first entry. Only name an unambiguous choice. */
+    const left = inHandIds(S.rpg).filter(id => id !== quest.id);
+    if (left.length > 1 && !left.includes(trackedQuestId())) return thanks;
+    return thanks + ' ' + say(SAY, 'questPanel.carryOn', { title: after.carryOn });
+  }
+  if (!after.npc || !after.meet || after.npc === quest.npc ||
+      !Array.isArray(S.npcs) || !S.npcs.some(n => n?.name === after.npc)) return thanks;
+  return thanks + ' ' + say(SAY, 'questPanel.nextGiver', {
+    name: folkDisplayName(after.npc), meet: after.meet,
+  });
 }
 
 /* the quest the gold road leads to while nothing is in hand: the tour's

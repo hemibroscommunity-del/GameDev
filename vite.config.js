@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { asciiOnly } from './tools/dev/ascii-only.mjs';
 import { stripHtmlComments } from './tools/dev/strip-html-comments.mjs';   /* v2.3.5820 */
 import { keepVersions } from './tools/assets/keepVersions.mjs';           /* v2.3.6741 */
+import { wardrobeFiles } from './tools/assets/wardrobe.mjs';             /* v2.3.7437 */
 
 const safeExec = (cmd) => {
   try { return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); }
@@ -39,6 +40,7 @@ function scanWebpTwins(dir, base, out) {
   return out;
 }
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const wardrobe = wardrobeFiles();
 const WEBP_TWINS = scanWebpTwins(path.join(PUBLIC_DIR, 'sprites'), PUBLIC_DIR, []).sort();
 const GIT_SHA = safeExec('git rev-parse --short HEAD') || 'nogit';
 const GIT_DIRTY = safeExec('git status --porcelain') ? '+' : '';
@@ -75,6 +77,28 @@ export default defineConfig({
   publicDir: '../public',
   plugins: [
     react(),
+    {
+      /* v2.3.7437: emit the wardrobe as individual, cacheable sprites.
+         No archive download or unpacking happens on the player's device. */
+      name: 'wardrobe-sprites',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+          const url = req.url.split('?')[0];
+          const bytes = wardrobe.get(url);
+          if (!bytes) return next();
+          res.setHeader('Content-Type', url.endsWith('.png') ? 'image/png' : 'application/json');
+          res.setHeader('Content-Length', bytes.length);
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end(req.method === 'HEAD' ? undefined : bytes);
+        });
+      },
+      generateBundle() {
+        for (const [address, source] of wardrobe) {
+          this.emitFile({ type: 'asset', fileName: address.slice(1), source });
+        }
+      },
+    },
     /* v2.3.6741 (card KEEP, PR 2): EVERY WRITTEN-OUT ADDRESS OF A SHIPPED
        FILE GETS ITS VERSION, at build: '/ui/x.png' -> '/ui/x.png?v=<the
        first 10 characters of the SHA-256 of its bytes>', a hand-kept `?v=`
@@ -84,7 +108,7 @@ export default defineConfig({
        guessed at (tools/assets/stamp.mjs says what and why).  So a changed
        picture's address changes, and a folder can later be kept a year
        (the card's rule 2, its PR 3).  Build only: `npm run dev` asks bare. */
-    ...keepVersions(),
+    ...keepVersions({ extra: wardrobe }),
     {
       /* Replace __BUILD_VERSION__ / __BUILD_SHA__ tokens in index.html
          so the loading-screen badge tracks the current build instead

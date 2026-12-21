@@ -27,6 +27,8 @@ const app = await build({
     import { createRoot } from 'react-dom/client';
     import './src/styles/game.css';
     import { Menus3Bag } from './src/ui/menus3/Menus3Bag.jsx';
+    import { FirstShardLesson } from './src/ui/mobile/dash/ShardWeaponPicker.jsx';
+    import { HardenOdds } from './src/ui/panels/buildings/BenchParts.jsx';
     import { GearTab } from './src/ui/mobile/dash/GearTab.jsx';
     import { weaponElements } from './src/ui/mobile/dash/gearCells.js';
     import { weaponDisplayName } from './src/ui/mobile/sheet/equipModel.js';
@@ -47,6 +49,7 @@ const app = await build({
     window._gameState = { current: S };
     const bag = createRoot(document.querySelector('aside'));
     window.qa = { S, sent, weaponElements, weaponDisplayName, WEAPON_GEM_WAIT_MS,
+      showSmith: () => bag.render(<><FirstShardLesson S={S} /><HardenOdds S={S} w={S.rpg.weapon} h={4} /></>),
       showGear: () => bag.render(<GearTab R={S.rpg} />),
       showBag: show => bag.render(show ? <Menus3Bag R={S.rpg} getS={() => S}
         top={{ page: 'item', arg: 'item:shard_ember' }} /> : null),
@@ -198,6 +201,39 @@ try {
   await row('weapon').tap();
   await page.getByRole('button', { name: 'Cancel' }).tap();
   assert.equal(await page.evaluate(() => window.qa.sent.length), 5);
+  // v2.3.5097: a lesson has the same picker, no crack option, no bag
+  // requirement and its own request value. Also exercise the shared
+  // hardening chip at the last two attempts on a narrow phone.
+  await page.evaluate(() => {
+    const { S, showSmith } = window.qa;
+    S.rpg.lifeSkills.shardLesson = 'ready';
+    S.rpg.weapon.temper = 38;
+    S._serverCaps.hardenlimit = 1;
+    showSmith();
+  });
+  await page.getByText('0.5% · 2 tries max').waitFor();
+  const lesson = page.locator('[data-shard-lesson]');
+  assert.equal(await lesson.count(), 0);
+  await page.evaluate(() => {
+    window.qa.S._serverCaps.shardlesson = 1;
+    window.qa.S.rpg.weapon.temper = 39;
+    window.qa.showSmith();
+  });
+  await page.getByText('100% · Guaranteed').waitFor();
+  await lesson.tap();
+  assert.match(await picker.innerText(), /Bound to you/);
+  assert.doesNotMatch(await picker.innerText(), /Raw Flora Gem/);
+  await row('weapon').tap();
+  await confirm.tap();
+  assert.deepEqual(await page.evaluate(() => window.qa.sent.at(-1).payload), { slot: 'weapon', gid: 'g1.1.abcd', shard: 'lesson' });
+  await page.evaluate(() => {
+    window.qa.reply({ ok: true, slot: 'weapon', gid: 'g1.1.abcd', shard: 'lesson', gem: 'flora' });
+    window.qa.S.rpg.lifeSkills.shardLesson = 'spent';
+    window.qa.showSmith();
+  });
+  await page.locator('[data-shard-applied="weapon"]').waitFor();
+  await page.getByRole('button', { name: 'Done' }).tap();
+  await lesson.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   console.log('OK · Gear, bag and card, nine shard keys, crack alternative, cancel, timeout, unavailable slots, stale weapon and reply, refusal, single-send and confirmation for all three weapons');
 } finally {

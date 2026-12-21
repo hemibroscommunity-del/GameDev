@@ -170,7 +170,11 @@ the player's own position and bag, then commits the room with the bag
 debit and echoes `player_state` after a purchase. Furniture never enters the
 bag or the RPG record. Both a switched-off workshop and ordinary gardening
 preserve the room, and character reset clears it along with the deed.
-See server/test/farm.test.mjs section 17.
+Each new visit clears the previous room. The worker echoes the optional
+`roomVisit` from `farm_open` on that answer alone. A late answer cannot
+replace a newer visit. If the room or a placement goes unanswered for four
+seconds, Try again requests the current room without repeating a build or
+move. See server/test/farm.test.mjs section 17 and farm-visit.test.mjs.
 
 ## Storage
 

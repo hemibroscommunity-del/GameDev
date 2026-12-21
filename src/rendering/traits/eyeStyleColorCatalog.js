@@ -1,3 +1,4 @@
+import { wardrobe } from '../../data/wardrobe.js';
 /* ═══ v2.3.2645: THE EYE STYLES TAKE THE EYE COLOUR ═══
  *
  * Owner: "None of the eyes are recolorable (don't know if they can be)."
@@ -103,6 +104,7 @@ export const EYE_STYLE_PAINTS = Object.create(null);   /* rule 4: id-keyed map *
 /* `part` is the label.  With neither `spare` nor `flat`, the style takes the
    positive pin in MAIN_MATERIAL and the ratio retint -- the path every other
    recolourable trait uses. */
+for (const {id} of wardrobe.eyes) EYE_STYLE_PAINTS[id] = { part: 'Eyes' };
 EYE_STYLE_PAINTS['sleepy'] = { part: 'Lids' };
 EYE_STYLE_PAINTS['fierce'] = { part: 'Iris' };
 EYE_STYLE_PAINTS['happy'] = { part: 'Lids' };

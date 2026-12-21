@@ -167,3 +167,12 @@ behind the loading screen (256 colours):
   and the worker's `gs` / `pw` coming back (a sphere's and a spark's), the
   ring drawn, the feel's work a frame within budget, a computer's left
   button, `?stafffeel=0` today's held staff.
+
+### Crowded basic staff casts (v2.3.6225)
+
+The existing 144 shared arcane sprites cover the caster's charge first.
+Each recent impact then gets a complete central flash and both rings.
+Only the remaining budget goes to extra shards and projectile trails.
+A fixed scratch buffer retains the drawn bolt coordinates for one frame,
+so projectile timing and hit placement are unchanged. Check with
+`node server/test/arcane-crowd.test.mjs`.

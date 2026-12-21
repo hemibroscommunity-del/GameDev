@@ -111,6 +111,7 @@
  * skull and takes nothing on a death -- the safe Wheel of v2.3.3057 exactly.
  */
 import { WHEEL_ZONE } from './wheelzone.js';
+import { withoutShardLesson } from './weapongem.js';
 import { wheelTable } from './wheeltables.js';   /* v2.3.3315 */
 import { GEAR_PROV_FIELD, GEAR_PROV_SLOTS } from './gearprov.js';
 import { PVP_HEAL } from './data.js';   /* v2.3.4841: the lock's window */
@@ -743,7 +744,7 @@ export const noMansLandMethods = {
         ps[f] = null;
       }
     }
-    for (const w of weapons) { credit('weapon', { weapon: w }, 'No man\'s land'); lost.weapons++; }
+    for (const w of weapons) { credit('weapon', { weapon: withoutShardLesson(w) }, 'No man\'s land'); lost.weapons++; }
     /* GEAR -- only what this worker can tell apart (storegear.js §2):
        - armour and legs: every equip reaches the worker (stats_update), so a
          piece WORN is known by its id -- but the stash is adopted at join, so

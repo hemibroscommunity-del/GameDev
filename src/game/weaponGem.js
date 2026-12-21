@@ -59,6 +59,17 @@ export function canUseWeaponShard(S) {
   return weaponGemOnServer(S) && !!S._serverCaps.weaponshard;
 }
 
+export function canUseShardLesson(S) {
+  return canUseWeaponShard(S) && !!S._serverCaps.shardlesson && S.rpg?.lifeSkills?.shardLesson === 'ready';
+}
+
+// Only the transition on the worker's player_state is announced.
+export function noteShardLesson(S, next) {
+  if (next === 'ready' && S.rpg?.lifeSkills?.shardLesson === 'waiting' && S._serverCaps?.shardlesson) {
+    popup(S, say(SAY, 'enchant.lessonReady'));
+  }
+}
+
 /* v2.3.7433: a weapon waiting for its server ID cannot be chosen by
    slot alone. A delayed reply for a different weapon can share the slot. */
 export function weaponShardReady(w) {
@@ -105,10 +116,11 @@ export function askWeaponGem(S, slot, gem) {
 export function applyWeaponShard(S, slot, shard) {
   if (!canUseWeaponShard(S) || weaponGemBus.pending()) return false;
   if (slot !== 'weapon' && slot !== 'rangedWeapon' && slot !== 'staffWeapon') return false;
-  if (typeof shard !== 'string' || !Object.prototype.hasOwnProperty.call(ZONE_SHARDS, shard)) return false;
+  const lesson = shard === 'lesson';
+  if (lesson ? !canUseShardLesson(S) : typeof shard !== 'string' || !Object.prototype.hasOwnProperty.call(ZONE_SHARDS, shard)) return false;
   const R = S.rpg;
   const w = R && R[slot];
-  if (!weaponShardReady(w) || !(R.inventory?.[ZONE_SHARDS[shard].key] > 0)) return false;
+  if (!weaponShardReady(w) || (!lesson && !(R.inventory?.[ZONE_SHARDS[shard].key] > 0))) return false;
   // Send the inventory source and weapon identity. Only the worker names the element.
   try {
     if (act('weapon_gem', { slot, shard, gid: w.gid }) === false) return false;

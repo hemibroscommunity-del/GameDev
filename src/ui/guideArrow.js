@@ -216,7 +216,7 @@ export function guideTargets(id, rpg, shown) {
   }
   /* v2.3.4343: CLOSE (the open band's fold button) / the harvest's gesture pad / the phone's special and shield buttons */
   if (id === 'close') return ['[data-dash-close="open"]', '[data-land-fold="open"]'];   /* the CLOSE word (BandGrip.jsx), not the grip's [data-dash-fold] bar over it */
-  if (id === 'harvest') return ['.bt-rjoy-base'];
+  if (id === 'harvest') return ['[data-gather-surface]', '.bt-rjoy-base'];
   if (id === 'combat') return ['[data-special]', '[data-shield]'];
   return [];
 }

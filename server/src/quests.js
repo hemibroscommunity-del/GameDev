@@ -26,7 +26,7 @@
 
 import { QUEST_REWARDS, QUEST_DORMANT, QUEST_FIRST, QUEST_RETIRED, WOODWORKING_TIERS } from './data.js';
 import { PROG3 } from './prog3.js';
-import { bagGive, bagTake } from './bag.js'; /* v2.3.4810: the bag door */
+import { bagGive, bagTake, bagSawShard } from './bag.js'; /* v2.3.4810: the bag door */
 import { stashGive, stashTake, stashSet } from './stash.js';   /* v2.3.5281: the stashes' door (card R PR 2) */
 
 /* v2.3.6800 (card SHOP): THE SHIELD A QUEST GIVES, MADE IN ONE PLACE.  Lifted
@@ -445,6 +445,12 @@ export const questMethods = {
       this._collectConsume(ps, _obj, _obj.count || 1);
     }
     questStateSet(ps, questId, 'turnedIn', 'turn_in');   /* v2.3.5284: the quest door */
+    // v2.3.5097: same commit as the first Mayor payout. This credit never
+    // enters a bag or a trade, and repeating the request cannot renew it.
+    if (questId === 'tut_1' && ps.lifeSkills?.shardLesson === 'waiting') {
+      ps.lifeSkills.shardLesson = bagSawShard(ps) ? 'received'
+        : this._shardLessonOn() ? 'ready' : 'closed';
+    }
     this._goldGive(ps, reward.gold || 0, 'quest_reward'); /* v2.3.4670: the gold door */
     if (_trade) this._questTradeApply(ps, _trade, reward.trade);   /* v2.3.3525 */
     // XP via _addCombatXp so level-up logic runs (including

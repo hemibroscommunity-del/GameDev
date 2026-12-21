@@ -255,13 +255,14 @@ import { notRecipientRetry } from '@/game/lootAsk.js';   /* v2.3.4364: an early 
 import { applyItemReveal, afterReveal } from '@/game/revealBag.js'; /* v2.3.4012: a mystery piece opened in the bag */
 import { onPointsResetResult } from '@/game/pointsReset.js'; /* v2.3.3541: the free points reset's answer */
 import { applyShieldGemResult, adoptShieldGem } from '@/game/shieldGem.js'; /* v2.3.3187: the shield's gem, put in by the worker */
-import { applyWeaponGemResult, noteWeaponsArrived } from '@/game/weaponGem.js'; /* v2.3.3513: the weapon's gem, put in by the worker */
+import { applyWeaponGemResult, noteWeaponsArrived, noteShardLesson } from '@/game/weaponGem.js'; /* v2.3.3513: the weapon's gem, put in by the worker */
 import { healedSlot } from '@/game/weaponSlots.js'; /* v2.3.4154: a saved slot you cannot fill (an empty bow slot) is taken as melee */
 import { applyShardCrackResult, applyGemCombineResult } from '@/game/shardCrack.js'; /* v2.3.3516: shards cracked and raw gems combined by the worker */
 import { deathVol } from '@/game/hitSounds.js'; /* v2.3.3248: a far monster's death heard by distance */
 import { applyOnlineList, onlineListFresh, parkMissing, presence2On } from '@/game/presence2.js'; /* v2.3.3250: presence v2, the online list, far copies parked */
 import { saveRpgSoon, cancelRpgSave } from '@/game/rpgSave.js'; /* v2.3.2330: the player_state echo goes through the debouncer; v2.3.2336: and the wipes cancel it */
 import { noteMoveCaps } from '@/game/monsterMoves.js';   /* v2.3.4011 */
+import { joinMonsters } from './joinMonsters.js';   /* v2.3.6210: resume missed field warnings */
 import { t2OnStateSync } from '@/game/tradeSlot.js';   /* v2.3.4362: the trade window never outlives its server */
 import { rejoinClear, duelResume } from '@/game/rejoinSlots.js';   /* v2.3.4382: a rejoin clears the duel and trade the worker says again */
 import { sw, pageAddress } from '@/game/switches.js';   /* v2.3.5742: the page's one reader (card T2) */
@@ -1935,15 +1936,7 @@ export function setupWebSocket(ctx) {
               /* v2.3.3318: `monstersNear` -- the Wheel's monsters around us
                  only (server/src/wheelnear.js), so an empty list is still the
                  worker's monsters, never "make your own" */
-              if (msg.monsters && (msg.monsters.length > 0 || msg.monstersNear === 1)) {
-                S._serverMonsters = true;
-                /* v2.3.3558: a rejoin keeps what it held of each (game/monsterCarry.js) */
-                var _sjPrev = Object.create(null);
-                (S.monsters || []).forEach(function (pm) { if (pm && pm.id != null) _sjPrev[String(pm.id)] = pm; });
-                S.monsters = msg.monsters.map(function(m) { return carryMonsterState(_monsterFromWire(m, S), _sjPrev[String(m.id)]); });
-              } else {
-                S._serverMonsters = false;
-              }
+              joinMonsters(S, msg, _monsterFromWire);
               /* Server-authoritative gather nodes — thicken the worker's
                  minimal {id,nodeType,x,y,tierLvl,alive,respawnAt} payload
                  into the full client node shape using createGatherNode
@@ -2841,6 +2834,7 @@ export function setupWebSocket(ctx) {
                   });
                 }
                 if (!S.rpg.lifeSkills) S.rpg.lifeSkills = {};
+                noteShardLesson(S, msg.payload.lifeSkills.shardLesson);
                 Object.keys(msg.payload.lifeSkills).forEach(function (k) {
                   /* v2.3.767: preserve the VALUE SHAPE.  _objectSpread({},v)
                      turned ARRAYS into plain objects ({0:..,1:..}) and null

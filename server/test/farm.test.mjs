@@ -635,7 +635,9 @@ function ws2Ref() {
   const make = (piece, slot, key = wood, extras = {}) => farm(w, 'farm_act', { op: 'furnish', piece, slot, wood: key, ...extras });
   const place = (piece, slot) => farm(w, 'farm_act', { op: 'arrange', piece, slot });
   const cap = w.sent.find(m => m.type === 'state_sync' && m.caps)?.caps.furnish;
-  const view = await farm(w, 'farm_open', {});
+  const view = await farm(w, 'farm_open', { roomVisit: 'visit-37' });
+  check('a room visit comes back on its own answer only', view.roomVisit === 'visit-37' &&
+    !(await farm(w, 'farm_open', { roomVisit: 'x'.repeat(65) })).roomVisit && !saved().roomVisit);
   check('the farmhouse offers six designs and places on the free deed', cap === 6 && view.house?.designs.length === cap && view.house.slots.every(x => x === null));
   P.inventory = { [wood]: 5, wood_softwood: 2, wood_madeup: 50 };
   check('a forged craft away from home spends nothing', (await make('table',0))?.err === 'home' && P.inventory[wood] === 5);

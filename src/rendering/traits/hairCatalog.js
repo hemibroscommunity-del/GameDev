@@ -1,3 +1,4 @@
+import { wardrobe } from '../../data/wardrobe.js';
 import { withoutPending, PENDING_HAIR } from './pendingTraits.js';
 /* Hair trait catalog + active-selection store.
  *
@@ -27,6 +28,7 @@ const _ALL = [
   { id: 'afro', name: 'Afro' },
   { id: 'blonde-hair', name: 'Blonde Hair' },
   { id: 'flat-top', name: 'Flat Top' },
+  ...wardrobe.hair,
 ];
 
 /* v2.3.1497: entries stay in the list above -- they are merged, just not shown.

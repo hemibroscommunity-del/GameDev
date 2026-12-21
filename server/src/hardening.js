@@ -54,6 +54,7 @@ import { bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 export const HARDEN = {
   MAX: 5,
   ODDS: [0.80, 0.20, 0.05, 0.01, 0.005], // success chance for H(i) -> H(i+1)
+  LIMIT: Object.freeze([1, 4, 10, 20, 40]), // v2.3.5096: includes the guaranteed paid try
   COST_BASE: 500,
   /* v2.3.3139: the owner: "a doubling gold cost per level ... 500 for lvl 1,
      1000 for lvl 2, 2000 for lvl 3, etc" -- 500 x 2^currentHardness: 500,
@@ -233,6 +234,12 @@ export const hardeningMethods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'hardenkeep') && !f.hardenkeep);
   },
 
+  // v2.3.5096: temper counts failed paid tries since success. The
+  // legacy drop-back band retains its original behavior if restored.
+  _hardenLimitOn() {
+    return !this._hardenKeepOff() && this._liveFlags?.hardenlimit !== false;
+  },
+
   _hardenSend(playerId, payload) {
     const ws = this._wsBySessionId(playerId);
     if (!ws) return;
@@ -302,8 +309,9 @@ export const hardeningMethods = {
     if (amount > 0) {
       bagTake(ps.inventory, material, amount, 'harden_mats'); /* v2.3.4810: the bag door */
     }
-    const success = Math.random() < HARDEN.ODDS[hardness];
-    const temperBefore = (typeof w.temper === 'number' && w.temper >= 0) ? Math.floor(w.temper) : 0;
+    const temperBefore = Number.isFinite(w.temper) ? Math.max(0, Math.floor(w.temper)) : 0;
+    const limited = this._hardenLimitOn();
+    const success = (limited && temperBefore + 1 >= HARDEN.LIMIT[hardness]) || Math.random() < HARDEN.ODDS[hardness];
     if (success) {
       w.hardness = hardness + 1;
       w.temper = 0;
@@ -313,8 +321,7 @@ export const hardeningMethods = {
          level prior.. so if you complete hardening 2 the worst that can happen
          is you just stay at hardening 2 and lose resources".  The gold and
          the material are already taken above; the weapon stays as it was.
-         Temper still counts the failures in a row, for the kill switch's band
-         and the ledger; nothing else reads it. */
+         Temper still counts the failures in a row, toward the next guaranteed try. */
       w.hardness = hardness;
       w.temper = temperBefore + 1;
     } else {
@@ -335,7 +342,7 @@ export const hardeningMethods = {
       /* v2.3.3139: the material it took and how many (none on the old ladder) */
       ...(amount > 0 ? { material, amount } : {}),
       hardness: w.hardness, temper: w.temper || 0,
-      odds: HARDEN.ODDS[Math.min(w.hardness, HARDEN.MAX - 1)],
+      odds: limited && w.temper + 1 >= HARDEN.LIMIT[w.hardness] ? 1 : HARDEN.ODDS[Math.min(w.hardness, HARDEN.MAX - 1)],
     });
     // Ledgers -- best-effort, after the reply (output gates coalesce).
     try {

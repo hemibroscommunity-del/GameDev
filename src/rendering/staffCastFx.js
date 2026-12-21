@@ -46,7 +46,7 @@
  * import effectsRenderer (the fxStrips.js precedent). */
 import { Container, Sprite, Texture } from 'pixi.js';
 import { ImpactTiles } from './impactTiles.js';
-import { gatherLight, boltWake, arcaneBreak } from './arcaneBolt.js';
+import { gatherLight, ArcaneFrame } from './arcaneBolt.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 
@@ -306,6 +306,7 @@ export class StaffCastFx {
     this.sqB = new SpritePool(bs, sqTex(), null, 380);
     /* Preallocated spark records, reused — nothing is allocated per spark. */
     this.arcane = new ImpactTiles(this.front, 144, 'arcane');
+    this.arcaneFrame = new ArcaneFrame(); // v2.3.6225: protect charge and impact under crowd load
     this.sparks = new Array(MAX_SPARKS);
     for (let i = 0; i < MAX_SPARKS; i++) {
       this.sparks[i] = { on: false, kind: 0, back: false, x: 0, y: 0, vx: 0, vy: 0, drag: 1, grav: 0,
@@ -335,6 +336,7 @@ export class StaffCastFx {
     const L = this._frontLayer;
     if (L && L.children.length && L.children[L.children.length - 1] !== this.front) L.addChild(this.front);
     this.arcane.begin();
+    this.arcaneFrame.begin();
     this.glowF.begin(); this.sqF.begin(); this.glowB.begin(); this.sqB.begin(); this.glowN.begin();
   }
 
@@ -565,7 +567,7 @@ export class StaffCastFx {
       this._glow(true, dx, dy, 15 * BIG_HALO * k1, ramp[2], 0.3);
       this._glow(true, dx, dy, 12 * k1, ramp[1], 0.16);   /* v2.3.3043: the hot core x1.5 (was 8) */
     } else {
-      if (ramp === RAMPS.none) boltWake(this.arcane,dx,dy,rot,now,k1*(p._gk || 1));
+      if (ramp === RAMPS.none) this.arcaneFrame.wake(dx,dy,rot,k1*(p._gk || 1));
       this._glow(true, dx, dy, 15 * k1, ramp[2], 0.3);
     }
     _boltOut.x = dx; _boltOut.y = dy; _boltOut.rot = rot; _boltOut.ramp = ramp;
@@ -751,7 +753,7 @@ export class StaffCastFx {
         const u = (now - fl.t0) / (big ? BIG_BURST_MS : basic ? 440 : BURST_MS);
         if (u >= 1) { this.flashes.splice(i, 1); continue; }
         if (u < 0) continue;
-        if (basic) { arcaneBreak(this.arcane,fl.x,fl.y,u,pk); continue; }
+        if (basic) { this.arcaneFrame.hit(fl.x,fl.y,u,pk); continue; }
         const R = (big ? BIG_BURST_R : BURST_R) * pk;
         const grow = easeOut(Math.min(1, u * 1.6));            /* out fast, then holds */
         const fade = (1 - u) * (1 - u);
@@ -793,6 +795,7 @@ export class StaffCastFx {
         }
       }
     }
+    this.arcaneFrame.paint(this.arcane, now);
   }
 
   probe() {

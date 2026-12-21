@@ -25,9 +25,8 @@
  * brass word button.  The frame dresses the element only when its kind
  * changes (ctxDress): one class and four styles, compared.
  *
- * During a harvest the gesture layer (ExtractionSwipeLayer buttonCueScreenPos)
- * anchors on this button while it shows (`data-show="1"`), so the beat is
- * pumped, chopped or reeled here; its pointerdown is left to reach the window.
+ * v2.3.7246: The action button starts the harvest. The gesture belongs
+ * to GatherSurface beside the player, including in contextual mode.
  */
 import React, { useRef } from 'react';
 import { ctxPick, ctxScreen, ctxLook, CTX_KINDS, CTX_TALK_W, CTX_TALK_H, CTX_TOUCH, CTX_TALK_PIC } from '../../game/contextButton.js';

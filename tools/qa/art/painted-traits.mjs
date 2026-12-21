@@ -8,8 +8,12 @@ import { chromium, webkit } from 'playwright';
 import { paintedItems, paintedFaces } from '../../../src/rendering/traits/paintedItems.js';
 import { shirtStyles } from '../../../src/rendering/traits/shirtStyles.js';
 
+import { wardrobe } from '../../../src/data/wardrobe.js';
+import { wardrobeFiles } from '../../assets/wardrobe.mjs';
+const packed = wardrobeFiles();
+const withFitted = group => [...paintedItems[group], ...wardrobe[group].map(o => o.id)];
 const styles = {
-  hair: paintedItems.hair, headwear: paintedItems.headwear, eyewear: paintedItems.eyewear,
+  hair: withFitted('hair'), headwear: withFitted('headwear'), eyewear: withFitted('eyewear'),
   eyeStyle: [...paintedItems.eyestyle, ...paintedFaces.eyestyle],
   facialHair: paintedFaces.facialhair, shirt: shirtStyles.map(({ id }) => id),
 };
@@ -114,7 +118,7 @@ async function portraits(styles) {
         visible++;
         if (dir === 'south') {
           for (const [other, data] of previous) {
-            if (!diff(data, native)) throw Error('Duplicate artwork ' + key + ' and ' + other);
+            if (data.every((pixel, i) => native[i] === pixel)) throw Error('Duplicate artwork ' + key + ' and ' + other);
           }
           previous.set(id, native);
           const tinted = await pixels({ ...choice, ...swatches[group] });
@@ -229,6 +233,9 @@ try {
   await page.route('http://local.test/**', route => {
     const file = new URL(route.request().url()).pathname;
     loaded.add(file);
+    if (packed.has(file)) return route.fulfill({
+      contentType: file.endsWith('.json') ? 'application/json' : 'image/png', body: packed.get(file),
+    });
     if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<body></body>' });
     const path = resolve(root, '.' + file);
     return path.startsWith(root + sep) && existsSync(path)
@@ -240,13 +247,24 @@ try {
   };
   await start();
   await page.evaluate(fabricFit);
-  const counts = await page.evaluate(portraits, styles);
+  // Bound browser memory to one category of decoded poses and tints.
+  const counts = { visible: 0, hidden: 0, recolored: 0 };
+  for (const [group, ids] of Object.entries(styles)) {
+    await start();
+    const result = await page.evaluate(portraits, { [group]: ids });
+    for (const key of Object.keys(counts)) counts[key] += result[key];
+    console.log('Portrait group passed', group, result);
+  }
   const total = Object.values(styles).flat().length;
-  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [6, 8, 11]);
-  assert.equal(total, 85);
+  assert.deepEqual([paintedFaces.eyestyle.length, styles.facialHair.length, styles.shirt.length], [95, 99, 99]);
+  assert.equal(total, 598);
   assert.equal(counts.visible + counts.hidden, total * 8);
   assert.equal(counts.recolored, total);
   console.log('Portraits passed', counts);
+  const added = { es: 'eyes-089', fh: 'beards-091', st: 'shirts-088', stc: 'teal' };
+  await page.evaluate(look => window.qa.save(look), added);
+  await start();
+  assert.deepEqual(await page.evaluate(() => window.qa.read()), added);
   const outfit = { es: 'storm', fh: 'braided', st: 'royal', stc: 'teal' };
   await page.evaluate(look => window.qa.save(look), outfit);
   await start();
@@ -301,7 +319,11 @@ try {
   await page.evaluate(() => window.qa.setBroStyle('default'));
   assert.equal(await portrait(), initial);
   await start();   // Release the portrait cache before loading the animation sheets.
-  const frames = await page.evaluate(shirts, styles.shirt);
+  let frames = 0;
+  for (let i = 0; i < styles.shirt.length; i += 12) {
+    if (i) await start();
+    frames += await page.evaluate(shirts, styles.shirt.slice(i, i+12));
+  }
   assert.equal(frames, 119 * styles.shirt.length);
   assert.deepEqual(errors, []);
   console.log('Animated shirt frames passed', frames);

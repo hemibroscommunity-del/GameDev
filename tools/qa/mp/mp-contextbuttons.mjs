@@ -18,8 +18,7 @@
  *      tree; a press of Attack swings (a tap attack counted) and starts no
  *      chop; a touch on CHOP starts it, Attack still the weapon's; a press of
  *      Attack in the wind-up swings and leaves the chop running; at the
- *      window the same button wears CHOP as the beat, the gesture's anchor is
- *      the button, and a stroke on it finishes the chop;
+ *      window a stroke on the player HUD finishes the chop;
  *   3. SIDEWAYS: the same tree's button shows, under it, inside the window,
  *      and its touch starts the chop;
  *   4. `&ctxbuttons=0`: no button; Attack is HARVEST's again (the skill's
@@ -33,6 +32,7 @@
  *   node tools/qa/mp/run.mjs contextbuttons
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -76,27 +76,6 @@ const FEET = (P, kind, id) => P.page.evaluate(([k, nid]) => {
   const x = typeof t.renderX === 'number' ? t.renderX : t.x, y = typeof t.renderY === 'number' ? t.renderY : t.y;
   return { x: rc.left + (x - S.camera.x) * (S._worldScaleX || 1), y: rc.top + (y - S.camera.y) * (S._worldScaleY || 1) };
 }, [kind, id]);
-
-/* mp-tiertrees' stroke: side to side, 16 ms apart, in one run on the page */
-const swipeChop = (P, cue) => P.page.evaluate(([cx, cy]) => {
-  const S = window._gameState.current;
-  const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-  ev('pointerdown', cx, cy);
-  const t0 = performance.now();
-  let step = 0, lastProg = 0, next = t0;
-  while (performance.now() - t0 < 12000) {
-    while (performance.now() < next) { /* 16 ms */ }
-    next += 16;
-    const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-    ev('pointermove', cx + v, cy + Math.sin(step) * 3);
-    step++;
-    const ex = S._extraction;
-    if (ex) lastProg = ex.progress || 0;
-    if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-  }
-  ev('pointerup', cx, cy);
-  return { lastProg: +lastProg.toFixed(2), moves: step };
-}, [cue.x, cue.y]);
 
 /* a player in the world, the axe in the bag, Woodcutting 99, god */
 async function player(browser, wsPort, webPort, name, viewport, query, errs) {
@@ -202,24 +181,44 @@ export async function run({ browser, wsPort, webPort, rec }) {
          "1 quest available" line -- its picture's top 6 px under the lowest
          (the renderer's own plate drop, __btNpcSprites; the labels' sizes
          contextButton.js counts), never over either */
-      const tag = await P.page.evaluate(() => {
+      /* Approaching from the south can lift the plate above his head
+         (fitCounterLabel). Check that the button still clears his feet
+         and both lines there. Then measure the 6 px gap with the plate
+         hanging below him, from beside him. */
+      const readTag = () => P.page.evaluate(() => {
         const S = window._gameState.current, m = (S.npcs || []).find((n) => n && n.name === 'Mayor Bro');
         const d = window.__btNpcSprites ? window.__btNpcSprites().find((o) => o && o.name === 'Mayor Bro') : null;
         return { plateY: d && d.plate ? d.plate.y : null, offer: !!m && m._questMarker === '\u2757', sy: S._worldScaleY || 1 };
       });
-      const tagTop = f1 && tag.plateY != null ? f1.y + tag.plateY * tag.sy : null;
-      const lineFoot = tagTop != null ? tagTop + 20 + (tag.offer ? 20 : 0) : null;
-      const pillTop = L1.box ? L1.box.y - 15 : null;
+      const lineEnd = (feet, tag) => feet && tag.plateY != null ? feet.y + tag.plateY * tag.sy + 20 + (tag.offer ? 20 : 0) : null;
+      let tag = await readTag(), feet = f1, look = L1;
+      if (tag.plateY < 0) {
+        rec.ok('1b. name raised above him: Talk stays under his feet and clear of both lines',
+          !!f1 && !!L1.box && L1.box.top > f1.y && L1.box.y - 15 >= lineEnd(f1, tag) + 5, { tag, f1, box: L1.box });
+        await P.page.evaluate(() => {
+          const S = window._gameState.current, m = S.npcs.find(n => n.name === 'Mayor Bro');
+          S.player.x = m.x + 54;
+          S.player.y = m.y - 10;
+        });
+        await H.waitFor(P, () => window.__btNpcSprites?.().find(n => n.name === 'Mayor Bro')?.plate?.y,
+          y => y > 0, { timeout: 5000, label: 'name below his feet' }).catch(() => null);
+        await P.page.waitForTimeout(400);
+        tag = await readTag();
+        feet = await FEET(P, 'npc', 'Mayor Bro');
+        look = await LOOK(P);
+      }
+      const lineFoot = lineEnd(feet, tag);
+      const pillTop = look.box ? look.box.y - 15 : null;
       rec.ok(`1b. below his name tag${tag.offer ? ' and his quest line' : ''}: the pill's top ${pillTop != null && lineFoot != null ? Math.round(pillTop - lineFoot) : '?'} px under the lowest, centred on him`,
-        lineFoot != null && pillTop != null && pillTop - lineFoot >= 5 && pillTop - lineFoot <= 7.5 && Math.abs(L1.box.x - f1.x) < 2, { tag, tagTop, lineFoot, pillTop, f1 });
-      if (f1) { const OUT = join(H.REPO, 'tools/qa/mp/out'); mkdirSync(OUT, { recursive: true }); await P.page.screenshot({ path: join(OUT, 'contextbuttons-talk-under-tag.png'), clip: { x: Math.max(0, f1.x - 110), y: Math.max(0, f1.y - 150), width: 220, height: 280 } }); }
+        tag.plateY > 0 && look.kind === 'talk' && lineFoot != null && pillTop != null && pillTop - lineFoot >= 5 && pillTop - lineFoot <= 7.5 && Math.abs(look.box.x - feet.x) < 2, { tag, lineFoot, pillTop, feet });
+      if (feet) { const OUT = join(H.REPO, 'tools/qa/mp/out'); mkdirSync(OUT, { recursive: true }); await P.page.screenshot({ path: join(OUT, 'contextbuttons-talk-under-tag.png'), clip: { x: Math.max(0, feet.x - 110), y: Math.max(0, feet.y - 150), width: 220, height: 280 } }); }
       rec.ok(`1b. it is the owner's pill (${L1.pill && Math.round(L1.pill.w)} x ${L1.pill && Math.round(L1.pill.h)}, inline, decoded), no word drawn, no brass plate, named "${L1.name}", touch-action ${L1.touchAction}`,
         !!L1.pill && L1.pill.shown && L1.pill.decoded && L1.pill.inline && Math.abs(L1.pill.w - 44) <= 1 && Math.abs(L1.pill.h - 30) <= 1
         && L1.word === '' && L1.wordShown === false && L1.chisel === false && L1.name === 'Talk' && L1.touchAction === 'manipulation'
         && L1.probe.pic === 'talk' && L1.probe.drawn === '' && L1.probe.plate === false, L1);
       rec.ok('1c. nothing opens by itself standing there', !(await H.npcDialogueOpen(P)));
       rec.ok('1c. Attack keeps the weapon beside him', weaponIcon(L1.ricon) && L1.label === 'ATTACK', { ricon: L1.ricon, label: L1.label });
-      if (L1.box) await A.touch(L1.box);
+      if (look.box) await A.touch(look.box);
       await P.page.waitForTimeout(800);
       const L1t = await LOOK(P);
       rec.ok('1d. a touch on TALK talks (his window opens; the button\'s tap)', (await H.npcDialogueOpen(P)) && !!L1t.tap && L1t.tap.did === 'talk', L1t.tap);
@@ -253,14 +252,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
             rec.ok('2e. a press of Attack in the wind-up swings and the chop goes on', w1.taps > wait0.taps && !!w1.ex && w1.ex.skill === 'woodcutting', { before: wait0, after: w1 });
           }
           const ready = await H.waitFor(P, (S) => (S._extraction ? S._extraction.status : null), (v) => v === 'ready', { timeout: 60000, label: 'the window' }).catch(() => null);
+          if (ready === 'ready') await P.page.locator('[data-gather-surface]:visible').waitFor({ timeout: 5000 });
           const L2r = await LOOK(P);
-          const hv = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest() : null));
-          rec.ok('2f. at the window: the same button wears CHOP as the beat, Attack still ATTACK', ready === 'ready' && L2r.kind === 'beat' && L2r.word === 'CHOP' && L2r.probe.id === t.id && L2r.label === 'ATTACK' && weaponIcon(L2r.ricon), L2r);
-          rec.ok('2g. the gesture\'s anchor is the button under the tree', !!hv && !!hv.cue && !!L2r.box && Math.abs(hv.cue.x - L2r.box.x) < 2 && Math.abs(hv.cue.y - L2r.box.y) < 2, { cue: hv && hv.cue, box: L2r.box });
-          if (hv && hv.cue) {
-            const sw = await swipeChop(P, hv.cue);
+          rec.ok('2f. CHOP steps aside and Attack keeps its weapon', ready === 'ready' && L2r.show !== '1' && L2r.label === 'ATTACK' && weaponIcon(L2r.ricon), L2r);
+          if (ready === 'ready') {
+            const sw = await touchGather(P, 'woodcutting');
             const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the chop ends' }).catch(() => false);
-            rec.ok(`2h. strokes on the button land the beats (${sw.lastProg} of the meter) and finish the chop`, ended === true && sw.lastProg >= 0.85, sw);
+            rec.ok(`2g. strokes on the player HUD land the beats (${sw.lastProg} of the meter) and finish the chop`, ended === true && sw.lastProg >= 0.85, sw);
           }
         }
       }
