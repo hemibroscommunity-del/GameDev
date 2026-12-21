@@ -12,8 +12,7 @@
  * switch).  This is the half only a real client can show, on a phone, in the
  * Wheel, against a real worker:
  *   1. the worker advertises caps.wheelnodes and the Wheel's zone_state brings
- *      every node -- but with no tools in the bag none is drawn (v2.3.1680's
- *      rule, unchanged);
+ *      every node. Before tools, only the commons pines are visible (v2.3.7041).
  *   2. the gold road of Diego's "Something Fishy" (fish_1; "Learn a Trade" until
  *      v2.3.3525) leads to the NEAREST fishing
  *      spot (it led nowhere in the Wheel before);
@@ -41,6 +40,7 @@
  * iron,iron-close}.png.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ORE_ART } from '../../../src/data/oreArt.js';   /* v2.3.3345: each metal its own rock */
@@ -103,22 +103,23 @@ async function body({ P, wsPort, rec, OUT, errors }) {
   await P.page.addStyleTag({ content:
     '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]) { visibility: hidden !important; }' }).catch(() => {});
 
-  /* ── 1. no tools, nothing drawn ── */
+  /* ── 1. no tools, only the commons pines are drawn ── */
   await P.page.waitForTimeout(800);
-  const bare = await P.page.evaluate(() => ({ wn: window.__btWheelNodes || null, fish: (window.__btWheelFish || []).length,
+  const bare = await P.page.evaluate(() => ({
+    visible: window._gameState.current.gatherNodes
+      .filter(n => n._pixiSprite?.parent && !n._pixiSprite.destroyed && n._pixiSprite.visible !== false)
+      .map(n => [n.nodeType, n.id]),
+    wn: window.__btWheelNodes || null, fish: (window.__btWheelFish || []).length,
     mini: window.__btMinimap ? window.__btMinimap.nodes : null,
     tools: ['woodcutting_axe', 'fishing_pole', 'mining_pickaxe'].filter((k) => ((window._gameState.current.rpg || {}).inventory || {})[k] > 0) }));
-  rec.ok('with no tools in the bag, no node of the Wheel\'s is drawn -- nor marked on the minimap', bare.tools.length === 0 && !!bare.wn && bare.wn.total > 100 && bare.wn.drawn === 0 && bare.fish === 0 && bare.mini === 0, bare);
+  rec.ok('before tools only commons pines are visible, with no resource markers',
+    bare.tools.length === 0 && bare.wn?.total > 100 && bare.visible.length > 0
+      && bare.visible.length === bare.wn.drawn && bare.visible.every(([type, id]) => type === 'tree' && /^wn-commons-/.test(id))
+      && bare.fish === 0 && bare.mini === 0, bare);
 
-  /* ── the tools, the way a player gets them ──
-     v2.3.3525: the tour hands them out one giver at a time -- Blacksmith
-     Bro's ore errand the pickaxe, Woodworker Bro's logs the axe, Diego's
-     "Something Fishy" (fish_1) the rod, on accepting each.  The operator's
-     /dev/tour puts this character at Diego's step (the steps before it handed
-     in, their tools in the bag, nothing paid), and fish_1 is accepted over
-     the wire.  fish_1 ALONE is active: a quest that names a land wins the
-     road over an "any zone" one (questTargetZone), and its first step is a
-     fishing spot (the steps of life_1, which it took over) ── */
+  /* v2.3.7246. The fishing quest now precedes the Woodworker's quest.
+     Give the test player the axe separately so the later woodcutting
+     and swim checks exercise the gesture with the required tool. */
   const toured = await H.devOp(wsPort, 'tour', myId, { at: 'fish_1' });
   rec.ok('the tour jumped to Diego\'s fish (fish_1 on offer) (guard)', !!toured && toured.ok === true, toured);
   await P.page.waitForTimeout(800);
@@ -126,6 +127,7 @@ async function body({ P, wsPort, rec, OUT, errors }) {
     const S = window._gameState.current;
     S.channel.send({ type: 'quest_accept', payload: { questId: 'fish_1' } });
   });
+  await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 });
   await H.devOp(wsPort, 'vitals', myId, { heal: true, god: true, godMinutes: 15 });
   const tools = await H.waitFor(P, (S) => ['woodcutting_axe', 'fishing_pole', 'mining_pickaxe'].filter((k) => ((S.rpg || {}).inventory || {})[k] > 0).length,
     (n) => n === 3, { timeout: 20000, label: 'the tools reach the bag' }).catch(() => 0);
@@ -362,7 +364,8 @@ async function body({ P, wsPort, rec, OUT, errors }) {
   const cull = await P.page.evaluate(() => {
     const S = window._gameState.current;
     const cx = S.camera.x + S._viewW / 2, cy = S.camera.y + S._viewH / 2;
-    const reach = Math.hypot(S._viewW, S._viewH) / 2 + 320 + 400;
+    // wheelNodes.js allows 480 for the tallest trees, then 400 of hysteresis.
+    const reach = Math.hypot(S._viewW, S._viewH) / 2 + 480 + 400;
     const all = S.gatherNodes || [];
     /* v2.3.3040: a Wheel fishing spot has no sprite; what it holds now is its
        label (nodeLabels.js), which replaced the old tier dot (_pixiTier) */
@@ -618,42 +621,7 @@ async function harvest(P, wsPort, myId, rec, type, node, want) {
       { bar: b, clear, below, nodeX: band.nodeX, hp: band.hp, plate: band.plate, hpA: band.hpA });
     if (type === 'oreVein') await P.page.screenshot({ path: join(H.REPO, 'tools/qa/mp/out/wheelnodes-gatherbar.png') }).catch(() => {});
   }
-  const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-  /* The gesture's moves 16 ms apart, in ONE uninterrupted run on the page's
-     thread.  The meter's clock counts only gaps under 200 ms between moves
-     (ExtractionSwipeLayer activeMs, "a thumb that rests is not working"), and
-     a frame of the Wheel takes ~200 ms on this box's software renderer -- so
-     moves that yield to the page between them (mp-gatherhits' sleep(16))
-     land a frame apart and the meter barely moves: 0.28 in 60 s, measured.
-     A phone draws a frame in ~16 ms; holding the thread for the stroke is
-     the phone's cadence, not a shortcut through the gesture. */
-  const g = await P.page.evaluate(([sk, cx, cy]) => {
-    const S = window._gameState.current;
-    const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-      pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-    ev('pointerdown', cx, cy);
-    const t0 = performance.now();
-    let step = 0, lastProg = 0, next = t0;
-    while (performance.now() - t0 < 12000) {
-      while (performance.now() < next) { /* the phone's 16 ms */ }
-      next += 16;
-      let x = cx, y = cy;
-      if (sk === 'fishing') {
-        const a = step * (Math.PI / 6);
-        x = cx + Math.cos(a) * 28; y = cy + Math.sin(a) * 28;
-      } else {
-        const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-        if (sk === 'woodcutting') { x = cx + v; y = cy + Math.sin(step) * 3; } else { y = cy + v; x = cx + Math.sin(step) * 3; }
-      }
-      ev('pointermove', x, y);
-      step++;
-      const ex = S._extraction;
-      if (ex) lastProg = ex.progress || 0;
-      if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-    }
-    ev('pointerup', cx, cy);
-    return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0), moves: step };
-  }, [skill, cue ? cue.x : 200, cue ? cue.y : 700]);
+  const g = await touchGather(P, skill);
   /* the harvest ends on the game's next frames */
   const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the harvest ends' }).catch(() => false);
   g.done = ended === true && g.lastProg >= 0.85;

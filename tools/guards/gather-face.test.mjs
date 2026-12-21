@@ -138,8 +138,8 @@ const F = (o) => gatherFace(Object.assign({}, base, o));
 {
   let bt = '';   /* found by system (tests-by-system): the screen that stamps Attack's face */
   for (const [, text] of readSystem('ui', { only: /\.jsx$/ })) if (text.includes('gatherFaceStamp(_rdI, _gf)')) bt = text;
-  check('7a. BroTown asks the rule for data-ricon (gatherFace ... _icWant = _gf.ricon) and stamps it (gatherFaceStamp)',
-    /var _gf = gatherFace\(\{ on: !sw\('toolface'\), ex: !!_ex, harvest: !!_harvestCtx, node: S\._nearNode,/.test(bt) && /var _icWant = _gf\.ricon;/.test(bt) && /gatherFaceStamp\(_rdI, _gf\);/.test(bt));
+  check('7a. the button keeps the tool face while the gesture runs on the player HUD',
+    /var _gf = gatherFace\(\{ on: !sw\('toolface'\), ex: false, harvest: !!_harvestCtx, node: S\._nearNode,/.test(bt) && /var _icWant = _gf\.ricon;/.test(bt) && /gatherFaceStamp\(_rdI, _gf\);/.test(bt));
   check('7b. ...and data-pressed through facePressed (a thumb)', /var _prWant = facePressed\(!!rJoyActive\.current\);/.test(bt));
   const css = read('src/styles/game.css');
   const well = css.split('\n').filter((l) => /\[data-pic="socket"\]\)?\{display:(block|none)\}/.test(l) && /\.bt-rjoy-base\[data-pad\]/.test(l));

@@ -24,8 +24,8 @@
  *      branches on `!_ctxPress` (`_ctxPress = ctxButtonsLive()`); its stamp
  *      reads `_ex = _ctxOn ? null : S._extraction` and `_harvestCtx =
  *      S._btnHarvest && !_ctxOn` (today's condition kept whole in
- *      S._btnHarvest); ONE frame call; the gesture's anchor prefers the
- *      button while it shows.  v2.3.6922 (card OG): the press and the stamp
+ *      S._btnHarvest); ONE frame call; the gesture always belongs to the
+ *      player HUD.  v2.3.6922 (card OG): the press and the stamp
  *      ask ctxHarvestLive (`_ctxHv`), the frame passes `harvest: _ctxHv`;
  *  10. HARVEST BACK ON ATTACK (v2.3.6922): with `harvest: false` nothing
  *      under a node or during the work, TALK stays; `?ctxharvest=1` only.
@@ -249,12 +249,19 @@ const base = (over) => Object.assign({ player: { x: 100, y: 100 }, rpg: { hp: 50
     check('6b. Attack\'s stamp: `_ex = _ctxHv ? null : S._extraction`, `_harvestCtx = S._btnHarvest && !_ctxHv`, today\'s condition whole in S._btnHarvest',
       (decl._ctxOn || []).join() === 'ctxButtonsLive()' && (decl._ctxHv || []).join() === 'ctxHarvestLive()' && (decl._ex || []).includes('_ctxHv ? null : S._extraction')
       && (decl._harvestCtx || []).join() === 'S._btnHarvest && !_ctxHv' && assigns.join() === '!!(S._nearNode && !_lockHeld && !_monNear)', { decl, assigns });
-    check('6c. ONE frame call, with the fight, the zone and the controls\' showing',
-      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
-    let esl = '';
-    for (const [file, text] of readSystem('ui')) if (text.includes('export function buttonCueScreenPos')) esl = text;
-    check('6d. the beat\'s anchor: the button under the node while it shows, else the Attack disc',
-      esl.includes("document.querySelector('.bt-ctx-btn[data-show=\"1\"]') || document.querySelector('.bt-rjoy-base')"));
+    check('6c. one context frame, suspended during extraction, with the fight and visibility checks',
+      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn && !S._extraction, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
+    /* Match actual lookups, not comments describing the former controls. */
+    const anchors = [];
+    for (const text of readSystem('ui', { only: /ExtractionSwipeLayer\.jsx$/ }).values()) {
+      B.traverse(B.parse(text, { sourceType: 'module', plugins: ['jsx'] }), {
+        CallExpression({ node }) {
+          if (['querySelector', 'closest'].includes(node.callee.property?.name)) anchors.push(node.arguments[0]?.value);
+        },
+      });
+    }
+    check('6d. the gesture uses the player HUD even when a node button starts the harvest',
+      anchors.includes('[data-gather-surface]') && anchors.includes('.bt-rjoy-base') && !anchors.includes('.bt-ctx-btn'), anchors);
   }
 }
 

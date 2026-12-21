@@ -4,8 +4,8 @@
  *   1. the first quest taken, the weapons on, the band open: the big arrow
  *      points at CLOSE, "Click the red down arrow to see more of the world" (v2.3.6954:
  *      the open dashboard shows the down arrow; "Click CLOSE" under `?foldarrow=0`);
- *   2. a tree harvested by a tap of E: at the window a big E key by the
- *      character and the arrow at the pad; walking off without it: the toast
+ *   2. a tree harvested by a tap of E: one instruction on the tool
+ *      below the player; walking off without it: the toast
  *      "Almost! ..."; then E held to the end: one harvest counted;
  *   3. a quest wanting logs (the client's own copy of the quests set): the
  *      matching trees ringed on the screen, or an edge arrow toward the nearest;
@@ -86,13 +86,22 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.waitFor(P, (S) => (S._extraction ? S._extraction.status : null), (v) => v === 'ready', { timeout: 90000, label: 'the window opens' }).catch(() => null);
     const h1 = await until(P, (v) => v.t && v.t.key === true && v.a && v.a.lesson === 'harvest', 8000);
     await shot('2-harvest-e');
-    rec.ok('2a. at the harvest window: the big E key by the character, and the arrow at the pad', !!h1.t && h1.t.key === true && !!h1.a && h1.a.lesson === 'harvest' && h1.a.sel === '.bt-rjoy-base', h1);
+    const lesson = await P.page.evaluate(() => {
+      const tool = document.querySelector('[data-gather-surface]:not([hidden]) .bt-gather-hint');
+      const extra = document.querySelectorAll('[data-guide-arrow], [data-desk-teach-key]');
+      return { instruction: tool?.getClientRects().length ? tool.textContent : '',
+        extras: [...extra].filter(el => el.getClientRects().length).length };
+    });
+    rec.ok('2a. the harvest lesson is a single instruction on the tool',
+      h1.a?.lesson === 'harvest' && h1.a.sel === '[data-gather-surface]' &&
+        /hold E/.test(lesson.instruction) && lesson.extras === 0, { h1, lesson });
     await P.page.keyboard.down('d');
     await P.page.waitForTimeout(700);
     await P.page.keyboard.up('d');
     const h2 = await until(P, (v) => v.t && /Almost/.test(v.t.toast || ''), 8000);
     await shot('2-harvest-toast');
     rec.ok('2b. walked off without the gesture: the toast "Almost! Press E (or drag) when the bar empties to collect."', !!h2.t && /^Almost! Press E \(or drag\) when the bar empties to collect\.$/.test(h2.t.toast || ''), h2.t);
+    rec.ok('2b. walking away clears the player HUD', !(await P.page.locator('[data-gather-surface]:visible').count()));
     await H.hopTo(P, node.x, node.y - 130);
     await P.page.waitForTimeout(1200);
     await P.page.keyboard.press('e');

@@ -57,14 +57,9 @@ function RimGlow(props) {
  *     resolver beside the label it already stamps (`data-ricon` on the disc):
  *     the weapon in your hand's own Character-sheet picture (sword, bow,
  *     staff) to attack, the skill's picture to harvest (pickaxe on ore, axe
- *     on a log, rod, pan) -- and nothing while a harvest runs, when the mini
- *     tool of the gesture cue is the picture (v2.3.2760: "a second, bigger
- *     tool animating behind it was the same object twice");
- *   - the LABEL stays in the DOM with the same words (ATTACK, HARVEST, CHOP,
- *     REEL ...): it is the control's name to anything reading the page, and
- *     it is shown only as a small caption while a gesture is asked for (WAIT /
- *     PUMP / CHOP / REEL / FLIP), where the word is an instruction rather than
- *     a name -- `data-show` on it, BroTown's to stamp;
+ *     on a log, rod, pan). During the harvest the weapon returns and
+ *     GatherSurface carries the gesture, directions and progress ring.
+ *   - the hidden label records ATTACK or HARVEST for the current action;
  *   - the picture rides the KNOB, so a drag to aim moves the sword the way the
  *     dome used to move (RKNOB_TRAVEL keeps it inside the ring).
  *
@@ -179,8 +174,6 @@ export const TouchControls = React.memo(function TouchControls(props) {
     rJoyRef = props.rJoyRef,
     rBodyRef = props.rBodyRef,   /* v2.3.2263: the disc's painted metal, faded on its own */
     rLabelRef = props.rLabelRef,
-    rRingRef = props.rRingRef,   /* v2.3.2245: the wind-up / reps ring around the rim */
-    rHintRef = props.rHintRef,   /* v2.3.2384: the gesture cue; v2.3.2760: the mini tool */
     /* v2.3.2258: the rod and knob are BACK -- the right control is a joystick
        again (see the aim block in BroTown's bM). */
     rStickRef = props.rStickRef,
@@ -216,7 +209,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
      Rendered here, with the stick it belongs to, after the zones it sits on:
      it swallows its own touches, so the walk and the roll beneath never see
      a tap on it. */ /* v2.3.6640: the controller's two housings, under every control (PadHousings.jsx) */
-  padL ? React.createElement(PadHousings, { layout: padL }) : null, React.createElement(SprintButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.7022: the sprint's pool, a thin arc round the stick's well (SprintArc.jsx; card SPR part 3) */ React.createElement(SprintArc, { stateRef: stateRef, stick: stick, isLandscape: isLandscape }), /* v2.3.3776: the skateboard's button, in Shield Bash's place while no fight is near (RideButton.jsx) */ React.createElement(RideButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3260: quick eat, over the movement disc (QuickEatButton.jsx) -- it swallows its own touches, so a bite never starts a walk */ React.createElement(QuickEatButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3017: the jump button, beneath the attack disc (JumpButton.jsx) -- on the R zone, whose touches it swallows, so a jump never swings */ React.createElement(JumpButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.6549: Charge, the sword's dash, in the two buttons (ChargeButton.jsx; card CT part 16) */ React.createElement(ChargeButton, { stateRef: stateRef, isLandscape: isLandscape }), /* duplicate kb-hints removed — kept the one near joystick zone below */ /*#__PURE__*/React.createElement("div", {
+  padL ? React.createElement(PadHousings, { layout: padL }) : null, React.createElement(SprintButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.7022: the sprint's pool, a thin arc round the stick's well (SprintArc.jsx; card SPR part 3) */ React.createElement(SprintArc, { stateRef: stateRef, stick: stick, isLandscape: isLandscape }), /* v2.3.3776: the skateboard beside Jump in safe areas (RideButton.jsx) */ React.createElement(RideButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3260: quick eat, over the movement disc (QuickEatButton.jsx) -- it swallows its own touches, so a bite never starts a walk */ React.createElement(QuickEatButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3017: the jump button, beneath the attack disc (JumpButton.jsx) -- on the R zone, whose touches it swallows, so a jump never swings */ React.createElement(JumpButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.6549: Charge, the sword's dash, in the two buttons (ChargeButton.jsx; card CT part 16) */ React.createElement(ChargeButton, { stateRef: stateRef, isLandscape: isLandscape }), /* duplicate kb-hints removed — kept the one near joystick zone below */ /*#__PURE__*/React.createElement("div", {
     className: "bt-joystick-zone",
     ref: lWrapRef,
     'data-disc': 'L',
@@ -402,13 +395,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
       width: discW,
       height: discW
     }
-  }, /* ═══ v2.3.3407: A COMPUTER'S WORDS OVER THE BUTTON ═══
-       On a computer this box comes back for a harvest (game.css
-       `[data-harvest]`), and the cue on the disc says which way to move but
-       not with what: this line does -- "Drag ↔ or hold E" (gesturePose.js
-       DESK_GESTURE_HINT), stamped by BroTown's resolver while the window is
-       open.  Never shown on a phone (game.css: pointer:fine only). */
-  React.createElement('div', { className: 'bt-rjoy-deskhint', 'data-show': '0', 'aria-live': 'polite' }),
+  },
   /*#__PURE__*/React.createElement("div", {
     ref: rJoyRef,
     className: "bt-rjoy-base",
@@ -584,133 +571,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
       src: ic[1], alt: '', draggable: false, width: rIcon, height: rIcon,
       style: { width: rIcon, height: rIcon, objectFit: 'contain', pointerEvents: 'none' },
     });
-  })), /*#__PURE__*/React.createElement("svg", {
-    /* ═══ v2.3.2245: THE HARVEST RING ═══
-       Owner: "The gesture cues will be on the right button."  A second ring
-       inside the rim (the special-charge ring above is at r=28%): during
-       the wind-up it counts down to the window opening (dim); once the
-       gesture window is open it fills with reps (bright).  BroTown's loop
-       stamps strokeDasharray + stroke per frame; hidden when no harvest. */
-    ref: rRingRef,
-    style: {
-      position: 'absolute', inset: 0, width: '100%', height: '100%',
-      transform: 'rotate(-90deg)', pointerEvents: 'none', zIndex: 1, display: 'none',
-    },
-  }, React.createElement('circle', {
-    cx: '50%', cy: '50%', r: '40%', fill: 'none',
-    stroke: 'rgba(216,168,95,.85)', strokeWidth: 4, strokeLinecap: 'round',
-    strokeDasharray: '0 999',
-  })), /* v2.3.2760: the painted tool STRIP that played on the button face since
-     v2.3.2245 (rCueRef) is gone -- the cue below is a mini tool now, and a
-     second, bigger tool animating behind it was the same object twice. */
-  /*#__PURE__*/React.createElement("div", {
-    /* v2.3.2242: THE LABEL.  BroTown's loop stamps the text so it can change
-       with context without a React render.
-       v2.3.3018: the PICTURE is the button's face now (the mockup has no
-       words on any control), so the label is the button's NAME -- in the DOM
-       with the same words, for anything that reads the page -- and it SHOWS
-       only as a caption while a harvest asks for a gesture (WAIT, PUMP, CHOP,
-       REEL, FLIP), where the word is an instruction: BroTown stamps
-       `data-show`.  A pill rather than bare text, so it reads over the cue's
-       track and the brown face alike. */
-    ref: rLabelRef,
-    className: 'bt-rjoy-label',
-    'data-show': '0',
-    style: {
-      position: 'absolute',
-      left: '50%',
-      bottom: isLandscape ? 13 : 11,
-      transform: 'translateX(-50%)',
-      padding: '1px 6px 2px',
-      borderRadius: 999,
-      background: 'rgba(12,16,20,.74)',
-      whiteSpace: 'nowrap',
-      boxSizing: 'border-box',
-      pointerEvents: 'none',
-      zIndex: 3,
-      /* v2.3.2251: "font hard to see" -- a real dark halo, not a 1px drop. */
-      fontSize: isLandscape ? 12 : 11,
-      lineHeight: 1.1,
-      fontWeight: 700,
-      color: '#F7F2E7',
-      textShadow: '0 1px 2px rgba(0,0,0,.9)',
-      letterSpacing: '0.08em',
-      textTransform: 'uppercase',
-    }
-  }, 'Attack'), /*#__PURE__*/React.createElement("svg", {
-    /* ═══ v2.3.2760: THE CUE IS A MINI TOOL ═══
-       Owner: "before the player performs the gesture the starting spot of the
-       cue should be static but flash.  An effect should show you which way the
-       cue should move (clockwise rotation for fishing, up and down for mining,
-       etc) ... It also might look good if the cue was a mini sprite of the
-       tool being used (pickaxe for mining, etc)."
-
-       So the white finger v2.3.2384 restored (and the painted strip that
-       played behind it) is replaced by ONE object: the tool itself, small.
-         - waiting for you: it sits STILL at the start of its track and
-           flashes (a pulsing glow behind it), chevrons on the track point the
-           way, and a comet of light runs the motion along it;
-         - while you gesture: it rides the gesture's own phase -- the same
-           phase the character plays -- and the comet is gone.
-       gestureCueFace (gesturePose.js) owns every number; BroTown's loop only
-       stamps them.  Hidden when no gesture window is open.
-
-       Still an <svg>, not a div: this is DOM, not the Pixi stage, and the
-       viewBox 0..100 IS the disc (96px portrait, 108 landscape), so every
-       length is a percentage of the button and the cue scales with it.  The
-       tool is a nested <svg> so one element can show either a whole item icon
-       or one 256px cell of a strip (the pan) -- the viewBox does the crop. */
-    ref: rHintRef,
-    viewBox: '0 0 100 100',
-    style: {
-      position: 'absolute', inset: 0, width: '100%', height: '100%',
-      pointerEvents: 'none', zIndex: 4, display: 'none', overflow: 'visible',
-    },
-  },
-    React.createElement('defs', null,
-      React.createElement('radialGradient', { id: 'btCueGlow' },
-        React.createElement('stop', { offset: '0%', stopColor: '#FFE7A8', stopOpacity: 0.95 }),
-        React.createElement('stop', { offset: '55%', stopColor: '#F0C878', stopOpacity: 0.45 }),
-        React.createElement('stop', { offset: '100%', stopColor: '#F0C878', stopOpacity: 0 }))),
-    /* THE TRACK, TWICE: a dark under-stroke and the light one over it, because
-       it crosses both the near-black knob and the bright brass rim (v2.3.2384). */
-    React.createElement('path', {
-      'data-cue': 'track',
-      fill: 'none', stroke: 'rgba(12,16,26,.55)', strokeWidth: 4.5,
-      strokeLinecap: 'round', d: '',
-    }),
-    React.createElement('path', {
-      'data-cue': 'track',
-      fill: 'none', stroke: '#FFFFFF', strokeWidth: 1.8, strokeLinecap: 'round',
-      opacity: 0.3, d: '',
-    }),
-    /* The chevrons: which way to move.  Dark under light, as the track. */
-    React.createElement('path', {
-      'data-cue': 'arrows',
-      fill: 'none', stroke: 'rgba(12,16,26,.6)', strokeWidth: 4.2,
-      strokeLinecap: 'round', strokeLinejoin: 'round', d: '',
-    }),
-    React.createElement('path', {
-      'data-cue': 'arrows',
-      fill: 'none', stroke: '#FFE7A8', strokeWidth: 2, strokeLinecap: 'round',
-      strokeLinejoin: 'round', d: '',
-    }),
-    /* The comet: three dots, head first, running the motion (idle only). */
-    React.createElement('g', { 'data-cue': 'comet' },
-      React.createElement('circle', { r: 3, fill: '#FFF4D6', opacity: 0 }),
-      React.createElement('circle', { r: 2.4, fill: '#FFF4D6', opacity: 0 }),
-      React.createElement('circle', { r: 1.6, fill: '#FFF4D6', opacity: 0 })),
-    /* The tool.  The group carries translate + rotate; the glow flashes behind
-       it while it waits. */
-    React.createElement('g', { 'data-cue': 'tool' },
-      React.createElement('circle', { 'data-cue': 'glow', r: 22, fill: 'url(#btCueGlow)', opacity: 0 }),
-      /* A dark badge under the tool: the icons are line-thin (a pickaxe, a
-         rod) and on their own they vanished into the knob on a phone capture. */
-      React.createElement('circle', { r: 15.5, fill: 'rgba(12,16,26,.62)',
-        stroke: 'rgba(255,231,168,.55)', strokeWidth: 1.2 }),
-      React.createElement('svg', {
-        /* CUE_TOOL_SIZE (gesturePose.js), centred on the group's origin */
-        'data-cue': 'sprite', x: -15, y: -15, width: 30, height: 30,
-        viewBox: '0 0 256 256', overflow: 'hidden',
-      }, React.createElement('image', { href: '', x: 0, y: 0, width: 256, height: 256 })))))));
+  })), React.createElement('span', {
+    ref: rLabelRef, className: 'bt-rjoy-label', 'data-show': '0', hidden: true,
+  }, 'Attack'))));
 });

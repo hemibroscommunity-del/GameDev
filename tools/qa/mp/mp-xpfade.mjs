@@ -23,6 +23,7 @@
  * Pictures: tools/qa/mp/out/xpfade-skills-lv<L>.png.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -222,29 +223,8 @@ async function harvestCopper(P, rec, wsPort, myId, level) {
     { timeout: 25000, label: 'the window opens' }).catch(() => null);
   rec.ok(tag + 'the hits land and the gesture window opens (guard)', opened === 'ready', { opened });
   if (opened !== 'ready') return null;
-  const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-  /* mp-gatherhits' stroke: moves 16 ms apart in one run on the page's thread
-     (a phone's cadence; this box draws a frame in ~200-400 ms) */
-  const g = await P.page.evaluate(([cx, cy]) => {
-    const S = window._gameState.current;
-    const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-      pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-    ev('pointerdown', cx, cy);
-    const t0 = performance.now();
-    let step = 0, lastProg = 0, next = t0;
-    while (performance.now() - t0 < 12000) {
-      while (performance.now() < next) { /* the phone's 16 ms */ }
-      next += 16;
-      const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-      ev('pointermove', cx + Math.sin(step) * 3, cy + v);
-      step++;
-      const ex = S._extraction;
-      if (ex) lastProg = ex.progress || 0;
-      if (!ex || ex.status !== 'ready') break;
-    }
-    ev('pointerup', cx, cy);
-    return { done: !S._extraction && lastProg >= 0.85, lastProg: +lastProg.toFixed(2) };
-  }, [cue ? cue.x : 300, cue ? cue.y : 700]);
+  const g = await touchGather(P, 'mining');
+  g.done = g.after === 'gone' && g.lastProg >= 0.85;
   rec.ok(tag + 'the gesture completes the harvest (guard)', g.done === true, g);
   if (!g.done) return null;
   const credit = await H.waitFor(P, () => (window.__qaCredits || []).slice(), (v) => v.length > 0,
