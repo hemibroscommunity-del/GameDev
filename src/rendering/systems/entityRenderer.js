@@ -2,7 +2,8 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
-import { isPaintedItem, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
+import { traitFacing, traitPictureReady } from '../traits/traitFacing.js';
+import { isPaintedItem, originalItemId, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { PAINTED_WORLD } from '../../game/paintedWorld.js';
@@ -38,12 +39,15 @@ import { jogWaistRow } from '../jogWaist.js'; /* v2.3.1341: stable waist band */
 import { fullsetSplitY } from '../lightfx/gradeSplit.js'; /* v2.3.3953: a full set's waist, for its two grades' glow */
 import { getFrame as getSlimeBaseFrame, hasState as hasSlimeState, frameCount as slimeFrameCount, SLIME_BASE_ROW, SLIME_FRAME_PX } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1573 generalised */
+import { drawSlimePressure, drawSlimeRupture } from '../slimeRupture.js';
 
 /* v2.3.3093: a Wheel monster past level 20 wears its stage's colour in place
    of its look's own tint (src/data/wheelStageLooks.js) -- a sprite tint, so no
    memory; every body tint below goes through this, the hit flash aside. */
 import { wheelStageTint, wheelStageName } from '../../data/wheelStageLooks.js';
 import { whirlCatchFlash, whirlTintAt, WHIRL_GLOW_ALPHA } from '../../game/whirlCatch.js';   /* v2.3.3577: a monster the whirlwind will catch, in its amber */
+import { ImpactBodies } from '../impactBody.js';
+import { reactionElapsed, swingElapsed } from '../../game/impactFeel.js';
 import { fillBatchOn } from '../fillBatch.js';   /* v2.3.3577: ...drawn in one colour */
 import { getFrame as getSnowmanFrame, hasFrames as hasSnowmanFrames, frameCount as snowmanFrameCount, getHitFrame as getSnowmanHitFrame, hitFrameCount as snowmanHitFrameCount, getDeathFrame as getSnowmanDeathFrame, deathFrameCount as snowmanDeathFrameCount,
   getAttackFrame as getSnowmanAttackFrame, attackFrameCount as snowmanAttackFrameCount, /* v2.3.2215 */
@@ -64,7 +68,8 @@ import { deathCrumble } from '../deathCrumble.js';   /* v2.3.2712: the crumbling
 import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEATH_DONE } from '../monsterDeathFx.js';
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
-import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
+import { paintedSwordFit, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
+import { getHeldHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
 import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
@@ -143,6 +148,7 @@ import { timeLimit } from '../retryLooks.js';   /* v2.3.4452: a stalled hair mas
 import { gesturePose01 } from '../../game/gesturePose.js'; /* v2.3.2245: harvest frames follow the hand */
 import { activePet } from '../../game/petBook.js'; /* v2.3.3120: the pet out with you is the record's */
 import { petFrames, petSideFaces, petArtHeight } from '../petSprites.js'; /* v2.3.3120: the pet sheet */
+import { poseCompanion } from '../petMotion.js';
 import { PET_ART, petTint, petLevelScale, petDisplayName, petKindOfOld, worldSafeText } from '../../data/trapping.js'; /* v2.3.3120 */
 import { elemLook } from '../../game/elemHits.js'; /* v2.3.3123: the ward's ring in its element's colour */
 const WARD_RING_MS = 520;   /* v2.3.3123: the land ward's ring after a hit the pet softened */
@@ -176,7 +182,7 @@ import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preloa
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
 import { jogPlant } from '../jogPlant.js';
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, profileLift, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, profileLift, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -928,7 +934,11 @@ function _ensureTraitLoaded(category, id) {
   const key = category + '/' + id;
   let e = _traitCache[key];
   if (!e) {
+    const original = id === NEWBRO_BEARD ? 'beard' : originalItemId(id);
+    const hasOriginal = id === NEWBRO_BEARD || (original !== id && paintedTraitId(category, original, true) === id);
     e = _traitCache[key] = {
+      category, id, replace: _traitRetryOn && _looksRetryOn ? _traitKick : null,
+      original: hasOriginal ? _ensureTraitLoaded(category, original) : null,
       tex: { east: null, north: null, northeast: null, south: null, southwest: null },
       meta: null,
       loadStarted: false,
@@ -939,7 +949,7 @@ function _ensureTraitLoaded(category, id) {
     const dirs = _traitShippedDirs(category, id);
     e.startedDirs = Object.create(null);
     for (const d of dirs) e.startedDirs[d] = true;
-    _fetchTraitMeta(e, category, id, 0, 0);
+    e.metaReady = _fetchTraitMeta(e, category, id, 0, 0);
     /* v2.3.2776: the per-dir loads are kept, so preloadTraits can await them */
     e.ready = Promise.allSettled(dirs.map((dir) => _loadTraitDir(e, category, id, dir, 0)));
   }
@@ -962,14 +972,17 @@ function _ensureTraitLoaded(category, id) {
    number) in the bust, so a later round is never answered from a cache. */
 function _fetchTraitMeta(e, category, id, attempt, round) {
   const again = () => {
-    if (attempt < 2) setTimeout(() => _fetchTraitMeta(e, category, id, attempt + 1, round), [2000, 6000][attempt]);
-    else { e.metaGaveUp = true; _traitGaveUp(e); }   /* v2.3.3606 */
+    if (attempt < _TRAIT_RETRY_MS.length) {
+      return new Promise((res) => setTimeout(res, _TRAIT_RETRY_MS[attempt]))
+        .then(() => _fetchTraitMeta(e, category, id, attempt + 1, round));
+    }
+    e.metaGaveUp = true; _traitGaveUp(e);   /* v2.3.3606 */
   };
   /* v2.3.3689: a meta.json that never answers is a failure after 15 s, into
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
+  return fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => {
       if (timer) clearTimeout(timer);
@@ -986,9 +999,9 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
         }
         return;
       }
-      again();
+      return again();
     })
-    .catch(() => { if (timer) clearTimeout(timer); again(); });
+    .catch(() => { if (timer) clearTimeout(timer); return again(); });
 }
 /* ═══ v2.3.5007: A HEAD PIECE'S NOTES ARE NOT KEPT ═══
    Every head piece's meta.json carries its maker's notes (`note`, and the
@@ -1032,9 +1045,10 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
+  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS, requireInk: true })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(frames => {
       const t = frames[0];
+      if (!traitPictureReady(t)) throw new Error('Empty trait facing');
       if (e.inflight) delete e.inflight[dir];
       e.tex[dir] = litDeskTagFacing(t, category, id, dir);   /* v2.3.6968 (card LIT, PR 9): a computer's lit form finds its shape */
       if (t && t.source) {
@@ -1174,6 +1188,7 @@ if (typeof window !== 'undefined') {
    tools/derive_body_tops.py: frame-exact, no detection noise). */
 let _bodyAnchors = null;
 let _bodyTops = null;
+let _paintedTops = null;
 let _bodyDataPromise = null;
 let _bodyDataRounds = 0;   /* v2.3.3689: rounds asked (the later ones busted) */
 const BODY_DATA_TIMEOUT_MS = 15000;   /* v2.3.4452: as the head pieces' meta.json */
@@ -1541,15 +1556,15 @@ function _placeHeadwear(display, hatId, hatColorId, pose, dir, mirror, frameIdx,
   const baseEntry = _ensureHeadwearLoaded(hatId);
   /* v2.3.394: retint solid hats to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
-  let entry = baseEntry;
   const colored = getColoredHatTextures(hatId, hatColorId);
-  if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
+  const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   /* v2.3.1561 float lift + v2.3.1943 band refit both depend on which hair is
      on the head this frame, so they are merged into the pose tune rather than
      baked into meta, which cannot know.  v2.3.1959: _hatTune owns that merge
      and _clipHairToHat asks it the same question, so the hair MASK is placed
      with the same numbers as the hat instead of a subset of them. */
   const tune = _hatTune(hatId, entry && entry.meta, hairId, pose, dir, mirror);
+  display._btHatBorrowed = !!entry?.borrowed;
   _placeTrait(display._headwearSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
 /* v2.3.7165: ?newbro=1 -- on his body, his beard (newBro.js newBroBeard), in
@@ -1559,9 +1574,8 @@ function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameId
   const baseEntry = _ensureFacialHairLoaded(fhId);
   /* v2.3.395: retint the beard to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
-  let entry = baseEntry;
   const colored = getColoredFacialHairTextures(fhId, fhColorId);
-  if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
+  const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   _placeTrait(display._facialHairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     hairPoseTune(pose, dir)); /* v2.3.1454: beards share the jog-east 0.67 shortfall — same geometric correction */
 }
@@ -1587,9 +1601,8 @@ function _placeEyewear(display, ewId, ewColorId, pose, dir, mirror, frameIdx, bo
      scaleByPose are properties of the art's geometry and a retint changes no
      pixel's position -- and fallbackTex keeps the native art on screen while
      the bake is in flight, so a colour change never blanks the piece. */
-  let entry = baseEntry;
   const colored = getColoredEyewearTextures(ewId, ewColorId);
-  if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex };
+  const entry = traitFacing(baseEntry, colored, dir);
   const tune = (entry && entry.meta && entry.meta.poseFit) ? null : hairPoseTune(pose, dir);
   _placeTrait(display._eyewearSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
@@ -1615,9 +1628,8 @@ function _placeEyewear(display, ewId, ewColorId, pose, dir, mirror, frameIdx, bo
 function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, bodyScale) {
   esId = paintedTraitId('eyestyle', esId, newBroDrawn(pose, display));
   const baseEntry = _ensureEyeStyleLoaded(esId);
-  let entry = baseEntry;
   const colored = getColoredEyeStyleTextures(esId, esColorId);
-  if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex };
+  const entry = traitFacing(baseEntry, colored, dir);
   const tune = (entry && entry.meta && entry.meta.poseFit) ? null : hairPoseTune(pose, dir);
   _placeTrait(display._eyeStyleSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
@@ -4598,10 +4610,10 @@ function _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bod
   const hair = display._hairSprite;
   const maskSprite = display._hairMask;
   if (!hair || !maskSprite) return;
-  const helmet = _ensureHeadwearLoaded(hatId);
+  const helmet = display._headwearSprite?.visible && !display._btHatBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
   const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
-  if (!(meta && meta.clipsHair && hair.visible && maskEntry && maskEntry.tex[dir])) {
+  if (!(meta && meta.clipsHair && hair.visible && maskEntry && traitPictureReady(maskEntry.tex[dir]))) {
     maskSprite.visible = false;
     /* ═══ v2.3.2186: THE HOOD CLIPS HAIR TOO ═══
      * Owner: "Hair sticking out."  The hood already draws over the hair
@@ -4646,9 +4658,8 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   /* v2.3.391: retint the hair to the selected color.  Recolored textures
      reuse the base meta (anchors/scale); fall back to native color while
      they bake. */
-  let entry = baseEntry;
   const colored = getColoredHairTextures(hairId, hairColorId);
-  if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
+  const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     isPaintedItem(hairId) ? null : hairPoseTune(pose, dir)); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
@@ -4883,7 +4894,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
   const hair = sprites && sprites.hair;
   const maskSprite = sprites && sprites.hairMask;
   if (!hair || !maskSprite) return;
-  const helmet = _ensureHeadwearLoaded(hatId);
+  const helmet = sprites.hat?.visible && !sprites.hat._btBorrowed && _ensureHeadwearLoaded(hatId);
   const meta = helmet && helmet.meta;
   const maskEntry = (meta && meta.clipsHair) ? _ensureHairMaskLoaded(hatId) : null;
   /* The probe records at BOTH exits.  Recording only where the clip is applied
@@ -4901,7 +4912,7 @@ function _clipStandInHair(sprites, hatId, dir, mirror, cwx, cwy, scaleVal, fit) 
     _standInHairClip.hoodReady = !!(_hm && _hm._btReady);
     _standInHairClip.hairVisible = !!hair.visible;
   };
-  if (!(meta && meta.clipsHair && hair.visible && maskEntry && maskEntry.tex[dir])) {
+  if (!(meta && meta.clipsHair && hair.visible && maskEntry && traitPictureReady(maskEntry.tex[dir]))) {
     maskSprite.visible = false;
     /* v2.3.2190: ...but a HOOD clips hair too, and on a stand-in the cape is
        placed just before this runs.  Same fallback the walking path grew at
@@ -4953,90 +4964,46 @@ export function monsterBodySprite(mid) {
  *  v2.3.2643: + eyestyle). */
 export function placeSkillTraits(sprites, cwx, cwy, dir, mirror, scaleVal) {
   if (!sprites) return;
-  /* hair first (renders behind the hat in the caller's child order), then
-     beard, then hat. */
-  let hairEntry = _ensureHairLoaded(getHair());
-  const hairCol = getColoredHairTextures(getHair(), getHairColor());
-  if (hairCol && hairEntry) hairEntry = { tex: hairCol, meta: hairEntry.meta, fallbackTex: hairEntry.tex }; /* v2.3.1305 */
-  _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal);
-
-  let fhEntry = _ensureFacialHairLoaded(getFacialHair());
-  const fhCol = getColoredFacialHairTextures(getFacialHair(), getFacialHairColor());
-  if (fhCol && fhEntry) fhEntry = { tex: fhCol, meta: fhEntry.meta, fallbackTex: fhEntry.tex }; /* v2.3.1305 */
-  _placeStandaloneTrait(sprites.beard, fhEntry, dir, mirror, cwx, cwy, scaleVal);
-
-  /* v2.3.2643: the eye style, just under the eyewear.  Same argument as the
-     line below it -- a face that loses its eyes for the quarter-second of every
-     swing is exactly the failure TRAPS #15 records. */
-  /* v2.3.2682: the species, under the eye style -- a monkey must not turn
-     human for the quarter-second of every swing (TRAPS #15).  The plain piece:
-     the stand-in poses have no baked frames. */
-  { const _sb = getSpeciesBuild(getSpecies(), getSkin());
-    _placeStandaloneTrait(sprites.species, _sb ? { tex: _sb.tex, meta: _sb.meta } : null, dir, mirror, cwx, cwy, scaleVal); }
-  _placeStandaloneTrait(sprites.eyestyle, _colouredEntry(_ensureEyeStyleLoaded(getEyeStyle()),
-    getColoredEyeStyleTextures(getEyeStyle(), getEyeColor())), dir, mirror, cwx, cwy, scaleVal);   /* v2.3.2923: + the eye colour */
-
-  /* v2.3.2361: eyewear, between the beard and the hat in the caller's child
-     order.  Through the same standalone path as the other three, so a pair of
-     glasses stays on the face for the quarter-second of every swing, shot,
-     chop and cook instead of vanishing with the real body (TRAPS #15 is the
-     record of what a trait missed by this path looks like). */
-  /* ═══ v2.3.2923: ...IN THE COLOUR YOU PICKED ═══
-     Owner: "The eyewear changed type when swinging."  Hair, beard and hat each
-     took their recolour here; the eyewear never did (v2.3.2424 added the
-     colour to _placeEyewear only).  And a colour swatch on eyewear repaints the
-     frame or the lens -- gold glasses recoloured black read as a different
-     PAIR, which snapped back to the base art for every swing, shot, chop and
-     cook.  The same swap _placeEyewear makes. */
-  _placeStandaloneTrait(sprites.eyewear, _colouredEntry(_ensureEyewearLoaded(getEyewear()),
-    getColoredEyewearTextures(getEyewear(), getEyewearColor())), dir, mirror, cwx, cwy, scaleVal);
-
-  let hwEntry = _ensureHeadwearLoaded(getHeadwear());
-  const hwCol = getColoredHatTextures(getHeadwear(), getHatColor());
-  if (hwCol && hwEntry) hwEntry = { tex: hwCol, meta: hwEntry.meta, fallbackTex: hwEntry.tex }; /* v2.3.1305 */
-  /* v2.3.1959: ONE fit for the hat and for the mask it clips the hair to. */
-  const hwFit = _hatHairFit(getHeadwear(), hwEntry && hwEntry.meta, getHair(), 'stand', dir, mirror);
-  _placeStandaloneTrait(sprites.hat, hwEntry, dir, mirror, cwx, cwy, scaleVal,
-    hwFit.dy256, hwFit.mulX); /* v2.3.1561; v2.3.1943 */
-  _clipStandInHair(sprites, getHeadwear(), dir, mirror, cwx, cwy, scaleVal, hwFit); /* v2.3.1776 */
+  // v2.3.7461. Hand the live appearance to the same compositor used by
+  // peers and painted swings, including eye colour and every facing fallback.
+  placeSkillTraitsFor(sprites, {
+    hair: getHair(), hairColor: getHairColor(), headwear: getHeadwear(), hatColor: getHatColor(),
+    facialhair: getFacialHair(), facialHairColor: getFacialHairColor(),
+    eyeStyle: getEyeStyle(), eyeColor: getEyeColor(), eyewear: getEyewear(), eyewearColor: getEyewearColor(),
+    species: getSpecies(), skin: getSkin(),
+  }, cwx, cwy, dir, mirror, scaleVal);
 }
 
-/* v2.3.1011: like placeSkillTraits, but for an ARBITRARY player's appearance
-   (passed in `looks`) instead of the local getHair()/getHeadwear() globals --
-   used to composite a REMOTE player's hair/beard/hat onto their attack stand-in
-   (MP parity).  looks = { hair, hairColor, facialhair, facialHairColor,
-   eyewear, eyeStyle, headwear, hatColor } (v2.3.2361: + eyewear;
-   v2.3.2643: + eyeStyle). */
+/** Place a whole appearance on the stand-in, in the same colours as the
+ *  walking figure. The caller supplies original or painted ids to match the pose. */
 export function placeSkillTraitsFor(sprites, looks, cwx, cwy, dir, mirror, scaleVal) {
   if (!sprites || !looks) return;
-  let hairEntry = _ensureHairLoaded(looks.hair);
-  const hairCol = getColoredHairTextures(looks.hair, looks.hairColor);
-  if (hairCol && hairEntry) hairEntry = { tex: hairCol, meta: hairEntry.meta, fallbackTex: hairEntry.tex }; /* v2.3.1305 */
+  const hairEntry = traitFacing(_ensureHairLoaded(looks.hair),
+    getColoredHairTextures(looks.hair, looks.hairColor), dir);
   _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal);
 
-  let fhEntry = _ensureFacialHairLoaded(looks.facialhair);
-  const fhCol = getColoredFacialHairTextures(looks.facialhair, looks.facialHairColor);
-  if (fhCol && fhEntry) fhEntry = { tex: fhCol, meta: fhEntry.meta, fallbackTex: fhEntry.tex }; /* v2.3.1305 */
+  const fhEntry = traitFacing(_ensureFacialHairLoaded(looks.facialhair),
+    getColoredFacialHairTextures(looks.facialhair, looks.facialHairColor), dir);
   _placeStandaloneTrait(sprites.beard, fhEntry, dir, mirror, cwx, cwy, scaleVal);
 
   { const _sb = getSpeciesBuild(looks.species, looks.skin);   /* v2.3.2682: THEIR species, on THEIR skin */
     _placeStandaloneTrait(sprites.species, _sb ? { tex: _sb.tex, meta: _sb.meta } : null, dir, mirror, cwx, cwy, scaleVal); }
   /* v2.3.2923: in THEIR colours, as their walking figure wears them (see placeSkillTraits) */
-  _placeStandaloneTrait(sprites.eyestyle, _colouredEntry(_ensureEyeStyleLoaded(looks.eyeStyle),
-    getColoredEyeStyleTextures(looks.eyeStyle, looks.eyeColor)), dir, mirror, cwx, cwy, scaleVal);   /* v2.3.2643 */
-  _placeStandaloneTrait(sprites.eyewear, _colouredEntry(_ensureEyewearLoaded(looks.eyewear),
-    getColoredEyewearTextures(looks.eyewear, looks.eyewearColor)), dir, mirror, cwx, cwy, scaleVal);   /* v2.3.2361 */
+  _placeStandaloneTrait(sprites.eyestyle, traitFacing(_ensureEyeStyleLoaded(looks.eyeStyle),
+    getColoredEyeStyleTextures(looks.eyeStyle, looks.eyeColor), dir), dir, mirror, cwx, cwy, scaleVal);   /* v2.3.2643 */
+  _placeStandaloneTrait(sprites.eyewear, traitFacing(_ensureEyewearLoaded(looks.eyewear),
+    getColoredEyewearTextures(looks.eyewear, looks.eyewearColor), dir), dir, mirror, cwx, cwy, scaleVal);   /* v2.3.2361 */
 
-  let hwEntry2 = _ensureHeadwearLoaded(looks.headwear);
-  const hwCol2 = getColoredHatTextures(looks.headwear, looks.hatColor);
-  if (hwCol2 && hwEntry2) hwEntry2 = { tex: hwCol2, meta: hwEntry2.meta, fallbackTex: hwEntry2.tex }; /* v2.3.1305 */
+  const hwEntry = traitFacing(_ensureHeadwearLoaded(looks.headwear),
+    getColoredHatTextures(looks.headwear, looks.hatColor), dir);
+  if (sprites.hat) sprites.hat._btBorrowed = !!hwEntry?.borrowed;
   /* v2.3.1959: ONE fit for the hat and for the mask it clips the hair to. */
-  const hwFit2 = _hatHairFit(looks.headwear, hwEntry2 && hwEntry2.meta, looks.hair, 'stand', dir, mirror);
+  const hwFit = _hatHairFit(looks.headwear, hwEntry && hwEntry.meta, looks.hair, 'stand', dir, mirror);
   /* v2.3.5462: + a townsperson's own hat nudge (`looks.hatDy256`: Farmer
      Bro's bucket hat down on his brow, folkSkill.js); no player has one */
-  _placeStandaloneTrait(sprites.hat, hwEntry2, dir, mirror, cwx, cwy, scaleVal,
-    (hwFit2.dy256 || 0) + (+looks.hatDy256 || 0), hwFit2.mulX); /* v2.3.1561; v2.3.1943 */
-  _clipStandInHair(sprites, looks.headwear, dir, mirror, cwx, cwy, scaleVal, hwFit2); /* v2.3.1776 */
+  _placeStandaloneTrait(sprites.hat, hwEntry, dir, mirror, cwx, cwy, scaleVal,
+    (hwFit.dy256 || 0) + (+looks.hatDy256 || 0), hwFit.mulX); /* v2.3.1561; v2.3.1943 */
+  _clipStandInHair(sprites, looks.headwear, dir, mirror, cwx, cwy, scaleVal, hwFit); /* v2.3.1776 */
 }
 
 
@@ -5067,9 +5034,12 @@ function _lookupStandHeadBox(dir) {
    body-tops.json.  No head detection, no smoothing -- just the
    actual top of the body silhouette for this frame. */
 function _lookupBodyTop(pose, dir, frame) {
-  if (!_bodyTops) return null;
+  // Painted standing, running and hit crowns ship with the character.
+  // They still work if the legacy poses' separate JSON file is late.
+  const tops = _bodyTops || (NEWBRO ? (_paintedTops ||= newBroBodyTops({})) : null);
+  if (!tops) return null;
   /* v2.3.3880: the head's own crown where the topmost pixel is a fist (headCrowns.js, TRAPS §100) */
-  return headCrown(_bodyTops, pose, dir, frame);
+  return headCrown(tops, pose, dir, frame);
 }
 /* v2.3.7199: dead write-only _traitTex/_mannequinTex/_traitMeta/_ensureTraitTextures
    removed (-2.50 MB artCache, -11 startup HTTP requests; zero readers in src/). */
@@ -5103,12 +5073,10 @@ export function preloadTraits() {
   try {
     for (const [cat, id] of [['headwear', getHeadwear()], ['hair', getHair()], ['facialhair', getFacialHair()], ['eyewear', getEyewear()], ['eyestyle', getEyeStyle()]]) {
       if (id && id !== 'none') {
-        _ensureTraitLoaded(cat, id);
-        const worn = paintedTraitId(cat, id, NEWBRO);
-        if (worn !== id) {
-          const e = _ensureTraitLoaded(cat, worn);
-          if (e && e.ready) urls.push(e.ready);
-        }
+        const worn = cat === 'facialhair' ? newBroBeard(id, NEWBRO) : paintedTraitId(cat, id, NEWBRO);
+        const e = _ensureTraitLoaded(cat, worn);
+        urls.push(e.ready, e.metaReady);
+        if (e.original) urls.push(e.original.metaReady);
       }
     }
   } catch (e) { /* the loop below asks for them anyway */ }
@@ -5157,6 +5125,8 @@ export function preloadTraits() {
     own.push(coloredHatReady(getHeadwear(), getHatColor()));
     own.push(coloredHairReady(getHair(), getHairColor()));
     own.push(coloredFacialHairReady(getFacialHair(), getFacialHairColor()));
+    const beard = newBroBeard(getFacialHair(), NEWBRO);
+    if (beard !== getFacialHair()) own.push(coloredFacialHairReady(beard, getFacialHairColor()));
     /* v2.3.4368: + your eyewear and eye-style colours, first baked by the draw
        until now (sweep V18 R8-11); the same pictures the first draw would bake */
     own.push(coloredEyewearReady(getEyewear(), getEyewearColor()));
@@ -7817,6 +7787,7 @@ export class EntityRenderer {
        hasn't been updated, which just restores the old behaviour. */
     this.monsterUiLayer = monsterUiLayer || entityLayer;
     this.monsterDisplays = new Map();
+    this._impactBodies = new ImpactBodies(SPAWN_WHITE_FILTER);
     _monsterDisplaysRef = this.monsterDisplays;   /* v2.3.2923: for monsterBodySprite */
     this.otherPlayerDisplays = new Map();
     this.playerDisplay = null;
@@ -7842,6 +7813,7 @@ export class EntityRenderer {
   }
 
   _updateMonsters(S, now) {
+    this._impactBodies.reset();
     const monsters = S.monsters || [];
     const activeIds = _freshSet(this, '_monActiveIds');
     /* v2.3.2989: in the Wheel its monsters' looks load as you walk toward
@@ -7922,7 +7894,7 @@ export class EntityRenderer {
          a display is created lazily and would miss the transition too. */
       if (m._fxWasAlive === undefined) {
         m._fxWasAlive = !!m.alive;
-        if (m.alive) m._spawnFxAt = now;   /* first sighting is an arrival too */
+        if (m.alive && !m._burstUntil) m._spawnFxAt = now;   /* don't spawn over a resumed fuse */
       } else if (m.alive && m._fxWasAlive === false) {
         m._spawnFxAt = now;
         /* v2.3.2228: and drop the burst peak stamp.  Cleared HERE, on the
@@ -7953,8 +7925,13 @@ export class EntityRenderer {
          was let go (CLAUDE.md, the ZONE-ASSET EXCEPTION: drop the texture
          reference, do not merely hide it).  The ones in view are counted:
          how long they wait says whether the loads keep ahead of you. */
-      if (field && !m.alive && (m._paintedFinished || field.fieldDefeat(m, this.monsterDisplays.get(m.id), now, activeIds))) continue;
-      if (field && m.alive && m._paintedFinished) m._paintedFinished = false;
+      /* v2.3.7463: the living fuse already played the swell. Consume its
+         blast before either the painted death pose or the legacy strip. */
+      if (!m.alive) {
+        const dying = this.monsterDisplays.get(m.id);
+        if (drawSlimeRupture(m, dying, now, activeIds, getSlimeBaseFrame)) continue;
+        if (field && field.fieldDefeat(m, dying, now, activeIds)) continue;
+      } else if (m._paintedFinished) m._paintedFinished = false;
       if (_artOn && !wheelArtReady(arch) && !field?.fieldReady(S, m, this.monsterDisplays.get(m.id), now)) {
         const _ad = this.monsterDisplays.get(m.id);
         if (_ad) {
@@ -8542,6 +8519,8 @@ export class EntityRenderer {
          sprite set per frame.  display._spriteBody was already created
          at spawn time for any variant, so it's safe to reuse here. */
       const paintedBody = field && field.fieldDraw(S, m, display, now);
+      const hitProgress = !paintedBody && now < m._hitAnimEnd
+        ? reactionElapsed(m, now) / Math.max(1, m._hitAnimEnd - m._hitAnimStart) : 0;
       if (paintedBody) {
         // Snow throwers still need the previous position to aim this tick.
         if (!display._isSnowman) {
@@ -8774,9 +8753,7 @@ export class EntityRenderer {
           frame = tex ? { tex, mirror: false } : null;
         } else if (hitNow) {
           const hfc = hitSprites.count(facing);
-          const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-          const t = (now - m._hitAnimStart) / dur;
-          const hIdx = hfc > 0 ? Math.max(0, Math.min(hfc - 1, Math.floor(t * hfc))) : 0;
+          const hIdx = hfc > 0 ? Math.max(0, Math.min(hfc - 1, Math.floor(hitProgress * hfc))) : 0;
           frame = hitSprites.get(facing, hIdx);
         } else if (attackNow) {
           /* Fixed-rate playback then hold the last frame -- decouples the
@@ -8837,7 +8814,7 @@ export class EntityRenderer {
           let sqx = 1, sqy = 1;
           const hittingNow = m._hitAnimEnd && now < m._hitAnimEnd;
           if (hittingNow && !hitNow) {
-            const hp = (now - m._hitAnimStart) / Math.max(1, m._hitAnimEnd - m._hitAnimStart);
+            const hp = hitProgress;
             if (hp < 0.4) { const k = hp / 0.4; sqx = 1 + 0.35 * k; sqy = 1 - 0.30 * k; }
             else { const k = (hp - 0.4) / 0.6; sqx = 1.35 - 0.35 * k; sqy = 0.70 + 0.30 * k; }
           }
@@ -8892,9 +8869,7 @@ export class EntityRenderer {
           let frameIdx;
           const fc = slimeFrameCount(state);
           if (state === 'hit') {
-            const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-            const t = (now - m._hitAnimStart) / dur;
-            frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(t * fc)));
+            frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(hitProgress * fc)));
           } else if (state === 'shoot') {
             const dur = Math.max(1, m._shootAnimEnd - m._shootAnimStart);
             const t = (now - m._shootAnimStart) / dur;
@@ -8919,7 +8894,7 @@ export class EntityRenderer {
              back to neutral, matching Canvas 2D's _hitSquashX/Y. */
           let sqx = 1, sqy = 1;
           if (hittingNow) {
-            const hp = (now - m._hitAnimStart) / Math.max(1, m._hitAnimEnd - m._hitAnimStart);
+            const hp = hitProgress;
             if (hp < 0.4) { const k = hp / 0.4; sqx = 1 + 0.35 * k; sqy = 1 - 0.30 * k; }
             else { const k = (hp - 0.4) / 0.6; sqx = 1.35 - 0.35 * k; sqy = 0.70 + 0.30 * k; }
           }
@@ -9070,9 +9045,7 @@ export class EntityRenderer {
             const aFrame = getSnowmanAttackFrame(facing, aIdx);
             if (aFrame) { frameTex = aFrame.tex; mirror = aFrame.mirror; }
           } else if (!paintedBody && inHitWindow) {
-            const dur = Math.max(1, m._hitAnimEnd - m._hitAnimStart);
-            const t = (now - m._hitAnimStart) / dur;
-            const idx = Math.max(0, Math.min(hitFc - 1, Math.floor(t * hitFc)));
+            const idx = Math.max(0, Math.min(hitFc - 1, Math.floor(hitProgress * hitFc)));
             frameTex = getSnowmanHitFrame(idx);
             /* Mirror to face the same way as idle would. */
             const idleMap = getSnowmanFrame(facing, 0);
@@ -9118,6 +9091,8 @@ export class EntityRenderer {
          the container would blow up the shadow and the health bar with it,
          and a health bar three times the size floating over a slime reads as
          a rendering fault, not a mechanic. */
+      if ((m._burstUntil || m._burstPeakFrom) && isFodder && display._spriteBody &&
+          drawSlimePressure(m, display, now, getSlimeBaseFrame)) continue;
       if (m._burstUntil && display._spriteBody) {
         const _bsSpan = Math.max(1, m._burstUntil - (m._burstFrom || m._burstUntil));
         const _bsT = Math.max(0, Math.min(1, (now - (m._burstFrom || now)) / _bsSpan));
@@ -9127,6 +9102,7 @@ export class EntityRenderer {
         display._spriteBody.scale.x *= _bsK;
         display._spriteBody.scale.y *= _bsK;
       }
+      this._impactBodies.pose(S, m, display, now);
       /* v2.3.3577: the whirlwind's catch -- the monster's own picture drawn
          again over it in the ring's amber, flashing, after every branch and
          the swell above have posed the body (game/whirlCatch.js,
@@ -10731,7 +10707,7 @@ export class EntityRenderer {
       const _oBlockPose = _oShieldHeld && _oBlocking && !_oShotNow && facing !== 'south'
         && !!(S._peerBowFacingsReady && S._peerBowFacingsReady.has(facing));
       const _oShieldAng = facingIdx >= 0 ? facingIdx * Math.PI / 4 : Math.PI / 2;
-      const _oShieldFrame = _oShieldHeld ? getShieldFrame(_oShieldAng) : null;
+      const _oShieldFrame = _oShieldHeld ? getShieldFrame(_oShieldAng, other.rpgData) : null;
       const _oShieldFar = _oBlockPose && (facingIdx === 5 || facingIdx === 6 || facingIdx === 7);
       if (_oShieldHeld) S._peerShieldHeld.set(id, { facing });
       if (_oBlockPose) {
@@ -10744,20 +10720,9 @@ export class EntityRenderer {
       }
 
       /* ═══ v2.3.1790: the peer's slung shield ═══
-         Whether they own one comes from rpgData.shield, which the presence
-         payload already carries for the inspect card — so this needs NO wire
-         change and cannot break deploy order in either direction: an old
-         client shows a new client's shield and a new client shows an old
-         one's.  It is the shield's NAME rather than a render flag, and that is
-         enough, because the art is one pine PNG triplet whatever shield it is
-         — exactly as for the local player.
-
-         Drawn while they stand or jog, hidden during a hit, a death or any
-         stand-in pose, for the reason the local one is: those replace or move
-         the torso in ways a fixed back placement cannot follow.  A peer's
-         BLOCK is not broadcast at all, so a blocking peer keeps the shield
-         slung — wrong for the half-second it is up, and better than guessing
-         from data that is not on the wire. */
+         Presence carries the shield name as before, plus the forge key for
+         its picture. Old senders are recognised by name (metalShield.js).
+         Drawn on stand and jog. A block or bash uses the held frame above. */
       {
         const _shLo = display._shieldBackLo, _shHi = display._shieldBackHi;
         if (_shLo && _shHi) {
@@ -10782,7 +10747,7 @@ export class EntityRenderer {
           })();
           /* v2.3.2920: + held beats slung, as yours (v2.3.1782). */
           const _place = (_hasShield && !isHit && !other._dying && !other._ex && !_shSwing && !_oShieldHeld)
-            ? backShieldPlacement(facingIdx, isMoving, bobY)
+            ? backShieldPlacement(facingIdx, isMoving, bobY, other.rpgData)
             : null;
           if (!_place) {
             _shLo.visible = false;
@@ -11396,21 +11361,13 @@ export class EntityRenderer {
 
           /* Per-frame hand anchor — same math as local. */
           const SHEET_W = 256;
-          /* v2.3.163: baseline halved from 1.0 -> 0.5 to match the
-             spriteBody scale change above (also 0.5).  Keeps the
-             weapon anchored to the visual hand position rather than
-             flying off into space. */
-          let bodyScale = 0.6; /* v2.3.741: 0.5 -> 0.6, tracking the +20% body bump */
-          const isHitNow = other._hitFlash && (now - other._hitFlash) < 250;
-          const poseNow = isHitNow ? 'hit' : (display._rideLkPose || (isMoving ? 'jog' : 'stand'));   /* v2.3.3776: a rider's own pose (rideLook) */
-          if (dir === 'east' && poseNow === 'hit') bodyScale = 0.88 * 0.6;
-          else if (dir === 'northeast' && poseNow !== 'hit') bodyScale = 1.03 * 0.6;
+          /* Use the drawn pose's scale, as the local player does. The old
+             0.6 put the peer's grip well past the fist during a stride. */
+          const bodyScale = bodyDirScale(display._animPose, dir) * LOCAL_BODY_SCALE;
           const animFrame = display._animFrame || 0;
-          /* v2.3.1040: forward-hand pick for the doubled half-cycle jogs (east/NE). */
-          const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
+          const paintedCarry = NEWBRO && _oGsDir && paintedSwordFit[_oGsDir];
           const hand = display._animPose
-            ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
-                       : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+            ? getHeldHand(newBroKeyPose(display._animPose, display), dir, animFrame, mirror, paintedCarry)
             : null;
           let wpnX = 0, wpnY = 0;
           if (hand) {
@@ -11431,10 +11388,9 @@ export class EntityRenderer {
           const fitScale = targetH / Math.max(8, _oGsDir ? weaponFitH(oWpnType, _oMat, _oGsDir, th) : th);
           /* v2.3.1786: carried blade points UP, same as the local player below —
              other bros have to hold their sword the way you hold yours. */
-          let _oBladeUp = false;
+          let _oBladeUp = false, mirrorX = false;
           if (oSwingActive) {
             oWeaponSprite.rotation = oSwingAng;
-            oWeaponSprite.scale.x = fitScale;
           } else {
             /* v2.3.3980: the per-facing art flips as the local carry's does
                (resolveDirection's mirror, plus south and north: v2.3.1821,
@@ -11445,14 +11401,16 @@ export class EntityRenderer {
             /* v2.3.2841: a peer's staff kicks on THEIR cast (gameEvents stamps
                _staffCastAt from their bolt).  Their cooldown is not on the
                wire, so a peer gets the kick without the charge-up dip. */
+            const tilt = paintedCarry ? swordCarryTilt(dir, mirror, display._animPose === 'jog')
+              : (_oGsDir === 'south' ? SOUTH_IDLE_TILT : 0);
             oWeaponSprite.rotation = (oWpnType === 'staff')
               ? staffCastPose(now, other._staffCastAt, other._staffCastAng, 0, 0, weaponMirror, undefined,
                 !!other._staffCastBig && other._staffCastBig === other._staffCastAt)   /* v2.3.2842: their one-bolt special kicks harder */
-              : ((_oGsDir === 'south' ? SOUTH_IDLE_TILT : 0) + carryWobble(now, isMoving, oWpnType));   /* v2.3.2925: their blade wobbles with their run, as yours does */
-            oWeaponSprite.scale.x = (weaponMirror ? -1 : 1) * fitScale;
+              : tilt + carryWobble(now, isMoving, oWpnType);
+            mirrorX = weaponMirror;
             _oBladeUp = oWpnType !== 'staff';   /* v2.3.2841: a staff stands head-up -- see the local path */
           }
-          oWeaponSprite.scale.y = _oBladeUp ? -fitScale : fitScale;   /* v2.3.1786 — see the local path */
+          setWeaponScale(oWeaponSprite, mirrorX ? -fitScale : fitScale, _oBladeUp ? -fitScale : fitScale, paintedCarry);
           /* v2.3.2841: their crystal, for their release flash and bolts. */
           if (oWpnType === 'staff' && display.parent
               && staffTipWorld(oWeaponSprite, display.parent, _staffTipOut)) {
@@ -13457,12 +13415,13 @@ export class EntityRenderer {
          negative scale lands on the visual right-hand side of the
          mirrored character.  Old single-anchor data is treated as
          right-hand-only and used regardless of mirror flag. */
-      /* v2.3.1040: doubled half-cycle jogs (east/NE) pin the weapon to whichever
-         hand is forward this frame, so it stops "kicking up" on the back-swing. */
-      const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
+      const activeSlot = S.rpg.activeSlot || 'melee';
+      const wpn = activeSlot === 'melee' ? S.rpg.weapon
+                : activeSlot === 'staff' ? (S.rpg.staffWeapon || S.rpg.rangedWeapon)
+                : S.rpg.rangedWeapon;
+      const paintedCarry = NEWBRO && !swingActive && isInCombat && wpn && wpn.type === 'greatsword' && paintedSwordFit[dir];
       const hand = (spritesAvailable && display._animPose)
-        ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
-                   : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+        ? getHeldHand(newBroKeyPose(display._animPose, display), dir, animFrame, mirror, paintedCarry)
         : null;
       let wpnX, wpnY;
       if (hand) {
@@ -13481,20 +13440,14 @@ export class EntityRenderer {
         else                              { wpnX = 14; wpnY = 8 + bobY; }
       }
 
-      const activeSlot = S.rpg.activeSlot || 'melee';
-      /* Three slots, three sources: melee, ranged (bow), staff.  The
-         port previously fell through to rangedWeapon for any non-melee
-         slot — that meant 'staff' was rendering the bow texture. */
-      const wpn = activeSlot === 'melee' ? S.rpg.weapon
-                : activeSlot === 'staff' ? (S.rpg.staffWeapon || S.rpg.rangedWeapon)
-                : S.rpg.rangedWeapon;
       /* Swing math.  swingActive was computed at outer scope (drives
          the aim-direction facing override too); here we derive the
          per-frame rotation offset and arc trail span. */
       let swingProgress = 0, swingOffset = 0, swingAng = 0;
       const aimAngleForSwing = aimRefAngle;
       if (swingActive && wpn) {
-        swingProgress = (now - S.swingTimer) / SWING_ANIM_MS;
+        const elapsed = now - S.swingTimer;
+        swingProgress = (activeSlot === 'melee' ? swingElapsed(S, elapsed, SWING_ANIM_MS) : elapsed) / SWING_ANIM_MS;
         const eased = 1 - (1 - swingProgress) * (1 - swingProgress);
         /* v2.3.222: special-swing visual sweeps a full half-circle. */
         const swingArcSpan = S._specialAttack ? Math.PI : SWING_FULL_ARC;
@@ -13647,7 +13600,7 @@ export class EntityRenderer {
                the ground.  A small shift right, measured by sweeping it
                in-game, centres the grip under the fist.  The hole stays on the
                HAND (see _gripX below), so only the blade moves. */
-            const _gripNudge = gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose)
+            const _gripNudge = !paintedCarry && gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose)
               ? gripNudgeX(pose, facingIdx) : 0;
             display._gripHandX = wpnX + wpnNudgeX; display._gripHandY = wpnY;
             const _txW = wpnX + wpnNudgeX + _gripNudge, _tyW = wpnY;
@@ -13661,7 +13614,7 @@ export class EntityRenderer {
                hand anchor -- which for jog-south is now fitted to the middle of
                the fist (tools/art/fit-fist-anchors.mjs), so there is no tap
                noise left to hide. */
-            const _snapToFist = gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose);
+            const _snapToFist = paintedCarry || gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose);
             if (_snapToFist || display._wpnSmKey !== _smKey || display._wpnSmX == null) {
               display._wpnSmX = _txW; display._wpnSmY = _tyW;
             } else {
@@ -13709,7 +13662,7 @@ export class EntityRenderer {
              by pixiRenderer's per-system catch: the weapon simply stopped
              drawing and the probe read null, which looks nothing like a scope
              error.  Two parallel weapon implementations, one name. */
-          let _weaponBladeUp = false;
+          let _weaponBladeUp = false, mirrorX = false;
           /* During an idle pose, mirror the blade horizontally for
              facings idx 3..6 (SW/W/NW/N) so it angles outward.  During
              a swing, rotation alone positions the blade — disable
@@ -13719,13 +13672,12 @@ export class EntityRenderer {
              diagonally across the player's back. */
           if (swingActive) {
             weaponSprite.rotation = swingAng;
-            weaponSprite.scale.x = fitScale;
           } else if (!isInCombat) {
             /* Sheathed — diagonal across back, hilt high on one
                shoulder, blade tip low on opposite hip. Mirror flips
                which shoulder. */
             weaponSprite.rotation = mirror ? -Math.PI * 0.3 : Math.PI * 0.3;
-            weaponSprite.scale.x = (mirror ? -1 : 1) * fitScale;
+            mirrorX = mirror;
           } else {
             /* ═══ v2.3.1821b: TILT THE SOUTH BLADE OFF HIS FACE ═══
                Owner: "The south sword is right on the characters face tilt it
@@ -13751,10 +13703,10 @@ export class EntityRenderer {
                block already warns about — the sprite is mirrored, so screen
                direction and angle sign disagree — and sweeping settles it in a
                way that reasoning about radians repeatedly has not. */
-            const _southTilt = (typeof window !== 'undefined'
-              && typeof window.__btSouthTilt === 'number')
-              ? window.__btSouthTilt : SOUTH_IDLE_TILT;
-            weaponSprite.rotation = ((_gsDir === 'south') ? _southTilt : 0)
+            const tilt = paintedCarry ? swordCarryTilt(dir, mirror, pose === 'jog')
+              : (_gsDir === 'south' ? SOUTH_IDLE_TILT : 0);
+            weaponSprite.rotation = (_gsDir === 'south' && typeof window !== 'undefined'
+              && typeof window.__btSouthTilt === 'number' ? window.__btSouthTilt : tilt)
               + carryWobble(now, pose === 'jog', wpn.type);   /* v2.3.2925 */
             /* v2.3.942: per-facing greatsword art is already drawn for its
                canonical facing, so flip it only for the truly-mirrored facings
@@ -13783,7 +13735,7 @@ export class EntityRenderer {
             const weaponMirror = _gsDir
               ? (mirror || _gsDir === 'south' || (_gsDir === 'north' && wpn.type === 'greatsword'))
               : (facingIdx >= 3 && facingIdx <= 6);
-            weaponSprite.scale.x = (weaponMirror ? -1 : 1) * fitScale;
+            mirrorX = weaponMirror;
             /* ═══ v2.3.2841: THE STAFF KICKS WHEN IT CASTS ═══
                The staff used to hang motionless through every cast.  Now it
                dips back while the cooldown refills and kicks its crystal
@@ -13846,7 +13798,7 @@ export class EntityRenderer {
              the carried branch.  A swing drives rotation from swingAng in its
              own branch above and the sheathed pose angles the blade across the
              back in another, so neither can pick this up. */
-          weaponSprite.scale.y = _weaponBladeUp ? -fitScale : fitScale;
+          setWeaponScale(weaponSprite, mirrorX ? -fitScale : fitScale, _weaponBladeUp ? -fitScale : fitScale, paintedCarry);
           /* v2.3.2841: publish where the crystal is, in world px -- the staff
              cast's charge glows there and the bolt is drawn leaving it.  Same
              idea as the bow publishing its grip (S._bowGripX), but read back
@@ -14608,7 +14560,7 @@ export class EntityRenderer {
         const shieldHoldY = 0;
         const blockAge = S._blockFlash ? (now - S._blockFlash) / 250 : 1;
         const blockPulse = blockAge < 1 ? (1 - blockAge) : 0;
-        const shieldFrame = getShieldFrame(shieldAng);
+        const shieldFrame = getShieldFrame(shieldAng, S.rpg.shield);
         const shieldSprite = display._shieldSprite;
         if (shieldFrame && shieldSprite) {
           if (shieldSprite.texture !== shieldFrame.tex) shieldSprite.texture = shieldFrame.tex;
@@ -14810,7 +14762,7 @@ export class EntityRenderer {
           && !_swordSwing && !_bowShot && !S._dying;
         const backFacing = SECTORS.indexOf(facing);
         const place = backOk
-          ? backShieldPlacement(backFacing, pose === 'jog', bobY)
+          ? backShieldPlacement(backFacing, pose === 'jog', bobY, S.rpg.shield)
           : null;
         if (!place) {
           if (_shLo.visible) _shLo.visible = false;
@@ -15316,10 +15268,11 @@ export class EntityRenderer {
     const y = (typeof S._petY === 'number') ? S._petY : S.player.y + 15;
     /* v2.3.3806: on a fetch (game/petFetch.js) it RUNS: its walk's frames, faster */
     d._run = !!(S._petFetch && S._petFetch.phase);
-    const { k, hop } = this._posePet(d, art, pet, x, y, now);
+    const { k } = this._posePet(d, art, pet, x, y, now);
+    poseCompanion(d, S._petFetch, pet.id || kind, performance.now());
     const nm = worldSafeText(petDisplayName({ ...pet, kind }));
     if (d._nameText.text !== nm) d._nameText.text = nm;
-    d._nameText.y = -petArtHeight(art.base) * k * 2 - 4 + hop;
+    d._nameText.y = -petArtHeight(art.base) * k * 2 - 4 + d._sprite.y;
     d._kind = kind;
     /* ═══ v2.3.3123: THE LAND WARD, SEEN ═══
        For WARD_RING_MS after a hit the pet softened (game/elemHits.js stamps
@@ -16107,7 +16060,7 @@ export class EntityRenderer {
           display._walkDir = npcDirFromDelta(dx, dy);
           display._walkPhase = (display._walkPhase || 0) + step;
         }
-        const dir = (npc.stall && display._counterFacing) || display._walkDir || 'south';
+        const dir = (!moving && (npc._folkDay?.working ? 'south' : npc.stall && display._counterFacing)) || display._walkDir || 'south';
         /* v2.3.3520: standing, his own stand frame (npcStandFrame), not frame
            0 -- the owner: "Ace is stuck in one walking frame" */
         const idx = moving ? npcWalkCell(npc, dir, display._walkPhase) : npcStandFrame(npc);
@@ -16876,6 +16829,7 @@ export class EntityRenderer {
        the sprite to render invisibly in some zones (probably a frame
        race between layer reattachment and the next _updatePlayer pass).
        app.destroy({children:true}) handles full cleanup at shutdown. */
+    this._impactBodies.reset();
     for (const [, d] of this.monsterDisplays) {
       /* v2.3.1472: sibling-layer UI container needs its own reap. */
       if (d._hpUi && !d._hpUi.destroyed) d._hpUi.destroy({ children: true });

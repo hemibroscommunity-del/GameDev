@@ -490,7 +490,14 @@ export function loadCroppedStrip(url, n, opts) {
       only.forEach((i, j) => cx.drawImage(img, i * fw, 0, fw, H, j * fw, 0, fw, H));
       from = cut; k = only.length;
     }
-    const packed = fw > 0 ? packTrimmed(from, fw, H, k) : null;
+    let packed = fw > 0 ? packTrimmed(from, fw, H, k) : null;
+    // v2.3.7461. A head piece always has pixels. If the scratch canvas
+    // read back empty, retain the decoded picture instead of an empty trim.
+    // Animation strips can contain intentional blank frames.
+    if (opts?.requireInk && k === 1 && packed?.cells[0]?.blank) {
+      packed.canvas.width = packed.canvas.height = 0;
+      packed = null;
+    }
     /* a pack declined keeps the plain cells of what it was given (the kept
        cells' copy then IS the source, and stays) */
     if (packed && cut) { cut.width = 0; cut.height = 0; }

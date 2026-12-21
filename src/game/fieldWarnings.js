@@ -117,6 +117,8 @@ export function markVolleyLandings(S, p, balls, travelMs, now = Date.now()) {
 export function resumeDeathWarning(S, m, now) {
   if (m.curHp !== 0 || !(m._burstUntil > now)) return;
   const ms = 1600;
+  // The body and the ring resume at the same point in the fuse.
+  m._burstFrom = Math.min(now, m._burstUntil - ms);
   noteGroundWarning(S, m, { ability: 'burst', phase: 'swell', monsterId: m.id,
-    ax: Math.round(m.x), ay: Math.round(m.y), ms, radius: 110 }, Math.min(now, m._burstUntil - ms));
+    ax: Math.round(m.x), ay: Math.round(m.y), ms, radius: 110 }, m._burstFrom);
 }

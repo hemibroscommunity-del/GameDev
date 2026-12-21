@@ -81,6 +81,7 @@ import { laneKnob, onKnob, seeKnob } from '../game/drawLanes.js';   /* v2.3.5229
 import { selfDraw, selfQueue, selfSkip, selfTestOn, selfRgba, selfIdx, selfPalBytes, selfWaterField, selfWaterWant, SELF_SIZE } from './selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
 import { litOn, litUniforms, LIT, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL } from './litShape.js';   /* v2.3.6963: the swell lit (card LIT, PR 4) */
 import { sw, swValue, pageAddress } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): the passes' switch through the page's one reader */
+import { stillWeather } from './landAir.js';
 
 const VERT = `
 in vec2 aPosition;
@@ -304,42 +305,39 @@ void main(void)
         foam += fl * 0.45 * g * step(1.5, dq);
     }
 
-    /* RINGS: on still fresh water (ponds, lakes, oases), now and then a ring
-       opens where something rose, a second one after it (the Wheel's
-       fishing spots draw their own fish) */
-    if (fresh > 0.5 && !river && dq > 3.5) {
-        vec2 rc = floor(Pa / 40.0);
-        if (h12(rc + 9.9) < 0.42) {
-            vec2 rr = h22(rc + 3.3);
-            float per = 4.5 + 4.0 * rr.y;
-            float u = fract(t / per + rr.x * 5.1);
-            if (u < 0.42) {
-                float s = u / 0.42;
-                vec2 c = (floor((rc + 0.25 + 0.5 * rr) * 80.0) + 0.5) * 0.5;
-                float rad = length((Pa - c) * vec2(1.0, 1.34));
-                float ring = step(abs(rad - (1.0 + 10.0 * s)), 0.5)
-                           + 0.6 * step(0.28, s) * step(abs(rad - (1.0 + 10.0 * (s - 0.28))), 0.4);
-                light += min(ring, 1.0) * (1.0 - s) * 0.5;
-            }
-        }
-    }
-
-    /* CAPS: out on the open sea, a short whitecap now and then, carried a
-       few px downwind as it goes */
-    if (sea > 0.5 && dq > 6.0) {
-        vec2 ccs2 = vec2(52.0, 34.0);
-        vec2 wc = floor(Pa / ccs2);
-        if (h12(wc + 4.4) < 0.32) {
-            vec2 wr = h22(wc + 1.7);
-            float per = 3.6 + 3.6 * wr.x;
-            float u = fract(t / per + wr.y * 2.9);
-            if (u < 0.3) {
-                float s = u / 0.3;
-                float a = sin(3.14159 * s);
-                vec2 o = Pa - (wc + 0.2 + 0.6 * wr) * ccs2 - vec2(5.0 * s, 0.0);
-                float len = (1.5 + 2.5 * h12(wc + 8.8)) * (0.5 + 0.5 * a);
-                float cap = step(abs(o.y), 0.5) * step(abs(o.x), len) + 0.55 * step(abs(o.y - 1.0), 0.3) * step(abs(o.x), len * 0.6);
-                foam += min(cap, 1.0) * a * 0.8;
+    /* v2.3.7466: a passing ripple on a pond or a short wind-driven wave.
+       One world-space pattern across chunks AND shallows. This replaces
+       the two sets of tiny binary dashes. Each shape fades before the edge
+       of its cell or a bank, and needs no further texture reads. */
+    if (!river && dq > 2.0) {
+        vec2 cellSize = vec2(76.0, 52.0);
+        vec2 cell = floor(Pa / cellSize);
+        vec2 seed = h22(cell + 3.3);
+        float phase = fract(t / (5.4 + 3.7 * seed.y) + seed.x * 5.1);
+        if (phase < 0.38) {
+            float s = phase / 0.38;
+            float env = smoothstep(0.0, 0.23, s) * (1.0 - smoothstep(0.46, 1.0, s))
+                      * smoothstep(2.0, 7.5, dq);
+            vec2 p = Pa - (cell + 0.5) * cellSize - (seed - 0.5) * vec2(20.0, 16.0);
+            if (fresh > 0.5) {
+                float rad = length(p * vec2(1.0, 1.50));
+                float rim = rad - (1.0 + 16.0 * s);
+                float ripple = 1.0 - smoothstep(0.20, 1.45, abs(rim));
+                float echo = (1.0 - smoothstep(0.18, 1.20, abs(rim + 4.5))) * smoothstep(0.28, 0.50, s);
+                light += (0.31 * ripple + 0.19 * echo) * env;
+            } else {
+                p -= (s - 0.5) * vec2(11.0, 8.0);
+                float x = p.x / (8.0 + 9.0 * env);
+                float y = p.y - 2.8 * x * x + off.y * 0.42;
+                float arch = (1.0 - smoothstep(0.08, 1.0, abs(x))) * env;
+                float crest = 1.0 - smoothstep(0.1, 1.65, abs(y));
+                float trough = 1.0 - smoothstep(0.0, 2.9, abs(y - 2.2));
+                col *= 1.0 - 0.16 * trough * arch * strength;
+                foam += crest * arch * (0.40 + 0.24 * sea);
+                /* A point of light travels along the lip as it breaks. */
+                vec2 glint = abs(vec2(p.x - (s - 0.5) * 16.0, y));
+                light += arch * max(0.0, 1.0 - min(glint.x, glint.y) * 1.4
+                                   - max(glint.x, glint.y) * 0.21);
             }
         }
     }
@@ -557,6 +555,10 @@ function seaMovesHere() {
 }
 seeKnob('water', (v) => (seaMovesHere() ? v : 'still'));
 let _held = null;            /* QA: the clock held at one moment, for pictures */
+function advanceClock(now) {
+  if (_held != null) _uni.uniforms.uTime = _held;
+  else if (!stillWeather()) _uni.uniforms.uTime = (now / 1000) % TIME_WRAP;
+}
 let _live = null;            /* QA: the WheelWater drawing now, for __btWaves.extract */
 /* ═══ v2.3.3452: THE GROUND UNDER OPEN SEA IS NOT DRAWN ═══
    The owner: "iterate on what best improves framerate without loss of
@@ -857,7 +859,9 @@ export class WheelWater {
     this.root.visible = !off;
     this.cover(_cover && !off);   /* v2.3.3452: the ground shown the frame the quads go */
     if (off || !this.meshes.size) return;
-    _uni.uniforms.uTime = _held != null ? _held : (now / 1000) % TIME_WRAP;
+    /* Keep the same painted light and shore when Reduce Motion is enabled.
+       The performance governor still has its cheaper still-water fallback. */
+    advanceClock(now);
   }
 
   /** v2.3.3452: hide (true) or show (false) the ground under every quad of
@@ -926,7 +930,7 @@ if (typeof window !== 'undefined') {
       const W = _live;
       if (!W || W.dead || !_renderer) return null;
       try {
-        _uni.uniforms.uTime = _held != null ? _held : (performance.now() / 1000) % TIME_WRAP;
+        advanceClock(performance.now());
         const out = _renderer.extract.pixels({ target: W.root, frame: new Rectangle(x, y, w, h), resolution: res });
         return { w: out.width, h: out.height, px: Array.from(out.pixels) };
       } catch (e) { return { error: String((e && e.message) || e) }; }

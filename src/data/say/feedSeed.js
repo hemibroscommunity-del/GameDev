@@ -13,6 +13,7 @@ export const SAY = Object.freeze({
   /* the header and the way to the farm */
   'feedSeed.title': 'Feed & Seed',
   'feedSeed.level': 'Farming {lvl}',
+  'feedSeed.cottage': 'Bring wood to the cottage left of the barn to make furniture.',
   'feedSeed.visit': 'Visit Your Farm',
   'feedSeed.plots': 'Your plots',
   /* the tabs */

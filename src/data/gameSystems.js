@@ -6,6 +6,7 @@
 /* TODO: Further decompose into smaller modules as needed.                */
 
 import { TILE } from './constants.js';
+import { makeArmorForge } from './forgeMaterials.js';
 import { ZONES } from './zones.js';
 import { ELEMENTS } from './elements.js';
 import { TOWN_BUILDINGS } from './buildings.js';
@@ -390,6 +391,9 @@ export const BLACKSMITH_TIERS = {
   }
 };
 
+const bodyForge = makeArmorForge(BLACKSMITH_TIERS);
+export const ARMOR_FORGE_RECIPES = bodyForge.RECIPES;
+
 /* Stat that drives weapon damage by weapon type (v2.3.109+).
    POW scales melee (sword + greatsword), AGI scales bow,
    MIND scales staff. */
@@ -453,8 +457,7 @@ export function isArmourLadderPiece(item) {
 }
 export function armorDefReq(item) {
   if (!item || typeof item !== 'object') return 0;
-  var tm = Number(item.tierMult);
-  var rung = Math.round(Math.max(1, Math.min(8, (Number.isFinite(tm) && tm > 0) ? tm : 1)));
+  var rung = bodyForge.rung(item);
   return Math.max(0, rung - ARMOR_FREE_TIERS) * ARMOR_DEF_REQ_PER_TIER;
 }
 
@@ -517,6 +520,13 @@ function wearReqWords(slotType) {
   return slotType === 'amulet' ? { stat: 'staff', label: 'Magic Lv' } : { stat: 'defensePts', label: 'Defense' };
 }
 
+// v2.3.7468. The metal shield forge only exists on trained-skill worlds.
+// Its recipes can render before the first player_state supplies the skills.
+// Never show the old 190 Endurance stat as a level or Defense requirement.
+function trainedGate(rpg, item, slotType) {
+  return prog3Live(rpg) || (slotType === 'shield' && item.slot === 'shield' && !!item.mat);
+}
+
 export function canEquipItem(rpg, item, slotType) {
   var _item$gearBase2;
   /* v2.3.2664: body armour is priced on its own ladder (armorDefReq), asked
@@ -556,7 +566,7 @@ export function canEquipItem(rpg, item, slotType) {
      this point, a different table with its own scale.
      Server mirror: _prog3EquipOk in server/src/gear.js reaches the same
      numbers by tier INDEX rather than statReq — pinned by a test. */
-  if (prog3Live(rpg)) {
+  if (trainedGate(rpg, item, slotType)) {
     /* v2.3.2132: shared with getEquipReqLabel — see prog3EquipReq's note. */
     var p3req = prog3EquipReq(tier, slotType, isWood);
     if (slotType === 'armor' || slotType === 'shield' || slotType === 'amulet') return wearHave(rpg, slotType) >= p3req;   /* v2.3.3544 */
@@ -605,7 +615,7 @@ export function getEquipReqLabel(item, slotType, rpg) {
   if (!tier || !tier.statReq) return null;
   /* v2.3.1661 (prog3): pass rpg to get the trained-skill requirement —
      `have`/`met` carried so callers stop reading rpg[stat] themselves. */
-  if (rpg && prog3Live(rpg)) {
+  if (trainedGate(rpg, item, slotType)) {
     /* v2.3.2132: the SAME number the gate uses.  This used to compute
        `statReq / 2` on its own and overstated every metal requirement by the
        copper baseline. */
@@ -5389,7 +5399,7 @@ export function getArmorPieceDr(item, slot) {
      one is what the item card promises. */
   var qm = _gearQ ? QUALITY_MULTS : QUALITY_MULTS_LEGACY;
   var q = Object.prototype.hasOwnProperty.call(qm, _armorGrade(item)) ? qm[_armorGrade(item)] : 1;
-  var tm = Math.max(0, Math.min(8, (Number(item.tierMult) || 1) * q));
+  var tm = Math.max(0, Math.min(8, bodyForge.rating(item, q)));
   var v = cfg.base + cfg.perTier * (tm - 1);
   return _gearQ ? Math.min(ARMOR_DR.MAX + _armorLift(item), v) : v;
 }

@@ -35,9 +35,11 @@ const check = (name, ok, detail) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok || detail === undefined ? '' : '  ' + JSON.stringify(detail).slice(0, 600)));
 };
 
-check('profile scale follows the pose and mirror', ['east','west'].every(d =>
-  newBroSize('stand',d) === 1.04 && newBroSize('jog',d) === 1.06 &&
-  newBroSize('hit',d) === 1.04 && newBroSize('swing',d) === 1.13) && newBroSize('swing','northeast') === 1);
+check('profile keeps standing and hit size, trims the jog and preserves the shorter cut', ['east','west'].every(d =>
+  newBroSize('stand',d) === 1 && newBroSize('jog',d) === 0.95 &&
+  newBroSize('hit',d) === 1 && newBroSize('swing',d) === 1.13) && newBroSize('swing','northeast') === 1);
+const heights = Object.entries(RUN.ROWS).map(([d, r]) => (r.feet - r.crown + 1) * newBroSize('jog',d));
+check('all five running silhouettes fit within 7% of one another', Math.max(...heights) < 1.07 * Math.min(...heights), heights);
 for (const [dir, fc] of Object.entries(RUN.FRAMES)) {
   const display = {};
   let t = 0;

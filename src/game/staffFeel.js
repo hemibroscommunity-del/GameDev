@@ -70,6 +70,7 @@
 import { feelStageCrossed, feelSwitch, pushFeelFx } from './weaponFeel.js';
 import { DRAW_GATHER, STAGE, fullGatherMs, buildShare, gatherStage, buildWire } from './drawGather.js';
 import { MANUAL, manualFreeSwing } from './manualCombat.js';
+import { contactPunch } from './contactPunch.js';
 
 export const STAFF_FEEL = Object.freeze({
   /* the phone's gap between two bolts: the worker counts one at most every
@@ -369,7 +370,7 @@ export function staffFeelImpact(S, a, x, y) {
   pushFeelFx(S, { kind: 'burst', at: now, x, y, ang: a.ang || 0, k: 0.45 + 0.3 * sg, color: LAV });
   play('contact', [0.35, 0.8, 1.15][sg], { vol: [0.5, 0.75, 0.95][sg] });
   const push = STAFF_FEEL.PUSH_PX[sg];
-  if (push > 0 && typeof a.ang === 'number') S._camPunch = { dx: Math.cos(a.ang) * push, dy: Math.sin(a.ang) * push, ts: now };
+  contactPunch(S, a.ang, push, sg === STAGE.SPHERE ? 110 : 95, now);
   f.stats.impacts++;
   f.lastImpact = { at: now, stage: sg, reach, x: Math.round(x), y: Math.round(y) };
   cost(f, t0);

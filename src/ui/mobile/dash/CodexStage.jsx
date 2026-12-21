@@ -369,7 +369,7 @@ export function CodexStage({ kind, facts, elder, S }) {
       <div key={'h' + ((b.hit || b.swing) ? beat.n : 0)} data-cx-hero-feet={heroFeet}
         className={'bt-cx-hero' + (b.hit ? (shove ? ' bt-cx-hero--shove' : ' bt-cx-hero--hit') : '') + (b.swing ? ' bt-cx-hero--swing' : '')}
         style={{ left: HERO_LEFT, bottom: GROUND - heroFeet }}>
-        <CharacterView size={HERO_SIZE} weapon={R ? getActiveWeapon(R) : null} shield={!!(R && R.shield)} crop dir="east" onDrawn={onHeroDrawn} />
+        <CharacterView size={HERO_SIZE} weapon={R ? getActiveWeapon(R) : null} shield={R && R.shield} crop dir="east" onDrawn={onHeroDrawn} />
       </div>
       {/* two layers: the outer one walks (an inline transform and its
           transition), the inner one moves on the spot (a wind-up, a slam, a

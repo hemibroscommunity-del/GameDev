@@ -59,7 +59,7 @@
  * (TRAPS #6).
  */
 
-import { QUALITY_GRADES } from './data.js';   /* v2.3.2527 -- see sanitizeGearPiece */
+import { QUALITY_GRADES, ARMOR_FORGE } from './data.js';   /* v2.3.2527 -- see sanitizeGearPiece */
 import { stashGive, stashTake, stashSet } from './stash.js';   /* v2.3.5281: the stashes' door (card R PR 2) */
 import { PROV_MINTED } from './gearprov.js';   /* v2.3.5812: a claim the ledger backs (shieldclaim, below) */
 
@@ -204,8 +204,13 @@ export function normalizeGearStashes(blob) {
 export function sanitizeGearPiece(g, strict) {
   if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
   const out = { ...g };
-  out.tierMult = (typeof out.tierMult === 'number' && out.tierMult > 0)
-    ? Math.min(8, out.tierMult) : 1;
+  // v2.3.7468. A newly minted plate keeps its whole step on the way
+  // into the stash. Claims still have the legacy clamp. The resolver
+  // strips client provenance and rebuilds genuine pieces from the ledger.
+  if (strict || out.prov !== PROV_MINTED || !ARMOR_FORGE.extended(out)) {
+    out.tierMult = (typeof out.tierMult === 'number' && out.tierMult > 0)
+      ? Math.min(8, out.tierMult) : 1;
+  }
   if (typeof out.name === 'string') out.name = out.name.slice(0, STR_CAP);
   /* ═══ v2.3.2527: QUALITY IS CLAMPED, NEVER STRIPPED (review finding 2) ═══
      v2.3.2523 copied _sanitizeWeapon's strict posture wholesale and
@@ -547,6 +552,27 @@ export const gearStashMethods = {
   },
   /* v2.3.5281: each through the stashes' door (stash.js), by the road its
      caller names (stash-door.test holds that every caller names one) */
+  /* v2.3.7472: keep the worn piece if a full bag cannot take it. A
+     real exchange still fits, even if the limit was lowered from 48 to
+     32 since the bag filled. Replace the selected item in place because
+     a take followed by a give would lose the old piece over that limit.
+     'room' leaves the normal move and its legacy deduplication alone. */
+  _gearSwapAtCap(ps, slot, next) {
+    const shield = slot === 'shield';
+    const field = shield ? 'shieldStash' : liveField(slot);
+    const worn = ps[slot], list = ps[field];
+    if (!worn || !Array.isArray(list) || list.length < gearStashCap() ||
+        (!shield && !this._gearStashLiveOn())) return 'room';
+    const oldSig = stashSig(field, worn);
+    if (list.some(g => stashSig(field, g) === oldSig)) return 'room';
+    if (!next) return 'full';
+    const nextSig = stashSig(field, next);
+    if (nextSig === oldSig) return 'room';
+    const at = list.findIndex(g => stashSig(field, g) === nextSig);
+    if (at < 0) return 'full';
+    const back = shield ? worn : sanitizeGearPiece(worn, false);
+    return back && stashSet(ps, field, back, 'gear_full_swap', at) ? 'swapped' : 'full';
+  },
   _gearStashLiveAdd(ps, slot, piece, road) {
     if (!ps || !piece || typeof piece !== 'object' || Array.isArray(piece)) return false;
     const field = liveField(slot);

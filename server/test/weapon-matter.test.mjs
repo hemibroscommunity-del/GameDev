@@ -111,3 +111,67 @@ for (const side of [-1, 1]) {
   assert(points.some(p => p.cell === 1 && Math.sign(p.angle) === side));
 }
 console.log('PASS direct strike masks, contact position, both sword turns, pressure wave, accents and bounded expiry');
+
+// v2.3.6224. No extra burst on a verdict, even across a delayed landing.
+import { bladeContact, bladeRing, expectStrike, confirmStrike } from '../../src/game/strikeFeedback.js';
+for (const [weapon, key] of [['sword', 'melee'], ['arrow', 'ranged'], ['bolt', 'staff']]) {
+  const target = { id: 'm', _paintedHit: 120, _hitAnimStart: 120 };
+  const verdict = { attackerId: 'me', monsterId: 'm', slot: key, isCrit: true };
+  const early = expectStrike(target, key, 50);
+  for (const extra of [{attackerId:'them'}, {monsterId:'other'}, {slot:'other'}, {isCrit:undefined},
+    ...['collision', 'ability', 'thorns', 'burst', 'dot', 'splash', 'spark'].map(k => ({[k]:true}))]) {
+    confirmStrike(target, { ...verdict, ...extra }, 'me', 70);
+    assert.equal(early.crit, false);
+  }
+  confirmStrike(target, verdict, 'me', 95);
+  assert.equal(early.crit, true, 'the projectile already knows its verdict on landing');
+  const older = expectStrike(target, key, 120);
+  const newer = expectStrike(target, key, 180);
+  target._paintedStrike = newer;
+  target._paintedCrit = false;
+  const active = {};
+  assert(rememberStrike(active, { ...tip, weapon, strike: older, crit: false }));
+  confirmStrike(target, verdict, 'me', 200);
+  assert.equal(active.strike.crit, true);
+  assert.equal(active.t0, tip.t0, 'a verdict never restarts the flash');
+  assert.equal(target._paintedCrit, false, 'a newer pose keeps its own verdict');
+  confirmStrike(target, verdict, 'me', 210);
+  assert.equal(target._paintedCrit, true);
+  assert(rememberStrike(active, { ...tip, weapon }));
+  assert.equal(active.strike, undefined, 'pool reuse clears the earlier claim');
+  const stale = expectStrike(target, key, 220);
+  confirmStrike(target, verdict, 'me', 900);
+  assert.equal(stale.crit, false);
+  const normal = expectStrike(target, key, 1000);
+  confirmStrike(target, { ...verdict, isCrit: false }, 'me', 1050);
+  confirmStrike(target, verdict, 'me', 1060);
+  assert.equal(normal.crit, false, 'a normal verdict consumes the record exactly once');
+}
+for (const turn of [-1, 1]) {
+  for (let d = 0; d < 8; d++) {
+    const angle = d * Math.PI / 4;
+    const { hitX, hitY } = bladeContact(0, 0, 40, 32, angle, 65, 50, turn);
+    assert(Math.hypot(hitX, hitY) < 32);
+    assert(hitX * Math.cos(angle) + hitY * Math.sin(angle) < 0, 'near edge');
+    assert((hitY * Math.cos(angle) - hitX * Math.sin(angle)) * turn < 0, 'incoming side');
+  }
+}
+assert(bladeContact(0, 0, 12, 24, -Math.PI / 2, 74, 50, 1).hitY < 12, 'above slime feet');
+console.log('PASS in-flight and active verdicts, isolation, expiry and 16 directional contacts');
+
+{
+  const m = { id: 'test' }, point = { hitX: 25, hitY: 49 };
+  const hit = { attackerId: 'me', monsterId: m.id, slot: 'melee', isCrit: true };
+  const ring = bladeRing(point, expectStrike(m, 'melee', 100), true, null, 100);
+  assert.equal(ring.maxR, 16, 'a predicted crit cannot turn a server hit gold');
+  confirmStrike(m, hit, 'me', 190);
+  assert.deepEqual(ring, { x: 25, y: 49, ts: 100, color: '#f5c542', maxR: 30, duration: 250 });
+  const normal = bladeRing(point, expectStrike(m, 'melee', 200), true, '#00f', 200);
+  confirmStrike(m, { ...hit, isCrit: false }, 'me', 230);
+  assert.equal(normal.maxR, 25);
+  assert.equal(normal.color, '#00f', 'a noncritical collision keeps its element');
+  const late = bladeRing(point, expectStrike(m, 'melee', 300), false, null, 300);
+  confirmStrike(m, hit, 'me', 450);
+  assert.equal(late.duration, 150, 'no revival after the ring ends');
+  assert.equal(bladeRing(point, null, true, null, 500).maxR, 30);
+}

@@ -19,6 +19,9 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { isPaintedItem, paintedFace, traitPlacementMeta } from '../../src/rendering/traits/paintedItems.js';
+import { traitFacing, traitPictureReady } from '../../src/rendering/traits/traitFacing.js';
+import { headCrown } from '../../src/rendering/headCrowns.js';
+import { NEWBRO, newBroBodyTops, newBroHeadFit, newBroHitHead, newBroKeyPose, traitPose } from '../../src/rendering/newBro.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -247,6 +250,65 @@ for (const [label, file, fn, getter] of [
         s.visible && s.x === m * raw.crownNudge[dir][0] && Math.sign(s.scale.x) === sign && s.scale.y > 0));
     }
   }
+}
+
+// Lose a single cached facing during play. Keep each texture with its
+// own anchor until the original comes back, including on a mirrored cut.
+{
+  const ER = src('src/rendering/systems/entityRenderer.js');
+  const picture = () => ({ width: 128, source: { width: 40, height: 40, resource: { width: 40, height: 40 } } });
+  const retired = picture();
+  retired.source.resource.width = 0;
+  const meta = id => JSON.parse(src('public/sprites/traits/hair/' + id + '/meta.json'));
+  const painted = meta('painted-long');
+  const original = { meta: meta('long'), tex: { east: picture() } };
+  let retries = 0;
+  const base = {
+    category: 'hair', id: 'painted-long', meta: painted, original, startedDirs: painted.anchors,
+    tex: { east: picture(), northeast: picture() }, replace: () => { retries++; },
+  };
+  check('6a lost recolour uses this facing in its native colour', !traitPictureReady(retired)
+    && traitFacing(base, { east: retired }, 'east') === base);
+  base.tex.east.destroyed = true;
+  const spare = traitFacing(base, null, 'east');
+  check('6b a destroyed base uses its same-facing original with matching geometry',
+    spare.borrowed && spare.meta === original.meta && spare.tex.east === original.tex.east);
+  original.tex.east.source.destroyed = true;
+  const borrowed = traitFacing(base, null, 'east');
+  check('6c adjacent hair keeps its own anchor, asks for a replacement once',
+    retries === 1 && !base.tex.east && borrowed.tex.east === base.tex.northeast &&
+    borrowed.meta.anchors.east === painted.anchors.northeast && painted.anchors.east !== painted.anchors.northeast);
+  const eyes = { ...base, category: 'eyestyle', meta: { anchors: { east: [12, 24] } } };
+  check('6d front-facing eyes never appear on a rear view', traitFacing(eyes, null, 'north') === eyes);
+  const ctx = vm.createContext({
+    _bodyTops: null, _paintedTops: null, NEWBRO, newBroBodyTops, headCrown,
+    newBroHitHead, newBroHeadFit, newBroKeyPose, traitPose,
+    _ensureBodyData() {}, _crownOverride: null, bandOffsetX: () => 0,
+    MIRROR_SCREEN_DIR: { east: 'west', southwest: 'southeast', northeast: 'northwest' },
+  });
+  vm.runInContext([cut(ER, '_lookupBodyTop'), cut(ER, '_placeTrait'),
+    cut(src('src/rendering/leaves/entity-skills.js'), '_placeStandaloneTrait')].join('\n'), ctx);
+  const sprite = () => ({ scale: {}, anchor: { set() {} } });
+  const misses = [];
+  for (const [key] of Object.entries(newBroBodyTops({}))) {
+    const [name, dir, f] = key.split('-');
+    const pose = name === 'newstand' ? 'stand' : name;
+    const entry = dir === 'east' ? borrowed : { meta: painted, tex: { [dir]: picture() } };
+    for (const mirror of [false, true]) {
+      const walk = sprite(), swing = sprite();
+      ctx._placeTrait(walk, entry, { _animPose: pose, _spriteBody: { x: 0, y: 0 } }, pose, dir, mirror, +f, 1);
+      ctx._placeStandaloneTrait(swing, entry, dir, mirror, 0, 0, 1);
+      if ([walk, swing].some(s => !s.visible || !Number.isFinite(s.x + s.y) || !s.scale.x || !s.scale.y)) misses.push(key);
+    }
+  }
+  check('6e drawn movement, hit and attack traits stay placed while body-tops.json is unavailable',
+    NEWBRO && !misses.length, misses);
+  ctx.NEWBRO = false;
+  check('6f Classic never borrows a painted crown', !ctx._lookupBodyTop('jog', 'east', 0));
+  base.tex.east = picture();
+  const color = picture();
+  check('6g recovered art takes over immediately', traitFacing(base, null, 'east') === base &&
+    traitFacing(base, { east: color }, 'east').tex.east === color);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

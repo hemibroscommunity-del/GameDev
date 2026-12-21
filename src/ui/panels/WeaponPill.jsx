@@ -7,6 +7,7 @@ import { weaponPillAnchor, WPILL, ctlBottom, RBTN, LBTN, discRight, discBottom, 
 import { WPN_PILL_ICONS, padArtUrl, padArtOn } from './controlSkin.jsx';
 import { padNow, usePadWidth } from './padSpot.js';   /* v2.3.6641: the controller's three weapon wells (card PAD part 3) */
 import { weaponWell } from '@/game/padSkin.js';
+import { usePadButtons } from './padTier.js';
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
 
 /* ═══ v2.3.4130: THE WEAPON PILL, CENTRED AT THE FOOT OF THE WORLD ═══
@@ -140,6 +141,9 @@ export function WeaponPill(props) {
   var isLandscape = !!props.isLandscape;
   var _v = React.useState(null);
   var view = _v[0], setView = _v[1];
+  /* A missing weapon has no slot on the touch tray. The desktop pill
+     still has all three slots and their keyboard hints. */
+  usePadButtons(view && view.owned.map(slot => 'w' + (WPILL_ORDER.indexOf(slot) + 1)).join(','));
   /* { slot, n }: n re-keys the empty well so its shake restarts */
   var _n = React.useState(null);
   var nope = _n[0], setNope = _n[1];
@@ -222,9 +226,8 @@ export function WeaponPill(props) {
   };
 
   var onTouchStart = function (e) {
-    /* preventDefault: no synthesised click, no iOS callout; stopPropagation:
-       the zones and the canvas never hear it */
-    e.preventDefault();
+    /* React delegates touch events passively. The button has touch-action
+       none and onClick ignores the mouse echo after the lift. */
     e.stopPropagation();
     var t = e.changedTouches && e.changedTouches[0];
     var slot = e.currentTarget.getAttribute('data-wpill-slot');
@@ -232,7 +235,6 @@ export function WeaponPill(props) {
     if (e.currentTarget.setAttribute) e.currentTarget.setAttribute('data-pressed', '1');
   };
   var onTouchEnd = function (e) {
-    e.preventDefault();
     e.stopPropagation();
     if (e.currentTarget.removeAttribute) e.currentTarget.removeAttribute('data-pressed');
     var s = touchRef.current;
@@ -265,13 +267,8 @@ export function WeaponPill(props) {
 
   var a = weaponPillAnchor(isLandscape);
   var W = a.well;   /* 40 px; less only on a phone narrower than 360 px (ShieldButton) */
-  /* ═══ v2.3.6641: IN THE CONTROLLER, THE RAIL'S THREE WELLS (card PAD part 3) ═══
-     The owner's redesign puts the weapons in three wells on the shell's rail
-     (padSkin.js padLayout w1..w3, today's order): the same three buttons,
-     the same taps and rules (act, above), each in its own well, wearing the
-     owner's slot ring (the lit one on the weapon in hand) and the weapon's
-     icon (padSkin.js weaponWell; an empty slot the plain well).  The group
-     takes no touch between its wells: the world's taps get through. */
+  /* The tray keeps owned weapons in sword, bow, staff order. Only the
+     buttons take touch. A tap between them still reaches the world. */
   var P = padNow(isLandscape);
   var WELL = ['w1', 'w2', 'w3'];
   var padStyle = P ? {
@@ -309,6 +306,7 @@ export function WeaponPill(props) {
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
   }, view.wells.map(function (x, i) {
+    if (P && (!x.owned || !P.wells[WELL[i]])) return null;
     var label = !x.owned ? 'No ' + SLOT_WORD[x.slot] + ' yet'
       : x.on ? 'Weapon in hand: ' + x.name : 'Switch to ' + x.name;
     var shaking = nope && nope.slot === x.slot;

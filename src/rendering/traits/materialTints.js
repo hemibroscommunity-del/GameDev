@@ -80,6 +80,8 @@ export function tintFromRgb(rgb, level = 1) {
  *
  * 'steel' is the native art: white multiplies to a no-op, which is why an
  * unrecoloured piece costs nothing and cannot regress. */
+import { FORGE_FINISHES } from '../../data/forgeFinishes.js';
+
 export const MATERIALS = {
   steel: { id: 'steel', name: 'Steel', rgb: [255, 255, 255], swatch: '#c9ced6' },
   /* Owner picked the 'bronze' swatch [166,116,54] from the recolor preview and
@@ -123,7 +125,13 @@ export const MATERIALS = {
   blacksteel: { id: 'blacksteel', name: 'Black Steel', rgb: [73, 78, 97], level: 0.38, swatch: '#3b3f4a' },
 };
 
-for (const m of Object.values(MATERIALS)) m.tint = tintFromRgb(m.rgb, m.level == null ? 1 : m.level);
+for (const m of FORGE_FINISHES) MATERIALS[m.id] = { ...m };
+for (const m of Object.values(MATERIALS)) {
+  m.tint = tintFromRgb(m.rgb, m.level == null ? 1 : m.level);
+  // Canvas portraits and Pixi must multiply by the same channels even
+  // when the authored swatch is darker (iron, copper).
+  m.channels = [m.tint >> 16, (m.tint >> 8) & 255, m.tint & 255];
+}
 
 /* ═══ v2.3.1760: WHICH WEAPONS TAKE A METAL ═══
    Owner: "I do want copper and iron weapons also.  First weapon should be
@@ -137,8 +145,7 @@ for (const m of Object.values(MATERIALS)) m.tint = tintFromRgb(m.rgb, m.level ==
    'ww_' prefix, which is the discriminator the owner's rule needs; the TYPE
    check backs it up so a bow can never take a metal even if its base is
    renamed.
-   A tier with no entry in MATERIALS renders native, so the twenty tiers above
-   iron keep the art they have until someone gives them a colour. */
+   Unknown tiers and unmarked legacy gear render in the original steel. */
 const MELEE_TYPES = { sword: 1, greatsword: 1 };
 
 /* v2.3.3012: a forge tier whose METAL is not its key.  The tier after iron
@@ -147,12 +154,15 @@ const MELEE_TYPES = { sword: 1, greatsword: 1 };
    art -- so a black steel blade looked up by its key drew bright. */
 const BASE_MATERIAL = { steel: 'blacksteel' };
 
-export function weaponMaterial(type, gearBase) {
-  if (!type || !MELEE_TYPES[type]) return null;      /* no staff, no bow */
+export function forgeMaterial(gearBase) {
   const base = gearBase ? String(gearBase) : '';
   if (!base || base.indexOf('ww_') === 0) return null;
   const mat = Object.prototype.hasOwnProperty.call(BASE_MATERIAL, base) ? BASE_MATERIAL[base] : base;
-  return MATERIALS[mat] ? mat : null;
+  return Object.hasOwn(MATERIALS, mat) ? mat : null;
+}
+
+export function weaponMaterial(type, gearBase) {
+  return Object.hasOwn(MELEE_TYPES, type) ? forgeMaterial(gearBase) : null;
 }
 
 /** The icon file for a base icon in a given metal.
@@ -163,7 +173,7 @@ export function weaponMaterial(type, gearBase) {
  *  would be a second place to forget. */
 export function metalIconPath(basePath, material) {
   if (!basePath) return basePath;
-  const m = material && MATERIALS[material];
+  const m = Object.hasOwn(MATERIALS, material) && MATERIALS[material];
   if (!m || m.tint === NATIVE_TINT) return basePath;
   /* v2.3.6743: the base arrives with its file's version now (the build
      stamps '/icons/items/sword.webp' to '...sword.webp?v=<10>', card KEEP
@@ -192,19 +202,18 @@ export const NATIVE_TINT = 0xFFFFFF;
 /** Pixi tint for a material id.  Unknown / absent -> the native no-op white,
  *  so a piece with no material declared renders exactly as its art. */
 export function materialTint(id) {
-  const m = id && MATERIALS[id];
+  const m = Object.hasOwn(MATERIALS, id) && MATERIALS[id];
   return m ? m.tint : NATIVE_TINT;
 }
 
-/** The design colour, for UI that needs to draw the metal outside the
- *  renderer (swatches, item icons). */
+/** The rendered colour channels used by canvas portraits. */
 export function materialRgb(id) {
-  const m = id && MATERIALS[id];
-  return m ? m.rgb : null;
+  const m = Object.hasOwn(MATERIALS, id) && MATERIALS[id];
+  return m ? m.channels : null;
 }
 
 export function materialName(id) {
-  const m = id && MATERIALS[id];
+  const m = Object.hasOwn(MATERIALS, id) && MATERIALS[id];
   return m ? m.name : null;
 }
 

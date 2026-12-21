@@ -27,6 +27,7 @@
  * draws a few frames a second: TRAPS §200). */
 import * as H from './harness.mjs';
 import { FRAME_JS_MAX_MS, HOLD_MAX_MS } from './held-budget.mjs';
+import { SWEEP as paintedSweep } from '../../../src/rendering/newBroSwing.js';
 export const lane = 'full';
 
 const PHONE = { width: 390, height: 844 };
@@ -143,7 +144,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       return { at, last: seen && seen.last, drawn };
     };
     const lr = await cut(1), rl = await cut(-1);
-    const sweepOf = (e) => (e.back ? -1 : 1) * (e.mirror ? 1 : -1);   /* the authored sheets sweep -1 as drawn, +1 mirrored; a frame run back the other way */
+    /* The painted sheets have individually measured turns. Classic always
+       turns counterclockwise. Mirroring and reverse playback each flip it. */
+    const sweepOf = (e) => (e.painted ? paintedSweep[e.sheet] : -1) * (e.mirror ? -1 : 1) * (e.back ? -1 : 1);
     rec.ok('4 a stroke left-to-right is a forehand and right-to-left a backhand: opposite turns, each seen by the loop',
       !!lr.last && !!rl.last && lr.last.hand === 'fore' && rl.last.hand === 'back' && lr.last.dir === -rl.last.dir && !lr.last.click && !rl.last.click, { lr: lr.last, rl: rl.last });
     rec.ok('4 ...and the swing\'s figure is drawn sweeping the cut\'s way each time',

@@ -1,3 +1,4 @@
+import { shieldIconFor } from '@/rendering/metalShield.js';
 import React from 'react';
 import { CharacterView, cropShift, cropWidth } from './CharacterView.jsx';
 import { captureAttack, capturePose, captureFilm } from '@/rendering/fighterCapture.js';   /* v2.3.2986: the world's own swing / shot, photographed; v2.3.2987 + his roll and jog; v2.3.2991 + the effects round a hit */
@@ -855,6 +856,8 @@ const liveState = () => {
 export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = false, renderComparison }) => {
   const has = SIM_STATS.includes(stat);
   const pts = Math.max(1, Math.floor(Number(n) || 1));
+  const wornShield = shield && rpg && rpg.shield;
+  const shieldIcon = wornShield && wornShield.gearBase !== 'wood' ? shieldIconFor(wornShield) : ICON.shield;
   /* v2.3.2231: the attack this scene plays, read off the weapon in the
      figure's hands.  prog3CatFor is the game's own mapping (greatsword
      counts as sword), so the scene cannot disagree with the lane the points
@@ -1154,10 +1157,10 @@ export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = fa
             he faces the slime.  v2.3.2986: side-on (east) rather than the
             three-quarter southeast, because east is the facing the world's
             attack sheets are drawn in -- and he now attacks with them. */}
-        <Fighter weapon={weapon} shield={shield} staff={shot === 'staff'} atk={s.atk} kick={s.kick}
+        <Fighter weapon={weapon} shield={wornShield || shield} staff={shot === 'staff'} atk={s.atk} kick={s.kick}
           mv={s.mv} walk={s.walk} attack={attack} special={fx && fx.special} moves={moves} fig={fig} onDrawn={i === 0 ? onDrawn : undefined} />
-        {s.guard && <img className="bt-sd-shield bt-sd-shield--held" src={ICON.shield} alt="" draggable={false} />}
-        {s.shield > 0 && <img key={'s' + s.shield} className="bt-sd-shield" src={ICON.shield} alt="" draggable={false} />}
+        {s.guard && <img className="bt-sd-shield bt-sd-shield--held" src={shieldIcon} alt="" draggable={false} />}
+        {s.shield > 0 && <img key={'s' + s.shield} className="bt-sd-shield" src={shieldIcon} alt="" draggable={false} />}
       </div>
       {/* v2.3.2991: what a hit throws BEHIND the slime, then the slime with its
           arrows in it, then what is thrown in front */}

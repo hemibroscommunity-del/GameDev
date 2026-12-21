@@ -15,8 +15,10 @@
  * upload is still a GPU hitch at the worst moment -- the first time you are
  * hit, or the first time you die.  All of it together is well under 1MB.
  */
-import { Texture, Cache } from 'pixi.js';
+import { Texture, Rectangle, Cache } from 'pixi.js';
 import { keepAsImage } from './keepAsImage.js';   /* v2.3.7185: keep minted FX canvases as PNG images */
+import { witnessCanvas } from './canvasWitness.js';
+import { WEATHER_PATHS } from '../data/weatherArt.js';
 
 const _tex = Object.create(null);
 
@@ -177,6 +179,54 @@ function mintMote() {
   grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd; g.fillRect(0, 0, S, S);
   return toTex(c);
+}
+
+/* v2.3.7466: eight soft, tinted silhouettes in one 32 KiB page. The padding
+   round each shape stays clear when sampled at a fraction of its size. */
+function mintWeather() {
+  const names = ['leaf', 'petal', 'flake', 'bubble', 'rain', 'gust', 'cinder', 'fleck'];
+  const c = canvas(32 * names.length, 32), g = c.getContext('2d');
+  const fill = (color, path) => {
+    g.fillStyle = color;
+    g.fill(new Path2D(path));
+  };
+  g.fillStyle = '#fff';
+  fill('#73674d', WEATHER_PATHS.leafOutline);
+  fill('#fff', WEATHER_PATHS.leafTop);
+  fill('#c5ba9d', WEATHER_PATHS.leafVein);
+  g.translate(32, 0);
+  fill('#c18499', WEATHER_PATHS.petalRim);
+  fill('#fff', WEATHER_PATHS.petal);
+  g.translate(32, 0);
+  g.save();
+  g.translate(16, 16);
+  for (let i = 0; i < 6; i++) {
+    fill('#fff', WEATHER_PATHS.snowArm);
+    g.rotate(Math.PI / 3);
+  }
+  g.restore();
+  g.translate(32, 0);
+  g.strokeStyle = '#fffa'; g.lineWidth = 2;
+  g.beginPath(); g.arc(16, 16, 12, 0, Math.PI * 2); g.stroke();
+  fill('#fff', WEATHER_PATHS.bubbleGleam);
+  fill('#fff9', WEATHER_PATHS.bubbleArc);
+  g.translate(32, 0);
+  const fade = g.createLinearGradient(1, 0, 30, 0);
+  fade.addColorStop(0, '#fff0'); fade.addColorStop(1, '#fff');
+  fill(fade, WEATHER_PATHS.rain);
+  g.translate(32, 0);
+  fill('#fff', WEATHER_PATHS.gust);
+  fill('#fffb', WEATHER_PATHS.gustTail);
+  g.translate(32, 0);
+  fill(fade, WEATHER_PATHS.cinder);
+  fill('#fff', WEATHER_PATHS.cinderCore);
+  g.translate(32, 0);
+  fill('#fff', WEATHER_PATHS.fleck);
+  witnessCanvas(c, 15, 14);
+  const { source } = toTex(c);
+  for (let i = 0; i < names.length; i++) {
+    _tex[names[i]] = new Texture({ source, frame: new Rectangle(i * 32, 0, 32, 32) });
+  }
 }
 
 /* ═══ v2.3.2717: A FIREFLY ═══
@@ -377,6 +427,7 @@ export function mintWorldFxTextures() {
     _tex.splat0 = mintSplat(5); _tex.splat1 = mintSplat(13); _tex.splat2 = mintSplat(29);
     _tex.mist = mintMist();
     for (const k of Object.keys(BONE_ART)) _tex['bone_' + k] = mintArt(BONE_ART[k]);
+    mintWeather();
     /* Named, so a probe that lists what is drawn by its art file
        (window.__btCorpse, mp-deathstrip) can say "a bone" instead of "?". */
     for (const k of Object.keys(_tex)) { try { _tex[k].source.label = 'worldfx/' + k; } catch (e) { /* unnamed is fine */ } }

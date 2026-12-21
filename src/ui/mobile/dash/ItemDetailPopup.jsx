@@ -1,3 +1,4 @@
+import { shieldIconFor } from '@/rendering/metalShield.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BT_AUDIO, COOKING_RECIPES } from '@/data/index.js'; /* v2.3.2637: ui-equip tick; v2.3.3130: the recipe rows (caps.cookRows) */
 import { SMELT_RECIPES, smeltRecipe } from '@/data/items.js';   /* v2.3.2822; v2.3.3981: smeltRecipe */
@@ -45,7 +46,7 @@ import { deskWords } from '@/game/deskWords.js';
 import { revealCardFor } from '@/game/revealBag.js'; /* v2.3.4012: a mystery piece's card */
 import { UnrevealedMark } from '@/ui/reveal/UnrevealedMark.jsx'; /* v2.3.4012: its "?" */
 import { setShirtWorn } from '../../../rendering/traits/shirtCatalog.js';
-import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker learns which shield is on the arm */
+import { equipStashShield, unequipShieldDirect } from './equipActions.js';
 import { playVw } from '../playViewport.js';
 import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the card layer's box -- a computer's is the game's column (TRAPS §232) */
 import { WindowShell, shellWanted, useShellMode, useShellTyping } from '@/ui/kit/WindowShell.jsx';   /* v2.3.7340: the window shell (card SHL PR 1) */
@@ -112,9 +113,9 @@ for (const _b of Object.keys(SMELT_RECIPES)) SMELT_ORE_TO_BAR[SMELT_RECIPES[_b].
    iron (getEquipReqLabel returns null), so today's cards are unchanged; a
    tier-3 piece reads "Needs 5 Defense", plus what you have when it is short,
    because equipArmorFromStash will refuse it with the same number. */
-function armorReqText(ar, S) {
-  const req = getEquipReqLabel(ar, 'armor', S && S.rpg);
-  if (!req) return '';
+function armorReqText(ar, S, slot = 'armor') {
+  const req = getEquipReqLabel(ar, slot, S && S.rpg);
+  if (!req || !(req.req > 0) || (slot === 'shield' && !req.prog3)) return '';
   /* v2.3.3544: "Needs level 5" where armour asks your level (gear.js
      _gearOnLevel); Defense points against an older worker */
   if (req.stat === 'level') return say(SAY, 'itemDetail.needsLevel', { req: req.req }) + (req.met ? '' : say(SAY, 'itemDetail.youAre', { have: req.have }));
@@ -180,12 +181,6 @@ function weaponThumb(wpn) {
   const metal = weaponMaterial(wpn.type, wpn.gearBase); /* v2.3.1760 */
   if (wpn.type === 'greatsword') return assetUrl(metalIconPath('/icons/items/great-sword.webp', metal));
   return assetUrl(metalIconPath('/icons/items/sword.webp', metal));
-}
-
-function shieldThumb(shield) {
-  /* v2.3.1325: every shield tier shows the painted shield (was
-     wood-only + glyph fallback). */
-  return shield ? '/icons/items/shield.webp' : null;
 }
 
 /* v2.3.3481: the 2026-10-19 UI review -- a shield card said "Hold to block",
@@ -413,7 +408,7 @@ function resolveTarget(target) {
     if (!sh) return null;
     return {
       lockKey: 'shield',
-      thumb: shieldThumb(sh),
+      thumb: shieldIconFor(sh),
       glyph: '\u{1F6E1}',
       name: sh.name || say(SAY, 'itemDetail.shield'),
       info: shieldBlockHint(),   /* v2.3.3481: was 'Hold to block' (see shieldBlockHint) */
@@ -466,12 +461,13 @@ function resolveTarget(target) {
       : statDelta((calcBlockReduction(0, sh) - calcBlockReduction(0, eqSh)) * 100, say(SAY, 'itemDetail.unitBlock'), 0);
     return {
       lockKey: 'stashShield_' + (target.index || 0),
-      thumb: shieldThumb(sh),
+      thumb: shieldIconFor(sh),
       glyph: '\u{1F6E1}',
       name: sh.name || say(SAY, 'itemDetail.shield'),
       info: shieldBlockHint(),   /* v2.3.3481: was 'Hold to block' (see shieldBlockHint) */
       delta,
-      desc: say(SAY, 'itemDetail.shieldDesc', { tier: sh.gearBase === 'wood' ? say(SAY, 'itemDetail.wooden') : tierLabel(sh) }),
+      desc: [say(SAY, 'itemDetail.shieldDesc', { tier: sh.gearBase === 'wood' ? say(SAY, 'itemDetail.wooden') : tierLabel(sh) }),
+        armorReqText(sh, SS, 'shield')].filter(Boolean).join(' · '),
       /* v2.3.2531: Sell -- the store can take gear now (store phase 3,
          server/src/storegear.js).  Its OWN cap, not the store's: an older
          worker refuses `kind: 'gear'`, so an ungated button would take the
@@ -1057,23 +1053,11 @@ export const ItemDetailPopup = ({ stateRef }) => {
       const mkRow = (sh, on) => ({
         key: 'sh' + (sh.name || '') + R2.shieldStash.indexOf(sh) + (on ? 'E' : ''),
         name: sh.name || say(SAY, 'itemDetail.shieldName', { tier: tierLabel(sh) || say(SAY, 'itemDetail.wood') }),
-        sub: say(SAY, 'itemDetail.shieldSub', { tier: tierLabel(sh) || say(SAY, 'itemDetail.wood') }).trim(), iconSrc: shieldThumb(sh), glyph: '🛡️', on,
+        sub: say(SAY, 'itemDetail.shieldSub', { tier: tierLabel(sh) || say(SAY, 'itemDetail.wood') }).trim(), iconSrc: shieldIconFor(sh), glyph: '🛡️', on,
         toggle: () => {
-          /* v2.3.2877: owner -- "the shield needs the same 'equip' sound as
-             when you equip things like sword and bow.  Right now it just makes
-             the generic click sound."  Weapons get it from the equip_request
-             send and the gear rows below call it themselves; the shield is
-             client-side state, so it has to ask here.  Any named sound
-             cancels the delegated ui-click (uiTick), so this replaces it. */
-          BT_AUDIO.uiEquip();
-          if (on) { R2.shieldStash.push(sh); R2.shield = null; }
-          else {
-            const i = R2.shieldStash.indexOf(sh); if (i >= 0) R2.shieldStash.splice(i, 1);
-            if (R2.shield) R2.shieldStash.push(R2.shield);
-            R2.shield = sh;
-          }
-          persist(R2); refresh();
-          syncShieldWorn(getState());   /* v2.3.3091: the worker learns the arm (No man's land's spares) */
+          if (on) unequipShieldDirect();
+          else equipStashShield(sh);
+          refresh();
         },
       });
       if (R2.shield) rows.push(mkRow(R2.shield, true));

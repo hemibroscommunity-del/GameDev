@@ -1,3 +1,4 @@
+import { shieldIconFor } from '@/rendering/metalShield.js';
 import { calcDisplayDmgRange, calcDisplayDps, getArmorPieceDr, getArmorDrPct } from '../../../data/gameSystems.js';
 import { BLACKSMITH_TIERS, WOODWORKING_TIERS, WEAPON_TYPES, SWING_RANGE, bowRangeMult, meleeRangeMult, staffRangeMult } from '../../../data/gameSystems.js'; /* v2.3.1845: item naming; v2.3.1846: the stat rows; v2.3.2592: every lane's reach */
 import { gemElementName } from '../../../data/gems.js';
@@ -177,7 +178,7 @@ export function getEquippedSlots(R) {
     { slot: 'weapon', label: 'Weapon', item: wpn, iconSrc: wpnIconSrc(R, wpn),
       ghost: !wpn, quality: wpn && wpn.quality, pickerSlot: 'weapon' },
     { slot: 'shield', label: 'Shield', item: R.shield,
-      iconSrc: R.shield ? '/icons/items/shield.webp' : null,
+      iconSrc: shieldIconFor(R.shield),
       ghost: !R.shield, pickerSlot: 'shield' },
     { slot: 'chest', label: 'Chest', item: chestEquipped ? { gearChestId, gearShirtId } : null,
       iconSrc: chestIcon, ghost: !chestEquipped, pickerSlot: 'chest' },
@@ -289,7 +290,7 @@ export function peerEquippedSlots(o) {
   return [
     { slot: 'weapon', label: 'Weapon', iconSrc: wpnIconSrc(null, wpn), ghost: !wpn,
       name: wpn && rd && typeof rd.weapon === 'string' ? rd.weapon : null },
-    { slot: 'shield', label: 'Shield', iconSrc: shield ? '/icons/items/shield.webp' : null,
+    { slot: 'shield', label: 'Shield', iconSrc: shield ? shieldIconFor(rd) : null,
       ghost: !shield, name: shield },
     { slot: 'chest', label: 'Chest', iconSrc: chestIcon, ghost: !chestIcon,
       name: statTorso ? rd.armor : null },

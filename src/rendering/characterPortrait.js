@@ -53,6 +53,8 @@ import { newBroGearHas, newBroGearUrl, newBroArmsHas } from './newBroGearSheets.
 import { materialRgb, weaponMaterial } from './traits/materialTints.js'; /* v2.3.1842: weapons share the metals table */
 
 import { weaponArtUrl, weaponFitH } from './weaponSprites.js';        /* v2.3.1841; weaponFitH v2.3.2910 */
+import { paintedSwordFit } from './swordCarry.js';
+import { SHIELD_CELL } from './metalShield.js';
 import { getShieldArt } from './shieldSprites.js';        /* v2.3.1841 */
 import { getCape } from './traits/capeCatalog.js';        /* v2.3.2516: the worn cape, in the preview */
 import { speciesCanvases, loadSpeciesArt } from './traits/speciesArt.js';   /* v2.3.2682: the monkey, fur on the portrait's own skin */
@@ -270,6 +272,11 @@ export function shadePaintedItem(img, id, target) {
   const cv = recolorHairToCanvas(img, null);
   const ctx = cv.getContext('2d');
   const p = ctx.getImageData(0, 0, cv.width, cv.height);
+  // If this scratch canvas was lost, keep the original facing. Caching
+  // an all-transparent recolour would hide even a healthy base picture.
+  let a = 3;
+  while (a < p.data.length && !p.data[a]) a += 4;
+  if (a >= p.data.length) { cv.width = cv.height = 0; return img; }
   shadeItemPixels(p.data, id, target);
   ctx.putImageData(p, 0, 0);
   return cv;
@@ -751,7 +758,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   /* The shield on the back faces OPPOSITE the way the player does, which is
      why backShieldPlacement asks for facing + PI; the same rule here. */
   const _dirIdx = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'].indexOf(dir || DIR);
-  const _shieldArt = shield && _dirIdx >= 0 ? getShieldArt(_dirIdx * Math.PI / 4 + Math.PI) : null;
+  const _shieldArt = shield && _dirIdx >= 0 ? getShieldArt(_dirIdx * Math.PI / 4 + Math.PI, shield) : null;
   /* ═══ v2.3.2516: THE CAPE, IN THE EQUIPMENT PREVIEW ═══
      Owner (backlog triage 2026-09-14, art item 10): "no cape in the SW
      equipment preview."  There was no cape code in this file at all -- the
@@ -789,7 +796,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   const _capeSplit = _wantCape && CAPE_SPLIT_DIRS.includes(DIR);
   const [wpnImg, shieldImg, capeImg, capeHoodImg, capeHoodMaskImg] = await Promise.all([
     _wpnUrl ? loadImage(_wpnUrl).catch(() => null) : null,
-    _shieldArt ? loadImage(_shieldArt.url).catch(() => null) : null,
+    _shieldArt ? _shieldArt.image || loadImage(_shieldArt.url).catch(() => null) : null,
     _wantCape ? loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`)).catch(() => null) : null,
     _capeSplit ? loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/hood/${DIR}.png`)).catch(() => null) : null,
     /* the hood's silhouette with its face opening filled -- the shape the hair
@@ -919,26 +926,25 @@ export async function drawCharacterPortrait(canvas, opts) {
      shirt is the layered white-base sheet tinted to the picked color and
      composited on top -- exactly what the game renders.  Null color = white
      tee (matches the in-game default tint). */
-  /* ═══ v2.3.1841: THE SLUNG SHIELD, BEHIND THE BODY ═══
-     Before the body, because the equip screen shows a toward-camera facing
-     (southwest) where the shield is on his back and the body is between it
-     and the viewer.  backShield.js's own displacement, converted through
-     _w2f — its BACK_RX/BACK_RY/BACK_LIFT place the shield's CENTRE and are
-     deliberately not scaled with the shield, so they convert as plain world
-     px.  Facing away, the world draws it in FRONT; that case cannot arise
-     here while the equip screen pins southwest, and if it ever does the
-     shield simply sits behind him, which is the safer wrong. */
-  if (shieldImg) {
+  // The forged shield follows backShield.js's placement. Compensate for
+  // the portrait's whole-body mirror since the art already faces outward.
+  const shieldOverBody = _shieldArt && _shieldArt.cell && _dirIdx >= 5;
+  const drawSlungShield = () => {
+    if (!shieldImg) return;
+    const { cell, mirror } = _shieldArt;
+    const flipBody = cell && _mirror;
     const ang = _dirIdx * Math.PI / 4;
-    const sPx = 72 * _w2f;                                  /* BACK_SHIELD_PX */
-    const sx = FRAME / 2 + (-Math.cos(ang) * 11) * _w2f;
-    const sy = (crown[1] + _bodyH * 0.5) + ((-Math.sin(ang) * 5) - 14) * _w2f;
+    const sPx = 72 * _w2f;
+    const sx = FRAME / 2 + (-Math.cos(ang) * (flipBody ? -11 : 11)) * _w2f;
+    const sy = (crown[1] + _bodyH * 0.5) + ((-Math.sin(ang) * 5) - (cell ? 4 : 14)) * _w2f;
     ctx.save();
     ctx.translate(sx, sy);
-    if (_shieldArt && _shieldArt.mirror) ctx.scale(-1, 1);
-    ctx.drawImage(shieldImg, -sPx / 2, -sPx / 2, sPx, sPx);
+    if (mirror !== !!flipBody) ctx.scale(-1, 1);
+    if (cell) ctx.drawImage(shieldImg, cell.x, cell.y, SHIELD_CELL, SHIELD_CELL, -sPx / 2, -sPx / 2, sPx, sPx);
+    else ctx.drawImage(shieldImg, -sPx / 2, -sPx / 2, sPx, sPx);
     ctx.restore();
-  }
+  };
+  if (!shieldOverBody) drawSlungShield();
   /* v2.3.2516: the cape's PANELS, after the slung shield and before the body --
      the world's child order exactly (shieldBackLo, capeBack, spriteBody in
      entityRenderer's container build).  On the SPLIT facings this is the back
@@ -1067,7 +1073,8 @@ export async function drawCharacterPortrait(canvas, opts) {
         const key = weapon.gearBase ? `${_wpnType}:${weapon.gearBase}` : _wpnType;
         const worldH = WORLD_WEAPON_PX[key] || WORLD_WEAPON_PX[_wpnType] || 36;
         /* v2.3.2910: weaponFitH -- the widened greatsword keeps its old length. */
-        const k = (worldH * _w2f) / weaponFitH(_wpnType, weapon.gearBase, DIR, th);
+        const fit = _nb && _wpnType === 'greatsword' && paintedSwordFit[DIR];
+        const k = fit ? _w2f : (worldH * _w2f) / weaponFitH(_wpnType, weapon.gearBase, DIR, th);
         /* ═══ v2.3.1842: THE METAL, not the donor art ═══
            Owner: "it should show the copper sword in the character preview
            (it's still the iron color - it was recolored to be copper for the
@@ -1105,6 +1112,7 @@ export async function drawCharacterPortrait(canvas, opts) {
            the world now carries it that way (entityRenderer); flipping it here
            would show the Hero sheet a broom the world no longer draws. */
         if (_wpnType !== 'staff') ctx.scale(1, -1);
+        if (fit) ctx.transform(fit.a, fit.b, fit.b, fit.d, 0, 0);
         /* ═══ v2.3.2986: OR HAND IT BACK, PLACED ═══
            StatDemo's staff KICKS when it casts (staffCastPose: the world turns
            the held staff about this same grip).  A portrait per step of the
@@ -1382,6 +1390,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      hat's silhouette the way hair is -- it is in front of the hat, not under
      it, which is the whole point. */
   if (_beardOverHat) drawBeard();
+  if (shieldOverBody) drawSlungShield();
   ctx.restore();
   /* ═══ v2.3.6967: THE FIGURE LIT AS THE BRO IS IN THE WORLD BY DAY (card LIT, PR 8) ═══
      The owner, 2026-12-02: "the lit effect also needs to apply to the

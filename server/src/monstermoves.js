@@ -12,8 +12,8 @@
  * tier the monster stands in (wheelzone.js stamps `m.tier` on every stretch
  * past the first; the first has none, and is tier 1):
  *
- *   tier 1   (levels 1-5)    nothing new: a new player's first fights are
- *                             exactly as they were
+ *   tier 1   (levels 1-5)    no tier moves. Outside the starter meadow,
+ *                             one light cast previews the creature's pattern.
  *   tier 2   (levels 6-10)   one signature move a family: a two-strike combo
  *                             (the slime's is a double lunge)
  *   tiers 3-4 (11-20)        a second: the snowman's Snow Volley, a charge
@@ -50,7 +50,7 @@
  * can do this; the flags ride the caps (liveops.js), so a phone also reads a
  * kind's switch there.
  */
-import { fieldNumber, fieldPattern, containsPart } from './fieldcombos.js';
+import { fieldNumber, fieldPattern, fieldReach, containsPart } from './fieldcombos.js';
 import { WHEEL_ZONE } from './wheelzone.js';
 import { slideMove } from './props.js';
 
@@ -112,6 +112,10 @@ export const MOVE_DEFS = Object.freeze({
 /* the kinds a phone draws as a warning on the ground (mirror-audit holds
    gameEvents.js's tables to them, as it does the kits) */
 export const MOVE_KINDS = Object.freeze(Object.keys(MOVE_DEFS).map((k) => MOVE_DEFS[k].kind));
+
+// Reuse the combo's interrupt, protection and cooldown paths for the
+// first stretch. One clear warning, no second strike or defensive buff.
+const PREVIEW = Object.freeze({ ...MOVE_DEFS.combo, cooldownMs: 7200, dmgMult: .8 });
 
 export const MONSTER_MOVES = Object.freeze({
   /* no special (a move or a kit) starts within this of the last one ending:
@@ -266,6 +270,7 @@ export const monsterMoveMethods = {
   _moveInFlight(m) {
     if (!m || !m._mvKind) return null;
     if (m._mvAim?.beats && !this._moveKindOn('fieldmoves')) return null;
+    if (m._mvAim?.firstStretch) return this._monsterMovesOn() && this._moveKindOn('monstercombo') ? PREVIEW : null;
     return this._movesFor(m).find((mv) => mv.kind === m._mvKind) || null;
   },
 
@@ -348,7 +353,8 @@ export const monsterMoveMethods = {
     if (mv && m._mvCd) m._mvCd[mv.kind] = now + Math.round(mv.cooldownMs * this._moveCdK(m));
     m._mvKind = null; m._mvPhase = null; m._mvUntil = 0; m._mvTarget = null; m._mvAim = null;
     m._mvStep = 0; m._mvHit = null; m._mvBalls = null; m._mvDir = null; m._mvLeft = 0;
-    this._noteSpecialEnded(m, now);
+    if (mv === PREVIEW) m._mvGapAt = now + MONSTER_MOVES.GAP_MS;
+    else this._noteSpecialEnded(m, now);
     m.atkCd = Math.max(m.atkCd || 0, now + this._monsterSwingCd(m, this.MONSTER_ATTACK_CD));
     m._attackingUntil = Math.max(m._attackingUntil || 0, now + 400);
   },
@@ -376,21 +382,24 @@ export const monsterMoveMethods = {
      Returns true when one began. */
   /* A signature occupies the combo's slot, including its cooldown and
      parry rules. No new attack clock. The generic family still handles
-     tier one, quest subjects, other distances and the rollback. */
+     the first meadow, quest subjects, other distances and the rollback. */
   _maybeStartFieldCombo(zoneId, m, nearest, now) {
-    if (zoneId !== WHEEL_ZONE || !(m.tier >= 2) || m._mvPhase || m._tgPhase ||
+    if (zoneId !== WHEEL_ZONE || m._mvPhase || m._tgPhase ||
         m._bwUntil || m._burPhase || m._burstUntil || m._projImpactAt ||
         now <= (m.atkCd || 0) || now < (m._mvGapAt || 0) || now < (m._mvCd?.combo || 0) ||
-        !nearest || nearest.extracting || !this._moveKindOn('fieldmoves') || !this._moveKindOn('monstercombo')) return false;
+        !nearest || nearest.extracting || !this._monsterMovesOn() ||
+        !this._moveKindOn('fieldmoves') || !this._moveKindOn('monstercombo')) return false;
     const ps = this.playerState[nearest.id];
     if (!ps || ps.z !== zoneId || ps.dead || ps.dying || ps.disconnected || ps._spar) return false;
     const dx = ps.x - m.x, dy = ps.y - m.y;
-    if (!(dx * dx + dy * dy <= 145 * 145)) return false;
-    const id = fieldNumber(m, ps);
-    if (!id) return false;
-    const combo = this._movesFor(m).find(mv => mv.kind === 'combo');
+    const d2 = dx * dx + dy * dy;
+    if (!(d2 <= 210 * 210)) return false;
+    const first = !(m.tier >= 2);
+    const id = fieldNumber(m, ps, first);
+    if (!id || d2 > fieldReach(id) ** 2) return false;
+    const combo = first ? PREVIEW : this._movesFor(m).find(mv => mv.kind === 'combo');
     if (!combo) return false;
-    const cast = fieldPattern(id, m, ps);
+    const cast = fieldPattern(id, m, ps, first);
     if (!m._mvCd) m._mvCd = Object.create(null);
     return this._startMove(zoneId, m, combo, nearest.id, ps, now, cast);
   },
@@ -582,7 +591,8 @@ export const monsterMoveMethods = {
       reached.length = 1;
     }
     const step = ++m._mvStep;
-    const mult = mv.dmgMult * (cast.beats.length === 1 ? 1.3 : cast.beats.length === 3 ? .6 : .9);
+    const mult = cast.firstStretch ? mv.dmgMult :
+      mv.dmgMult * (cast.beats.length === 1 ? 1.3 : cast.beats.length === 3 ? .6 : .9);
     for (const pid of reached) this._moveHit(zoneId, m, mv, pid, cast, mult);
     this._monsterAbilityEvent(zoneId, m, 'combo', 'execute', {
       radius: beat[1][2], hit: reached.length > 0, ax: cast.x + beat[1][0], ay: cast.y + beat[1][1], step,

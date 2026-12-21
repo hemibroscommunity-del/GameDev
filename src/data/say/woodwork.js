@@ -7,6 +7,7 @@ export const SAY = Object.freeze({
   'woodwork.title': 'Woodworker',
   'woodwork.level': 'Lv {lvl}',
   'woodwork.tabBow': 'Bow',
+  'woodwork.mapleWood': 'Maple wood',
   'woodwork.tabStaff': 'Staff',
   'woodwork.tabHardened': 'Hardened',
   'woodwork.tabUpgrade': 'Upgrade',

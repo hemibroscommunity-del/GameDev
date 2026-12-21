@@ -128,17 +128,18 @@ async function flood(flags) {
 {
   const r = await room3();
   r.wb.sent.length = 0;
-  const junk = Object.assign({}, RPG, { stuff: 'y'.repeat(3000), nested: { a: 1 } });
+  const junk = Object.assign({}, RPG, { shield: 'Black Steel Shield', shieldBase: 'steel', stuff: 'y'.repeat(3000), nested: { a: 1 } });
   r.clock.advance(70000);
   await r.track(look({ rpgData: junk }));
   const got = ups(r.wb, r.sa.id);
   const rd = got.length ? got[got.length - 1].data.rpgData : null;
   const READ = LR.RPGDATA_READ || {};
-  const READ_KEYS = ['weapon', 'armor', 'shield', 'amulet', 'clanTag', 'clanName', 'clanColor1', 'title', 'rarest', 'ap', 'kills', 'svKills', 'quests', 'dungeons', 'goldEarned', 'lifeTotal', 'playtime', 'farmReady', 'combat', 'petInfo'];
+  const READ_KEYS = ['weapon', 'armor', 'shield', 'shieldBase', 'amulet', 'clanTag', 'clanName', 'clanColor1', 'title', 'rarest', 'ap', 'kills', 'svKills', 'quests', 'dungeons', 'goldEarned', 'lifeTotal', 'playtime', 'farmReady', 'combat', 'petInfo'];
   check('3. RPGDATA_READ names every field a page reads of another player', READ_KEYS.every((k) => Object.prototype.hasOwnProperty.call(READ, k)) && Object.keys(READ).length === READ_KEYS.length, Object.keys(READ));
   /* as the page sent it, after the worker's own stamps (ap, title, rarest: achievements.js), i.e. the player's own copy */
   const own = (r.room.playerState[r.sa.id] || {}).rpgData || {};
   const same = rd && READ_KEYS.every((k) => JSON.stringify(rd[k]) === JSON.stringify(own[k]));
+  check('3. a peer sees the specific forged shield', rd && rd.shield === 'Black Steel Shield' && rd.shieldBase === 'steel', rd);
   check('3. every field a page reads arrives as the page sent it (the worker\'s stamps kept)', !!same && rd.weapon === junk.weapon && JSON.stringify(rd.petInfo) === JSON.stringify(junk.petInfo), { rd, own });
   const left = ['power', 'vitality', 'endurance', 'agility', 'mind', 'pvpKills', 'pvpDeaths', 'deaths', 'stuff', 'nested'];
   check('3. the fields no page reads of another player, and anything else, are left out', rd && left.every((k) => !(k in rd)), rd && Object.keys(rd));

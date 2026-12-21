@@ -7,6 +7,7 @@
 
 import { onShirtChange } from './traits/shirtCatalog.js';
 import { gearIdFor } from './gearVariants.js'; /* v2.3.1758: material -> art */
+import { MATERIALS } from './traits/materialTints.js';
 import { swValue } from '../game/switches.js';   /* v2.3.7165: ?tryon (below) */
 
 export const GEAR_SLOTS = ['shirt', 'legs', 'chest', 'shoulders'];
@@ -187,14 +188,14 @@ export function onEquipChange(slot, fn) { return _stores[slot] ? _stores[slot].o
 /* ═══ v2.3.7165 (card ART): `?tryon=copper` -- A SET'S LOOK WITHOUT OWNING IT ═══
    The owner, 2026-12-11, after the Test panel's armour never came (its key
    refused): "Is there a better way to do this? Feels like wasting time".
-   With `?tryon=copper` (or iron, steel, blacksteel) in the address the bro
+   With `?tryon=copper` (or any metal through worldbreaker) in the address the bro
    is DRAWN in that metal's plate and greaves, nothing in the bag: the look
    only.  Here, in the one writer of the drawn layers, so the world, the
    menus' figure and other phones (the move's eqc/eql, a look) all agree; the
    stat pieces, their damage reduction and the bag are not touched, and the
    worker is asked nothing.  Gone from the address, the next sync (every
    load's reconcileGearStash) puts back what is really worn. */
-const TRYON_MATS = Object.freeze(['copper', 'iron', 'steel', 'blacksteel']);
+const TRYON_MATS = Object.freeze(Object.keys(MATERIALS));
 export const TRYON = (() => { try { const v = swValue('tryon'); return TRYON_MATS.includes(v) ? v : null; } catch (e) { return null; } })();
 
 export function syncArmorLayers(R) {

@@ -20,6 +20,14 @@
  */
 import { GameRoom } from '../src/index.js';
 import { ARMOR_FORGE } from '../src/armorforge.js';
+import assert from 'node:assert/strict';
+import { BLACKSMITH_TIERS, WOODWORKING_TIERS, armorDefReq } from '../src/data.js';
+import { shieldTierMult } from '../src/blockhit.js';
+import { gearStashCap } from '../src/gearstash.js';
+import { canEquipItem, getEquipReqLabel, getArmorDrPct, setGearQEnabled, setProg3Enabled } from '../../src/data/index.js';
+import { setOneLevelEnabled, setGearOnLevel } from '../../src/data/oneFormula.js';
+import { adoptHeldShields } from '../../src/game/shieldAdopt.js';
+import { benchStock } from '../../src/data/benchStock.js';
 import { SMELT } from '../src/smelting.js';
 import { LIVEOPS } from '../src/liveops.js';
 
@@ -77,8 +85,13 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   const sync = ws.sent.find((m) => m.type === 'state_sync' && m.caps);
   check('caps.armorforge is advertised', !!sync && sync.caps.armorforge === true);
   check('...under a name the liveflags route accepts (lower case: a kill switch)', LIVEOPS.FLAG_NAME_RE.test('armorforge'));
-  check('every recipe is forged from a bar the smelter makes, and opens no earlier than that bar',
-    Object.values(ARMOR_FORGE.RECIPES).every((r) => Object.prototype.hasOwnProperty.call(SMELT.RECIPES, r.bar) && r.minLvl >= SMELT.RECIPES[r.bar].minLvl));
+  check('expanded metal recipes advertised', sync?.caps.armorforgefull === 1);
+  check('every recipe uses a smeltable bar at the right level or the sword tier’s ore and cost',
+    Object.values(ARMOR_FORGE.RECIPES).every((r) => {
+      if (r.bar) return Object.hasOwn(SMELT.RECIPES, r.bar) && r.minLvl >= SMELT.RECIPES[r.bar].minLvl;
+      const t = BLACKSMITH_TIERS[r.mat];
+      return t && r.ore === 'ore_' + t.oreName + '_ore' && r.oreCost === t.oreCost && r.minLvl === t.minLvl;
+    }));
 }
 
 // ── 2. A copper torso ──
@@ -124,7 +137,7 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   check('iron at Smithing 4: refused, nothing taken', r === null && snap() === s0);
   r = await forge(ws, { recipe: 'copper_torso' });
   check('four copper bars (the old price) for a torso: refused, nothing taken', r === null && snap() === s0);
-  const junk = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'mythril_torso', '', 5, null, { recipe: 'copper_torso' }];
+  const junk = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'wood_torso', '', 5, null, { recipe: 'copper_torso' }];
   let bad = 0;
   for (const k of junk) { if (await forge(ws, { recipe: k })) bad++; }
   if (await forge(ws, null)) bad++;
@@ -173,6 +186,220 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   check('black steel asks level 5 first: at level 1, the copper stays on', def === false && !!ps().armor && ps().armor.gid === had, { def, worn: ps().armor && ps().armor.name });
 }
 
+// v2.3.7468. Quote with the live menu's selector, settle with the
+// worker's real handlers and check the resulting lists and gates.
+{
+  const id = 'bp_forge_ladder';
+  const socket = fakeWs();
+  await join(socket, id);
+  const who = { id }, p = room.playerState[id], bag = p.inventory;
+  const smith = p.lifeSkills.blacksmithing = { level: 100, xp: 0 };
+  const ore = room._harvestInvKey('ore', 21), wood = room._harvestInvKey('tree', 21);
+  assert.equal(ore, 'ore_obsidian_ore');
+  assert.equal(wood, 'wood_maple_wood');
+  const pieces = new Map();
+  for (const [recipe, r] of Object.entries(ARMOR_FORGE.RECIPES)) {
+    const primary = r.bar || r.ore, cost = r.bars || r.oreCost;
+    const { resKey, order } = benchStock(true, bag, r, primary, cost);
+    assert.equal(resKey, r.minLvl > 20 ? ore : primary);
+    bag[resKey] = cost;
+    const piece = room._handleForgeArmor(who, { recipe, ...order }).piece;
+    assert.ok(!bag[resKey]);
+    const field = { shield: 'shieldStash', armor: 'armorStash', legsArmor: 'legsStash' }[r.slot];
+    assert.deepEqual(p[field].find(g => g.gid === piece.gid), piece);
+    assert.deepEqual(room._gearProvPieceByRef(id, r.slot, piece.gid), piece);
+    if (r.slot === 'shield') {
+      assert.equal(shieldTierMult(piece), r.tierMult);
+      assert.equal(piece.gearBase, r.mat === 'blacksteel' ? 'steel' : r.mat);
+      const phone = {};
+      assert.equal(adoptHeldShields(phone, [piece]), 1);
+      assert.equal(adoptHeldShields(phone, [piece]), 0);
+    } else {
+      assert.equal(armorDefReq(piece), Math.max(0, r.tierMult - 2) * 5);
+      assert.ok(!piece.gearBase && !piece.type);
+    }
+    pieces.set(recipe, piece);
+  }
+  assert.equal(pieces.size, 57);
+  assert.deepEqual([p.shieldStash.length, p.armorStash.length, p.legsStash.length], [19, 19, 19]);
+  check('57 metal recipes reach the right stash at the quoted cost, retaining grade, tier and id', true);
+
+  setGearQEnabled(true);
+  for (const [quality, cap] of [['normal', .75], ['rare', .80], ['elite', .85], ['godly', .95]]) {
+    let last = 0;
+    for (const key of Object.keys(BLACKSMITH_TIERS).slice(1)) {
+      const mat = key === 'steel' ? 'blacksteel' : key;
+      const set = { armor: { ...pieces.get(mat + '_torso'), quality },
+        legsArmor: { ...pieces.get(mat + '_greaves'), quality } };
+      const dr = 1 - room._armorDrMult(set);
+      assert.ok(dr >= last && dr <= cap + 1e-10 && Math.abs(dr - getArmorDrPct(set)) < 1e-10, mat + quality);
+      if (quality !== 'godly') assert.ok(dr > last, mat + quality);
+      last = dr;
+    }
+    // The existing effective rating ceiling of eight keeps Godly below
+    // its theoretical 95% set limit, including on the new pieces.
+    assert.ok(Math.abs(last - (quality === 'godly' ? .92125 : cap)) < 1e-10, quality + ' ' + last);
+  }
+  check('all grades match the item card through Worldbreaker, preserving reduction ceilings', true);
+
+  const chest = pieces.get('worldbreaker_torso'), shield = pieces.get('worldbreaker_shield');
+  // A bench can draw as soon as it knows the recipes. Before skill state
+  // arrives its shield line must not display the old Endurance number.
+  assert.equal(getEquipReqLabel(ARMOR_FORGE.RECIPES.worldbreaker_shield, 'shield', {})?.req, 90);
+  const caps = socket.sent.find(m => m.type === 'state_sync' && m.caps).caps;
+  assert.ok(caps.prog3 && caps.gearlevel && caps.onelevel);
+  setOneLevelEnabled(caps.onelevel);
+  setProg3Enabled(caps.prog3);
+  for (const levelGate of [false, true]) {
+    setGearOnLevel(levelGate);
+    room._liveFlags = { gearlevel: levelGate };
+    for (const piece of pieces.values()) {
+      const slot = piece.slot === 'shield' ? 'shield' : 'armor';
+      const req = getEquipReqLabel(piece, slot, p);
+      const n = req?.req || 0;
+      assert.ok(n <= 90);
+      if (n) assert.equal(req.stat, levelGate ? 'level' : 'defensePts');
+      for (const lv of [Math.max(1, n - 1), Math.max(1, n)]) {
+        const player = { prog3: { ...p.prog3, alloc: { def: levelGate ? 0 : lv },
+          sk: { ...p.prog3.sk, sword: { level: levelGate ? lv : 1 } } } };
+        assert.equal(room._prog3EquipOk(player, slot, piece), lv >= n, piece.name);
+        assert.equal(canEquipItem(player, piece, slot), lv >= n, piece.name);
+      }
+    }
+  }
+  assert.equal(getEquipReqLabel(shield, 'shield', p).req, 90);
+  assert.equal(getEquipReqLabel(chest, 'armor', p).req, 85);
+  check('live join levels and alternate Defense gates agree with every shield and armour card', true);
+  const wear = gid => room._handleShieldWear(who, { gid });
+  assert.equal(wear(pieces.get('copper_shield').gid), 'worn');
+  socket.sent.length = 0;
+  assert.equal(wear(shield.gid), null);
+  assert.ok(socket.sent.some(m => m.type === 'player_state' && m.payload.shield?.gearBase === 'copper' &&
+    m.payload.shieldStash?.some(g => g.gid === shield.gid)), 'refused wear echoes the arm and bag');
+  assert.equal(p.shield.gearBase, 'copper');
+  assert.ok(p.shieldStash.includes(shield));
+  assert.equal(room._prog3EquipOk(p, 'armor', chest), false);
+  for (const s of ['sword', 'bow', 'staff']) p.prog3.sk[s] = { level: 100, xp: 0 };
+  room._prog3Recompute(p);
+  assert.equal(wear(shield.gid), 'worn');
+  assert.equal(p.shield.gearBase, 'worldbreaker');
+  assert.equal(room._gridsApplyArmor(who, p, 'armor', chest), true);
+  assert.equal(p.armor.tierMult, 19);
+  assert.equal(room._gridsApplyArmor(who, p, 'armor', null), true);
+  assert.equal(p.armorStash.find(g => g.gid === chest.gid).tierMult, 19);
+  check('wear checks before withdrawal and a tier 19 piece keeps its rung after unequip', true);
+
+  const recipe = 'worldbreaker_shield', make = material => room._handleForgeArmor(who, { recipe, material });
+  bag[ore] = 25;
+  smith.level = 89;
+  assert.equal(make(ore), null);
+  smith.level = 90;
+  for (const k of [undefined, '__proto__', 'bar_copper', wood, 42, null]) assert.equal(make(k), null);
+  bag.ore_voidcrystal_ore = 24;
+  bag[ore] = 24;
+  assert.equal(make(ore), null);
+  assert.equal(make(), null);
+  bag.ore_voidcrystal_ore++;
+  assert.ok(make()?.piece.gid);
+  assert.ok(!bag.ore_voidcrystal_ore);
+  assert.equal(bag[ore], 24);
+  bag[ore] = 25;
+  room._liveFlags = { forgeladder: false };
+  socket.sent.length = 0;
+  assert.equal(make(ore), null);
+  assert.ok(socket.sent.some(m => m.type === 'player_state' && m.payload.inventory?.[ore] === 25),
+    'the bench echoes its inventory after a rollback');
+  room._liveFlags = {};
+  const stash = p.shieldStash;
+  p.shieldStash = new Array(gearStashCap()).fill(shield);
+  assert.equal(make(ore), null);
+  assert.equal(bag[ore], 25);
+  p.shieldStash = stash;
+  check('refusals cost nothing, no mixed or automatic payments, original ore route preserved', true);
+
+  p.lifeSkills.woodworking = { level: 100, xp: 0 };
+  p.lifeSkills.blacksmithing.level = 100;
+  for (const weaponType of ['greatsword', 'bow', 'staff']) {
+    const isWoodwork = weaponType !== 'greatsword';
+    const table = isWoodwork ? WOODWORKING_TIERS : BLACKSMITH_TIERS;
+    const slot = isWoodwork ? weaponType === 'bow' ? 'rangedWeapon' : 'staffWeapon' : 'weapon';
+    for (const [tierKey, t] of Object.entries(table)) {
+      if (t.forge === false) continue;
+      const normal = t.bar || t.hardened || (t.wood ? 'wood_' + t.wood : 'ore_' + t.oreName + '_ore');
+      const cost = t.bars || t.hardenedCost || t.woodCost || t.oreCost;
+      const { resKey, order } = benchStock(true, {}, t, normal, cost);
+      assert.equal(resKey, t.minLvl > 20 ? (isWoodwork ? wood : ore) : normal);
+      p.coins = t.goldCost;
+      bag[resKey] = cost;
+      const request = { tierKey, weaponType, isWoodwork };
+      room._handleForgeWeapon(who, { ...request, material: isWoodwork ? ore : wood });
+      assert.equal(p.coins, t.goldCost);
+      room._handleForgeWeapon(who, { ...request, ...order });
+      assert.equal(p[slot]?.gearBase, (isWoodwork ? 'ww_' : '') + tierKey, weaponType + ' ' + tierKey);
+      assert.ok(room._weaponSellValue(p[slot]) <= t.goldCost, 'no profitable sell-back ' + tierKey);
+      if (tierKey === 'worldbreaker') {
+        const gate = getEquipReqLabel(p[slot], 'weapon', p);
+        assert.equal(gate.req, isWoodwork ? 95 : 90);
+        assert.ok(gate.met && canEquipItem(p, p[slot], 'weapon'));
+      }
+      assert.ok(!bag[resKey] && !p.coins);
+    }
+  }
+  check('the live benches can produce all 19 greatswords, 20 bows and 20 staffs at full gold and material costs', true);
+}
+
+// v2.3.7472: a full stash used to drop the piece taken off. Exercise
+// the real metal forge, per-slot limits and exchanges after a cap change.
+{
+  const id = 'bp_forge_capacity', who = { id }, socket = fakeWs();
+  await join(socket, id);
+  const p = room.playerState[id];
+  p.inventory.bar_copper = 1000;
+  const cap = gearStashCap();
+  for (const [recipe, slot, field] of [
+    ['copper_shield', 'shield', 'shieldStash'],
+    ['copper_torso', 'armor', 'armorStash'],
+    ['copper_greaves', 'legsArmor', 'legsStash'],
+  ]) {
+    const make = () => room._handleForgeArmor(who, { recipe }).piece;
+    const wear = piece => slot === 'shield'
+      ? room._handleShieldWear(who, piece ? { gid: piece.gid } : { none: true })
+      : room._handleStatsUpdate(who, { [slot + 'Ref']: piece?.gid || null });
+    const worn = make();
+    wear(worn);
+    const spares = Array.from({ length: cap }, make);
+    const ids = [worn, ...spares].map(g => g.gid).sort();
+    const kept = piece => {
+      assert.equal(p[slot]?.gid, piece.gid);
+      assert.deepEqual([p[slot], ...p[field]].map(g => g.gid).sort(), ids);
+    };
+    socket.sent.length = 0;
+    wear(null);
+    kept(worn);
+    assert.ok(socket.sent.some(m => m.type === 'player_state' && m.payload[slot]?.gid === worn.gid));
+    if (slot !== 'legsArmor') {
+      room._handleUnequipRequest(who, { slot });
+      kept(worn);
+    }
+    wear(spares[0]);
+    kept(spares[0]);
+    room._liveFlags.disable_bigbags = true;
+    room._syncBagCaps();
+    try {
+      assert.ok(gearStashCap() < cap);
+      wear(null);
+      kept(spares[0]);
+      wear(spares[1]);
+      kept(spares[1]);
+    } finally {
+      delete room._liveFlags.disable_bigbags;
+      room._syncBagCaps();
+    }
+    check(slot + ' keeps all ids on a refused unequip or a full-bag swap, even under a lowered cap', true);
+    socket.sent.length = 0;
+  }
+}
+
 // ── 7. Kill switch ──
 {
   room._liveFlags = { ...(room._liveFlags || {}), armorforge: false };
@@ -183,7 +410,7 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   const ws2 = fakeWs();
   await join(ws2, 'bp_armorforge_b');
   const sync = ws2.sent.find((m) => m.type === 'state_sync' && m.caps);
-  check('...and the next join is told the forge is shut', !!sync && sync.caps.armorforge === false);
+  check('...and the next join is told the forge is shut', !!sync && sync.caps.armorforge === false && !sync.caps.armorforgefull);
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nall armor forge checks passed');

@@ -352,12 +352,6 @@ export function _orderHairOverHat(display, hatId) {
   if (want === hairIsOver) return;
   try { parent.setChildIndex(hair, want ? hatIdx : Math.max(0, hatIdx - 1)); } catch (e) { /* order is cosmetic */ }
 }
-/* v2.3.2923: a trait entry wearing its recoloured textures when there are
-   any -- the base meta (a retint moves no pixel) and the native art as the
-   fallback while the bake is in flight, exactly as _placeEyewear builds it. */
-export function _colouredEntry(base, colored) {
-  return (colored && base) ? { tex: colored, meta: base.meta, fallbackTex: base.tex } : base;
-}
 /* v2.3.354: per-frame beard z-order.  The beard is on the face, so it
    needs a direction-dependent layer just like the weapon + shield:
    - Rear facings (NW 5 / N 6 / NE 7): the beard sits BEHIND the head --
@@ -621,7 +615,7 @@ function _borrowsTodayStand(display) {
   const p = display && display._animPose;
   return NEWBRO && !newBroPose(p);
 }
-/* Keep each painted pose's ground contact fixed while enlarging the profile.
+/* Keep each painted pose's ground contact fixed while sizing the profile.
    Build height already pivots around the scaled foot offset in _applyBuildScale. */
 export function profileLift(pose, dir) {
   if (!newBroPose(pose)) return 0;

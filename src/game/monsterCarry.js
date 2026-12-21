@@ -33,7 +33,7 @@ export const CARRY_ALIVE = [
 ];
 export const CARRY_DEAD = [
   '_fxWasAlive', '_spawnFxAt', '_slimeDeathStart', '_snowmanDeathStart', '_burstClock',
-  '_burstPeakFrom', '_killMine', '_quietDeath',
+  '_burstPeakFrom', '_burstScale', '_paintedFinished', '_killMine', '_quietDeath',
 ];
 /* A swell is the one moment that must END with its monster alive: a boss
    that split since (its `bs` moved) has finished its swell.  The split's
@@ -93,6 +93,7 @@ export function carryMonsterState(local, prev) {
  */
 export const PHONE_NEW_LIFE = Object.freeze({
   _slimeDeathStart: null, _snowmanDeathStart: null, _burstPeakFrom: 0,
+  _paintedFinished: false, _quietDeath: false,
   _lootDropped: false, _localRemnantDropped: false,
   _deathSfxPlayed: false, _killMine: false,
 });

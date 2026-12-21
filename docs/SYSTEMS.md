@@ -143,7 +143,7 @@ Hitting and being hit: weapons, abilities, the bow, shields, damage, PvP.
 
 - **Files**: `src/rendering/tables/`: combat
 - **Files**: `server/src/`: combat, hits, abilities, accuracy, burst, freeswing, fightlock, killroll, threat, telegraph, elemental, oneformula, statcap, arrowblast, swordconvert, shieldwear, shieldgem, weapongem, amulet, pvpbalance, pvpextras, pvplunge, partners, ptsnumbers, blockhit
-- **Files**: `src/game/`: abilities, accuracy, combatHelpers, manualCombat, targeting, lockPick, projectiles, bowDraw, bowFeel, bowVolley, swordFeel, staffFeel, weaponFeel, deathBlow, dodge, elemHits, elemWindup, killRoll, killXp, pvpSwing, shieldCopies, shieldGem, shieldToggle, guardDoor, shieldWear, arrowEdge, whirlCatch, deskShield, weaponGem, weaponSlots, amuletGem, apChip, peerShots, shotGround, shockSpark, stormSparks, waterAttack, partnerFacts, shortReach
+- **Files**: `src/game/`: abilities, accuracy, combatHelpers, manualCombat, targeting, lockPick, projectiles, bowDraw, bowFeel, bowVolley, swordFeel, staffFeel, weaponFeel, strikeFeedback, deathBlow, dodge, elemHits, elemWindup, killRoll, killXp, pvpSwing, shieldCopies, shieldGem, shieldToggle, guardDoor, shieldWear, arrowEdge, whirlCatch, deskShield, weaponGem, weaponSlots, amuletGem, apChip, peerShots, shotGround, shockSpark, stormSparks, waterAttack, partnerFacts, shortReach
 - **Doors**: `_monsterHit` in `server/src/hits.js` (MONSTER_HITS: every monster hit on a player)
 - **Switches**: [its rows in the switch table](SWITCHES.md#combat)
 - **Words**: `combat`, `hit`, `ability`, `abilit`, `bow`, `arrow`, `sword`, `staff`, `shield`, `weapon`, `pvp`, `damage`, `whirl`, `dodge`, `elemental`, `accuracy`
@@ -242,7 +242,7 @@ Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 The townspeople: their days, walks, talk and reactions.
 
 - **Files**: `src/rendering/tables/`: townsfolk
-- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
+- **Files**: `src/game/`: marketDay, townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#townsfolk)
 - **Words**: `townsfolk`, `npc`, `mayor`, `folk`
@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, dragAim, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, swordStick, dragAim, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padTray, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)
@@ -374,7 +374,7 @@ How a character looks: traits, the look palette, garments, heads, gear on the bo
 Drawing the world: the Pixi renderer, the entity and effects renderers, light, fx.
 
 - **Files**: `src/rendering/tables/`: render
-- **Files**: `src/game/`: poseHides, cameraFollow, frameFoot, bladeSoft
+- **Files**: `src/game/`: poseHides, cameraFollow, contactPunch, impactFeel, frameFoot, bladeSoft
 - **Rest of**: `src/rendering/`
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#render)

@@ -30,11 +30,11 @@
  *                                  once monsterCombat has given the swing its
  *                                  angle -- then widened while the thumb keeps
  *                                  going;
- *   monsterCombat.js contact       swordFeelContact(S, m, ang) on the blade's
+ *   monsterCombat.js contact       swordFeelContact(S, m, ang, point) on the blade's
  *                                  contact frame for each monster it meets:
  *                                  the spark, and (once a swing) the sound and
  *                                  the camera's push; it returns the strength
- *                                  the loop scales its knock-back, shake and
+ *                                  the loop scales its knock-back and
  *                                  debris by (null: the look before this).
  *
  * ON ONLY WHERE IT MEANS SOMETHING: the game's own combat (the free swing,
@@ -46,6 +46,7 @@
  * QA: window.__btWeaponFeel() (below). */
 import { FEEL, feelReadiness, feelPhase, feelGlintT, feelStrength, feelArc, feelArcGrow, feelDim, pushFeelFx, swordFeelWanted } from './weaponFeel.js';
 import { MANUAL, mcFreeSwing, mcPerfectOn } from './manualCombat.js';
+import { contactPunch } from './contactPunch.js';
 import { BT_AUDIO } from '@/data/index.js';
 
 let _wanted = null;
@@ -134,25 +135,26 @@ export function swordFeelFrame(S, now) {
 }
 
 /** The blade meets monster `m` on its contact frame (monsterCombat.js),
- *  `ang` the swing's angle.  The spark (each monster), the sound and the
+ *  `ang` the hit direction.  The spark (each monster), the sound and the
  *  camera's push (once a swing).  Returns feelStrength's answer for the loop
- *  to scale its knock-back, shake and debris by -- or null (the feel is off,
+ *  to scale its knock-back and debris by -- or null (the feel is off,
  *  or this is not the swing it saw begin: the look before this). */
-export function swordFeelContact(S, m, ang) {
+export function swordFeelContact(S, m, ang, point) {
   const f = S && S._sf, cur = f && f.cur;
   if (!cur || cur.at !== (S.swingTimer || 0) || !swordFeelOn(S) || !m) return null;
   const t0 = _perf();
   const k = cur.strength;
   const now = Date.now();
   const mx = typeof m.renderX === 'number' ? m.renderX : m.x, my = typeof m.renderY === 'number' ? m.renderY : m.y;
-  pushFeelFx(S, { kind: 'burst', at: now, x: mx, y: my - 22, ang, k: k.spark, tier: k.tier, color: k.tier === 'perfect' ? 0xffe9a8 : 0xffffff });
+  const x = point?.hitX ?? mx, y = point?.hitY ?? (my - 22);
+  pushFeelFx(S, { kind: 'burst', at: now, x, y, ang, k: k.spark, tier: k.tier, color: k.tier === 'perfect' ? 0xffe9a8 : 0xffffff });
   if (!cur.hit) {
     cur.hit = true;
     f.contacts++;
     if (f.last && f.last.at === cur.at) f.last.hit = k.tier;
     try { BT_AUDIO.feelSound('contact', k.k, { vol: 0.9 * k.vol }); } catch (e) { /* sound only */ }
-    if (k.push > 0 && typeof ang === 'number') S._camPunch = { dx: Math.cos(ang) * k.push, dy: Math.sin(ang) * k.push, ts: now };
-    if (k.tier === 'perfect') pushFeelFx(S, { kind: 'pulse', at: now, x: mx, y: my - 22, k: 1, color: 0xffe9a8 });
+    contactPunch(S, ang, k.push, k.tier === 'perfect' ? 115 : 100, now);
+    if (k.tier === 'perfect') pushFeelFx(S, { kind: 'pulse', at: now, x, y, k: 1, color: 0xffe9a8 });
   }
   cost(f, t0);
   return k;

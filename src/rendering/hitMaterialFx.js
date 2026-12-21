@@ -1244,7 +1244,7 @@ export class HitMaterialFx {
     const rec = {
       id: ++this._stats.bursts, t0: now, fx: b.kind || 'goo', gy,
       ex: 0, ey: 0, ez: 0, u: PIX, weapon: b.weapon || null, prop: !!b.prop,
-      tint: b.tint, ang: dir, side: b.side, crit: !!b.crit, big: !!b.big, heavy: !!b.heavy, elem: b.elem || null,
+      tint: b.tint, ang: dir, side: b.side, strike: b.strike, crit: !!(b.crit || b.strike?.crit), big: !!b.big, heavy: !!b.heavy, elem: b.elem || null,
       death: b.kind === 'goo' && String(b.monsterId).indexOf(':cut:') > 0,   /* v2.3.4197: a slime's death burst */
       bld: !!b.bld,   /* v2.3.3471: one of the Wheel's buildings (A BUILDING SHOWS EVERY HIT) */
     };

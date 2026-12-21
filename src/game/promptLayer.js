@@ -77,12 +77,13 @@ export function controlBoxes(pad, pill, frameW) {
     for (const n of Object.keys(pad.wells)) {
       const b = wellBox(n, pad.wells[n]);
       if (b) boxes.push(b);
-      if (n === 'w2') center = b;
+      if (n === 'w2' || (n === 'w1' && !center)) center = b;
     }
     /* both thumbs' lobes, the shell's ends (the shell's height; its cuts are
        where the rail runs flat: padSkin.js PAD.CUT_L / CUT_R) */
     const h = num(pad.shell.h, 0), w = num(pad.shell.w, frameW);
     if (h > 0) {
+      if (pad.tray) boxes.push({ name: 'tray', x: 0, r: w, b: 0, t: h });
       boxes.push({ name: 'lobeL', x: 0, r: num(pad.shell.cutL, 0), b: 0, t: h });
       boxes.push({ name: 'lobeR', x: w - num(pad.shell.cutR, 0), r: w, b: 0, t: h });
     }

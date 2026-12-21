@@ -7,6 +7,7 @@ import { lockBroStyle } from './newBro.js';
 import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's batches' id tables kept their size */
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
 import { renderDpr } from '../game/renderRes.js'; /* v2.3.3339 */
+import { screenImpulse } from '../game/contactPunch.js';
 import { applyDepthBuckets } from './depthSort.js'; /* v2.3.2635: one depth pass per frame */
 import { TileRenderer } from './systems/tileRenderer.js';
 import { clientOff } from '../game/clientOff.js';   /* v2.3.3775: off_groundkeep */
@@ -679,13 +680,6 @@ export async function initPixiRenderer(canvas) {
       onZoneChange(S.map, S.currentZone, S);
     }
 
-    // Screen shake (decay handled in pre-render simulation phase)
-    let shakeX = 0, shakeY = 0;
-    if (S.screenShake > 0.1) {
-      shakeX = (Math.random() - 0.5) * S.screenShake * 2;
-      shakeY = (Math.random() - 0.5) * S.screenShake * 2;
-    }
-
     // The Canvas 2D code uses ctx.setTransform(dpr * 0.8, ...) which means
     // the viewport shows 1/0.8 = 1.25x more world than CSS pixels.
     // viewW/viewH already include this factor (W = canvas.width/dpr * 1.25).
@@ -693,6 +687,7 @@ export async function initPixiRenderer(canvas) {
     // cssW / viewW = CSS pixels / logical viewport = 0.8
     const scaleX = cssW / viewW;
     const scaleY = cssH / viewH;
+    let { shakeX, shakeY } = screenImpulse(S, now, scaleX, scaleY);
     worldContainer.scale.set(scaleX, scaleY);
     /* v2.3.845: publish the world<->screen scale so screen-anchored effects
        (e.g. the catch flight's bag target) can convert CSS px back to world

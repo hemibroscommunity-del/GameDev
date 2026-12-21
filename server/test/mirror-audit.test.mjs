@@ -55,7 +55,7 @@ import { SMELT_RECIPES as CLIENT_SMELT, SMELT_FIVE as CLIENT_SMELT_FIVE, smeltRe
 import { FARM as SRV_FARM, farmGrowMs as srvFarmGrowMs, farmYield as srvFarmYield, CROP_HEAL as SRV_CROP_HEAL, cropHealFor as srvCropHeal } from '../src/farm.js'; /* v2.3.3127; v2.3.3537: what a crop heals */
 import { FARM as CLIENT_FARM, FARM_CROP_ORDER as CLIENT_FARM_ORDER, farmGrowMs as clientFarmGrowMs, farmYieldShown as clientFarmYieldShown, CROP_HEAL as CLIENT_CROP_HEAL, farmCropHeal as clientCropHeal } from '../../src/data/farmCrops.js'; /* v2.3.3127; v2.3.3537 */
 import { ARMOR_FORGE as SRV_ARMOR_FORGE } from '../src/armorforge.js'; /* v2.3.3092 */
-import { ARMOR_FORGE_RECIPES as CLIENT_ARMOR_FORGE } from '../../src/data/items.js'; /* v2.3.3092 */
+import { ARMOR_FORGE_RECIPES as CLIENT_ARMOR_FORGE } from '../../src/data/gameSystems.js';
 import * as SRV_SALVAGE from '../src/salvage.js'; /* v2.3.3141 */
 import * as CLIENT_SALVAGE from '../../src/data/salvage.js'; /* v2.3.3141 */
 import { GATHER_HITS as SRV_GATHER_HITS, HONEST_CYCLE as SRV_HONEST_CYCLE, GATHER_REQ_LVL as SRV_GATHER_REQ_LVL, gatherReqLvl as srvGatherReqLvl, gatherHitRoll as srvGatherHitRoll, GATHER_NODE_HP as SRV_GATHER_NODE_HP, gatherNodeHp as srvGatherNodeHp } from '../src/gathering.js'; /* v2.3.2956; HONEST_CYCLE v2.3.3036; GATHER_REQ_LVL v2.3.3038; gatherHitRoll v2.3.3229 */
@@ -1959,18 +1959,18 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   const keys = (o) => Object.keys(o).sort().join(',');
   check('armor forge: the same recipes on both sides', keys(SRV_ARMOR_FORGE.RECIPES) === keys(CLIENT_ARMOR_FORGE),
     { srv: keys(SRV_ARMOR_FORGE.RECIPES), cli: keys(CLIENT_ARMOR_FORGE) });
-  const F = ['bar', 'bars', 'slot', 'mat', 'tierMult', 'minLvl', 'xp', 'name'];
+  const F = ['bar', 'bars', 'ore', 'oreCost', 'slot', 'mat', 'gearBase', 'tierMult', 'minLvl', 'xp', 'name'];
   const off = [];
   for (const k of Object.keys(SRV_ARMOR_FORGE.RECIPES)) {
     const a = SRV_ARMOR_FORGE.RECIPES[k], b = CLIENT_ARMOR_FORGE[k] || {};
     for (const f of F) if (a[f] !== b[f]) off.push({ k, f, srv: a[f], cli: b[f] });
   }
   check('armor forge: every field of every recipe matches', off.length === 0, off);
-  check('armor forge: every recipe is forged from a bar the smelter makes',
-    Object.values(SRV_ARMOR_FORGE.RECIPES).every((r) => Object.prototype.hasOwnProperty.call(SRV_SMELT.RECIPES, r.bar)),
-    Object.values(SRV_ARMOR_FORGE.RECIPES).map((r) => r.bar));
+  const barRecipes = Object.values(SRV_ARMOR_FORGE.RECIPES).filter(r => r.bar);
+  check('armor forge: three pieces each for the three metals the smelter makes',
+    barRecipes.length === 9 && barRecipes.every((r) => Object.hasOwn(SRV_SMELT.RECIPES, r.bar)));
   check('armor forge: a metal\'s armor opens no earlier than its bar',
-    Object.values(SRV_ARMOR_FORGE.RECIPES).every((r) => r.minLvl >= SRV_SMELT.RECIPES[r.bar].minLvl));
+    barRecipes.every((r) => r.minLvl >= SRV_SMELT.RECIPES[r.bar].minLvl));
 }
 
 // ── SALVAGE AND ESSENCES (v2.3.3141) ──

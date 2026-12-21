@@ -114,9 +114,20 @@ export function getJogForwardHand(dir, frame) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
   const r = (entry.r && entry.r.length === 2) ? entry.r : null;
   const l = (entry.l && entry.l.length === 2) ? entry.l : null;
-  const pick = (r && l) ? (r[0] >= l[0] ? r : l) : (r || l);
+  // SW (also used for mirrored SE) is drawn running toward sheet-left.
+  const pick = (r && l) ? ((dir === 'southwest' ? r[0] <= l[0] : r[0] >= l[0]) ? r : l) : (r || l);
   if (!pick) return null;
   return [pick[0] * ANCHOR_SCALE, pick[1] * ANCHOR_SCALE];
+}
+
+/** Pick the same fist for the local carry and for peers. The painted
+ *  SW/SE stride otherwise swings the blade up through the runner's face. */
+export function getHeldHand(pose, dir, frame, mirror, paintedSword) {
+  if (pose === 'jog' && (dir === 'east' || dir === 'northeast' || (paintedSword && dir === 'southwest'))) {
+    const forward = getJogForwardHand(dir, frame);
+    if (forward) return forward;
+  }
+  return getAnchor(pose, dir, frame, mirror);
 }
 
 /** v2.3.257 (Bro-NFT Phase 1): per-frame HEAD anchor used by the

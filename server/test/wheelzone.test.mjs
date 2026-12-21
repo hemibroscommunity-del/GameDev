@@ -377,7 +377,11 @@ await room.webSocketMessage(wsA, JSON.stringify({ type: 'join', id: 'wa', name: 
   for (const q of wheel) q._wanderPausedUntil = Date.now() + 600000;
   /* 100 px: inside its notice (120), outside its swing (72) -- a swing stops
      it for its wind-up, which needs real time to pass */
-  const calm = () => { m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0; };
+  const calm = () => {
+    // Clear the first-stretch signature too before teleporting the fixture.
+    room._clearMonsterMove(m);
+    m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0;
+  };
   ps.x = m.x + 100; ps.y = m.y;
   calm();
   room._tickMonsters();
@@ -409,6 +413,7 @@ await room.webSocketMessage(wsA, JSON.stringify({ type: 'join', id: 'wa', name: 
   ps._zoneEntryGraceUntil = Date.now() + 600000;   /* targeting first; hits below */
   const m = wheel.find((q) => q.home === 'frost');
   const calm = () => {
+    room._clearMonsterMove(m);
     m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0;
     m.targetId = null; m._aggroOverrideTarget = null; m._aggroOverrideUntil = 0;
   };
@@ -456,6 +461,7 @@ await room.webSocketMessage(wsA, JSON.stringify({ type: 'join', id: 'wa', name: 
   ps._zoneEntryGraceUntil = Date.now() + 600000;
   const m = wheel.find((q) => q.home === 'frost');
   const calm = () => {
+    room._clearMonsterMove(m);
     m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0;
     m.targetId = null; m._aggroOverrideTarget = null; m._aggroOverrideUntil = 0;
   };

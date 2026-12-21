@@ -23,13 +23,16 @@ import { folkStops, folkSeed, folkAt, folkStep, folkFacing, folkGroundBlocked, f
   FOLK_GIVER_NEAR, FOLK_TALK_NEAR, FOLK_BUMP_PX, FOLK_MAX_WALKERS, FOLK_WALK_PX_S } from './townsfolkWalk.js';
 import { sw } from './switches.js';   /* v2.3.5309: the page's one reader (card T) */
 import { stallTownOn } from './stallTownPage.js';   /* v2.3.7060: the stall town (card STL) */
+import { marketDayOn, marketStops, marketTask } from './marketDay.js';
 
 /* past the view's half-diagonal by this much he is far from the screen (the
    renderer's FOLK_FAR_MARGIN: there he has no figure) */
 const NEAR_MARGIN = 300;
 
-const _off = sw('folkwalk') || stallTownOn();   /* v2.3.7060: and in the stall town, still at their stalls (card STL) */
-/** `?folkwalk=0` (or `?stalltown`): they stand at their spots on this phone. */
+// Only the original map needs long routes, skill sheets and their bakes.
+// The compact market has its own smaller routes and tools.
+const _off = sw('folkwalk') || stallTownOn();
+/** Are the original town's long routes wanted? */
 export function folkWalkWanted() { return !_off; }
 
 let _givers = null;
@@ -59,7 +62,8 @@ let _bumpsTotal = 0;
  *   grid, worldW, worldH, boxes   the walk test's (townsfolkWalk.folkGroundBlocked)
  */
 export function townsfolkFrame(S, now, ctx) {
-  _frame.on = !!(ctx && ctx.on);
+  const market = !!ctx?.market && marketDayOn();
+  _frame.on = !!(ctx && ctx.on) || market;
   _frame.at = now;
   _frame.ctx = ctx || null;
   _frame.walkers = 0; _frame.held = 0; _frame.near = 0; _frame.bumps = 0;
@@ -74,13 +78,14 @@ export function townsfolkFrame(S, now, ctx) {
   for (const npc of npcs) {
     if (!npc || !npc.alive) continue;
     const giver = givers.has(npc.name);
-    const stops = folkStops(npc.name, giver);
+    const stops = market ? marketStops(npc, ctx.market === 'live', giver) : folkStops(npc.name, giver);
     if (!stops) { npc._folkDay = null; continue; }
     if (!npc._folkHome) npc._folkHome = { x: npc.spawnX, y: npc.spawnY };
     const at = folkAt(stops, folkSeed(npc.name), now);
     const d = hasView ? Math.hypot(npc.x - mx, npc.y - my) : 0;
     const near = d < nearR;
-    npc._folkDay = { tx: npc._folkHome.x + at.dx, ty: npc._folkHome.y + at.dy, walking: at.walking, work: at.work, giver, near };
+    const task = market && !at.walking && at.dx === 0 && at.dy === 0 ? marketTask(npc.name) : null;
+    npc._folkDay = { tx: npc._folkHome.x + at.dx, ty: npc._folkHome.y + at.dy, walking: at.walking, work: at.work, giver, near, market, task };
     if (near) _frame.near++;
     /* walking near the screen: his leg, or catching up with it */
     if (near && (at.walking || Math.hypot(npc._folkDay.tx - npc.x, npc._folkDay.ty - npc.y) > 2)) walkers.push({ id: String(npc.id), d });
@@ -97,13 +102,22 @@ export function townsfolkStep(S, npc, dtMs) {
   const day = npc && npc._folkDay;
   if (!_frame.on || !day) {
     if (npc && (npc._folkWork || npc._folkFace)) { npc._folkWork = null; npc._folkFace = null; }
+    if (day?.market) npc._folkDay = null;
     return false;
   }
   const ctx = _frame.ctx || {};
   const fdx = (ctx.feetX != null ? ctx.feetX : NaN) - npc.x, fdy = (ctx.feetY != null ? ctx.feetY : NaN) - npc.y;
   const toYou = Math.hypot(fdx, fdy);
-  /* a giver stops for you, and anyone near stops while you talk */
-  const attend = (day.giver && toYou < FOLK_GIVER_NEAR) || (!!ctx.talking && toYou < FOLK_TALK_NEAR);
+  /* Let the player see a craft close up. Only work at the actual counter,
+     and put down the tool to talk. Nobody walks away mid-tap. */
+  if (day.task && !ctx.talking && toYou >= 72 && Math.hypot(day.tx - npc.x, day.ty - npc.y) <= 0.5) {
+    day.working = true;
+    npc._folkFace = 'south';
+    npc._folkWork = null;
+    return true;
+  }
+  const attend = (day.giver && toYou < FOLK_GIVER_NEAR) || (!!ctx.talking && toYou < FOLK_TALK_NEAR)
+    || (day.market && toYou < 88);
   if (attend) {
     npc._folkWork = null;
     npc._folkFace = folkFacing(fdx, fdy);

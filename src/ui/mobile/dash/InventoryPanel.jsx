@@ -1,3 +1,4 @@
+import { shieldIconFor } from '@/rendering/metalShield.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { REMAINS_NAMES } from '@/data/remains.js';   /* v2.3.3525: "remains", not "remnants" */
 import { gearIdIcon, armorIconFor } from '@/rendering/gearVariants.js'; /* v2.3.1758: one armour art table */
@@ -1457,7 +1458,7 @@ const StashTile = ({ kind, obj, index, count, style: styleOverride, onSelect, se
     : kind === 'stashLegs'
     ? armorIconFor('legs', obj && obj.mat) /* v2.3.1701: legs have real art */
     : kind === 'stashShield'
-    ? '/icons/items/shield.webp'
+    ? shieldIconFor(obj)
     : obj && obj.type === 'bow'        ? `/icons/items/bow.webp${ITEMS_V}`
     : obj && obj.type === 'staff'      ? '/icons/items/staff.webp'
     : obj && obj.type === 'greatsword'

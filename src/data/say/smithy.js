@@ -8,6 +8,8 @@ export const SAY = Object.freeze({
      reads that line by text) */
   'smithy.tabSmelt': 'Smelt',
   'smithy.tabArmor': 'Armor',
+  'smithy.blockSaving': '-{pct}% block cost',
+  'smithy.obsidianOre': 'Obsidian ore',
   'smithy.tabUpgrade': 'Upgrade',
   'smithy.tabAmulet': 'Amulet',
   'smithy.tabSalvage': 'Salvage',
@@ -29,6 +31,7 @@ export const SAY = Object.freeze({
   /* Forge */
   'smithy.holding': 'Holding {name}',
   'smithy.weaponBagFull': 'Weapon bag full',
+  'smithy.gearBagFull': 'Gear bag full',
   'smithy.forgedDone': 'Forged {name}!',
   'smithy.forgeFail': 'Could not forge',
 

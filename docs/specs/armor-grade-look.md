@@ -303,3 +303,31 @@ the glow weighted by `1 - c.a`, the three new uniforms declared).
 | where a full set turns from torso to greaves | `fullsetSplitY`, `lightfx/gradeSplit.js` (the rows: jogWaist.js) |
 | godly's spread and drift | `p.x * 1.6 + p.y * 1.2` and `uTime * 0.16` in `FRAG` |
 | the bag's colours | `QUALITY_COLOR`, `QUALITY_PRISM` (dash/common.js), `RARITY_*` (inventoryStyles.js), `.ls-slot--*` (game.css) |
+
+## Forging the complete set
+
+The Blacksmith's Armor tab groups torso, greaves and shield under the same
+Smithing gate. The first three groups take their bar, then Titanium and
+Obsidian take their ore. From Mythril through Worldbreaker, the receipt
+can specify Obsidian ore when the native stack cannot cover one piece.
+The Woodworker offers the same choice with raw Maple after the hardened
+woods. A quantity always spends the quoted stack. The worker recomputes
+the cost and checks all gates on every make. A missing capability keeps
+the original bar recipes and omits extra material fields.
+
+A metal shield reduces the stamina cost of a successful block. Its icon
+and three views in the shared atlas use the weapon's metal key. Pine stays
+round. Chest and legs retain their own damage reduction curve and caps.
+To refresh the art, run `node tools/gear/make-metal-icons.mjs`, then
+`node tools/gear/make-shields.mjs`, stage the images and refresh the
+shipped inventory. Check the sheets with `tools/guards/metal-shield.test.mjs`
+and quotes with `tools/guards/bench-stock.test.mjs`.
+
+## Taking off equipment with a full bag
+
+Each of the torso, greaves and shield lists holds 48 spare pieces, or
+32 under `disable_bigbags`. A full list keeps its equipped piece on.
+The player can still swap it for a spare. The worker replaces that
+spare in place so a lowered limit never discards the old piece.
+The same rule covers `stats_update`, `shield_wear` and the legacy
+`unequip_request`. No new message or stored field is needed.

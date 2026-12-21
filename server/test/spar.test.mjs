@@ -252,7 +252,10 @@ room._sparDev(OWNER, { add: 'all' });
   const wheel = room._ensureZoneMonsters('wheel');
   const m = wheel.find((q) => q.home === 'ember');
   for (const q of wheel) q._wanderPausedUntil = T + 600000;
-  const calm = () => { m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0; m.targetId = null; m._aggroOverrideTarget = null; m._aggroOverrideUntil = 0; };
+  const calm = () => {
+    room._clearMonsterMove(m); // an Ember preview can lock the target just like a swing
+    m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0; m.targetId = null; m._aggroOverrideTarget = null; m._aggroOverrideUntil = 0;
+  };
   const keepO = [O.x, O.y];
   O.x = m.x + 3000; O.y = m.y;   /* you far off, still in the Wheel */
   B._zoneEntryGraceUntil = T + 600000;
@@ -831,6 +834,7 @@ room._sparDev(OWNER, { skill: 'easy' });
     O2.x = m.x + 3000; O2.y = m.y;
     B.x = m.x + 2600; B.y = m.y + 2600;
     cps2.x = m.x + 100; cps2.y = m.y;
+    room._clearMonsterMove(m);
     m._bwUntil = 0; m._bwTarget = null; m._attackingUntil = 0; m.atkCd = 0; m.targetId = null; m._aggroOverrideTarget = null; m._aggroOverrideUntil = 0;
     const mark = cps2._spar;
     delete cps2._spar;

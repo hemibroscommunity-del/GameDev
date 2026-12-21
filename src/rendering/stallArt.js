@@ -3,6 +3,7 @@
  * the normal folk renderer. Booths sort independently at their feet.
  * The forge banner uses the existing cloth material and wind. */
 import { MARKET_VIEWS } from '../data/marketViews.js';
+import { showMarketWork } from './marketWork.js';
 import { makeMarketLife, quietMarket } from './marketJay.js';
 import { Assets, Sprite, Rectangle, Texture } from 'pixi.js';
 import { shopBus } from '../ui/mobile/shopBus.js';
@@ -68,27 +69,24 @@ export function loadStallArt() {
  * the preview can start one. A late or failed atlas never hides a vendor. */
 export function updateMarket(life, displays, S, now, wind, cues) {
   if (!stallTownOn() || !displays?.size || !S.npcs?.length) return life?.destroy();
-  if (!_got.courier) {
-    _set?.ensure();
-    return;
-  }
+  if (!_got.courier) _set?.ensure();
   const quiet = quietMarket(S, now);
-  if (quiet && !life) return;
+  const map = typeof window !== 'undefined' && !!window.__btWorldMap?.open;
   const cam = S.camera;
   const cull = cam && S._viewW > 0 && S._viewH > 0;
   for (const npc of S.npcs) {
-    if (!npc.alive || !npc.stall) continue;
-    // The longest departure travels 331 px across, above a 161 px counter.
-    if (cull && (npc.x < cam.x - 350 || npc.x > cam.x + S._viewW + 250 ||
-        npc.y < cam.y - 100 || npc.y > cam.y + S._viewH + 260)) continue;
     const display = displays.get(npc.id);
-    if (!display?._stall) continue;
+    if (!display) continue;
+    // The longest departure travels 331 px across, above a 161 px counter.
+    const far = cull && (npc.x < cam.x - 350 || npc.x > cam.x + S._viewW + 250 ||
+        npc.y < cam.y - 100 || npc.y > cam.y + S._viewH + 260);
+    if (npc._folkDay?.market || display._bench) {
+      showMarketWork(display, npc, now, quiet || S._uiBusy || shopBus.open || map, far);
+    }
+    if (far || !npc.alive || !display._stall || !npc.stall || !_got.courier || (quiet && !life)) continue;
     if (!life) life = makeMarketLife(_got.courier, MARKET_VIEWS);
-    if (!life) return;
-    life.observe(npc, display);
+    life?.observe(npc, display);
   }
-  // WorldMapOverlay updates this flag on mount and on close.
-  const map = typeof window !== 'undefined' && !!window.__btWorldMap?.open;
   life?.finish(now / 1000, S, quiet, S._uiBusy || shopBus.open || map, map, wind, cues, shopBus);
   return life;
 }
@@ -114,8 +112,8 @@ export function npcStall(layer, display, npc) {
   } else { st.width = STALL_PICTURE.w; st.height = STALL_PICTURE.h; }
   st.label = 'npc_stall';
   const back = own ? own.back : STALL_PICTURE.back;
-  st.x = npc.x + (art ? art.dx : 0);
-  st.y = npc.y + (art ? art.dy : -back);
+  st.x = (npc.spawnX ?? npc.x) + (art ? art.dx : 0);
+  st.y = (npc.spawnY ?? npc.y) + (art ? art.dy : -back);
   display._stall = st;
   layer.addChild(st);
   const key = own ? own.key : art.key;

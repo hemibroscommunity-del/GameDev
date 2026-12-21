@@ -3,7 +3,8 @@
 
    When a monster pile you may claim lies within PET_FETCH.RADIUS of you, your
    own pet leaves its place at your heels and RUNS to it, at SPEED_K times your
-   run, and back.  It asks for nothing itself: the loot vacuum in BroTown.jsx
+   run, checks for another nearby pile, then heads home.  It asks for
+   nothing itself: the loot vacuum in BroTown.jsx
    (PET_LOOT_RADIUS, v2.3.1200) sends the one `loot_pickup` {viaPet: true}
    when the pet comes near the pile, as it always has, and the worker now
    reaches that far for such a pile (server/src/pets.js PETS.FETCH_RANGE, only
@@ -23,6 +24,10 @@ export const PET_FETCH = {
      sideways screen (~900 game px wide), so the pet runs only to piles you
      can see, and well past the vacuum's 80 px at your heels */
   RADIUS: 450,
+  /* v2.3.7472: run a short route through a cluster. Each new pile still
+     has to be in RADIUS of the player, not of the last pile. */
+  MAX_STOPS: 3,
+  NEXT_RADIUS: 240,
   /* you walking this far from the pile ends the run.  The worker's reach
      (PETS.FETCH_RANGE, 600) is this plus ~50 px of its lag behind your walk */
   LEASH: 550,
@@ -53,14 +58,20 @@ export function petFetchOk(p, me) {
 
 /* the nearest such pile within RADIUS of (px, py), or null; `skipped(id)`
    says a pile was given up on */
-export function petFetchPick(piles, px, py, me, skipped) {
+export function petFetchPick(piles, px, py, me, skipped, from = null) {
   if (!piles || !piles.length) return null;
-  let best = null, bestD = PET_FETCH.RADIUS * PET_FETCH.RADIUS;
+  const radius2 = PET_FETCH.RADIUS * PET_FETCH.RADIUS;
+  let best = null, bestD = from ? PET_FETCH.NEXT_RADIUS ** 2 : radius2;
   for (let i = 0; i < piles.length; i++) {
     const p = piles[i];
     if (!petFetchOk(p, me)) continue;
     if (skipped && skipped(p.lootId)) continue;
-    const dx = p.x - px, dy = p.y - py, d = dx * dx + dy * dy;
+    const dx = p.x - px, dy = p.y - py;
+    let d = dx * dx + dy * dy;
+    if (from) {
+      if (d > radius2 || p._petPickupPending || p._pickupPending) continue;
+      d = (p.x - from.x) ** 2 + (p.y - from.y) ** 2;
+    }
     if (d <= bestD) { best = p; bestD = d; }
   }
   return best;
@@ -89,6 +100,22 @@ function turnsFrom(side) {
 
 const skipIt = (F, id, now, ms) => { if (id) F.skip.set(id, now + (ms || PET_FETCH.SKIP_MS)); };
 
+function startLeg(F, c, from) {
+  const pile = petFetchPick(c.piles, c.px, c.py, c.me, (id) => F.skip.has(id), from);
+  if (!pile) return false;
+  // Check water from the pet's real feet for each leg. A pile just behind
+  // a bank can still be reached from the near side by the usual vacuum.
+  const x = from ? from.x : c.petX, y = from ? from.y : c.petY;
+  const ld = Math.hypot(pile.x - x, pile.y - y), lk = ld > PET_FETCH.REACH ? (ld - PET_FETCH.REACH) / ld : 0;
+  if (!petLineClear(x, y, x + (pile.x - x) * lk, y + (pile.y - y) * lk, c.waterAt)) {
+    skipIt(F, pile.lootId, c.now, PET_FETCH.LINE_MS); F.why = 'water'; return false;
+  }
+  F.phase = 'go'; F.lootId = pile.lootId; F.t0 = c.now; F.atPile = false;
+  F.closest = Infinity; F.goSteps = 0; F.side = 1; F.runs++;
+  F.stop = from ? F.stop + 1 : 1;
+  return true;
+}
+
 /* One frame of the fetch.  F is the fetch's own state (S._petFetch; made by
    petFetchState), c: { now, zone, me, piles, px, py (you), petX, petY,
    stepPx (the pet's step this frame), pace (its step in px a 60 Hz frame,
@@ -104,22 +131,12 @@ export function petFetchStep(F, c) {
      good (sweep 2026-11-03, VA U1-1).  A step without a time is a caller's
      bug: the pet stays with the follow rather than run with dead timers. */
   if (!Number.isFinite(c.now)) { F.phase = null; F.lootId = null; return null; }
-  if (F.zone !== c.zone) { F.zone = c.zone; F.phase = null; F.lootId = null; F.skip.clear(); }
+  if (F.zone !== c.zone) { F.zone = c.zone; F.phase = null; F.lootId = null; F.touchAt = null; F.skip.clear(); }
   for (const [id, until] of F.skip) if (c.now > until) F.skip.delete(id);
   if (!F.phase) {
     if (c.now < F.lookAt) return null;
     F.lookAt = c.now + P.LOOK_MS;
-    const pile = petFetchPick(c.piles, c.px, c.py, c.me, (id) => F.skip.has(id));
-    if (!pile) return null;
-    /* never across water (the sea, a river): its line to REACH short of the
-       pile (a pile at the water's edge is asked for from there, as the
-       vacuum always could).  A bush, a rock or a wall on the way it goes
-       round as it runs (below). */
-    const ld = Math.hypot(pile.x - c.petX, pile.y - c.petY), lk = ld > P.REACH ? (ld - P.REACH) / ld : 0;
-    if (!petLineClear(c.petX, c.petY, c.petX + (pile.x - c.petX) * lk, c.petY + (pile.y - c.petY) * lk, c.waterAt)) {
-      skipIt(F, pile.lootId, c.now, P.LINE_MS); F.why = 'water'; return null;
-    }
-    F.phase = 'go'; F.lootId = pile.lootId; F.t0 = c.now; F.atPile = false; F.closest = Infinity; F.goSteps = 0; F.side = 1; F.runs = (F.runs || 0) + 1;
+    if (!startLeg(F, c, null)) return null;
   }
   let x = c.petX, y = c.petY;
   if (F.phase === 'go') {
@@ -127,7 +144,16 @@ export function petFetchStep(F, c) {
     for (let i = 0; c.piles && i < c.piles.length; i++) if (c.piles[i].lootId === F.lootId) { pile = c.piles[i]; break; }
     const gone = !pile || pile._expired;
     const far = pile && Math.hypot(pile.x - c.px, pile.y - c.py) > P.LEASH;
-    if (gone || far || c.now - F.t0 > P.GIVE_UP_MS) {
+    // Fast acknowledgements can remove a pile before the next render.
+    // Only a real request or its server credit starts another leg.
+    const asked = F.atPile && (gone ? F.credited?.includes(F.lootId) : pile._petPickupPending || pile._collected);
+    if (asked && !far) {
+      skipIt(F, F.lootId, c.now);
+      F.got++;
+      F.touchAt = c.now;
+      if (F.stop < P.MAX_STOPS && startLeg(F, c, { x, y })) return { x, y };
+      F.phase = 'back'; F.t0 = c.now;
+    } else if (gone || far || c.now - F.t0 > P.GIVE_UP_MS) {
       if (!gone) skipIt(F, F.lootId, c.now);
       F.why = gone ? 'gone' : far ? 'leash' : 'time';
       F.phase = 'back'; F.t0 = c.now;
@@ -139,11 +165,6 @@ export function petFetchStep(F, c) {
         F.atPile = true;
         /* at the pile; it waits there until the vacuum has asked for it (a
            pile younger than the vacuum's half second is not asked for yet) */
-        if (pile._petPickupPending || pile._collected) {
-          skipIt(F, F.lootId, c.now);   /* fetched: never run to it twice */
-          F.got = (F.got || 0) + 1;
-          F.phase = 'back'; F.t0 = c.now;
-        }
       } else {
         /* straight at it, or round what is in the way: the first open one of
            a few turns, the side it last went round first (no dithering) */
@@ -192,5 +213,6 @@ export function petPlaceBad(x, y) {
 
 export function petFetchState() {
   /* why: the last reason a run ended early, or a pile was passed over (QA) */
-  return { phase: null, lootId: null, zone: null, t0: 0, lookAt: 0, skip: new Map(), runs: 0, got: 0, why: null, atPile: false };
+  return { phase: null, lootId: null, zone: null, t0: 0, lookAt: 0, skip: new Map(), runs: 0, got: 0,
+    why: null, atPile: false, stop: 0, touchAt: null };
 }

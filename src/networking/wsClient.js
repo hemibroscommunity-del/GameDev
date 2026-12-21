@@ -65,7 +65,7 @@ import { parsePetWire } from '@/data/trapping.js'; /* v2.3.3123: the others' pet
 import { dropShield } from '@/game/shieldToggle.js'; /* v2.3.2242 */
 import { poolsLand } from '@/game/guardBreak.js'; /* v2.3.6554: the pools land, and the worker's guard break takes the phone's shield down (card CT part 20) */
 import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker learns which shield is on the arm */
-import { adoptStateShields } from '@/game/shieldAdopt.js'; /* v2.3.6800: the worker's shields, added to the phone's bag by id (sitting 71's hold) */
+import { adoptStateShields, adoptHeldShields } from '@/game/shieldAdopt.js'; /* v2.3.6800: the worker's shields, added to the phone's bag by id (sitting 71's hold) */
 import { adoptStateGear, gearBagPut } from '@/game/gearAdopt.js'; /* v2.3.6801: the worker's armour, legs, cosmetic and amulet lists adopted by id; every piece in by one way (card SHOP-gearbag) */
 import { sprintStepFlag, sprintPoolSync, sprintPoolSay } from '@/game/sprint.js'; /* v2.3.3006: a sprinting move says so; v2.3.7020: + the sprint's own pool, as the worker says it */
 import { peerEntrySlim, broCountOf } from '@/networking/broWallet.js'; /* v2.3.3255: the Hemi Bro check, theirs and yours */
@@ -2412,7 +2412,10 @@ export function setupWebSocket(ctx) {
                  Torso"), then the XP line and a crafting level's celebration. */
               var _fa = msg.payload;
               if (_fa && _fa.piece && typeof _fa.piece === 'object') {
-                try { _applyLootCredit({ armor: [_fa.piece] }, S); } catch (_fe) { /* the next join adopts it */ }
+                try {
+                  if (_fa.piece.slot === 'shield') adoptHeldShields(S.rpg, [_fa.piece]);
+                  else _applyLootCredit({ armor: [_fa.piece] }, S);
+                } catch (_fe) { /* the next join adopts it */ }
                 if (S.player) {
                   try {
                     pushDmgPopup(S, S.player.x, S.player.y - 30, '+' + (Number(_fa.xp) || 0) + ' Smithing XP', '#D8A94D');

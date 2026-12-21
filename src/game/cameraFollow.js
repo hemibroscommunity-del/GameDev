@@ -48,6 +48,12 @@ export const FOLLOW = Object.freeze({
 export function camPunch(S, now) {
   const p = S._camPunch;
   if (!p) return [0, 0];
+  /* v2.3.6224: a weapon kick is applied at draw time. Chasing it would
+     delay the hit and keep the view moving after the kick is spent. */
+  if (p.contactMs) {
+    if (now - p.ts >= p.contactMs) S._camPunch = null;
+    return [0, 0];
+  }
   const age = (now - p.ts) / FOLLOW.PUNCH_MS;
   if (age < 1) {
     const d = 1 - age * age;   /* ease-out */

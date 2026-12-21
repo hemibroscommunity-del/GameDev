@@ -4,6 +4,7 @@
  * Uses PixiJS Graphics for procedural particles and Text for damage numbers.
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
+import { swingElapsed } from '../../game/impactFeel.js';
 import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
 import { coinPileTexture } from '../coinPileArt.js';   /* v2.3.3734: the owner's coin piles, one an amount */
@@ -181,6 +182,7 @@ import { isWheelBroken } from '@/game/wheelBreak.js';   /* v2.3.2995: a broken o
 import { freePropChips } from '../hitMaterialFx.js';    /* v2.3.2995 */
 import { ELEM_ICON_SRC, elemFxLive } from '@/game/elemHits.js';   /* v2.3.2996: a monster's element on the number */
 import { emoteKind, EMOTE_POP_MS } from '@/game/emotes.js';   /* v2.3.3391: an emoji over the head */
+import { drawWorldImpact } from './impactRings.js';
 import { drawTelegraphShape } from './telegraphShapes.js';   /* v2.3.4011: the monster moves' warnings */
 
 /* v2.3.2654: how a print reads and how long it lasts.  PRINT_TTL_MS is
@@ -241,7 +243,7 @@ import { materialTint, weaponTint } from '../traits/materialTints.js';
 import { upscaleToFrameHeight } from '../spriteScale.js'; /* v2.3.1112: restore downscaled-on-disk sword stand-in strips to their authored frame height */
 import { AIM_CARET, AIM_CARET_EDGE } from '../aimCaret.js'; /* v2.3.1799 */
 import { rangedAimAngle, bowGripPoint, orbCrashFx /* v2.3.2991: the staff's crash, filmed for the stat scene */, isPlayerDead /* v2.3.2996 */ } from '@/game/combatHelpers.js'; /* v2.3.2320: the bow sight line uses the SAME ladder the arrow does; v2.3.2543: ...from the same ORIGIN, too */
-import { backShieldPlacement, applyBackShield, BACK_SHIELD_PX } from '../backShield.js'; /* v2.3.1784 */
+import { backShieldPlacement, placeAttackShield, placePeerAttackShield } from '../backShield.js';
 import { registerLookSheets, lookPaletteOn, lookHas, preloadLookSheets, whenLookKnown } from '../lookPalette.js';   /* v2.3.3757: the stand-ins from the numbers */
 import { litDeskTagKit, litDeskTagGear, litDeskTagSkill } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit; v2.3.6975: + the armour */
 import { gearStripFrames, gearLookDecided } from '../gearLookFrame.js';   /* v2.3.4998: the combat poses' armour from the numbers */
@@ -5427,27 +5429,7 @@ export class EffectsRenderer {
           this._staffFx.ring(ring, now, 1);
           continue;
         }
-        /* v2.3.2824: a `settle` ring sweeps in to EXACTLY maxR over the first
-           `settle` of its life and holds there while it fades -- the
-           whirlwind's edge, which must land on the radius that was tested
-           rather than grow past it. */
-        const radius = typeof ring.settle === 'number'
-          ? (ring.maxR || 15) * (0.55 + 0.45 * Math.min(1, age / ring.settle))
-          : (ring.maxR || 15) * (0.5 + age);
-        /* v2.3.1735: an optional ARC, for rings that belong to a DIRECTIONAL
-           ability (Shield Bash).  A full circle around a shove the worker
-           only rolls against the nearest target in front of you draws a lie
-           about the hitbox — the same "never draw a lie about the radius"
-           rule the element nova follows for its size.  Absent ang/span this
-           is byte-for-byte the old full ring, so every existing caller
-           (impact pops, the nova) is untouched. */
-        if (typeof ring.ang === 'number' && typeof ring.span === 'number') {
-          const half = ring.span / 2;
-          gfx.arc(ring.x, ring.y, radius, ring.ang - half, ring.ang + half);
-        } else {
-          gfx.circle(ring.x, ring.y, radius);
-        }
-        gfx.stroke({ color: cssToHex(ring.color || '#ffffff'), width: (1 - age) * (ring.width || 3), alpha: (1 - age) * (typeof ring.settle === 'number' ? 0.9 : 0.6) });
+        drawWorldImpact(gfx, ring, age, S, cssToHex);
       }
     }
 
@@ -8523,7 +8505,7 @@ export class EffectsRenderer {
              the RANGE stat gives this swing (monsterCombat's _mRm). */
           const _mRm = meleeRangeMult(S.rpg);   /* v2.3.2790: x depth, as monsterCombat's _mRm is */
           if (meleeSwinging) {
-            const p = Math.max(0, Math.min(1, (now - (S.swingTimer || now)) / SWORD_SWING_MS));
+            const p = Math.max(0, Math.min(1, swingElapsed(S, now - (S.swingTimer || now), SWORD_SWING_MS) / SWORD_SWING_MS));
             const a = 0.07 * Math.sin(p * Math.PI);   // swell-in then fade-out -- very subtle (owner: almost unnoticeable)
             const grow = 1 + 0.08 * p;                // slight outward drift
             if (a > 0.004) {
@@ -14789,7 +14771,9 @@ export class EffectsRenderer {
          the mk() call order, which is the addChild order, which is the z-order,
          so this line alone puts a peer's shirt in front of their greaves the way
          the owner asked for the local character. */
-      set = { jogLegs: mk(), jogLegsGear: mk(), body: mk(), legs: mk(), shirt: mk(), chest: mk(), weapon: mk(), traits: { capeBack: mk(), hair: mk(), beard: mk(), capeHood: mk(), capeHoodMask: mk(), species: mk(), eyestyle: mk(), eyewear: mk(), hat: mk(), hairMask: mk() } };   /* v2.3.2361: + eyewear; v2.3.2643: + eyestyle; v2.3.2682: + species */ /* v2.3.1776: + the clip mask; v2.3.2190: + the cape's two halves and its hood clip */
+      set = { shieldLo: mk(), jogLegs: mk(), jogLegsGear: mk(), body: mk(), legs: mk(), shirt: mk(), chest: mk(), weapon: mk(), traits: { capeBack: mk(), hair: mk(), beard: mk(), capeHood: mk(), capeHoodMask: mk(), species: mk(), eyestyle: mk(), eyewear: mk(), hat: mk(), hairMask: mk() }, shieldHi: mk() };
+      set.shieldLo.anchor.set(0.5, 0.5);
+      set.shieldHi.anchor.set(0.5, 0.5);
       this._remoteSwordSprites.set(id, set);
     }
     return set;
@@ -14978,6 +14962,8 @@ export class EffectsRenderer {
       sp.x = (o.renderX != null) ? o.renderX : o.x;
       sp.y = _baseFootY + _torsoDY;
       sp.visible = true;
+      placePeerAttackShield(set, o, (Math.round(ang / (Math.PI / 4)) % 8 + 8) % 8,
+        _baseFootY, _pstOk ? _pst.bodyH : _legS * 188);
       /* overlay helper: same transform as the body sprite. */
       const place = (spr, tex) => {
         if (!spr) return;
@@ -15045,6 +15031,7 @@ export class EffectsRenderer {
     /* Hide non-swinging sets; destroy sets for players who left (no leak). */
     for (const [id, set] of this._remoteSwordSprites) {
       if (active.has(id)) continue;
+      set.shieldLo.visible = set.shieldHi.visible = false;
       set.body.visible = set.shirt.visible = set.chest.visible = set.legs.visible = set.weapon.visible = false;
       set.jogLegs.visible = set.jogLegsGear.visible = false;
       hideSkillTraits(set.traits);
@@ -15052,7 +15039,7 @@ export class EffectsRenderer {
         /* v2.3.3459: EVERY trait, the cape's halves and both hair silhouettes
            too (each a hidden sprite left in the layer per peer who swung and
            left; a silhouette's stencil box goes with it, hairClip.js) */
-        for (const s of [set.jogLegs, set.jogLegsGear, set.body, set.shirt, set.legs, set.chest, set.weapon, ...Object.values(set.traits)]) {   /* v2.3.2361; v2.3.2643: + eyestyle; v2.3.2682: + species */
+        for (const s of [set.shieldLo, set.shieldHi, set.jogLegs, set.jogLegsGear, set.body, set.shirt, set.legs, set.chest, set.weapon, ...Object.values(set.traits)]) {
           try { s.destroy(); } catch (e) {}
         }
         this._remoteSwordSprites.delete(id);
@@ -15266,6 +15253,7 @@ export class EffectsRenderer {
         });
       } else { set.jogLegs.visible = false; set.jogLegsGear.visible = false; }
       if (_blk) this._placePeerBlockHands(S, id, o, set, _blk, dir8, fmap, cfg, sp, sgnX, sY, _pstOk ? _pst.bodyH : null);
+      else placePeerAttackShield(set, o, SECTORS8.indexOf(dir8), sp.y, sY * 188);
       active.add(id);
     }
     for (const [id, set] of this._remoteBowSprites) {
@@ -15419,21 +15407,10 @@ export class EffectsRenderer {
     if (!S || !S.player || !S.rpg || !S.rpg.shield) return false;
     if (S._shieldUp || S._bashPose) return false;   /* held beats slung */
     const idx = SECTORS8.indexOf(S._renderFacing || 'south');
-    const place = backShieldPlacement(idx, false, 0);
+    const place = backShieldPlacement(idx, false, 0, S.rpg.shield);
     if (!place) return false;
     const shown = place.behind ? lo : hi;
-    /* Size with the stand-in.  The stand-in is planted and scaled to match the
-       walking body (S._swordBodyH is published from it), so carrying that same
-       ratio across keeps the shield the same size whether you are standing
-       still or mid-swing — a shield that changed size on attack would read as
-       a different object. */
-    const scale = bodyH ? (bodyH / STANDIN_REF_BODY_H) : 1;
-    applyBackShield(shown, place, BACK_SHIELD_PX * scale);
-    /* The stand-in sprites are feet-anchored in world space; the walking
-       shield's offsets are measured from the body's CENTRE, so come back up
-       from the feet by half the figure. */
-    shown.x = S.player.x + place.dx * scale;
-    shown.y = (footY != null ? footY : S.player.y) - (bodyH || 0) * 0.5 + place.dy * scale;
+    placeAttackShield(shown, place, S.player.x, footY != null ? footY : S.player.y, bodyH);
     /* ═══ v2.3.1807: IN FRONT MEANS IN FRONT OF HIS HEAD TOO ═══
        Owner: "the character swinging north northeast and northwest has his
        beard, hat, and maybe other items that are still layering in front of
@@ -15510,7 +15487,10 @@ export class EffectsRenderer {
     if (!S || !S._swordSwinging || !S.player || !this.swordSprite) return;
     if (this._selfCorpse) return;   /* v2.3.2281: no swing on a corpse */
     const _cutDir = swordCutDir(S);
-    this._weaponMatter.localSwing(S, now - (S.swingTimer || now), SWORD_SWING_MS, _cutDir);
+    /* v2.3.6224: the blade, its elemental trail and both character styles share a
+       contact pose. The swing still ends on the original game clock. */
+    const elapsed = swingElapsed(S, now - (S.swingTimer || now), SWORD_SWING_MS);
+    this._weaponMatter.localSwing(S, elapsed, SWORD_SWING_MS, _cutDir);
     /* v2.3.1396: painted crescent over the special swing — placed before
        the facing gate below, so the slash shows on EVERY aim direction
        (the stand-in body only exists for its authored facings, but the
@@ -15518,7 +15498,7 @@ export class EffectsRenderer {
     if (S._specialAttack && SWORD_SLASH.frames.length) {
       const aimA = (S._aimAngle != null) ? S._aimAngle
         : (S._facingAngle != null) ? S._facingAngle : 0;
-      const p = Math.max(0, Math.min(1, (now - (S.swingTimer || now)) / SWORD_SWING_MS));
+      const p = Math.max(0, Math.min(1, elapsed / SWORD_SWING_MS));
       const spx = this.slashSprite;
       const frame = SWORD_SLASH.frames[Math.min(3, Math.floor(p * 4))];
       if (spx.texture !== frame) spx.texture = frame;
@@ -15532,7 +15512,7 @@ export class EffectsRenderer {
       spx.alpha = 0.95;
       spx.visible = true;
     }
-    if (this._newSwing) return drawNewBroSwing(this, S, (now - (S.swingTimer || now)) / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
+    if (this._newSwing) return drawNewBroSwing(this, S, elapsed / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
     /* entityRenderer published the active facing; resolve it to a sheet + mirror. */
     let fmap = this._swordFacing[S._swordSwingDir];
     if (!fmap) return;
@@ -15565,7 +15545,6 @@ export class EffectsRenderer {
     const frames = cfg && ((_swBody && _swBody.length) ? _swBody : this._swordFrames[fmap[0]]);
     if (!cfg || !frames || !frames.length) return;
     const n = frames.length;
-    const elapsed = now - (S.swingTimer || now);
     const _fi0 = Math.max(0, Math.min(n - 1, Math.floor((elapsed / SWORD_SWING_MS) * n)));
     const fi = _cutBack ? n - 1 - _fi0 : _fi0;   /* v2.3.4800: a backhand from the side, the frames run back */
     if (typeof window !== 'undefined' && window.__btSwordCutLog) window.__btSwordCutLog.push({ dir: _cutDir, back: _cutBack, sheet: fmap[0], mirror: !!fmap[1], fi, at: S.swingTimer });   /* QA (mp-swordfeel): only when a test asked */

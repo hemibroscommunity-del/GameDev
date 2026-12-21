@@ -6,15 +6,15 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **189**
+- caps in `CAP_GATES`: **191**
 - whose old page way settles value (they go first, as 4.2's): **12**
 - unclear whether they settle value (`?`, never guessed): **6**
-- with no row in the switch table (no `on` day, no end): **62**
-- that count (a number or a list: they stay): **12**
-- **whose old page way is still there (old way `yes`): 174** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- with no row in the switch table (no `on` day, no end): **63**
+- that count (a number or a list: they stay): **13**
+- **whose old page way is still there (old way `yes`): 175** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
-- reads on the page, all caps: **390**
-- births git could not find: **0**
+- reads on the page, all caps: **411**
+- births git could not find: **2**
 
 ## The caps
 
@@ -25,11 +25,11 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `amuletForge` | value | false: the page rolls and mints its own gold nugget drops on kills | -- | 1192 (aa9df044e) | 4 | game/monsterCombat.js, ui/menus3/Menus3Gems.jsx, ui/panels/buildings/EnchantPanel.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `dungeon` | value | false: the page spawns the dungeon locally and pays its own gold and XP | -- | 1127 (25534ed42) | 1 | ui/panels/DungeonCreatorPanel.jsx | yes |
 | `gems` | value | false: the page rolls its own raw gem drops and gem cuts | -- | 1198 (5fbec53ee) | 3 | game/monsterCombat.js, networking/wsClient.js, ui/panels/buildings/GemcutPanel.jsx | yes |
-| `petLoot` | value | false: the pet self-credits ground loot coins and weapons into local state | -- | 1200 (6458cf5c1) | 3 | ui/BroTown.jsx ×3 | yes |
+| `petLoot` | value | false: the pet self-credits ground loot coins and weapons into local state | -- | 1200 (6458cf5c1) | 4 | ui/BroTown.jsx ×3, ui/mobile/dash/PetsPage.jsx | yes |
 | `prog3` | value | was ?, read as value by the planning session: the old recalc sets level and pools on the page | -- | 1659 (5a6072bd8) | 3 | networking/wsClient.js, state/data.js, ui/panels/InfoPanel.jsx | yes |
 | `questTrack` | value | was ?, read as value by the planning session: the page counts quest kills and claims them at join | -- | 1120 (8086ee332) | 3 | game/monsterCombat.js ×2, game/projectiles.js | yes |
 | `weaponDrops` | value | false: the page rolls and mints its own weapon drops | -- | 1141 (2df5babf9) | 2 | game/monsterCombat.js, game/projectiles.js | yes |
-| `farm` | value | false: legacy farm panel harvests crops into the bag and grants farming XP | `farm` | 3127 (66b46e064) | 4 | game/farmWalk.js, rendering/farmWorld.js, ui/panels/buildings/FarmPanel.jsx ×2 | yes |
+| `farm` | value | false: legacy farm panel harvests crops into the bag and grants farming XP | `farm` | 3127 (66b46e064) | 7 | game/farmWalk.js, rendering/farmWorld.js, ui/BroTown.jsx, ui/mobile/farmBus.js, ui/panels/FurniturePanel.jsx, ui/panels/buildings/FarmPanel.jsx ×2 | yes |
 | `meals` | value | was ?, read as value by the planning session: the old instant cook heals R.hp on the page | `meals` | 3130 (60a2a342b) | 4 | game/menus3Counter.js, ui/BroTown.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/CookPanel.jsx | yes |
 | `rest` | value | false: the bed restores HP, stamina, mana and Well Rested on the page | `rest` | 3539 (09f1c23f3) | 2 | data/townBoard.js, game/rest.js | yes |
 | `shieldgem` | value | false: the page takes the gem, sets the shield gem, adds XP | `shieldgem` | 3187 (096a82379) | 2 | game/shieldGem.js, networking/wsClient.js | yes |
@@ -46,6 +46,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `areaChat` | no | false: says area chat needs an update, sends nothing | -- | 2130 (67d1f6abc) | 3 | game/chat.js, game/chatChannel.js, game/menus3Chat.js | yes |
 | `arena` | no | page-side arena payout and fee debit already deleted; no false-branch reads remain | -- | 1126 (bed98f682) | 0 | -- | no |
 | `arenaapfirst` | no | false: the arena window omits the first-win-only wording | -- | 3488 (ff387e5f2) | 1 | ui/panels/buildings/PartyPanel.jsx | yes |
+| `armorforgefull` | no | false: keeps the six original recipes and their original materials | -- | unknown | 6 | ui/menus3/Menus3Make.jsx ×2, ui/menus3/Menus3Wood.jsx, ui/panels/buildings/SmithyPanel.jsx ×2, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `bagWeapons` | no | counts: the weapon bag's size | -- | 4224 (a8ffe30f1) | 2 | networking/wsClient.js, state/data.js | count |
 | `beastmaster` | no | false: Beastmaster Bro and his quests are not shown | -- | 3120 (d74ef9fa0) | 4 | data/gameDisplay.js, data/townBoard.js, data/wheelBuildingDoors.js, game/trapping.js | yes |
 | `blockScale` | no | false: predicts the old fifths mana cost and draws five blocks | -- | 2289 (f8093281a) | 2 | networking/wsClient.js, state/data.js | yes |
@@ -64,7 +65,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `gamble` | no | false: says the table is closed; the local roll is gone | -- | 1124 (20664539e) | 1 | ui/panels/buildings/GamblePanel.jsx | yes |
 | `gearq` | no | false: damage and armour readouts use the old formulas (display) | -- | 2664 (82402a8a8) | 2 | networking/wsClient.js, state/data.js | yes |
 | `gearRef` | no | false: sends the whole armour object instead of its id | -- | 2532 (32cebaa3d) | 1 | ui/mobile/dash/equipActions.js | yes |
-| `gemExtract` | no | false: hides the gem extract rows and Upgrade tab, nothing sent | -- | 1209 (66f166ad6) | 6 | game/weaponGem.js, ui/menus3/Menus3Gems.jsx, ui/menus3/Menus3Make.jsx, ui/panels/buildings/EnchantPanel.jsx, ui/panels/buildings/SmithyPanel.jsx ×2 | yes |
+| `gemExtract` | no | false: hides the gem extract rows and Upgrade tab, nothing sent | -- | 1209 (66f166ad6) | 7 | game/weaponGem.js, ui/menus3/Menus3Gems.jsx, ui/menus3/Menus3Make.jsx, ui/mobile/dash/ShardWeaponPicker.jsx, ui/panels/buildings/EnchantPanel.jsx, ui/panels/buildings/SmithyPanel.jsx ×2 | yes |
 | `guilds` | no | false: says Not open yet, the old local mint is gone | -- | 1128 (201a9b8d6) | 2 | game/menus3Skills.js, ui/panels/GuildPanel.jsx | yes |
 | `harden` | no | false: hides the Upgrade tab and hardening rows | -- | 1131 (0710db9c6) | 4 | ui/menus3/Menus3Make.jsx, ui/panels/buildings/SmithyPanel.jsx ×2, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `hpEndGrids` | no | false: grid spending is shown disabled online | -- | 1154 (191b3d542) | 2 | state/data.js, ui/mobile/dash/T2Panel.jsx | yes |
@@ -116,7 +117,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `dailyquests` | no | false: hides the daily quests window and its sends | `dailyquests` | 3140 (c4bd08e93) | 1 | game/dailyRewards.js | yes |
 | `dailyspin` | no | false: hides the free spin and sends nothing | `dailyspin` | 3140 (c4bd08e93) | 1 | game/dailyRewards.js | yes |
 | `dice` | no | false: /roll is sent as a plain chat line | `dice` | 3393 (981984493) | 1 | game/chat.js | yes |
-| `elemup` | no | false: the page guesses its own UP popup (display only) | `elemup` | 3518 (6866149bc) | 6 | data/weaponGems.js, game/monsterCombat.js, networking/gameEvents.js, ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
+| `elemup` | no | false: the page guesses its own UP popup (display only) | `elemup` | 3518 (6866149bc) | 8 | data/weaponGems.js, game/monsterCombat.js, networking/gameEvents.js, ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/ShardWeaponPicker.jsx, ui/mobile/sheet/statSim.js, ui/panels/buildings/EnchantPanel.jsx | yes |
 | `emotemoves` | no | false: hides the Moves tab | `emotemoves` | 3392 (8d52aa828) | 1 | game/interactions.js | yes |
 | `emotes` | no | only an explicit false hides the emote picker | `emotes` | 3391 (40e542d87) | 1 | game/emotes.js | yes |
 | `farmorders` | no | false: hides the Orders tab and sends no farm_order | `farmorders` | 3134 (caf15834f) | 2 | ui/menus3/Menus3Quests.jsx, ui/panels/buildings/FeedSeedPanel.jsx | yes |
@@ -126,6 +127,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `fishweigh` | no | false: hides Inspect and the biggest-fish board | `fishweigh` | 3948 (9f18ad606) | 1 | game/fishWeigh.js | yes |
 | `forgeladder` | no | false: shows the old forge list and level requirements | `forgeladder` | 3524 (fcbfee79a) | 6 | ui/menus3/Menus3Make.jsx ×2, ui/menus3/Menus3Wood.jsx, ui/panels/buildings/SmithyPanel.jsx ×2, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `freeSwing` | no | false: the sword keeps its normal swing interval | `freeswing` | 4520 (8812ce2bd) | 3 | game/manualCombat.js ×2, networking/wsClient.js | yes |
+| `furnish` | no | counts: farmhouse designs in farm_state.house (v2.3.7471) | `furnish` | unknown | 4 | ui/BroTown.jsx, ui/mobile/farmBus.js, ui/panels/FurniturePanel.jsx, ui/panels/buildings/FeedSeedPanel.jsx | count |
 | `gatherhits` | no | false: the wind-up is a local timer, the server still pays | `gatherhits` | 2956 (ecfd69ce3) | 2 | game/lifeSkillRewards.js, ui/mobile/sheet/SkillHow.jsx | yes |
 | `gatherreq` | no | false: no level refusal or level label drawn over nodes | `gatherreq` | 3038 (f67230101) | 1 | data/lifeSkills.js | yes |
 | `gearlevel` | no | false: labels and gates gear by Defense points and Magic | `gearlevel` | 3544 (d562b5f84) | 2 | networking/wsClient.js, state/data.js | yes |
@@ -142,7 +144,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 5 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx ×2 | yes |
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
-| `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 2 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx | yes |
+| `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 3 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/ShardWeaponPicker.jsx | yes |
 | `monstermoves` | no | false: draws no monster move warnings | `monstermoves` | 3946 (9bacd319d) | 2 | game/monsterMoves.js, networking/monsterMoveEvents.js | yes |
 | `movediet` | no | false: sends every move at the full rate | `movediet` | 3204 (7ba271a16) | 1 | networking/wsClient.js | yes |
 | `movepath` | no | false: sends ordinary moves without the path mark | `movepath` | 3726 (a9217317c) | 3 | networking/wsClient.js ×2, ui/panels/DevPanel.jsx | yes |
@@ -163,7 +165,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `partykeep` | no | false: shows the small in-memory party layout | `partykeep` | 3276 (165ea60b3) | 3 | game/alliance.js ×2, ui/panels/buildings/WheelHallPanel.jsx | yes |
 | `pathall` | no | false: the message diet only for ?diet=1 phones | `pathall` | 3726 (100e46dc9) | 3 | networking/wsClient.js ×2, ui/panels/DevPanel.jsx | yes |
 | `petbook` | no | false: opens the old Pet House, which only picks the active pet | `petbook` | 3120 (d74ef9fa0) | 7 | game/broHub.js, game/broV17.js, game/desktopControls.js, game/petBook.js, ui/BroTown.jsx ×3 | yes |
-| `petfetch` | no | false: the pet does not run to far loot piles | `petfetch` | 3806 (861161a53) | 2 | ui/BroTown.jsx ×2 | yes |
+| `petfetch` | no | false: the pet does not run to far loot piles | `petfetch` | 3806 (861161a53) | 3 | ui/BroTown.jsx ×2, ui/mobile/dash/PetsPage.jsx | yes |
 | `pethouse` | no | false: hides the More room button, nothing sent | `pethouse` | 3120 (d74ef9fa0) | 1 | game/petBook.js | yes |
 | `petlevels` | no | false: hides pet XP bars; nothing predicted | `petlevels` | 3120 (d74ef9fa0) | 1 | game/trapping.js | yes |
 | `petshow` | no | false: other players' pets are not drawn | `petshow` | 3120 (d74ef9fa0) | 1 | rendering/systems/entityRenderer.js | yes |
@@ -186,7 +188,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `risechest` | no | false: the chest just says Empty for now | `risechest` | 4438 (fe7a68f00) | 1 | game/climbActions.js | yes |
 | `salvage` | no | false: hides the Salvage tab and essence info | `salvage` | 3141 (eabd425cc) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `season` | no | false: hides the season stars, tiers and claims | `season` | 3400 (2d5d6f341) | 1 | game/dailyRewards.js | yes |
-| `shardcrack` | no | false: old gem cut panel, worker-settled under caps.gems | `shardcrack` | 3516 (51afecca7) | 5 | game/shardCrack.js, ui/mobile/dash/CodexGrid.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/MonsterCodex.jsx, ui/mobile/dash/MonsterShowcase.jsx | yes |
+| `shardcrack` | no | false: old gem cut panel, worker-settled under caps.gems | `shardcrack` | 3516 (51afecca7) | 6 | game/shardCrack.js, ui/mobile/dash/CodexGrid.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/MonsterCodex.jsx, ui/mobile/dash/MonsterShowcase.jsx, ui/mobile/dash/ShardWeaponPicker.jsx | yes |
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
@@ -205,7 +207,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `trade2` | no | false: opens the old one-way gift panel, which only sends requests | `trade2` | 1132 (a51740d85) | 3 | game/nmlAsk.js, ui/mobile/NmlAskCard.jsx, ui/panels/InspectPlayerPanel.jsx | yes |
 | `trapcraft` | no | false: hides the Traps tab | `trapcraft` | 3120 (d74ef9fa0) | 2 | game/trapping.js, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `trapping` | no | false: hides the trap pop-up and marks | `trapping` | 3120 (d74ef9fa0) | 1 | game/trapping.js | yes |
-| `weaponshard` | no | false: hides the direct application of a shard to a weapon | `weaponshard` | 7431 (4441d52c4) | 1 | game/weaponGem.js | yes |
+| `weaponshard` | no | false: hides the direct application of a shard to a weapon | `weaponshard` | 7431 (4441d52c4) | 2 | game/weaponGem.js, ui/mobile/sheet/statSim.js | yes |
 | `wheeldungeons` | no | false: hides dungeon mouths and sends no dungeon start | `wheeldungeons` | 3013 (0a67585ec) | 1 | game/wheelDungeons.js | yes |
 | `wheelmonsters` | no | false: the trial rides the worldview zone instead of wheel | `wheelmonsters` | 2990 (fa4f31993) | 1 | game/worldTrial.js | yes |
 | `wheelnodes` | no | false: skips the node resync request | `wheelnodes` | 3012 (6a4b796cf) | 1 | networking/nodeSync.js | yes |

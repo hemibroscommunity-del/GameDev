@@ -56,6 +56,12 @@ export function housingBoxes(layout, rise, x0, tops) {
   if (!layout || !layout.shell || !(layout.shell.w > 0)) return [];
   const T = tops || HOUSING_TOP_REF;   /* v2.3.6941: the plate's tops (HOUSING_TOP_REF_ART2 under the owner's new art) */
   const sh = layout.shell, k = sh.h / REF_H, x = typeof x0 === 'number' ? x0 : 0;
+  if (layout.tray) {
+    const lip = layout.tray.ledge;
+    const keep = [{ n: 'rail', l: x, r: x + sh.w, lo: 0, hi: sh.h }];
+    if (lip) keep.push({ n: 'right', l: x + lip.left, r: x + sh.w, lo: sh.h, hi: sh.h + lip.rise });
+    return keep;
+  }
   const up = (ref) => (REF_H - ref) * k;
   const tier = rise > 0 ? rise : 0;
   return [

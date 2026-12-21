@@ -45,6 +45,7 @@
  * QA: window.__btBowFeel() (below). */
 import { BOW_FEEL, bowState, bowStep, bowView, bowWire, bowWalkMult, bowPoseFrame } from './bowDraw.js';
 import { feelSwitch, feelStrength, pushFeelFx } from './weaponFeel.js';
+import { contactPunch } from './contactPunch.js';
 import { MANUAL, manualFreeSwing, mcSetBowHook, mcAskShot, mcFireChance } from './manualCombat.js';
 import { BT_AUDIO } from '@/data/index.js';
 
@@ -254,7 +255,7 @@ export function bowFeelLoosed(S, ang) {
     if (L.perfect) pushFeelFx(S, { kind: 'pulse', at: now, x: gp.x, y: gp.y, k: 0.6, color: 0xffe9a8 });
     /* the recoil: the camera nudged back against the shot, a full draw's only */
     const back = k.tier === 'perfect' ? 3 : k.tier === 'full' ? 2 : 0;
-    if (back > 0) S._camPunch = { dx: -Math.cos(ang) * back, dy: -Math.sin(ang) * back, ts: now };
+    contactPunch(S, ang + Math.PI, back, 80, now, true);
   }
   f.looses++;
   f.last = { at: now, ts: a && a._shotTs, dr, r: +L.r.toFixed(3), counted: L.counted, perfect: !!L.perfect, tier: k.tier, ang };
@@ -265,16 +266,17 @@ export function bowFeelSw(a) {
   return (a && a._bfDr != null && !a.isSpecial && typeof a._shotTs === 'number') ? a._shotTs : undefined;
 }
 
-/** A drawn arrow lands on monster `m` (projectiles.js, the claim's moment):
+/** A drawn arrow lands on monster `m` (projectiles.js, the arrow's landing):
  *  its spark, and its sound sized by the draw (the worker's `pw` / `pf` on
  *  the hit then size its number, as a sword's). */
-export function bowFeelContact(S, a, m) {
+export function bowFeelContact(S, a, m, point) {
   if (!S || !a || a._bfShare == null || !m) return;
   const f = S._bf;
   if (!f) return;
   const k = feelStrength(a._bfShare, a._bfPerfect);
   const mx = typeof m.renderX === 'number' ? m.renderX : m.x, my = typeof m.renderY === 'number' ? m.renderY : m.y;
-  pushFeelFx(S, { kind: 'burst', at: Date.now(), x: mx, y: my - 22, ang: typeof a.ang === 'number' ? a.ang : 0, k: k.spark, tier: k.tier, color: k.tier === 'perfect' ? 0xffe9a8 : 0xffffff });
+  const x = point?.hitX ?? mx, y = point?.hitY ?? (my - 22);
+  pushFeelFx(S, { kind: 'burst', at: Date.now(), x, y, ang: typeof a.ang === 'number' ? a.ang : 0, k: k.spark, tier: k.tier, color: k.tier === 'perfect' ? 0xffe9a8 : 0xffffff });
   if (!a._bfHit) {
     a._bfHit = true;
     f.contacts++;

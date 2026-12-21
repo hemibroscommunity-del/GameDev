@@ -18,7 +18,8 @@ own picture:
 
 | Look | An ordinary kill (the gentler collapse) | A big finishing blow (the explosion) |
 |---|---|---|
-| Slime (and every look on its sheets: the Storm Slime and the other stage slimes, the moss slime, blue slime and mire wisp) | **v2.3.4147:** it squashes flat where it sat, in its own pixels and colour, spreads a little and fades: about half a second, no pieces, no debris (see "A slime splats" below) | the same splat: a slime never comes apart |
+| Blue slime | [One swell and one blast](slime-blast.md) when the server detonates it | Same burst |
+| Other slime-sheet looks (Storm Slime, stage slimes, moss slime and mire wisp) | Goo eruption without landed debris. The optional squash is described below. | Same effect |
 | Snowman | his hat and head pop off and the head **rolls**, his coal eyes pop out and bounce, his twig arms drop off, his body sags into a heap of snow, the drift he stands in stays | hat, head and eyes thrown high, the twig arms fly, the body bursts and tumbles away in a burst of snow |
 | Fire goblin | he lets his torch fall, crumples where he stands, his yellow eyes pop, and the flame of his hair gutters out | the torch flung in embers, the flame leaps off his head guttering, he topples over the way he was hit, in smoke |
 | Skeleton | its bones come down in a heap: the skull pops and rolls, arms, ribs, pelvis and legs clatter down where it stood | every bone goes its own way in a spray of bone chips |
@@ -105,7 +106,11 @@ the zone round it (`cut`), so that zone becomes a masked piece with holes; where
 the face is not shown (`faces`), the eye is not a zone and its pixels stay
 with the head.
 
-## A slime splats, never in chunks (v2.3.4147)
+## Optional slime splat (v2.3.4147 history)
+
+The squash became optional in v2.3.4197. From v2.3.7463 the blue slime
+handles its own burst before either legacy death path. The historical
+checks below describe the earlier squash experiment.
 
 The owner (2026-11-03): *"remove the chunks form the electric slime death (and
 any other chunks like that from slime deaths - doesn't match the art

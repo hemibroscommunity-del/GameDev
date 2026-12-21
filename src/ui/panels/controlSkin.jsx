@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePadButtons } from './padTier.js';
 import { metalIconPath, weaponMaterial } from '../../rendering/traits/materialTints.js';
 import { pageAddress, sw } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T); v2.3.6646: sw, `?padgold` */
 import { TALK_PILL_DATA } from '../../data/talkPill.js';   /* v2.3.6552: TALK_PILL_URL, below */
@@ -193,6 +194,9 @@ function PadSkin(props) {
   var acc = padAccent(name, sw('padgold'));   /* v2.3.6646 (card PAD part 11): Attack's and Special's ready glow the steel's cold light; `?padgold=1` the gold */
   var c = face / 2, r = face * 0.37 / 2, circ = 2 * Math.PI * r;
   var art2 = padArtOn() ? padArtSet(true) : null;   /* v2.3.6941: the owner's art of 2026-12-02 */
+  /* Attack can fade out without unmounting. Its well follows its own
+     visibility, so the world never acquires a hole in the empty spot. */
+  const seat = attack && art2 ? Math.round(face * art2.well.k) : 0;
   var pics = attack ? [['on', 'attack-sword'], ['off', 'attack-off'], ['bow', 'attack-bow'], ['staff', 'attack-staff'], ['socket', 'socket']] : [['on', f.pic]];
   return React.createElement('span', {
     className: 'bt-skin bt-pad', 'data-pad': name, 'data-state': props.state || 'normal', 'data-art': art2 ? '2' : undefined,
@@ -202,6 +206,10 @@ function PadSkin(props) {
     /* v2.3.6641 (part 4): `dy`, the art drawn that much lower in a box risen off it, or a rounding's tenth higher (padSkin.js padSpot): the box's inset moved, no layer */
     style: props.dy ? { '--pad-face': face + 'px', '--pad-acc': acc, top: props.dy + 'px', bottom: -props.dy + 'px' } : { '--pad-face': face + 'px', '--pad-acc': acc },
   },
+  seat ? React.createElement('img', {
+    src: padArtUrl('well'), alt: '', draggable: false, width: seat, height: seat, 'data-well-pic': 'attack',
+    style: { position: 'absolute', left: '50%', top: '50%', margin: -seat / 2, pointerEvents: 'none' },
+  }) : null,
   React.createElement('span', { className: 'bt-pad-glow' }),
   React.createElement('span', Object.assign({ className: 'bt-pad-face', ref: props.faceRef || undefined }, props.faceProps || null),
     pics.map(function (p) {
@@ -228,6 +236,7 @@ function PadSkin(props) {
 }
 
 export function Skin(props) {
+  usePadButtons(props.pad);
   if (props.pad && props.face > 0) return PadSkin(props);   /* v2.3.6640: in a socket of the controller */
   var size = props.size;
   var tone = props.tone || 'slate';

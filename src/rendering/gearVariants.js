@@ -14,29 +14,23 @@
  * Adding a set is one line.  Adding a metal is one line in MATERIALS.  The
  * cross-product costs nothing.
  */
-import { materialTint, metalIconPath } from './traits/materialTints.js';
+import { MATERIALS, materialTint, metalIconPath } from './traits/materialTints.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
-export const GEAR_VARIANTS = {
-  copperplate: { slot: 'chest', art: 'steelplate', material: 'copper', name: 'Copper Plate' },
-  coppergreaves: { slot: 'legs', art: 'steelgreaves', material: 'copper', name: 'Copper Greaves' },
-  /* v2.3.1924: iron becomes obtainable — monsters drop the two pieces at
-     1-in-500 each (server/src/data.js MONSTER_ARMOR_DROPS).  The metal has
-     had a tint since v2.3.1760 and finished icon art (chest-plate-iron.webp /
-     greaves-iron.webp) the whole time, and no way to get any of it; these two
-     rows are the entire client cost of tier two, which is the "adding a metal
-     is one line" claim at the top of this file being cashed. */
-  ironplate: { slot: 'chest', art: 'steelplate', material: 'iron', name: 'Iron Plate' },
-  irongreaves: { slot: 'legs', art: 'steelgreaves', material: 'iron', name: 'Iron Greaves' },
-  /* v2.3.3092: black steel becomes obtainable -- forged from its bars at the
-     blacksmith (server/src/armorforge.js).  The metal has had its tint since
-     v2.3.3012 and its icons (chest-plate-blacksteel.webp,
-     greaves-blacksteel.webp) since then too; without these rows a black steel
-     piece drew as the bright steel art, and the full-set knight (which needs
-     both pieces in ONE material, entityRenderer _fullsetFrame) never formed. */
-  blacksteelplate: { slot: 'chest', art: 'steelplate', material: 'blacksteel', name: 'Black Steel Plate' },
-  blacksteelgreaves: { slot: 'legs', art: 'steelgreaves', material: 'blacksteel', name: 'Black Steel Greaves' },
-};
+// v2.3.7470. One chest and leg variant for every forge metal. The
+// untinted legacy steel pieces are the two donor sheets, never variants.
+// The forge's tier with key "steel" mints material "blacksteel".
+const ART_DEFAULT = { chest: 'steelplate', legs: 'steelgreaves' };
+const ART_BY_MATERIAL = { chest: Object.create(null), legs: Object.create(null) };
+export const GEAR_VARIANTS = Object.create(null);
+for (const { id: material, name } of Object.values(MATERIALS)) {
+  if (material === 'steel') continue;
+  for (const [slot, piece] of [['chest', 'Plate'], ['legs', 'Greaves']]) {
+    const id = material + piece.toLowerCase();
+    ART_BY_MATERIAL[slot][material] = id;
+    GEAR_VARIANTS[id] = { slot, art: ART_DEFAULT[slot], material, name: name + ' ' + piece };
+  }
+}
 
 /* ═══ v2.3.2303: THE ART SETS THAT ACTUALLY SHIP ═══
  * Every gear loader interpolates a resolved art id straight into
@@ -110,17 +104,12 @@ export function gearTint(item) {
 
    A piece with NO material is deliberately steel: that is every pre-v2.3.1758
    save, and it renders exactly as it always did. */
-const ART_BY_MATERIAL = {
-  chest: { copper: 'copperplate', iron: 'ironplate', blacksteel: 'blacksteelplate' },   /* v2.3.1924: iron; v2.3.3092: black steel */
-  legs: { copper: 'coppergreaves', iron: 'irongreaves', blacksteel: 'blacksteelgreaves' },
-};
-const ART_DEFAULT = { chest: 'steelplate', legs: 'steelgreaves' };
 const ICON_DEFAULT = { chest: '/icons/items/chest-plate.webp', legs: '/icons/items/greaves.webp' };
 
 /** The gear id a worn stat piece should render as. */
 export function gearIdFor(slot, material) {
-  const byMat = ART_BY_MATERIAL[slot];
-  return (byMat && material && byMat[material]) || ART_DEFAULT[slot] || 'none';
+  if (!Object.hasOwn(ART_BY_MATERIAL, slot)) return 'none';
+  return ART_BY_MATERIAL[slot][material] || ART_DEFAULT[slot];
 }
 
 /** The inventory/loadout icon for a slot in a material.  Returns the path
@@ -135,12 +124,10 @@ export function armorIconFor(slot, material) {
 
 /** The icon for a gear id (the cosmetic layer's own id, not a stat piece). */
 export function gearIdIcon(id) {
+  const variant = GEAR_VARIANTS[id];
+  if (variant) return armorIconFor(variant.slot, variant.material);
   for (const slot of ['chest', 'legs']) {
     if (id === ART_DEFAULT[slot]) return assetUrl(ICON_DEFAULT[slot]);
-    const byMat = ART_BY_MATERIAL[slot];
-    for (const mat of Object.keys(byMat || {})) {
-      if (byMat[mat] === id) return assetUrl(metalIconPath(ICON_DEFAULT[slot], mat));
-    }
   }
   return null;
 }

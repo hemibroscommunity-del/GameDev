@@ -133,7 +133,7 @@ export const SYSTEMS = Object.freeze({
     what: 'hitting and being hit: weapons, abilities, the bow, shields, damage, PvP',
     files: [f('src/rendering/tables', 'combat') /* v2.3.5345: its hand-tuned tables (card M) */,
       f('server/src', 'combat|hits|abilities|accuracy|burst|freeswing|fightlock|killroll|threat|telegraph|elemental|oneformula|statcap|arrowblast|swordconvert|shieldwear|shieldgem|weapongem|amulet|pvpbalance|pvpextras|pvplunge|partners|ptsnumbers|blockhit') /* v2.3.6983: every stat's partner (card PTS PR 4); v2.3.6984: the numbers of six points (card PTS PR 5); v2.3.6987: a block priced by the hit (card PTS, part 9) */,
-      f('src/game', 'abilities|accuracy|combatHelpers|manualCombat|targeting|lockPick|projectiles|bowDraw|bowFeel|bowVolley|swordFeel|staffFeel|weaponFeel|deathBlow|dodge|elemHits|elemWindup|killRoll|killXp|pvpSwing|shieldCopies|shieldGem|shieldToggle|guardDoor|shieldWear|arrowEdge|whirlCatch|deskShield|weaponGem|weaponSlots|amuletGem|apChip|peerShots|shotGround|shockSpark|stormSparks|waterAttack|partnerFacts|shortReach'),   /* v2.3.6985: + partnerFacts (the page's meal and pet for the partners, card PTS PR 6); v2.3.6986: + shortReach (caps.shortRanged, card PTS PR 10) */
+      f('src/game', 'abilities|accuracy|combatHelpers|manualCombat|targeting|lockPick|projectiles|bowDraw|bowFeel|bowVolley|swordFeel|staffFeel|weaponFeel|strikeFeedback|deathBlow|dodge|elemHits|elemWindup|killRoll|killXp|pvpSwing|shieldCopies|shieldGem|shieldToggle|guardDoor|shieldWear|arrowEdge|whirlCatch|deskShield|weaponGem|weaponSlots|amuletGem|apChip|peerShots|shotGround|shockSpark|stormSparks|waterAttack|partnerFacts|shortReach'),   /* v2.3.6985: + partnerFacts (the page's meal and pet for the partners, card PTS PR 6); v2.3.6986: + shortReach (caps.shortRanged, card PTS PR 10) */
     ],
     words: ['combat', 'hit', 'ability', 'abilit', 'bow', 'arrow', 'sword', 'staff', 'shield', 'weapon', 'pvp', 'damage', 'whirl', 'dodge', 'elemental', 'accuracy'],
     traps: ['combat'],
@@ -227,7 +227,7 @@ export const SYSTEMS = Object.freeze({
   },
   townsfolk: {
     what: 'the townspeople: their days, walks, talk and reactions',
-    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor|folkWorkPlaces')],
+    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'marketDay|townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor|folkWorkPlaces')],
     words: ['townsfolk', 'npc', 'mayor', 'folk'],
     traps: [],
     doors: [],
@@ -252,7 +252,7 @@ export const SYSTEMS = Object.freeze({
   },
   input: {
     what: 'touch and the controls on a phone',
-    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|swordStick|dragAim|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padHeld|stickShow|blockCue|tutorClear|gatherFace|abilityLook|loopScratch'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.7198: + loopScratch */   /* v2.3.7191: + abilityLook (card PERF PR 12, what the Whirlwind and Shield Bash buttons draw, as a key) */   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */   /* v2.3.6927: + stickShow (card OG part 39, the left stick without its ghost) */
+    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|swordStick|dragAim|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padTray|padHeld|stickShow|blockCue|tutorClear|gatherFace|abilityLook|loopScratch'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.7198: + loopScratch */   /* v2.3.7191: + abilityLook (card PERF PR 12, what the Whirlwind and Shield Bash buttons draw, as a key) */   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */   /* v2.3.6927: + stickShow (card OG part 39, the left stick without its ghost) */
     words: ['touch', 'control', 'tap', 'thumb', 'swallow'],
     traps: ['input'],
     doors: [],
@@ -312,7 +312,7 @@ export const SYSTEMS = Object.freeze({
   },
   render: {
     what: 'drawing the world: the Pixi renderer, the entity and effects renderers, light, fx',
-    files: [f('src/rendering/tables', 'render') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'poseHides|cameraFollow|frameFoot|bladeSoft') /* v2.3.7121: a carried blade's softness (card LIT, PR 20);  v2.3.6208: what a body's pose hides (card EN); v2.3.6660: the camera's follow (card GR); v2.3.6209: a dying body's frame's own ground (card EN) */],
+    files: [f('src/rendering/tables', 'render') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'poseHides|cameraFollow|contactPunch|impactFeel|frameFoot|bladeSoft') /* v2.3.7121: a carried blade's softness (card LIT, PR 20);  v2.3.6208: what a body's pose hides (card EN); v2.3.6660: the camera's follow (card GR); v2.3.6209: a dying body's frame's own ground (card EN) */],
     rest: [re('^src/rendering/')],
     words: ['render', 'draw', 'fx', 'pixi', 'batch', 'light', 'camera'],
     traps: ['render'],

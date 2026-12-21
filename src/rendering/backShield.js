@@ -26,6 +26,7 @@
  * gear layers are added in.
  */
 import { getShieldFrame } from './shieldSprites.js';
+import { STANDIN_REF_BODY_H } from './tables/skills.js';
 
 /** Rendered size in WORLD px.  v2.3.1784 (owner: "Double the size of the
  *  shield though") — 36 -> 72.  Set as an explicit world size rather than a
@@ -102,19 +103,22 @@ const FRONT_FACINGS = new Set([5, 6, 7]);
  * @param {boolean} jogging   apply the running lean
  * @param {number} bobY       the body's current bob, so the shield rises with it
  */
-export function backShieldPlacement(facingIdx, jogging, bobY) {
+export function backShieldPlacement(facingIdx, jogging, bobY, item) {
   if (!(facingIdx >= 0)) return null;
   /* The outward face of a shield on the back points OPPOSITE the way the
      player faces, so the view is chosen from facing + PI. */
-  const frame = getShieldFrame(facingIdx * Math.PI / 4 + Math.PI);
+  const frame = getShieldFrame(facingIdx * Math.PI / 4 + Math.PI, item);
   if (!frame) return null;
   const ang = facingIdx * Math.PI / 4;
+  // On the two profile runs, the runner leans far enough to hide the
+  // narrow edge of a forged shield. Let it ride the slope of his back.
+  const runningSide = frame.metal && jogging && (facingIdx === 0 || facingIdx === 4);
   return {
     frame,
     behind: !FRONT_FACINGS.has(facingIdx),
-    dx: -Math.cos(ang) * BACK_RX,
-    dy: -Math.sin(ang) * BACK_RY - BACK_LIFT + (bobY || 0),
-    rot: jogging ? RUN_LEAN * Math.cos(ang) : 0,
+    dx: -Math.cos(ang) * (runningSide ? 18 : BACK_RX),
+    dy: -Math.sin(ang) * BACK_RY - BACK_LIFT + (bobY || 0) - (runningSide ? 2 : 0),
+    rot: jogging ? (runningSide ? 0.24 : RUN_LEAN) * Math.cos(ang) : 0,
   };
 }
 
@@ -134,4 +138,21 @@ export function applyBackShield(sprite, place, sizePx) {
   sprite.tint = 0xffffff;
   sprite.alpha = 0.95;
   sprite.visible = true;
+}
+
+/** The attack poses are foot-anchored while stand and jog use the torso.
+ *  Scale both the shield and its offset with the actual posed figure. */
+export function placeAttackShield(shown, place, x, footY, bodyH) {
+  const scale = bodyH ? bodyH / STANDIN_REF_BODY_H : 1;
+  applyBackShield(shown, place, BACK_SHIELD_PX * scale);
+  shown.x = x + place.dx * scale;
+  shown.y = footY - (bodyH || 0) * 0.5 + place.dy * scale;
+}
+
+export function placePeerAttackShield(set, peer, facingIdx, footY, bodyH) {
+  set.shieldLo.visible = set.shieldHi.visible = false;
+  if (!peer.rpgData || !peer.rpgData.shield || peer._shieldUp) return;
+  const place = backShieldPlacement(facingIdx, false, 0, peer.rpgData);
+  if (!place) return;
+  placeAttackShield(place.behind ? set.shieldLo : set.shieldHi, place, set.body.x, footY, bodyH);
 }

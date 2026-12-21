@@ -63,6 +63,8 @@ import { isWheelSwimming } from '@/game/wheelSwim.js'; /* v2.3.3003: no fighting
 import { climbRefused } from '@/game/climbActions.js';   /* v2.3.6080: nor on the vines, as the tap (TRAPS §293) */
 import { jumpAirborne } from '@/game/jump.js'; /* v2.3.3017: nor in the air */
 import { tapAttackWaiting, tapAttackDone, tapSwingAim, freeArrowGo } from '@/game/tapJump.js'; /* v2.3.3712: a tap on the right stick asks for one attack; v2.3.6547: + its free arrow in the two buttons (game/freeAttack.js, card CT item 8) */
+import { contactPunch } from './contactPunch.js';
+import { bladeContact, bladeRing, expectStrike } from './strikeFeedback.js';
 import { swordCutDir, swordFeelContact } from '@/game/swordFeel.js';   /* v2.3.4800: the cut's weight at contact */
 import { manualOn, mcFrame, mcFireWaiting, mcFireDone, mcTakeArmed, mcBowInterval, mcFreeSwing, mcHitVol, mcHitPitch } from '@/game/manualCombat.js'; /* v2.3.4395: manual combat (`?manual=1`) -- a bow or a staff shoots once for each flick, never because the stick is held */
 import { staffFeelCycle, staffFireWaiting, staffFireTake, staffShotLife, STAFF_FEEL } from '@/game/staffFeel.js'; /* v2.3.4803: the staff's feel -- a bolt for each lift, carrying its gather */
@@ -2226,7 +2228,6 @@ export function updateMonsterCombat(S, deps) {
                 ? (mDist <= _gsInner || (mDist <= _gsOuter && Math.abs(angleDiff) <= _gsArc / 2 + _bodyHalfAng))
                 : (Math.abs(angleDiff) < _swingArc / 2 + _bodyHalfAng);
               if (_inShape) {
-                var _ELEMENTS$collisionRe2;
                 m._hitThisSwing = true;
                 trackSwingHit(S, m);
                 if (!_swingHitTarget) _swingHitTarget = m;
@@ -2460,18 +2461,25 @@ export function updateMonsterCombat(S, deps) {
                    spark; a full, gleaming cut = a heavy thud, debris,
                    knock-back, a small camera push in the swing's direction".
                    The spark, the sound and the push are swordFeelContact's;
-                   it answers the strength the knock-back, the shake and the
-                   debris below are scaled by (null: the feel is off -- the
-                   look before it, unchanged).  The look only: the worker
-                   rolls the damage and its own shove (freeswing.js). */
-                var _sfk = swordFeelContact(S, m, baseAngle);
+                   the worker rolls the damage and its own shove (freeswing.js). */
                 /* v2.3.2843: ...and it knows it was a BLADE -- a flat sheet
                    flung off the edge of the swing (hitMaterialFx), heavier off
                    a greatsword, bigger on a crit or a special. */
+                const bladeStrike = S._serverMonsters && S.channel ? expectStrike(m, 'melee') : null;
+                var _bladeTurn = swordCutDir(S);
+                var _bladeAngle = _centreDist > 0 ? mAngle : baseAngle;
+                var _bladePoint = bladeContact(_hitX, _mHitY, _hitBaseY - _mHitY, _hitR, _bladeAngle, _centreDist, _maxRange, _bladeTurn);
+                var _sfk = swordFeelContact(S, m, _bladeAngle, _bladePoint);
+                if (!_sfk && _swingHitTarget === m) {
+                  contactPunch(S, _bladeAngle, S._specialAttack ? 6 : 3, S._specialAttack ? 115 : 95);
+                }
                 spawnHitDebris(S, m, baseAngle, {
                   mine: true,   /* v2.3.3985: your blow, written down for its death (deathBlow.js) */
-                  weapon: 'sword', crit: !!isCrit || !!(_sfk && _sfk.tier === 'perfect'), big: !!S._specialAttack,   /* v2.3.4800: a perfect cut throws the crit's bigger sheet */
-                  heavy: (_activeWpn && _activeWpn.type) === 'greatsword', side: swordCutDir(S),
+                  ..._bladePoint, contactAngle: _bladeAngle, light: _sfk?.tier === 'light',
+                  weapon: 'sword', crit: !S._serverMonsters && !!isCrit, big: !!S._specialAttack,
+                  strike: bladeStrike,
+                  perfect: _sfk?.tier === 'perfect',   /* perfect timing still throws a bigger sheet */
+                  heavy: (_activeWpn && _activeWpn.type) === 'greatsword', side: _bladeTurn,
                   elem: hitElement || null,
                 });
 
@@ -2583,7 +2591,6 @@ export function updateMonsterCombat(S, deps) {
                       size: 2 + Math.random() * 3
                     });
                   }
-                  S.screenShake = Math.max(S.screenShake, 5);
                   /* Codex discovery */
                   var isNew = discoverCollision(coll.id);
                   if (isNew) {
@@ -2664,28 +2671,10 @@ export function updateMonsterCombat(S, deps) {
                    that land and lie there for ~5 s (the owner's "stays 5-10s"
                    mark, crisp instead of blurred) -- so both are retired
                    rather than drawn over it. */
-                /* Screen shake */
-                S.screenShake = _sfk ? Math.max(isCrit ? 6 : 0, _sfk.shake) : (isCrit ? 6 : 3);   /* v2.3.4800: sized by the cut's weight */
-                /* Camera punch — directional kick toward the hit */
-                if (isCrit || collisionResult) {
-                  var cpAngle = Math.atan2(m.y - P.y, m.x - P.x);
-                  var cpForce = isCrit ? 12 : 8;
-                  S._camPunch = {
-                    dx: Math.cos(cpAngle) * cpForce,
-                    dy: Math.sin(cpAngle) * cpForce,
-                    ts: Date.now()
-                  };
-                }
                 /* Impact ring flash — expanding ring at point of contact */
                 if (!S._impactRings) S._impactRings = [];
-                S._impactRings.push({
-                  x: m.x,
-                  y: m.y,
-                  ts: Date.now(),
-                  color: isCrit ? '#f5c542' : collisionResult ? ((_ELEMENTS$collisionRe2 = ELEMENTS[collisionResult.triggerElement]) === null || _ELEMENTS$collisionRe2 === void 0 ? void 0 : _ELEMENTS$collisionRe2.color) || '#fff' : '#fff',
-                  maxR: isCrit ? 30 : collisionResult ? 25 : 16,
-                  duration: isCrit ? 250 : 150
-                });
+                S._impactRings.push(bladeRing(_bladePoint, bladeStrike, !S._serverMonsters && isCrit,
+                  collisionResult ? ELEMENTS[collisionResult.triggerElement]?.color || '#fff' : null));
                 /* Damage number — scaled by crit/normal in the renderer. */
                 var _isSpecialDmg = !!S._specialAttack;
                 /* ═══ v2.3.2211: crit: true, AT LAST ═══
@@ -2782,12 +2771,6 @@ export function updateMonsterCombat(S, deps) {
                     BT_AUDIO.deathBoom(m && m.archetype);
                   }
 
-                  /* Screen shake — proportional. Magic kills get no shake;
-                     they read through orb-crash + flash ring already. */
-                  if (_activeWpn.type !== 'staff') {
-                    S.screenShake = Math.round(4 * killScale);
-                    S.screenShake = Math.min(S.screenShake, 4);
-                  }
                   var killAngle = Math.atan2(m.y - P.y, m.x - P.x);
                   var deathParts = [];
                   var _killElem = hitElement || _activeWpn.element1 || null;

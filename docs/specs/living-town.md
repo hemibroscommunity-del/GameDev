@@ -1,5 +1,24 @@
 # The townsfolk walk around and work (v2.3.4058)
 
+## The painted market (v2.3.7465)
+
+The smaller square has its own schedules in `src/game/marketDay.js`.
+Eleven residents can step away from their posts. The fallback pictures
+take those trips only for people with walking art. The same clock, walker
+cap, quest tethers, race priority, tap checks and collision rules apply.
+The booths and their door coordinates stay put.
+
+Nineteen trades have retained tools. Old Man Reel pulls a trout out of a
+stocked tub because the new market stands on dry ground. The smith's
+hammer rebounds off a hot bar on an anvil. The cook tosses food in a pan,
+the woodworker saws and the farmer waters seedlings. Each keeper puts
+down their tools to talk. The display releases props when out of view.
+The page respects reduced motion and the existing `?folkwalk=0` and
+`?folkwork=0` settings. Run `node tools/art/check-market-work.mjs` to
+check the routes, clearances, interaction and visual timing.
+
+## Original town routes
+
 The owner, 2026-11-02: *"Make NPCs walk around and do stuff now since it
 doesn't make much memory anymore."* His list of 2026-10-26, item 22: *"the
 blacksmith hammering, a cook at the fire ... chopping, fishing, farming"*,

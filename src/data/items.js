@@ -51,23 +51,6 @@ export function smeltRecipe(key, oneToOne) {
   return oneToOne ? SMELT_RECIPES[key] : { ...SMELT_RECIPES[key], ...SMELT_FIVE[key] };
 }
 
-/* v2.3.3092: bars into armour at the blacksmith -- the owner's "Yes" to
-   "Should smelted bars make armour?".  MIRROR of server/src/armorforge.js
-   ARMOR_FORGE.RECIPES (mirror-audit pins every field); the worker settles every
-   forge from its own copy, this one only draws the Armour tab's rows.  `mat` is
-   the metal's material id (materialTints.js), `slot` the gear slot.
-   v2.3.3141: four bars a piece (salvage.js gives two back).
-   v2.3.3525: five, as a bow or a staff takes five hardened wood (the owner's
-   "It should mirror the cost of making armor"), the XP with them. */
-export const ARMOR_FORGE_RECIPES = {
-  copper_torso: { bar: 'bar_copper', bars: 5, slot: 'armor', mat: 'copper', tierMult: 1, minLvl: 1, xp: 1000, name: 'Copper Torso' },
-  copper_greaves: { bar: 'bar_copper', bars: 5, slot: 'legsArmor', mat: 'copper', tierMult: 1, minLvl: 1, xp: 1000, name: 'Copper Greaves' },
-  iron_torso: { bar: 'bar_iron', bars: 5, slot: 'armor', mat: 'iron', tierMult: 2, minLvl: 5, xp: 1500, name: 'Iron Torso' },
-  iron_greaves: { bar: 'bar_iron', bars: 5, slot: 'legsArmor', mat: 'iron', tierMult: 2, minLvl: 5, xp: 1500, name: 'Iron Greaves' },
-  blacksteel_torso: { bar: 'bar_black_steel', bars: 5, slot: 'armor', mat: 'blacksteel', tierMult: 3, minLvl: 10, xp: 2000, name: 'Black Steel Torso' },
-  blacksteel_greaves: { bar: 'bar_black_steel', bars: 5, slot: 'legsArmor', mat: 'blacksteel', tierMult: 3, minLvl: 10, xp: 2000, name: 'Black Steel Greaves' },
-};
-
 export const AMULET_TIERS = {
   simple: { minLvl: 1,  label: 'Simple',  bars: 1,  goldCost: 50,   basePower: 1.0, statReq: 0,   desc: 'A thin gold chain' },
   ornate: { minLvl: 15, label: 'Ornate',  bars: 3,  goldCost: 200,  basePower: 1.5, statReq: 30,  desc: 'Decorative filigree' },

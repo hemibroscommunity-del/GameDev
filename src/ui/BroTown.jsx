@@ -518,7 +518,6 @@ const {
   STAT_POINTS_PER_LEVEL, LEVEL_CAP, GEAR_STAT_REQ,
   REFORGE_BONUSES, GEM_CUT_TIERS, COOKING_RECIPES,
   EMOTES, TEXT_EMOTES, MKT_CATEGORIES,
-  PET_EVOLUTION_TIERS, FURNITURE_RECIPES,
   DUNGEON_TERRAIN_PACKS, DUNGEON_MONSTER_PACKS,
   MINIGAME_REWARDS,
   QUEST_CHAINS, QUEST_STATUS, REPUTATION,
@@ -601,6 +600,7 @@ import { isWheelTrialZone, footstepSurface, setWheelArrival } from '@/game/world
 import { wheelDoorAt, enterWheelDungeon, wheelDungeonDoorLine } from '@/game/wheelDungeons.js';   /* v2.3.3016: the Wheel's dungeons, at its landmarks; v2.3.3573: + a party dungeon's line */
 import { wheelObjectsInfo, wheelWaterAt } from '@/game/wheelTrial.js';
 import { PET_FETCH, petFetchStep, petFetchState, petFetchHolds, petPlaceBad } from '@/game/petFetch.js';   /* v2.3.3806: the pet's fetch; v2.3.4388: petPlaceBad */
+import { tutorOver } from '@/ui/tutorSpot.js';   /* v2.3.7471: keep both farmhouse prompts together above the controls */
 import { wheelTownDoorAt, wheelTownDoors } from '@/game/wheelTownDoors.js';
 import { stallTownOn, stallMayorAt, folkSpotAt, folkHasStall } from '@/game/stallTownPage.js';   /* v2.3.7060: the stall town, a preview (card STL); v2.3.7163: who has a stall (card ART) */
 import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   /* v2.3.3899: the town board is on the square's noticeboard */
@@ -7249,7 +7249,7 @@ export var BroTown = function BroTown(_ref0) {
            on his loop, by the clock (game/townsfolkDay.js) */
         var _fwZone = ZONES[S.currentZone];
         townsfolkFrame(S, Date.now(), { on: isWheelTrialZone(S.currentZone) && folkWalkWanted() && lookFolkOn(), chains: QUEST_CHAINS,
-          feetX: P.x, feetY: P.y + playerGroundDy(S.currentZone, P.x, P.y), talking: !!S._uiBusy,
+          feetX: P.x, feetY: P.y + playerGroundDy(S.currentZone, P.x, P.y), talking: !!S._uiBusy, market: isWheelTrialZone(S.currentZone) && stallTownOn() && (lookFolkOn() ? 'live' : 'photos'),
           grid: (S._tiledWalkable && S._tiledWalkable[S.currentZone]) || null, worldW: _fwZone ? _fwZone.w * TILE : 0, worldH: _fwZone ? _fwZone.h * TILE : 0,
           boxes: zoneBlockers(S.currentZone) }); if (_steps) _steps.to(7, 0);
         /* Update NPCs — §19.1 companion follow + quest interaction + wander */
@@ -8094,6 +8094,7 @@ export var BroTown = function BroTown(_ref0) {
                   weapon: (_aw === null || _aw === void 0 ? void 0 : _aw.name) || 'Fists',
                   armor: (_rpg === null || _rpg === void 0 || (_rpg$armor = _rpg.armor) === null || _rpg$armor === void 0 ? void 0 : _rpg$armor.name) || 'Rags',
                   shield: (_rpg === null || _rpg === void 0 || (_rpg$shield = _rpg.shield) === null || _rpg$shield === void 0 ? void 0 : _rpg$shield.name) || null,
+                  shieldBase: (_rpg && _rpg.shield && _rpg.shield.gearBase) || null,
                   amulet: (_rpg === null || _rpg === void 0 || (_rpg$amulet = _rpg.amulet) === null || _rpg$amulet === void 0 ? void 0 : _rpg$amulet.name) || null,
                   power: (_rpg === null || _rpg === void 0 ? void 0 : _rpg.power) || 0,
                   vitality: (_rpg === null || _rpg === void 0 ? void 0 : _rpg.vitality) || 0,
@@ -15156,8 +15157,8 @@ export var BroTown = function BroTown(_ref0) {
   }, "Shut for now")), ((_stateRef$current52 = stateRef.current) === null || _stateRef$current52 === void 0 ? void 0 : _stateRef$current52._nearHouse) && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {
-      bottom: 140,
-      background: 'rgba(89,191,145,.85)'
+      bottom: 'calc(var(--sheet-h, var(--dash-h, 145px)) + ' + tutorOver(240, 14, 96) + 'px)',
+      background: 'rgba(33,77,61,.97)', minHeight: 44
     },
     /* v2.3.3407: onClick, not onTouchStart -- a mouse never fires a
        touchstart, so on a computer this button did nothing (E did, from
@@ -15179,7 +15180,7 @@ export var BroTown = function BroTown(_ref0) {
       fontSize: 11,
       marginRight: 4
     }
-  }, "E"), "\uD83D\uDE34 Sleep (Restore All + Well Rested Buff)"), ((_stateRef$current53 = stateRef.current) === null || _stateRef$current53 === void 0 ? void 0 : _stateRef$current53._nearWorkshop) && !showDungeonCreator && /*#__PURE__*/React.createElement("button", {
+  }, "E"), "\uD83D\uDE34 Sleep · Restore all"), ((_stateRef$current53 = stateRef.current) === null || _stateRef$current53 === void 0 ? void 0 : _stateRef$current53._nearWorkshop) && !showDungeonCreator && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {
       bottom: 140,
@@ -15280,11 +15281,11 @@ export var BroTown = function BroTown(_ref0) {
       fontSize: 11,
       marginRight: 4
     }
-  }, "E"), "\uD83D\uDC3E Pet House"), ((_stateRef$current56 = stateRef.current) === null || _stateRef$current56 === void 0 ? void 0 : _stateRef$current56._nearHouse) && !showFurniture && /*#__PURE__*/React.createElement("button", {
+  }, "E"), "\uD83D\uDC3E Pet House"), ((_stateRef$current56 = stateRef.current) === null || _stateRef$current56 === void 0 ? void 0 : _stateRef$current56._nearHouse) && stateRef.current._serverCaps?.farm && stateRef.current._serverCaps?.furnish >= 1 && !showFurniture && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {
-      bottom: 175,
-      background: 'rgba(139,105,20,.85)'
+      bottom: 'calc(var(--sheet-h, var(--dash-h, 145px)) + ' + (tutorOver(240, 14, 96) + 52) + 'px)',
+      background: 'rgba(91,57,26,.97)', minHeight: 44
     },
     /* v2.3.3407: the click alone -- a touchstart twin opened the workshop on
        the press and the click behind it opened it again (the door sound
@@ -15294,7 +15295,7 @@ export var BroTown = function BroTown(_ref0) {
       setShowFurniture(true);
       BT_AUDIO.enterBuilding();
     }
-  }, "\uD83E\uDE91 Furniture Workshop"), /* v2.3.2245: the mid-screen harvest shell (#bt-node-prompt, the painted brass-on-navy pill that followed the node) is GONE -- the right button reads HARVEST when a resource is in reach and starts the harvest on a tap (bS in the touch effect). */ null, /*#__PURE__*/React.createElement(ExtractionSwipeLayer, {
+  }, "\uD83E\uDE91 Farmhouse · Furniture"), /* v2.3.2245: the mid-screen harvest shell (#bt-node-prompt, the painted brass-on-navy pill that followed the node) is GONE -- the right button reads HARVEST when a resource is in reach and starts the harvest on a tap (bS in the touch effect). */ null, /*#__PURE__*/React.createElement(ExtractionSwipeLayer, {
     stateRef: stateRef,
     onSuccess: _succeedExtraction
   }), /* v2.3.1235: removed a literal "e.preventDefault();" STRING child —

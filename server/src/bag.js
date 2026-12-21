@@ -158,6 +158,7 @@ export const BAG_ROADS = Object.freeze({
   /* ── the farm ── */
   farm_plant:         R('take', 'whole', 'gtZero', 'farm.js _handleFarmAct: seeds', 'burn'),
   farm_feed:          R('take', 'whole', 'gtZero', 'farm.js _handleFarmAct: compost', 'burn'),
+  farm_furnish:       R('take', 'ownWholeFloor', 'gtZero', 'farm.js _farmRoom: chosen timber', 'burn'),
   farm_harvest:       R('give', 'whole', 'none', 'farm.js _handleFarmAct: the crops', 'mint'),
   farm_buy:           R('give', 'whole', 'none', 'farm.js _handleFarmBuy', 'mint'),
   farm_order:         R('take', 'whole', 'gtZero', 'farmorders.js _handleFarmOrder', 'burn'),

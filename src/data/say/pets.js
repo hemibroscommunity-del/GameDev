@@ -80,4 +80,9 @@ export const SAY = Object.freeze({
   'pets.gone': 'This pet is not in your collection now',
   'pets.allAria': 'The journal\'s two stages',
   'pets.ownedAria': 'Your pets',
+  'pets.useWard': 'Use {name}',
+  'pets.localWard': 'Local ward',
+  'pets.localOffer': 'Local ward · {pct}%',
+  'pets.wardBenefit': '−{pct}% {what}',
+  'pets.fetchRoute': 'Fetches up to {n} nearby loot piles per run.',
 });

@@ -50,6 +50,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { keepOnGpuOnly } from '../gpuOnly.js';
 import { swordFeelOn } from '../../game/swordFeel.js';
+import { swingElapsed } from '../../game/impactFeel.js';
 import { staffFeelDraw } from './staffFeelFx.js';   /* v2.3.4803: the staff's drawer (the gathering orb, the push back) */
 import { bowFeelDrawer } from './bowFeelFx.js';   /* v2.3.4802: the bow's drawer -- the string's bend and the aim line */
 
@@ -197,7 +198,8 @@ export class WeaponFeelFx {
     if (e.kind === 'arc') {
       const arc = ev.arc || { dir: 1, width: 1.6, ms: 300 };
       const dur = Math.max(60, arc.ms || 300);
-      const p = t / dur;
+      /* Only the blade in hand can pause. A previous swipe fades freely. */
+      const p = (ev.who === 'self' && e.t0 === S?.swingTimer ? swingElapsed(S, t, dur) : t) / dur;
       if (p > 1.6) return false;
       const P = S && S.player;
       if (!P) return false;

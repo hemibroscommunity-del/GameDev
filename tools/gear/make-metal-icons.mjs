@@ -1,6 +1,7 @@
 /* Generate the per-metal inventory icons (v2.3.1760).
  *
  *   node tools/gear/make-metal-icons.mjs
+ *   node tools/gear/make-metal-icons.mjs --upper  (titanium to Worldbreaker)
  *
  * The WORLD costs nothing per metal — a sprite tint is a multiply inside the
  * batcher (src/rendering/traits/materialTints.js).  Icons are the one place
@@ -18,6 +19,7 @@
  * the same one the game recolours with.
  */
 import { chromium } from 'playwright-core';
+import { MATERIALS } from '../../src/rendering/traits/materialTints.js';
 import { spawnSync } from 'node:child_process';
 import http from 'http';
 import fs from 'fs';
@@ -47,27 +49,11 @@ if (ONLY && SOURCES.length !== ONLY.size) {
   process.exit(2);
 }
 
-async function materials() {
-  /* Read the table without importing the module: it pulls in pixi-adjacent
-     browser globals through its neighbours, and this script runs in node. */
-  const srcPath = path.join(ROOT, 'src/rendering/traits/materialTints.js');
-  const text = fs.readFileSync(srcPath, 'utf8');
-  const out = {};
-  const body = text.slice(text.indexOf('export const MATERIALS'));
-  const re = /(\w+):\s*\{\s*id:\s*'([^']+)'[^}]*rgb:\s*\[([^\]]+)\](?:[^}]*level:\s*([\d.]+))?/g;
-  let m;
-  while ((m = re.exec(body))) {
-    const rgb = m[3].split(',').map((n) => Number(n.trim()));
-    const level = m[4] ? Number(m[4]) : 1;
-    const mx = Math.max(1, ...rgb);
-    const k = (255 / mx) * level;
-    out[m[2]] = rgb.map((c) => Math.min(255, Math.round(c * k)));
-  }
-  return out;
-}
+const upperOnly = process.argv.includes('--upper');
+const legacyMetals = new Set(['steel', 'copper', 'iron', 'blacksteel']);
 
 const PAGE = `<!doctype html><meta charset="utf-8"><body><script>
-window.__tint = (src, tint) => new Promise((res) => {
+window.__tint = (src, tint, trim) => new Promise((res) => {
   const img = new Image();
   img.onerror = () => res(null);
   img.onload = () => {
@@ -78,9 +64,20 @@ window.__tint = (src, tint) => new Promise((res) => {
     const d = c.getImageData(0, 0, cv.width, cv.height); const p = d.data;
     for (let i = 0; i < p.length; i += 4) {
       if (p[i + 3] === 0) continue;
-      p[i] = Math.round(p[i] * tint[0] / 255);
-      p[i + 1] = Math.round(p[i + 1] * tint[1] / 255);
-      p[i + 2] = Math.round(p[i + 2] * tint[2] / 255);
+      // v2.3.7470. The source has a warm grip, piping and belt on a
+      // neutral plate or blade. Blend at the boundary to keep this trim
+      // gold, and let the brightest specular highlights catch white.
+      let keep = 0;
+      if (trim) {
+        const r = p[i], g = p[i + 1], b = p[i + 2];
+        const gold = (r - b - 0.17 * r) / Math.max(12, 0.23 * r);
+        const glint = (Math.min(r, g, b) - 213) / 52;
+        keep = Math.max(0, Math.min(1, Math.max(gold, glint)));
+      }
+      for (let c = 0; c < 3; c++) {
+        const base = p[i + c];
+        p[i + c] = Math.round(base * tint[c] / 255 * (1 - keep) + base * keep);
+      }
     }
     c.putImageData(d, 0, 0);
     res({ w: cv.width, h: cv.height, png: cv.toDataURL('image/png') });
@@ -101,19 +98,21 @@ const srv = http.createServer((req, res) => {
 });
 await new Promise((r) => srv.listen(4271, r));
 
-const MATS = await materials();
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.BT_CHROMIUM || '/opt/pw-browsers/chromium' });
 const page = await browser.newPage();
 await page.goto('http://127.0.0.1:4271/__gen.html');
 
 let wrote = 0, skipped = 0;
 const written = [];   /* v2.3.3526: the PNGs this run wrote, and only they, go to the WebP step */
-for (const [mat, tint] of Object.entries(MATS)) {
+for (const { id: mat, tint: packed } of Object.values(MATERIALS)) {
+  const trim = !legacyMetals.has(mat);
+  if (upperOnly && !trim) continue;
+  const tint = [packed >> 16, (packed >> 8) & 255, packed & 255];
   /* 'steel' is the art as drawn — a white multiply is a no-op, and shipping a
      byte-identical copy under a second name is how two files drift apart. */
   if (tint[0] === 255 && tint[1] === 255 && tint[2] === 255) { skipped++; continue; }
   for (const s of SOURCES) {
-    const got = await page.evaluate(([src, t]) => window.__tint(src, t), ['/' + s.src, tint]);
+    const got = await page.evaluate(([src, t, trim]) => window.__tint(src, t, trim), ['/' + s.src, tint, trim]);
     if (!got) { console.log(`  MISSING SOURCE  ${s.src}`); continue; }
     /* v2.3.2068: still a PNG at this step — canvas.toDataURL('image/webp')
        is LOSSY, and these icons ship lossless.  The convert pass below turns
@@ -134,7 +133,16 @@ srv.close();
    the rule and the files are only allowed to agree.  Doing it HERE rather than
    leaving it to whoever adds the next metal is the whole point of the "add a
    row, run this, done" claim at the top of this file. */
-if (wrote) {
+if (wrote && process.env.BT_CONVERT) {
+  // A machine with ImageMagick can encode lossless icons without Pillow.
+  for (const file of written) {
+    const output = file.replace(/\.png$/, '.webp');
+    const r = spawnSync(process.env.BT_CONVERT, [file, '-define', 'webp:lossless=true', '-define', 'webp:method=6', output],
+      { stdio: 'inherit' });
+    if (r.status !== 0) throw new Error('Could not encode ' + output);
+    fs.unlinkSync(file);
+  }
+} else if (wrote) {
   /* v2.3.3526: ITS OWN FILES.  `--convert` alone converted -- and deleted --
      every .png under public/icons, the app icons (which must stay PNG), the
      badges and the stat icons included: 45 files, the first time the owner's

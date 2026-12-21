@@ -1,3 +1,4 @@
+import { shieldIconFor } from '@/rendering/metalShield.js';
 import { wornShirt } from '@/rendering/traits/shirtStyles.js';
 /* ═══ v2.3.6926: ANOTHER PLAYER'S THREE PANELS, IN THE BAND (card OG part 5; `?dashinspect=0` today's pop-up) ═══
  *
@@ -81,7 +82,7 @@ function peerFigureOpts(o) {
   return Object.assign({}, portraitOptsFromPeer(c), {
     dir: DIR, shirt,
     gear: { chest: worn(eq.chest), legs: worn(eq.legs), shoulders: worn(eq.shoulders) },
-    weapon, shield: !!(rd && typeof rd.shield === 'string' && rd.shield),
+    weapon, shield: rd && typeof rd.shield === 'string' && rd.shield ? { gearBase: rd.shieldBase, name: rd.shield } : null,
     scale: Math.round((typeof window !== 'undefined' && window.devicePixelRatio) || 1),
   });
 }
@@ -93,7 +94,7 @@ function lookKey(o) {
   return [c.skin, c.hair, c.hairColor, c.facialhair, c.headwear, c.hatColor, c.eyewear, c.shirt, c.shirtColor, c.pants, c.shoes,
     c.cape, c.species, c.eyeStyle, c.eyeColor, c.facialHairColor, c.eyewearColor,
     c.shirtArtFront, c.shirtPattern, c.pantsArt, c.pantsPattern, c.tattooArt, c.faceTattooArt, c.armTattooArt,
-    eq.chest, eq.legs, eq.shoulders, eq.shirt, c.wpnType, c.wpnMat, rd.weapon, rd.shield].join('|');
+    eq.chest, eq.legs, eq.shoulders, eq.shirt, c.wpnType, c.wpnMat, rd.weapon, rd.shield, rd.shieldBase].join('|');
 }
 
 /* their bro, full-body, in Gear's crop (CharacterView's window) */
@@ -148,7 +149,7 @@ function sheetPieceLook(cell, p) {
   if (!p) return null;
   if (cell === 'sword' || cell === 'bow' || cell === 'staff') return { icon: wpnIconSrc(null, p), name: weaponDisplayName(p) };
   if (cell === 'chest' || cell === 'legs') return { icon: armorIconFor(cell, p.mat), name: p.name || cellLabel(cell) };
-  if (cell === 'shield') return { icon: '/icons/items/shield.webp', name: p.name || cellLabel(cell) };
+  if (cell === 'shield') return { icon: shieldIconFor(p), name: p.name || cellLabel(cell) };
   if (cell === 'amulet') return { icon: '/icons/items/amulet.webp', name: p.name || cellLabel(cell) };
   if (cell === 'cape') {
     const c = CAPE_CATALOG.find((x) => x.id === p.id);

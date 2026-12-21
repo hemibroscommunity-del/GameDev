@@ -1,4 +1,4 @@
-/* Wood shield sprite loader for the player block.  Three source views
+/* Pine and forged shield sprite loader for the player block.  Three source views
  * (front, 3-quarter, side); the renderer picks one + a mirror flag
  * based on the shield's facing angle so we get 8-direction coverage
  * out of three PNGs.
@@ -8,7 +8,9 @@
  *   3q view    → diagonal angles (mirrored for the western half)
  */
 
-import { Assets } from 'pixi.js';
+import { Assets, Rectangle, Texture } from 'pixi.js';
+import { decodedImage } from './paletteDraw.js';
+import { SHIELD_ATLAS, SHIELD_CELL, shieldCellFor, shieldFacing } from './metalShield.js';
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a shield view that failed once is asked for again */
 import { litDeskTagShield } from './litDesk.js';   /* v2.3.6979 (card LIT, PR 19): a computer's lit form finds each view's shape */
 
@@ -35,48 +37,46 @@ let loadPromise = null;
    game as it was. */
 let _set = null;
 const _got = Object.create(null);
+const atlasFrames = new WeakMap();
 export function loadShieldSprites() {
   if (loadPromise) return loadPromise;
   const files = Object.create(null);
   for (const view of Object.keys(SHEETS)) files[view] = SHEETS[view].url;
+  files.metal = SHIELD_ATLAS;
   _set = loadSetLater({ files, into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u),
-    took: (view, tex) => { if (!SHEETS[view].tex) SHEETS[view].tex = litDeskTagShield(tex, view); }, switchName: 'shieldretry' });   /* v2.3.6979: + its sheet in 'shield', for a computer's light (slung and held alike) */
+    took: (view, tex) => { if (view !== 'metal' && !SHEETS[view].tex) SHEETS[view].tex = litDeskTagShield(tex, view); }, switchName: 'shieldretry' });   /* v2.3.6979: + its sheet in 'shield', for a computer's light (slung and held alike) */
   loadPromise = _set.start();
   return loadPromise;
 }
 
-/** Pick a (texture, mirror) pair for the given shield angle (radians,
- *  +x = east, +y = south).  Returns null if no shield textures have
- *  loaded yet — caller falls back to the procedural arc. */
-/** v2.3.1841: which shield art an angle resolves to, as a URL + mirror flag,
- *  for the 2D compositor (characterPortrait).  Deliberately shares the sector
- *  and mirror tables with getShieldFrame below by calling it for the view
- *  choice — the equip screen must show the same shield the world does, and
- *  the "NE and NW use the opposite mirror" rule is exactly the kind of thing
- *  that gets copied wrong. */
-export function getShieldArt(angle) {
-  const TAU = Math.PI * 2;
-  const a = ((angle % TAU) + TAU) % TAU;
-  const sector = Math.round(a / (Math.PI / 4)) % 8;
-  const view = ['side', '3q', 'front', '3q', 'side', '3q', 'front', '3q'][sector];
-  const mirror = [false, false, false, true, true, false, false, true][sector];
-  const entry = SHEETS[view];
-  return entry ? { url: entry.url, view, mirror } : null;
+/** The portrait copies a cell from the same single sheet as the world. */
+export function getShieldArt(angle, item) {
+  const facing = shieldFacing(angle);
+  if (!facing) return null;
+  const { view, mirror } = facing;
+  const cell = shieldCellFor(item, view);
+  // A menu opened after preload can reuse Pixi's decoded WebP, too. If
+  // the bitmap has closed, use the portrait loader's normal URL cache.
+  return { url: cell ? SHIELD_ATLAS : SHEETS[view].url, view, mirror, cell,
+    image: cell ? decodedImage(_got.metal?.source) : null };
 }
 
-export function getShieldFrame(angle) {
-  if (_set) _set.ensure();   /* v2.3.4452 */
-  const front = SHEETS.front.tex;
-  if (!front) return null;
-  const TAU = Math.PI * 2;
-  const a = ((angle % TAU) + TAU) % TAU; // 0..2π
-  const sector = Math.round(a / (Math.PI / 4)) % 8; // 0=E,1=SE,2=S,3=SW,4=W,5=NW,6=N,7=NE
-  /* 4 view buckets — N reuses front because we don't have a back-view
-     PNG; the artist gave us only forward-facing wood. */
-  const view   = ['side', '3q', 'front', '3q', 'side', '3q', 'front', '3q'][sector];
-  // NE (7) and NW (5) use the opposite mirror from SE/SW so up-diagonals
-  // don't read as down-diagonals — fixes "facing NE shows the SE sprite".
-  const mirror = [false,  false, false,  true,  true,   false, false,  true][sector];
-  const tex = SHEETS[view] && SHEETS[view].tex;
+/** A frame shares its atlas source across every bro, direction and pose.
+ *  While that sheet is retrying, keep showing Pine if it's available. */
+export function getShieldFrame(angle, item) {
+  if (_set) _set.ensure();
+  const facing = shieldFacing(angle);
+  if (!facing) return null;
+  const { view, mirror } = facing;
+  const cell = shieldCellFor(item, view);
+  if (cell && _got.metal) {
+    let tex = atlasFrames.get(cell);
+    if (!tex) {
+      tex = new Texture({ source: _got.metal.source, frame: new Rectangle(cell.x, cell.y, SHIELD_CELL, SHIELD_CELL) });
+      atlasFrames.set(cell, tex);
+    }
+    return { tex, mirror, metal: true };
+  }
+  const tex = SHEETS[view].tex;
   return tex ? { tex, mirror } : null;
 }

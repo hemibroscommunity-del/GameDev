@@ -394,8 +394,15 @@ function _projImpactFx(S, a, m, fx, tx, ty) {
   spawnHitDebris(S, m, a.ang, {
     mine: true,   /* v2.3.3985: your shot's travel, written down for its death (deathBlow.js) */
     weapon: fx.bolt ? 'bolt' : 'arrow', big: fx.big, elem: fx.elem, arch: arch,
-    hitX: tx + vdx, hitY: ty + vdy,
+    strike: fx.strike, hitX: tx + vdx, hitY: ty + vdy,
+    light: fx.staff && a._gs === 0, perfect: fx.staff ? a._gs === 2 : !!a._bfPerfect,
   });
+  // The first body takes the impulse. A gathered staff has its own
+  // stage-specific punch below. A piercing shot cannot ratchet the view.
+  if (!a._contactPunched && (!fx.staff || typeof a._gs !== 'number')) {
+    a._contactPunched = true;
+    contactPunch(S, a.ang, fx.staff ? (fx.bigBolt ? 5 : 3) : (a._bfPerfect ? 3 : 1.8), fx.staff ? 100 : 80, now);
+  }
   /* v2.3.2511: an arrow sounds like what it hit; magic keeps its own voice on
      top, with the material under it (the long note at the hit block)
      v2.3.3001: the material is a VOICE now (hitSounds.js monsterHitSfx,
@@ -407,6 +414,7 @@ function _projImpactFx(S, a, m, fx, tx, ty) {
     try { BT_AUDIO.magicHit({ vol: 0.3 }); } catch (e) { /* audio is best-effort */ }
     monsterHitSfx(m, 0.22, 'bolt', fx.snd);
   } else {
+    bowFeelContact(S, a, m, { hitX: tx, hitY: ty });
     monsterHitSfx(m, 0.6, 'arrow', fx.snd, mcHitPitch(S, Date.now()));   /* v2.3.4615: a semitone higher a quick hit, on the trial */
   }
   if (fx.staff) {
@@ -950,6 +958,8 @@ import {
 import { baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2511: arrows sound like what they hit */, hitSoundOf /* v2.3.3001: ...in its material's voice */, isIntangible /* v2.3.2224 */, maybeTransformMonster, xpMultFor } from '@/data/monsterVariants.js';
 import { monsterHitSfx, shotEndSfx } from '@/game/hitSounds.js'; /* v2.3.3001: hits and monster balls sound like their material */
 import { mcHitPitch, mcPerfectOn } from '@/game/manualCombat.js'; /* v2.3.4615: the free-swing trial's rising pitch, and its arrows named */
+import { contactPunch } from './contactPunch.js';
+import { expectStrike } from './strikeFeedback.js';
 import { staffSw, staffFeelImpact } from '@/game/staffFeel.js'; /* v2.3.4803: a gathered bolt names its shot, and its ring of force is drawn */
 import { bowFeelSw, bowFeelContact } from '@/game/bowFeel.js'; /* v2.3.4802: a drawn arrow's claims name its shot (`sw`), and its hit is sized by its draw */
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: the missing sounds, from recordings already in the game */
@@ -1219,6 +1229,7 @@ export function updateArrows(S, deps) {
                      monster around (only the arrow's FIRST hit knocks back);
                      the worker zeroes kbForce when the flag is present.  Old
                      workers ignore it (knockback until the merge deploys). */
+                  expectStrike(_sm, a.isStaff ? 'staff' : 'ranged');
                   act('monster_damage', { monsterId: _sm.id, zone: S.currentZone, element: a.element || null, slot: a.isStaff ? 'staff' : 'ranged', special: false, noKb: true });   /* v2.3.5187: through the action door (actions.js) */
                 } else {
                   _sm.curHp -= _cBase;
@@ -1310,6 +1321,7 @@ export function updateArrows(S, deps) {
                     if (_ldx * _ldx + _ldy * _ldy > 100 * 100) continue;   /* outside the 100px vicinity */
                     if (S._serverMonsters && S.channel) {
                       /* authoritative BASE ranged hit (special:false -> normal lane, 1/335ms; ticks are 500ms apart) */
+                      expectStrike(_lm, 'ranged');
                       act('monster_damage', { monsterId: _lm.id, zone: S.currentZone, element: _lElem, slot: 'ranged', special: false });
                     } else {
                       _lm.curHp -= _lBase;
@@ -1913,7 +1925,6 @@ export function updateArrows(S, deps) {
                    distributeKillXpToBuild's share split.  Power stays
                    reserved for melee swing damage. */
                 if (S.rpg && _vShove) addBuildUse(S.rpg, isStaffProj ? 'mind' : 'agility', 1);   /* v2.3.2848: a volley counts once per monster, as the one arrow did */
-                if (!isStaffProj) bowFeelContact(S, a, m);   /* v2.3.4802: a drawn arrow's spark and sound, sized by its draw (nothing for any other) */
                 /* T2: damage-driven weapon-skill XP — the equipped slot
                    resolves to Bow or Staff at hit time. */
                 if (S.rpg) {
@@ -1923,7 +1934,9 @@ export function updateArrows(S, deps) {
                     try { BT_AUDIO.levelUp(); } catch (e) {}
                   }
                 }
+                var _shotStrike = null;
                 if (S._serverMonsters && S.channel) {
+                  _shotStrike = expectStrike(m, isStaffProj ? 'staff' : 'ranged');
                   releaseRelay(a);   /* v2.3.5906: a nocked arrow's held relay goes before its first claim (the gatekeeper's sitting 45) */
                   act('monster_damage', {
                     /* v2.3.1114: carry the projectile's element -- the
@@ -2027,7 +2040,6 @@ export function updateArrows(S, deps) {
                   for (var cp = 0; cp < 12; cp++) {
                     S.hitParticles.push({ x: m.x + (Math.random() - 0.5) * 6, y: m.y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5 - 2, life: 0.7, color: elemCol, size: 2 + Math.random() * 2 });
                   }
-                  S.screenShake = Math.max(S.screenShake, 4);
                   BT_AUDIO.beep(400, 0.1, 0.12, 'sine');
                   var isNew = discoverCollision(coll.id);
                   if (isNew) {
@@ -2210,7 +2222,7 @@ export function updateArrows(S, deps) {
                 var _snapHere = !a.isStaff && !a.isSpecial && !a.pierce && arrowSnaps(S.myId, a._shotTs);
                 var _lfx = {
                   arch: m.archetype || m.type,   /* what it is NOW, for the burst at the landing */
-                  snap: _snapHere,
+                  strike: _shotStrike, snap: _snapHere,
                   bolt: isStaffProj, staff: isStaffProj, big: !!a.isSpecial,
                   bigBolt: !!a.big,   /* v2.3.2842: the one-bolt staff special -- its crash runs bigger */
                   elem: arrowElem || null,
@@ -2325,7 +2337,6 @@ export function updateArrows(S, deps) {
                     celebrateLevelUps(S, _R9, { setLevelUpMsg: setLevelUpMsg });
                     var isCrit = a.dmg > pDmg;
                     try { BT_AUDIO.deathBoom(m && m.archetype); } catch (e) {}
-                    S.screenShake = isCrit ? 6 : 3;
                     /* Bow / staff kill effects.  Wrapped in try/catch +
                        hard-capped particle counts because this path was
                        triggering a full-tab WebKit/WebGL crash on iOS
