@@ -4,6 +4,8 @@ export const SAY = Object.freeze({
   'loginScreen.brand': 'Hemi Bros',
   'loginScreen.logoAlt': 'BroTown',
   'loginScreen.genre': 'Multiplayer RPG',
+  'loginScreen.showKingdoms': 'Show the two kingdoms',
+  'loginScreen.showRun': 'Show the running hero',
   'loginScreen.continue': 'Continue',
   'loginScreen.create': 'Create Character',
   /* the device is full */
