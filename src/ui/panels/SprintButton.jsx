@@ -1,6 +1,7 @@
 import React from 'react';
 import { sprintAnchor, ctlBottom } from './ShieldButton.jsx';
-import { padClear, usePadWidth } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
+import { usePadButtons } from './padTier.js';
+import { padAnchor, usePadWidth, padLive } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
 import { sprintSupported, sprintArmed, isSprinting, toggleSprint } from '@/game/sprint.js';
 import { sprintFuel } from '@/game/sprintArc.js';   /* v2.3.7022: the rim and the fade read the sprint's pool when the worker has one */
 import { isWheelSwimming } from '@/game/wheelSwim.js';
@@ -152,10 +153,10 @@ export function SprintButton(props) {
     };
   }
   var view = sprintButtonView(S);
-  if (!view) return null;
-  if (rimSprintLive()) return null;   /* v2.3.6545: the two buttons sprint from the stick's rim (`?rimsprint=0` gives the button back); the poll above still decides */
-
-  var anchor = padClear(isLandscape, sprintAnchor(isLandscape));   /* v2.3.6642: in the controller, over the right lobe's tier (Whirlwind's and Shield Bash's row), never in it */
+  const shown = !!view && !rimSprintLive();
+  usePadButtons(shown && padLive() ? 'sprint' : null);
+  if (!shown) return null;
+  var anchor = padAnchor('sprint', isLandscape, sprintAnchor(isLandscape));
   var size = anchor.size;
 
   var tap = function () {

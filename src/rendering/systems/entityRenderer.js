@@ -2,6 +2,7 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
+import { peerAttackPose, swordPoseDirection } from '../combatPose.js';
 import { traitFacing, traitPictureReady } from '../traits/traitFacing.js';
 import { isPaintedItem, originalItemId, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
@@ -287,7 +288,6 @@ const PEER_BAR_Y = PEER_HPBAR_Y - (PEER_BAR_H - MONSTER_HPBAR_H) / 2;
 /* v2.3.3035: the harvest's bar is drawn at this size over the resource, and
    effectsRenderer hangs it by its half height (_nodeHpBarAt) */
 export const HPBAR_BIG_H = PLAYER_HPBAR_H;
-const HPBAR_FLASH_MS = 160;   /* white flash on damage */
 /* v2.3.1638: world-space gap between the TOP EDGE of a monster's HP bar
    and the centre of a damage popup spawned over it.  Must clear the two
    things that stick up out of that edge:
@@ -769,15 +769,14 @@ export function drawNodeHpBar(layer, holder, bar) {
     fill.width = Math.max(1, W * f01); fill.height = H;
     fill.x = x - W / 2; fill.y = y; fill.alpha = 1;
   } else fill.alpha = 0;
-  /* Ghost trail + white flash: the monster bar's v2.3.458 constants.  Not
+  /* Lost-health trail: the monster bar's v2.3.458 constants.  Not
      for a clock's drain (`smooth`): every frame of it is a drop. */
   if (bar.smooth) {
-    holder._nbGhost = f01; holder._nbFlashUntil = 0;
+    holder._nbGhost = f01;
   } else {
     if (holder._nbGhost == null) holder._nbGhost = f01;
     if (holder._nbLast != null && f01 < holder._nbLast - 0.0005) {
       holder._nbDrainAt = now + HP_GHOST_HOLD_MS;
-      holder._nbFlashUntil = now + HPBAR_FLASH_MS;
     }
     if (f01 >= holder._nbGhost) holder._nbGhost = f01;
     else if (now >= (holder._nbDrainAt || 0)) holder._nbGhost = Math.max(f01, holder._nbGhost - HP_GHOST_DRAIN_M);
@@ -789,12 +788,7 @@ export function drawNodeHpBar(layer, holder, bar) {
   const inT = y - H / 2 + H * HPBAR_IN_Y, inH = H * HPBAR_IN_H;
   if (holder._nbGhost > f01 + 0.001) {
     fx.rect(inL + inW * f01, inT, inW * (holder._nbGhost - f01), inH);
-    fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
-  }
-  const fl = (holder._nbFlashUntil || 0) - now;
-  if (fl > 0 && f01 > 0) {
-    fx.rect(inL, inT, inW * f01, inH);
-    fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+    fx.fill({ color: HP_GHOST_AMBER, alpha: 0.78 });
   }
   /* THE CALL: the old bar's ready flash, on this bar -- a gold halo that
      breathes at its pace (sin(now / 140)), never fully out, so it does not
@@ -5179,7 +5173,7 @@ const HP_RING_TRACK = 0x202833;       /* muted slate (drained portion) */
 const HP_RING_CENTER_FILL = 0x2b303a; /* muted gray center */
 const HP_TIER_GREEN = 0x3ec27a, HP_TIER_YELLOW = 0xf5c542, HP_TIER_ORANGE = 0xe8843a, HP_TIER_RED = 0xe34646;
 const HP_RING_OUTLINE = 0x12161d;  /* dark frame under the band so it doesn't blend into the world */
-const HP_GHOST_WHITE = 0xffffff;   /* recently-lost HP trail */
+const HP_GHOST_AMBER = 0xe9ae65;   /* recently-lost HP trail */
 const HP_GHOST_DRAIN = 0.010;      /* ghost catches down ~0.6/sec (per ~60fps frame) */
 const HP_GHOST_DRAIN_M = 0.030;    /* v2.3.1338: MONSTER bars only — owner wants the white
                                       trail ~3x faster to drain; the player ring/widget keeps
@@ -7791,7 +7785,7 @@ export class EntityRenderer {
     this.monsterUiLayer = monsterUiLayer || entityLayer;
     this.monsterDisplays = new Map();
     this._falls = new ElementFalls(entityLayer);
-    this._impactBodies = new ImpactBodies(SPAWN_WHITE_FILTER);
+    this._impactBodies = new ImpactBodies();
     _monsterDisplaysRef = this.monsterDisplays;   /* v2.3.2923: for monsterBodySprite */
     this.otherPlayerDisplays = new Map();
     this.playerDisplay = null;
@@ -9102,7 +9096,7 @@ export class EntityRenderer {
         display._spriteBody.scale.x *= _bsK;
         display._spriteBody.scale.y *= _bsK;
       }
-      this._impactBodies.pose(S, m, display, now);
+      this._impactBodies.pose(m, display, now);
       /* v2.3.3577: the whirlwind's catch -- the monster's own picture drawn
          again over it in the ring's amber, flashing, after every branch and
          the swell above have posed the body (game/whirlCatch.js,
@@ -9281,12 +9275,11 @@ export class EntityRenderer {
           fill.x = -MONSTER_HPBAR_W / 2;
           fill.y = barY;
         }
-        /* ghost trail + white damage flash (v2.3.458 constants). */
+        /* lost-health trail (v2.3.458 constants). */
         if (display._mGhost == null) display._mGhost = hpPct;
         const tookDmg = (display._mLastFrac != null) && (hpPct < display._mLastFrac - 0.0005);
         if (tookDmg) {
           display._mGhostDrainAt = now + HP_GHOST_HOLD_MS;
-          display._mFlashUntil = now + HPBAR_FLASH_MS;
         }
         if (hpPct >= display._mGhost) display._mGhost = hpPct;
         else if (now >= (display._mGhostDrainAt || 0)) {
@@ -9296,22 +9289,14 @@ export class EntityRenderer {
         const fx = display._hpBarFx;
         if (fx) {
           const hasGhost = display._mGhost > hpPct + 0.001;
-          const fl = (display._mFlashUntil || 0) - now;
-          const hasFlash = fl > 0 && hpPct > 0;
-          if (hasGhost || hasFlash) {
+          if (hasGhost) {
             fx.clear();
             const inL = -MONSTER_HPBAR_W / 2 + MONSTER_HPBAR_W * HPBAR_IN_X;
             const inW = MONSTER_HPBAR_W * HPBAR_IN_W;
             const inT = barY - MONSTER_HPBAR_H / 2 + MONSTER_HPBAR_H * HPBAR_IN_Y;
             const inH = MONSTER_HPBAR_H * HPBAR_IN_H;
-            if (hasGhost) {
-              fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
-              fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
-            }
-            if (hasFlash) {
-              fx.rect(inL, inT, inW * hpPct, inH);
-              fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
-            }
+            fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
+            fx.fill({ color: HP_GHOST_AMBER, alpha: 0.78 });
             fx._fxDirty = true;
           } else if (fx._fxDirty) {
             fx.clear();
@@ -10180,13 +10165,12 @@ export class EntityRenderer {
       fill.alpha = 1;
     }
 
-    /* Ghost trail + white damage flash — the v2.3.458 constants the
+    /* Lost-health trail — the v2.3.458 constants the
        monster bar and the player widget both use. */
     if (display._peerGhost == null) display._peerGhost = frac;
     const tookDmg = (display._peerLastFrac != null) && (frac < display._peerLastFrac - 0.0005);
     if (tookDmg) {
       display._peerGhostDrainAt = now + HP_GHOST_HOLD_MS;
-      display._peerFlashUntil = now + HPBAR_FLASH_MS;
     }
     if (frac >= display._peerGhost) display._peerGhost = frac;
     else if (now >= (display._peerGhostDrainAt || 0)) {
@@ -10204,12 +10188,7 @@ export class EntityRenderer {
       const inH = PEER_BAR_H * HPBAR_IN_H;
       if (display._peerGhost > frac + 0.001) {
         fx.rect(inL + inW * frac, inT, inW * (display._peerGhost - frac), inH);
-        fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
-      }
-      const fl = (display._peerFlashUntil || 0) - now;
-      if (fl > 0 && frac > 0) {
-        fx.rect(inL, inT, inW * frac, inH);
-        fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+        fx.fill({ color: HP_GHOST_AMBER, alpha: 0.78 });
       }
     }
 
@@ -10669,12 +10648,14 @@ export class EntityRenderer {
        * consumers must not multiply by any of those again.  LOCAL_BODY_SCALE
        * is the module-scope twin of _updatePlayer's local LOCAL_SCALE, and is
        * the scale a peer's walking body is drawn with too. */
+      const _oAttack = peerAttackPose(other, now, SWORD_SWING_MS, BOW_SHOT_MS, this.combatPoseReady);
       {
         const _pDir = resolveDirection(facing).dir;
         const _pRows = bodyRows('stand', _pDir);
         const _pStand = bodyDirScale('stand', _pDir) * LOCAL_BODY_SCALE;
         const _pDsc = display.scale.y || 1;
         S._peerStandGeom.set(id, {
+          attackPose: _oAttack,
           bodyH: (_pRows.feet - _pRows.crown + 1) * _pStand * _pDsc,
           footY: display.y - profileLift('stand', _pDir) + (_pRows.feet - 128) * _pStand * _pDsc,
           dir: _pDir,   /* which facing's rows these are -- for QA, and the one
@@ -10704,8 +10685,9 @@ export class EntityRenderer {
       const _oBashing = _oHasShield && !!(other._bashUntil && now < other._bashUntil);
       const _oShieldHeld = (_oBlocking || _oBashing) && !other._dying && !other._ex && !other._dodgeRoll;
       const _oShotNow = !!(other._bowShotAt && (now - other._bowShotAt) >= 0 && (now - other._bowShotAt) < BOW_SHOT_MS);
-      const _oBlockPose = _oShieldHeld && _oBlocking && !_oShotNow && facing !== 'south'
-        && !!(S._peerBowFacingsReady && S._peerBowFacingsReady.has(facing));
+      const _oBlockPose = _oShieldHeld && _oBlocking && !_oShotNow && !_oAttack && facing !== 'south'
+        && !!(S._peerBowFacingsReady && S._peerBowFacingsReady.has(facing))
+        && this.combatPoseReady?.('bow', facing, other) !== false;
       const _oShieldAng = facingIdx >= 0 ? facingIdx * Math.PI / 4 : Math.PI / 2;
       const _oShieldFrame = _oShieldHeld ? getShieldFrame(_oShieldAng, other.rpgData) : null;
       const _oShieldFar = _oBlockPose && (facingIdx === 5 || facingIdx === 6 || facingIdx === 7);
@@ -10971,11 +10953,7 @@ export class EntityRenderer {
         /* v2.3.1011 / v2.3.7193: check stand-in state BEFORE placing the normal
            body/gear/traits so a swinging/shooting/blocking peer never flips
            spriteBody/gear/traits visible true -> false in the same frame. */
-        const _sw = other._swingWpn;
-        const _melee = !_sw || _sw === 'sword' || _sw === 'greatsword';
-        const _oStandIn = (_melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS)
-          || !!(other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS)
-          || _oBlockPose;
+        const _oStandIn = _oAttack || _oBlockPose;
         if (_oStandIn) {
           display._animPose = pose;
           display._animDir = dir;
@@ -11558,14 +11536,7 @@ export class EntityRenderer {
          body + weapon, so hide the normal body / gear / traits / procedural
          weapon-arc to avoid a double image. */
       {
-        const _sw = other._swingWpn;
-        const _melee = !_sw || _sw === 'sword' || _sw === 'greatsword';
-        /* v2.3.2920: a bash draws no swing stand-in any more
-           (effectsRenderer), so it must not hide the body the stand-in no
-           longer replaces -- and the block pose does replace it. */
-        const _meleeSwing = _melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS;
-        const _bowDraw = other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS;
-        if (_meleeSwing || _bowDraw || _oBlockPose) {
+        if (_oAttack || _oBlockPose) {
           _hideStandInDisplay(display, body, _PEER_STANDIN_HIDE_KEYS, _hideBodyRegions, true);
         }
       }
@@ -12215,21 +12186,10 @@ export class EntityRenderer {
        body instead of freezing at the swing-start facing. Fall back to the locked
        swing angle, then the 8-way facing. The frame index stays time-based, so a
        direction switch just hands off to the new sheet at the same frame. */
-    let _swingAng = (S._aimAngle != null) ? S._aimAngle
-                  : (S._lastAimAngle != null) ? S._lastAimAngle
-                  : S._swingAng;
-    if (_swingAng == null) {
-      const _si = SECTORS.indexOf(S._renderFacing);
-      _swingAng = _si >= 0 ? _si * (Math.PI / 4) : Math.PI / 2;  // SECTORS[i] = i*45deg, south default
-    }
-    const _sdx = Math.cos(_swingAng), _sdy = Math.sin(_swingAng);  // +y = down/south
-    const _swordDir = Math.abs(_sdx) >= Math.abs(_sdy)
-      ? (_sdx >= 0 ? 'east' : 'west')
-      : (_sdy >= 0 ? 'south' : 'north');
-    const _swordSwing = !!(S.isSwinging && S.swingTimer
-      && (now - S.swingTimer) < SWORD_SWING_MS && !S._extraction && !S._firemaking && !S._farmWork);   /* v2.3.3136: nor kneeling at a bed */
+    const _swordDir = swordPoseDirection(S, now, SWORD_SWING_MS, BOW_SHOT_MS, this.combatPoseReady);
+    const _swordSwing = !!_swordDir;
     S._swordSwinging = _swordSwing;
-    S._swordSwingDir = _swordSwing ? _swordDir : null;
+    S._swordSwingDir = _swordDir;
     /* v2.3.925: bow-shoot stand-in -> driven by a ranged-bow shot
        (S._bowShotAt set in monsterCombat when an arrow fires).  Resolve the
        shot ANGLE (S._bowShotAng, toward the target) to a compass sector and
@@ -12332,6 +12292,12 @@ export class EntityRenderer {
                 : (S._aimAngle != null) ? S._aimAngle : (S._facingAngle || 0);
       const _bf2 = SECTORS[((Math.round(_sa / (Math.PI / 4)) % 8) + 8) % 8];
       if (_bf2 !== 'south' && _BOW_FACINGS.includes(_bf2)) { _bowDir = _bf2; _blockPose = true; }
+    }
+    // The bow, guard and sword share one outfit. A fading shot or held
+    // guard cannot borrow it during a cut, even for a single frame.
+    if (_swordSwing || (_bowDir && this.combatPoseReady?.('bow', _bowDir) === false)) {
+      _bowDir = null;
+      _blockPose = false;
     }
     S._blockPose = _blockPose;
     const _bowShot = !!_bowDir;
@@ -16682,12 +16648,10 @@ export class EntityRenderer {
          owner's bar art is fixed red (classic ARPG read).  The <10%
          urgency pulse survives as an alpha throb on the fill. */
 
-      /* White damage trail: ghostFrac lags hpFrac on damage and drains
-         toward it (v2.3.458 logic, unchanged).  Snaps up on heal.
-         v2.3.1273 adds a brief white FLASH over the remaining fill. */
+      /* Lost-health trail: ghostFrac lags hpFrac on damage and drains
+         toward it (v2.3.458 logic, unchanged).  Snaps up on heal. */
       if (ring._ghostFrac == null) ring._ghostFrac = hpFrac;
       const tookDamage = (ring._lastHpFrac != null) && (hpFrac < ring._lastHpFrac - 0.0005);
-      if (tookDamage) ring._flashUntil = now + HPBAR_FLASH_MS;
       if (hpFrac >= ring._ghostFrac) {
         ring._ghostFrac = hpFrac;
       } else {
@@ -16739,24 +16703,16 @@ export class EntityRenderer {
           fillSp.alpha = fillA;
         }
       }
-      /* ghost + flash rectangles over the fill's inset region. */
+      /* lost health only over the fill's inset region. */
       const _hasRingGhost = hpNewAlpha > 0.02 && ring._ghostFrac > hpFrac + 0.001;
-      const _ringFl = hpNewAlpha > 0.02 ? ((ring._flashUntil || 0) - now) : 0;
-      const _hasRingFlash = _ringFl > 0 && hpFrac > 0;
-      if (_hasRingGhost || _hasRingFlash) {
+      if (_hasRingGhost) {
         ring.clear();
         const inL = cx - PLAYER_HPBAR_W / 2 + PLAYER_HPBAR_W * HPBAR_IN_X;
         const inW = PLAYER_HPBAR_W * HPBAR_IN_W;
         const inT = cy - PLAYER_HPBAR_H / 2 + PLAYER_HPBAR_H * HPBAR_IN_Y;
         const inH = PLAYER_HPBAR_H * HPBAR_IN_H;
-        if (_hasRingGhost) {
-          ring.rect(inL + inW * hpFrac, inT, inW * (ring._ghostFrac - hpFrac), inH);
-          ring.fill({ color: HP_GHOST_WHITE, alpha: 0.92 * hpNewAlpha });
-        }
-        if (_hasRingFlash) {
-          ring.rect(inL, inT, inW * hpFrac, inH);
-          ring.fill({ color: 0xffffff, alpha: 0.85 * (_ringFl / HPBAR_FLASH_MS) * hpNewAlpha });
-        }
+        ring.rect(inL + inW * hpFrac, inT, inW * (ring._ghostFrac - hpFrac), inH);
+        ring.fill({ color: HP_GHOST_AMBER, alpha: 0.78 * hpNewAlpha });
         ring._fxDirty = true;
       } else if (ring._fxDirty) {
         ring.clear();

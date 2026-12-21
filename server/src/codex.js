@@ -27,8 +27,9 @@
  * the thresholds to know which kill must reach storage at once.
  *
  * THE RECORD `codex:<pid>` (handoff rule 1: never a new field on the rpg
- * blob) is `{ v, k: { <kind>: [kills, secondStageKills] } }` -- nine pairs of
- * numbers at most.  One GET at join, cached for the session:
+ * blob) keeps the nine family pairs in k for achievements and old saves.
+ * v2 adds f, at most 33 counters by drawn species. Never infer old species
+ * from a family total. One GET at join, cached for the session:
  *   - a kill that crosses a threshold (a new fact: since all the facts open
  *     together, the first kill of a kind) is written AT ONCE;
  *   - any other kill at most once every SAVE_MS, on the next kill after it,
@@ -41,9 +42,9 @@
  * Deleted with the character (persistence.js _resetCharacterData).
  *
  * THE WIRE:
- *   codex_state {v, k}             at join, after the pets record; {unavailable}
+ *   codex_state {v, k, f}          at join, after the pets record; {unavailable}
  *                                  when locked.  PRIVILEGED (index.js).
- *   combat_credit.cx {k, n, n2}    the kill's kind and its new counts, on the
+ *   combat_credit.cx {k, n, n2}    + {field, kills} on a field kill. Sent on the
  *                                  credit message the recipient already gets --
  *                                  no new message per kill.
  *   caps.codex                     advertised; `codex: false` in liveflags is
@@ -52,11 +53,12 @@
  *                                  was learned stays readable).
  * Spec: docs/specs/monster-codex.md.  Suite: server/test/codex.test.mjs. */
 import { PET_KINDS, petKindOf, petStageOf } from './petbook.js';
+import { fieldSpecies } from './fieldcombos.js';
 
 export const CODEX_KEY = (playerId) => 'codex:' + playerId;
 
 export const CODEX = Object.freeze({
-  V: 1,
+  V: 2,
   /* the nine kinds, in the pets' order */
   KINDS: Object.freeze(Object.keys(PET_KINDS)),
   /* the kills at which an entry tells more (src/data/monsterCodex.js
@@ -93,7 +95,15 @@ export function normalizeCodex(raw) {
       k[kind] = [n, Math.min(n, count(pair[1]))];
     }
   }
-  return { rec: { v: CODEX.V, k }, locked: false };
+  const f = Object.create(null);
+  if (raw?.f && typeof raw.f === 'object') {
+    for (const id of Object.keys(raw.f)) {
+      if (!/^M0(?:[0-2][0-9]|3[0-2])$/.test(id)) continue;
+      const n = count(raw.f[id]);
+      if (n) f[id] = n;
+    }
+  }
+  return { rec: { v: CODEX.V, k, f }, locked: false };
 }
 
 /** Did going from `before` to `after` kills cross a threshold? */
@@ -168,7 +178,7 @@ export const codexMethods = {
   _codexWire(book) {
     const k = {};
     for (const kind of Object.keys(book.rec.k)) k[kind] = book.rec.k[kind].slice();
-    return { v: book.rec.v, k };
+    return { v: book.rec.v, k, f: { ...book.rec.f } };
   },
   _codexSend(pid) {
     const ws = this._wsBySessionId(pid);
@@ -193,11 +203,16 @@ export const codexMethods = {
     const after = Math.min(CODEX.MAX, before + 1);
     const after2 = second ? Math.min(after, before2 + 1) : before2;
     book.rec.k[kind] = [after, after2];
+    // The Mayor's named targets can differ between party members. Count
+    // the species this recipient saw, using the same rule as the drop.
+    const field = fieldSpecies(m, this.playerState[pid]);
+    const kills = field ? Math.min(CODEX.MAX, (book.rec.f[field] || 0) + 1) : 0;
+    if (field) book.rec.f[field] = kills;
     const t = typeof now === 'number' ? now : Date.now();
     const learned = codexCrossed(before, after) || (before2 < CODEX.STAGE2_AT && after2 >= CODEX.STAGE2_AT);
-    if (learned || t - (book.savedAt || 0) >= CODEX.SAVE_MS) this._codexSave(pid, book);
+    if (learned || kills === 1 || t - (book.savedAt || 0) >= CODEX.SAVE_MS) this._codexSave(pid, book);
     else book.dirty = true;
-    return { k: kind, n: after, n2: after2 };
+    return { k: kind, n: after, n2: after2, ...(field ? { field, kills } : {}) };
   },
 
   /* ═══ THE TEST LEVER (devtools /dev/codex) ═══
@@ -212,6 +227,7 @@ export const codexMethods = {
     const kinds = b.all ? CODEX.KINDS : (typeof b.kind === 'string' && has(PET_KINDS, b.kind) ? [b.kind] : []);
     if (!kinds.length) return { ok: false, error: 'kind (one of ' + CODEX.KINDS.join(', ') + ') or all' };
     const n = count(b.n), n2 = Math.min(n, count(b.n2));
+    if (b.all && !n) book.rec.f = Object.create(null);
     for (const kind of kinds) {
       if (n) book.rec.k[kind] = [n, n2];
       else delete book.rec.k[kind];

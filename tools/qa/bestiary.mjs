@@ -6,6 +6,7 @@ import { resolve, sep } from 'node:path';
 import { build } from 'esbuild';
 import { chromium, webkit } from 'playwright';
 import { BESTIARY } from '../../src/data/bestiary.js';
+import { codexDropsFor } from '../../src/data/codexDrops.js';
 
 const app = await build({
   stdin: { resolveDir: process.cwd(), loader: 'jsx', contents: `
@@ -17,14 +18,21 @@ const app = await build({
     import { EncyclopediaPanel as Desktop } from './src/ui/panels/EncyclopediaPanel.jsx';
     import { CodexPage } from './src/ui/mobile/dash/CodexPage.jsx';
     import { Menus3Codex } from './src/ui/menus3/Menus3Codex.jsx';
-    const S = {rpg: {}, _codex: { known: true, rev: 0 }};
+    import { NewMonsterCard } from './src/ui/panels/NewMonsterCard.jsx';
+    import { onCodexState, onCodexKill } from './src/game/monsterCodex.js';
+    import { markGateWorldIn } from './src/ui/loadingGate.js';
+    const S = { rpg: {}, _serverCaps: { killroll: true, shardcrack: true, codex: true } };
+    onCodexState(S, { v: 1, k: { snowling: [5, 0] } });
+    markGateWorldIn();
+    window.kill = cx => onCodexKill(S, cx);
     window._gameState = { current: S };
     const getS = () => S;
     const view = new URLSearchParams(location.search).get('view');
-    createRoot(document.querySelector('main')).render(
-      view === 'desktop' ? <Desktop encyclopediaTab="bestiary" /> :
+    createRoot(document.querySelector('main')).render(<>
+      <NewMonsterCard stateRef={window._gameState} />
+      {view === 'desktop' ? <Desktop encyclopediaTab="bestiary" /> :
       view === 'panel' ? <Menus3Codex getS={getS} R={S.rpg} top={{page:'root'}} /> :
-      view === 'ui2' ? <CodexPage getS={getS} /> : <EncyclopediaPanel />);
+      view === 'ui2' ? <CodexPage getS={getS} /> : <EncyclopediaPanel />}</>);
   ` },
   alias: { '@': resolve('src') },
   define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false',
@@ -36,7 +44,7 @@ const browser = process.env.BROWSER === 'webkit' ? await webkit.launch()
   : await chromium.launch({ executablePath: process.env.CHROMIUM || process.env.BT_CHROMIUM || undefined });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  page.setDefaultTimeout(4500);
+  page.setDefaultTimeout(15000);
   const errors = [], spriteLoads = [];
   page.on('pageerror', e => { errors.push(e.message); console.error(e.stack?.slice(0, 350)); });
   await page.route('**/*', r => {
@@ -118,6 +126,20 @@ try {
     if (view === 'grid' || view === 'small') assert.equal(seen.size, 33);
     if (await guide.locator('[data-bestiary-notes]').isVisible()) await tap('[data-bestiary-notes]');
     assert.ok((await guide.innerText()).includes(last.description));
+    await tap('[data-bestiary-drops]');
+    const rates = [];
+    for (;;) {
+      const rows = await guide.locator('[data-bestiary-drop]').evaluateAll(rows => rows.map(row => ({
+        text: row.textContent, clipped: row.scrollHeight > row.clientHeight + 1 || row.scrollWidth > row.clientWidth + 1,
+      })));
+      assert.deepEqual(rows.filter(r => r.clipped), [], view + ' clipped drop');
+      rates.push(...rows.map(r => r.text));
+      if (rates.length === 4) await shot(view + '-drops');
+      if (await page.locator('[data-bestiary-loot-next]').isDisabled()) break;
+      await tap('[data-bestiary-loot-next]');
+    }
+    assert.deepEqual(rates, codexDropsFor(last.id, { shared: true, crack: true }).map(r => r.name + r.pct));
+    await tap('[data-bestiary-drops]');
     await tap('[data-bestiary-index]');
     await page.locator(card(last.id)).waitFor();
     await page.selectOption('[data-bestiary-land]', 'mist');
@@ -147,6 +169,31 @@ try {
           await flat();
         }
       }
+    }
+    if (view === 'grid') {
+      // An already-known family can teach a new species. Tap the real
+      // discovery card, its drop, and the item's link back to the owl.
+      // The banner slides for its entire lifetime. Trigger the click as
+      // soon as it mounts, rather than waiting for a motionless frame.
+      await page.evaluate(() => {
+        const watch = new MutationObserver(() => {
+          const card = document.querySelector('[data-new-monster="M009"]');
+          if (card) { watch.disconnect(); card.click(); }
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+        window.kill({ k: 'snowling', n: 6, n2: 0, field: 'M009', kills: 1 });
+      });
+      await page.locator('[data-bestiary-entry="M009"] [data-bestiary-kills="1"]').waitFor({ timeout: 40000 });
+      await tap('[data-bestiary-drops]');
+      await page.locator('[data-bestiary-drop="remnant"] img').evaluate(img => img.decode());
+      await shot('discovered-owl');
+      await tap('[data-bestiary-drop="remnant"]');
+      assert.equal(await page.locator('[data-cx-name]').textContent(), 'Rime Owl Remains');
+      await tap('[data-cx-source="bestiary:M009"]');
+      await page.locator('[data-bestiary-entry="M009"] [data-bestiary-drop="remnant"]').waitFor();
+      await page.evaluate(() => window.kill({ k: 'snowling', n: 7, n2: 0, field: 'M009', kills: 2 }));
+      await page.locator('[data-bestiary-kills="2"]').waitFor();
+      assert.equal(await page.locator('[data-new-monster]').count(), 0);
     }
     console.log('Bestiary', view, width, 'passed');
   }

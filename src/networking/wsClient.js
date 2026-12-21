@@ -106,7 +106,7 @@ import { WHEEL_DUNGEON_PARTY } from '@/data/wheelDungeons.js'; /* v2.3.3579 */
 import { setOneFormulaEnabled, setOneLevelEnabled, setGearOnLevel } from '@/data/oneFormula.js'; /* v2.3.3260: one formula for every fight; v2.3.3538: one level; v2.3.3544: gear on level */
 import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setSixPointsEnabled, isSixPointsEnabled /* v2.3.6982 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setTownPinesCap /* v2.3.7042: caps.townpines (game/nodeSeen.js) */, setElemBurstEnabled, setBlockScaleEnabled, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
 import { _objectSpread, _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
-import { usesClientSideMovement, MONSTER_VARIANTS, isRemnantSkull, applyZoneVariant } from '@/data/monsterVariants.js';
+import { localSkull, usesClientSideMovement, MONSTER_VARIANTS, isRemnantSkull, applyZoneVariant } from '@/data/monsterVariants.js';
 import { rollMonsterShard, shardByKey } from '@/data/shards.js';
 import { getHeadwear } from '@/rendering/traits/headwearCatalog.js';
 import { getFacialHair } from '@/rendering/traits/facialHairCatalog.js';
@@ -1392,7 +1392,7 @@ export function setupWebSocket(ctx) {
                             y: (localM.y || localM.renderY || 0) + (Math.random() - 0.5) * 12,
                             coins: 0,
                             xp: 0,
-                            skull: localM.type,
+                            skull: localSkull(S, localM),
                             skullEmoji: '🦴',
                             ts: _mNow,
                             shard: _shardA,
@@ -4206,9 +4206,9 @@ export function setupWebSocket(ctx) {
           x: isFinite(p.x) ? p.x : 0, y: isFinite(p.y) ? p.y : 0,
           coins: Math.round((p.coins || 0) * myShare),
           xp: 0,
-          skull: p.skull || null,
-          skullEmoji: p.skull ? '🦴' : null,
-          shard: p.shard || null,
+          skull: !p.inventoryClaimed && p.skull || null,
+          skullEmoji: !p.inventoryClaimed && p.skull ? '🦴' : null,
+          shard: !p.inventoryClaimed && p.shard || null,
           /* Preserve null recipients for death drops -- the magnetism
              + bounce-back gates downstream check `loot.recipients` truthy,
              so null lets anyone walk over and trigger pickup. */

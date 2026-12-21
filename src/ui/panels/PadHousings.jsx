@@ -11,9 +11,14 @@ export function PadHousings(props) {
   const L = props.layout;
   React.useEffect(function () {
     const el = typeof document !== 'undefined' ? document.documentElement : null;
-    if (el) el.classList.add('bt-padskin');
-    return function () { if (el) el.classList.remove('bt-padskin'); };
-  }, []);
+    if (!el || !L) return;
+    el.classList.add('bt-padskin');
+    el.style.setProperty('--bt-pad-height', L.shell.h + 'px');
+    return function () {
+      el.classList.remove('bt-padskin');
+      el.style.removeProperty('--bt-pad-height');
+    };
+  }, [L?.shell.h]);
   if (!L) return null;
   const art2 = padArtOn();
   const sh = L.shell;
@@ -33,14 +38,8 @@ export function PadHousings(props) {
     className: 'bt-desktop-hide bt-pad-shell', 'data-padhousing': 'shell', 'aria-hidden': 'true',
     style: {
       position: 'fixed', left: 0, bottom: 'var(--sheet-h, var(--dash-h))', width: sh.w, height: sh.h, zIndex: 7, pointerEvents: 'none',
-      '--pad-leather': 'url(' + padArtUrl('housing') + ')',
-      '--rim': Math.round(20 * L.s) + 'px',
     },
-  },
-  lip ? React.createElement('div', {
-    className: 'bt-pad-ledge', 'data-padhousing': 'tier', 'data-rise': lip.rise,
-    style: { left: lip.left, top: -lip.rise, height: lip.rise + 12 },
-  }) : null,
+  }, React.createElement(Plate, { w: sh.w, h: sh.h, lip, art2 }),
   wells(pic, W, art2 ? WELL : null),
   pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb'));
 }
@@ -49,11 +48,46 @@ export function PadHousings(props) {
    its own face. The other wells are cut only for live controls. */
 const WELL = PAD_ART2.well;
 function wells(pic, W, well) {
-  const RIGHT_WELLS = ['mobility', 'special', 'block', 'big'].filter(n => W[n]);
+  const RIGHT_WELLS = ['skate', 'charge', 'special', 'block', 'big', 'whirl', 'bash', 'sprint'].filter(n => W[n]);
   const RAIL_WELLS = ['w1', 'w2', 'w3'].filter(n => W[n]);
   if (!well) return RIGHT_WELLS.map(function (n) { return pic('socket', W[n], n); });
   return RAIL_WELLS.concat(RIGHT_WELLS).map(function (n) {
     const w = W[n];
     return pic('well', { x: w.x, y: w.y, d: w.d * well.k }, n);
   });
+}
+
+/* A single closed outline follows the optional shoulder. Drawing the rim
+   once avoids the seam and square join of two stacked, stretched plates.
+   The texture tile is the empty leather inside the original painted tray. */
+function Plate({ w, h, lip, art2 }) {
+  const rise = lip?.rise || 0;
+  const height = h + rise;
+  const x = lip?.left || 0;
+  const top = lip
+    ? 'H' + (x - 10) + ' q10 0 12 -11 L' + (x + 6) + ' 16 Q' + (x + 8) + ' 5 ' + (x + 19) + ' 5'
+    : '';
+  const rim = 'M5 ' + (height - 5) + ' V' + (rise + 23) + ' q0 -18 18 -18 ' + top
+    + ' H' + (w - 23) + ' q18 0 18 18 V' + (height - 5) + ' Z';
+  return (
+    <svg className="bt-pad-plate" width={w} height={height} style={{ top: -rise }}
+      data-padhousing={lip ? 'tier' : undefined} data-rise={rise} aria-hidden="true">
+      <defs>
+        <pattern id="btPadGrain" width="100%" height="100%" preserveAspectRatio="none" patternUnits="userSpaceOnUse" viewBox="585 66 184 147">
+          <image href={padArtUrl('housing')} width="860" height="262" preserveAspectRatio="none" />
+        </pattern>
+        <linearGradient id="btPadSteel" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#979da0" /><stop offset=".19" stopColor="#53595e" />
+          <stop offset=".64" stopColor="#2a2d31" /><stop offset="1" stopColor="#686d72" />
+        </linearGradient>
+      </defs>
+      <g strokeLinejoin="round">
+        <path d={rim} stroke="#101216" strokeWidth="10" fill="#252629" />
+        <path d={rim} stroke="url(#btPadSteel)" strokeWidth="7" fill={art2 ? 'url(#btPadGrain)' : '#242b34'} />
+        <path d={rim} stroke="#14171b" strokeWidth="3" fill="none" />
+        <path d={rim} transform="translate(0 -1)" stroke="#52565b" strokeWidth="2" fill="none" />
+        <path d={rim} transform="translate(0 -2)" stroke="#e2e3dc" strokeOpacity=".54" strokeWidth="1" fill="none" />
+      </g>
+    </svg>
+  );
 }

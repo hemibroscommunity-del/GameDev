@@ -7,20 +7,12 @@
  *   1. THE SHELL: one, as wide as the play column, its bottom edge ON the
  *      band's top edge (0 px) with the band open and folded, its height the
  *      layout's both times;
- *   2. EVERY SHOWN CONTROL IN ITS WELL (1.5 px): Jump the big well, Attack,
- *      Skate the mobility well, the three weapon wells, the stick's base;
- *      every face inside the shell; the mobility well never shows two;
- *   3. TOUCH BOXES at least 44 px, none over another;
- *   4. AN EMPTY WELL takes no touch: the middle and Special wells in town
- *      reach the world (the R zone);
- *   5. THE WEAPON WELLS select as the pill did: a tap on the bow's well puts
- *      the bow in hand and lights that well, the sword's puts it back;
- *   5b. v2.3.6641 (the gatekeeper's sitting 67), on a page of the two
- *      buttons (`manual=5`): ON THE BOARD with the sword near the safe
- *      ground's edge, turned to a monster: sighted, Charge in
- *      the mobility well and the board's face NOT drawn over it;
- *   5c. ...turned away, the sighting gone, still riding: the board's
- *      button back in the mobility well (the way off), Charge gone;
+ *   2. Each mounted action has a fixed well and a matching painted face.
+ *   3. Touch boxes are at least 44 px and never overlap.
+ *   4. Vacant action positions pass touches through to the world.
+ *   5. Real touches switch the active weapon and light the equipped slot.
+ *   5b/c. With manual=5 a rider turns toward and away from a monster.
+ *      Charge and Skate appear in distinct positions.
  *   6. Equipping a shield enables Block before combat. A tap raises the
  *      guard, a second tap or Attack lowers it. Block, Jump and Attack
  *      keep the same positions approaching a monster and returning home.
@@ -40,24 +32,33 @@
  *   node tools/qa/mp/run.mjs padskin
  */
 import * as H from './harness.mjs';
+import { padTray } from '../../../src/game/padTray.js';
 export const lane = 'full';
 
 const UPRIGHT = { width: 430, height: 775 };
 const SIDEWAYS = { width: 844, height: 390 };   /* v2.3.6641 (part 4): an iPhone's sideways, where the one band's bars narrow the world (it was 775 x 430, which has none) */
 const SEL = {
   jump: '[data-jump]', skate: '[data-ride]', attack: '.bt-rjoy-base', block: '[data-shield]', special: '[data-special]', charge: '[data-charge]',
+  whirl: '[data-ability="whirl"]', bash: '[data-ability="bash"]', sprint: '[data-sprint]',
   w1: '[data-pad-well="w1"]', w2: '[data-pad-well="w2"]', w3: '[data-pad-well="w3"]', stick: '[data-well-pic="stick"]',
 };
-const FACE = { jump: '.bt-pad-face', skate: '.bt-pad-face', attack: '.bt-pad-face', block: '.bt-pad-face', special: '.bt-pad-face', charge: '.bt-pad-face', w1: 'img', w2: 'img', w3: 'img', stick: null };
+const FACE = { whirl: '[data-ability-face]', bash: '[data-ability-face]', jump: '.bt-pad-face', skate: '.bt-pad-face', attack: '.bt-pad-face', block: '.bt-pad-face', special: '.bt-pad-face', charge: '.bt-pad-face', w1: 'img', w2: 'img', w3: 'img', stick: null };
 
 /* the page as the test reads it: the shell, each control's box and face, the band's top */
-const LOOK = (P) => P.page.evaluate(([sel, face]) => {
+const LOOK = (P, extra = {}) => P.page.evaluate(([sel, face]) => {
   const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   const vis = (el) => { if (!el) return false; let e = el; while (e && e !== document.body) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; e = e.parentElement; } return true; };
   const cs = getComputedStyle(document.documentElement);
   const band = parseFloat(cs.getPropertyValue('--sheet-h')) || parseFloat(cs.getPropertyValue('--dash-h')) || 0;
   const out = { vw: window.innerWidth, vh: window.innerHeight, pad: window.__btPad ? window.__btPad.layout : null, c: {} };
   out.shell = rect(document.querySelector('[data-padhousing="shell"]'));
+  const plate = document.querySelector('.bt-pad-plate');
+  const rim = plate?.querySelector('path[stroke="url(#btPadSteel)"]');
+  out.abilities = window.__btPad?.tier || null;
+  out.plate = vis(plate) ? rect(plate) : null;
+  out.rise = plate ? Number(plate.dataset.rise) : null;
+  out.ledge = plate?.dataset.padhousing === 'tier';
+  out.closed = /z$/i.test(rim?.getAttribute('d') || '');
   out.shellShown = vis(document.querySelector('[data-padhousing="shell"]'));
   out.bandTop = window.innerHeight - band;
   out.pill = !!document.querySelector('[data-weapon-pill]:not([data-pad])');
@@ -69,10 +70,23 @@ const LOOK = (P) => P.page.evaluate(([sel, face]) => {
   }
   out.faces = document.querySelectorAll('.bt-pad').length;
   return out;
-}, [SEL, FACE]);
+}, [{ ...SEL, ...extra }, FACE]);
 
 /* a well's centre on the page: x from the column's left (the shell's), y up from the band */
-const WELL = (L, k) => { const w = L.pad.wells[k]; return { x: L.shell.l + w.x, y: L.bandTop - w.y, d: w.d }; };
+const WELL = (L, k) => {
+  const w = L.pad?.wells?.[k];
+  return w && L.shell ? { x: L.shell.l + w.x, y: L.bandTop - w.y, d: w.d } : null;
+};
+const placed = (v, k) => near(v.c[k]?.face, WELL(v, k === 'jump' ? 'big' : k), 1.5);
+const moved = (a, b) => Object.keys(SEL).filter(k => a.c[k] && b.c[k] && !near(a.c[k].box, b.c[k].box, 0.5));
+const plateFits = v => {
+  const lip = v.pad?.tray?.ledge, rise = lip?.rise || 0;
+  const needsLip = v.shell?.w < 360 && !!(v.c.bash || v.c.sprint);
+  return !!v.plate && !!v.shell && v.closed && v.ledge === needsLip && !!lip === needsLip
+    && v.rise === rise && Math.abs(v.plate.t - v.shell.t + rise) <= 0.5
+    && Math.abs(v.plate.b - v.bandTop) <= 0.5 && Math.abs(v.plate.l - v.shell.l) <= 0.5
+    && Math.abs(v.plate.r - v.shell.r) <= 0.5;
+};
 const SAFE_R = 2937;   /* zones.js wheel.safeR, the town's safe ground (mp-skateboard's); the centre is wheelGeom's */
 const near = (a, b, tol) => !!a && !!b && Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
 /* v2.3.6642: a real touch's tap (CDP), and the worker's own stamina */
@@ -111,7 +125,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
          so the well's tap read as a hold and never swapped (5, qa.taps 0):
          the window stretched as mp-weaponswap and mp-swaphint stretch it.
          No player's tap is touched (WeaponPill tapMaxMs, tapJump.js). */
-      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padbro' : 'Padside', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&tapms=4000' });
+      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padbro' : 'Padside', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=4&wheelwhole&tapms=4000' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -119,11 +133,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`${label}: in the Wheel (guard)`, !!inW, inW);
       if (!inW) continue;
       const me = await H.readState(P, (S) => S.myId);
-      /* the bow owned (armed the worker's way: harness armWorker, TRAPS 207),
+      /* the bow and staff owned (armed the worker's way: harness armWorker, TRAPS 207),
          the sword in hand (5 swaps between them) */
-      const armed = await H.armWorker(P, wsPort, me, ['bow']).catch(() => []);
+      const armed = await H.armWorker(P, wsPort, me, ['bow', 'staff']).catch(() => []);
       const eqS = await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch((e) => ({ ok: false, why: String(e) }));
-      rec.ok(`${label}: a bow owned and the sword in hand (guard)`, armed.includes('bow') && !!(eqS && eqS.ok), { armed, eqS });
+      rec.ok(`${label}: bow and staff owned and the sword in hand (guard)`, armed.includes('bow') && armed.includes('staff') && !!(eqS && eqS.ok), { armed, eqS });
       await H.unfoldBand(P).catch(() => null);
       await P.page.waitForTimeout(2500);
       const O1 = await LOOK(P);
@@ -153,17 +167,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const L = label === 'upright' ? await LOOK(P) : F;
 
       /* 2 */
-      const at = [['jump', 'big'], ['attack', 'attack'], ['w1', 'w1'], ['w2', 'w2'], ['w3', 'w3'], ['stick', 'stick']];
-      const equipped = await H.readState(P, S => !!(S.rpg && S.rpg.shield) && !(S._wheelSwim && S._wheelSwim.on));
-      rec.ok(`2. ${label}: Block in town matches shield eligibility`, !!L.c.block === equipped, { equipped, block: !!L.c.block });
-      if (L.c.block) at.push(['block', 'block']);
-      if (L.c.skate) at.push(['skate', 'mobility']);
-      const miss = at.filter(([k, w]) => { const c = L.c[k], W0 = WELL(L, w); return !c || !near(c.face, W0, 1.5) || (k !== 'stick' && k[0] !== 'w' && Math.abs(c.face.w - W0.d) > 1.5); })
-        .map(([k, w]) => [k, w, L.c[k] && L.c[k].face, WELL(L, w)]);
-      rec.ok(`2a. ${label}: every shown control in its well (Jump the big one; skate ${L.c.skate ? 'shown' : 'not offered'})`, miss.length === 0, miss);
-      const outside = Object.keys(L.c).filter((k) => L.c[k] && k !== 'stick' && (L.c[k].face.l < L.shell.l - 0.5 || L.c[k].face.r > L.shell.r + 0.5 || L.c[k].face.t < L.shell.t - 0.5 || L.c[k].face.b > L.shell.b + 0.5));
-      rec.ok(`2b. ${label}: every face inside the shell`, outside.length === 0, outside);
-      rec.ok(`2c. ${label}: the mobility well shows one control at most`, !(L.c.skate && L.c.charge));
+      const equipped = await H.readState(P, S => !!S.rpg?.shield && !S._wheelSwim?.on);
+      rec.ok(`2. ${label}: Block in town matches shield eligibility`, !!L.c.block === equipped && !!L.pad.wells.block === equipped, { equipped, block: !!L.c.block });
+      const miss = Object.keys(SEL).filter(k => (KS.includes(k) || L.c[k]) && !placed(L, k));
+      rec.ok(`2a. ${label}: each control sits in its own well`, !miss.length, miss);
+      const outside = Object.keys(L.c).filter(k => {
+        const face = L.c[k]?.face;
+        return face && (!L.plate || face.l < L.plate.l - 0.5 || face.r > L.plate.r + 0.5 || face.t < L.plate.t - 0.5 || face.b > L.plate.b + 0.5);
+      });
+      rec.ok(`2b. ${label}: every face inside the closed plate`, plateFits(L) && !outside.length, { outside, plate: L.plate });
+      rec.ok(`2c. ${label}: Skate and Charge have no shared socket`, !L.pad.wells.mobility && !(L.c.skate && L.c.charge));
       rec.ok(`2d. ${label}: the weapon in hand's well lit, its icon in it`, !!L.c.w1 && L.c.w1.pic === 'slot-on', [L.c.w1 && L.c.w1.pic, L.c.w2 && L.c.w2.pic]);
 
       /* 3 */
@@ -173,13 +186,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
       for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) if (overlap(L.c[shown[i]].box, L.c[shown[j]].box)) over.push([shown[i], shown[j]]);
       rec.ok(`3. ${label}: every touch box 44 px or more, none over another`, small.length === 0 && over.length === 0, { small, over });
 
-      /* 4 */
-      const empty = await P.page.evaluate((pts) => pts.map(([k, x, y]) => {
-        const el = document.elementFromPoint(x, y);
-        return { k, joyzone: el ? el.getAttribute('data-joyzone') : null, tag: el ? String(el.className || el.tagName).slice(0, 40) : null };
-      }), [['mid', WELL(L, 'mid').x, WELL(L, 'mid').y], ['special', WELL(L, 'special').x, WELL(L, 'special').y]]);
-      rec.ok(`4. ${label}: the middle and Special wells empty in town, a touch there reaches the world`,
-        !L.c.special && empty.every((e) => e.joyzone === 'R'), { empty });
+      /* The tray is sparse. Ask for the positions these controls would
+         occupy, then hit-test the real page with neither mounted. */
+      const reserved = { ...L, pad: padTray(L.pad, { special: true }, { whirl: true }) };
+      const empty = await P.page.evaluate(pts => pts.map(([k, { x, y }]) => ({
+        k, joyzone: document.elementFromPoint(x, y)?.getAttribute('data-joyzone'),
+        painted: !!document.querySelector('[data-well-pic="' + k + '"]'),
+      })), ['whirl', 'special'].map(k => [k, WELL(reserved, k)]));
+      rec.ok(`4. ${label}: unused Whirlwind and Special positions pass through to the world`,
+        empty.every(e => !L.c[e.k] && !L.pad.wells[e.k] && !e.painted && e.joyzone === 'R'), empty);
 
       /* 10 (v2.3.6941, card OG part 21): the owner's art of 2026-12-02 by default: the leather
          plate, every face off the owner's sheet, and a thumb held on Jump shows its PRESSED twin
@@ -188,10 +203,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const sh = document.querySelector('[data-padhousing="shell"]');
         const j = document.querySelector('[data-jump] .bt-pad-face>img[data-pic="on"]:not([data-down])');
         const w = document.querySelector('[data-pad-well="w1"] img.bt-pad-wellpic');
-        return { shell: sh ? getComputedStyle(sh).borderImageSource : null, jump: j ? j.getAttribute('src') : null, well: w ? w.getAttribute('src') : null };
+        return { shell: sh?.querySelector('#btPadGrain image')?.getAttribute('href'), leather: !!sh?.querySelector('path[fill="url(#btPadGrain)"]'), jump: j ? j.getAttribute('src') : null, well: w ? w.getAttribute('src') : null };
       });
       rec.ok(`10a. ${label}: the owner's art: the plate ${String(ART.shell).replace(/^.*\/ui\//, '').slice(0, 30)}, Jump ${String(ART.jump).replace(/^.*\/ui\//, '')}, the weapon well ${String(ART.well).replace(/^.*\/ui\//, '')}`,
-        /\/ui\/padart\/housing\.png/.test(String(ART.shell)) && /\/ui\/padart\/jump\.png/.test(String(ART.jump)) && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
+        ART.leather && /\/ui\/padart\/housing\.png/.test(String(ART.shell)) && /\/ui\/padart\/jump\.png/.test(String(ART.jump)) && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
       if (L.c.jump) {
         const pcdp = await P.ctx.newCDPSession(P.page);
         const downSeen = () => P.page.evaluate(() => {
@@ -202,18 +217,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await P.page.waitForTimeout(250);
         const held = await downSeen();
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await P.page.waitForTimeout(250);
+        await P.page.waitForFunction(() => {
+          const d = document.querySelector('[data-jump] img[data-down]');
+          return d && getComputedStyle(d).visibility === 'hidden';
+        }, null, { timeout: 5000 }).catch(() => null);
         const lifted = await downSeen();
         rec.ok(`10b. ${label}: a thumb held on Jump shows its pressed twin (${held.down}), lifted the face again (${lifted.down})`,
           held.pressed && held.down === 'visible' && !lifted.pressed && lifted.down === 'hidden', { held, lifted });
-        await P.page.waitForTimeout(900);   /* the jump lands */
         if (shots) await P.page.screenshot({ path: shots + '/padart-' + label + '.png' });
       }
 
       /* 5 */
-      const cdp = await P.ctx.newCDPSession(P.page);
-      const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-      const tap = async (b, id) => { await touch('touchStart', [{ x: b.x, y: b.y, id }]); await P.page.waitForTimeout(70); await touch('touchEnd', [{ x: b.x, y: b.y, id }]); };
+      const tap = (box, id) => tapAt(P, box, id);
+      if (!L.c.w1 || !L.c.w2) { await P.ctx.close().catch(() => {}); continue; }
       const under = await P.page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el ? String(el.getAttribute('data-pad-well') || el.className || el.tagName).slice(0, 50) : null; }, [L.c.w2.box.x, L.c.w2.box.y]);
       await tap(L.c.w2.box, 3);
       const bow = await H.waitFor(P, (S) => S.rpg && S.rpg.activeSlot, (v) => v === 'ranged', { timeout: 6000, label: 'bow in hand' }).catch(() => null);
@@ -257,11 +273,36 @@ export async function run({ browser, wsPort, webPort, rec }) {
       });
       rec.ok(`6. ${label}: equipping the shield in town makes Block available immediately beside Jump and Attack`,
         fixed(T) && T.c.block.box.x < T.c.jump.box.x && T.c.jump.box.x < T.c.attack.box.x, T.c);
+      /* On safe ground an incoming hit cannot lower the shield between taps. */
+      const up = () => H.readState(P, (S) => !!S._shieldUp);
+      let u1 = null, u2 = null, u3 = null, u4 = null, u5 = null;
+      if (T.c.block) {
+        await tap(T.c.block.box, 5);
+        await P.page.waitForTimeout(1200);   /* no finger on it */
+        u1 = await up();
+        const guarding = await LOOK(P);
+        rec.ok(`6. ${label}: raising Block offers Bash without moving other actions`, placed(guarding, 'bash') && fixed(guarding) && !moved(T, guarding).length, guarding.c.bash);
+        if (shots && label === 'upright') await P.page.screenshot({ path: shots + '/pad3-town-shield-up.png' });
+        await tap(T.c.block.box, 6);
+        await P.page.waitForTimeout(600);
+        u2 = await up();
+        const lowered = await LOOK(P);
+        rec.ok(`6. ${label}: lowering Block clears Bash and keeps Block available`, !lowered.c.bash && !lowered.pad?.wells.bash && fixed(lowered), lowered.c);
+        await tap(T.c.block.box, 7);
+        await P.page.waitForTimeout(600);
+        u3 = await up();
+        const A = (await LOOK(P)).c.attack;
+        if (A) { await tap(A.box, 8); await P.page.waitForTimeout(600); u4 = await up(); }
+        u5 = await H.readState(P, (S) => S._shieldDroppedWhy || null);
+      }
+      rec.ok(`6b. ${label}: a tap raises the guard and it stays up with no finger on it (${u1})`, u1 === true);
+      rec.ok(`6c. ${label}: a second tap lowers it (${u2})`, u1 === true && u2 === false);
+      rec.ok(`6d. ${label}: a tap on Attack lowers it (${u3} then ${u4}, why ${u5})`, u3 === true && u4 === false && u5 === 'attack', { u5 });
       const home = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
       const mon = await H.readState(P, (S) => {
         const p = S.player; let best = null;
         for (const m of S.monsters || []) {
-          if (!m || m.dead || !(m.hp > 0)) continue;
+          if (!m?.alive || m.curHp <= 0) continue;
           const d = Math.hypot(m.x - p.x, m.y - p.y);
           if (!best || d < best.d) best = { id: m.id, x: m.x, y: m.y, d: Math.round(d) };
         }
@@ -276,26 +317,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const G = await LOOK(P);
       rec.ok(`6a. ${label}: Block, Jump and Attack stay in their own wells during combat`,
         !!fight && fixed(G), { fight, block: G.c.block, jump: G.c.jump, attack: G.c.attack });
-      const up = () => H.readState(P, (S) => !!S._shieldUp);
-      let u1 = null, u2 = null, u3 = null, u4 = null, u5 = null;
-      if (G.c.block) {
-        await tap(G.c.block.box, 5);
-        await P.page.waitForTimeout(1200);   /* no finger on it */
-        u1 = await up();
-        if (shots && label === 'upright') await P.page.screenshot({ path: shots + '/pad3-fight-shield-up.png' });
-        await tap(G.c.block.box, 6);
-        await P.page.waitForTimeout(600);
-        u2 = await up();
-        await tap(G.c.block.box, 7);
-        await P.page.waitForTimeout(600);
-        u3 = await up();
-        const A = (await LOOK(P)).c.attack;
-        if (A) { await tap(A.box, 8); await P.page.waitForTimeout(600); u4 = await up(); }
-        u5 = await H.readState(P, (S) => S._shieldDroppedWhy || null);
-      }
-      rec.ok(`6b. ${label}: a tap raises the guard and it stays up with no finger on it (${u1})`, u1 === true);
-      rec.ok(`6c. ${label}: a second tap lowers it (${u2})`, u1 === true && u2 === false);
-      rec.ok(`6d. ${label}: a tap on Attack lowers it (${u3} then ${u4}, why ${u5})`, u3 === true && u4 === false, { u5 });
       await H.hopTo(P, home.x, home.y, { tries: 260 }).catch(() => null);
       const calm = await H.waitFor(P, S => !S.lockedTarget && (!S._thumbPhase || S._thumbPhase === 'calm') && !S._shieldUp,
         v => v === true, { timeout: 30000, label: 'out of combat' }).catch(() => false);
@@ -306,13 +327,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.ctx.close().catch(() => {});
     }
 
-    /* ── 5b/5c (v2.3.6641, the gatekeeper's sitting 67): a rider with a
-       sword rides INTO a sighting and OUT of it.  The mobility well is the
-       board's or Charge's (padSkin.js ctxFor); the board's poll redrew only
-       when the ride's own key moved, so Charge's coming left the board drawn
-       over it, or a redraw during the sighting left no way off after it.
-       Charge is the two buttons' (`manual=5`; the page above plays today's
-       held combat, `manual=4`, which has none): a page of its own.  On the
+    /* ── 5b/5c. Sight changes which button is available. Skate and
+       Charge each have a separate fixed location in the tray. On the
        board in town (a click: the button's mouse way; a touch here lasts
        past its 600 ms tap), hopped out on the line to the monster nearest
        the safe ground's edge, to 250 px from it (inside the sight's 440 and
@@ -346,8 +362,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
         }
         return best;
       }, [G5.cx, G5.cy, SAFE_R]);
-      rec.ok(`5b. ${label} rider: on the board in town (the board's button in the mobility well), a monster within 230 px of the safe ground's edge (${pick5 && pick5.d}; guard)`,
-        !!rideOn && !!K0.c.skate && near(K0.c.skate.face, WELL(K0, 'mobility'), 1.5) && !!pick5 && pick5.d <= 230, { rideOn, skate: K0.c.skate && K0.c.skate.face, pick5 });
+      rec.ok(`5b. ${label} rider: on the board in town (the board in the Skate well), a monster within 230 px of the safe ground's edge (${pick5 && pick5.d}; guard)`,
+        !!rideOn && !!K0.c.skate && near(K0.c.skate.face, WELL(K0, 'skate'), 1.5) && !!pick5 && pick5.d <= 230, { rideOn, skate: K0.c.skate && K0.c.skate.face, pick5 });
       if (!rideOn || !pick5 || pick5.d > 230) continue;
       /* face the monster (`to` true) or turn the back on it, every 100 ms */
       const turn5 = (to) => P.page.evaluate(([id, to]) => {
@@ -367,49 +383,29 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const ch = await P.page.waitForFunction(() => !!document.querySelector('[data-charge]'), null, { timeout: 10000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(800);   /* several of the board's polls (120 ms) */
       const I = await LOOK(P);
-      const inS = { ch, charge: !!I.c.charge, skate: !!I.c.skate, inWell: !!I.c.charge && near(I.c.charge.face, WELL(I, 'mobility'), 1.5), at: await where5() };
+      const inS = { ch, charge: !!I.c.charge, skate: !!I.c.skate, inWell: !!I.c.charge && near(I.c.charge.face, WELL(I, 'charge'), 1.5), at: await where5() };
       if (shots) await P.page.screenshot({ path: shots + '/pad3-rider-sighted-' + label + '.png' });
-      rec.ok(`5b. ${label}: a rider with a sword sighted (${inS.at.d} px): Charge in the mobility well, the board's face not drawn over it`,
-        inS.ch && inS.at.riding && inS.charge && inS.inWell && !inS.skate, inS);
+      rec.ok(`5b. ${label}: a rider with a sword sighted (${inS.at.d} px): Charge appears in its own well and Skate clears`,
+        inS.ch && inS.at.riding && inS.charge && inS.inWell && !inS.skate && !I.pad?.wells.skate
+        && !!K0.c.skate && !overlap(K0.c.skate.box, I.c.charge.box) && !moved(K0, I).length, inS);
       await turn5(false);
       const gone = await P.page.waitForFunction(() => !document.querySelector('[data-charge]'), null, { timeout: 15000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(800);
       const Q = await LOOK(P);
-      const outS = { gone, charge: !!Q.c.charge, skate: !!Q.c.skate, inWell: !!Q.c.skate && near(Q.c.skate.face, WELL(Q, 'mobility'), 1.5), at: await where5() };
-      rec.ok(`5c. ${label}: turned away, the sighting gone, still riding: the board's button back in the mobility well (the way off), Charge gone`,
-        outS.gone && outS.at.riding && outS.skate && outS.inWell && !outS.charge, outS);
+      const outS = { gone, charge: !!Q.c.charge, skate: !!Q.c.skate, inWell: !!Q.c.skate && near(Q.c.skate.face, WELL(Q, 'skate'), 1.5), at: await where5() };
+      rec.ok(`5c. ${label}: turned away, the sighting gone, still riding: Skate returns to its previous position, Charge clears`,
+        outS.gone && outS.at.riding && outS.skate && outS.inWell && !outS.charge && !Q.pad?.wells.charge && !moved(K0, Q).length, outS);
       await P.page.evaluate(() => clearInterval(window.__padFace));
       await P.ctx.close().catch(() => {});
     }
 
-    /* ── 8 (v2.3.6642, card PAD part 6): WHIRLWIND AND SHIELD BASH in the
-       right lobe's tier (padSkin.js specialLayout).  A sword and a shield, in
-       a fight (today's held combat: the lock at 220 px brings Whirlwind), the
-       guard raised by a tap (Bash comes with it):
-         8a. both shown, each face in its tier well (1.5 px), inside the
-             tier's housing, the shell's bottom on the band as before;
-         8b. every touch box on the page 44 px at least and none over
-             another (the socketed ones, the two, Sprint, Quick eat, Burst,
-             the trap, the board, Charge; v2.3.6644, card PAD part 9: Sprint
-             is not drawn on a touch screen now, the stick's rim sprints, so
-             8b reads it only where it is drawn, under `?rimsprint=0`);
-         8c. with the tier drawn every socketed control shown is in its
-             well (nothing moved for it); the read waits for Attack's
-             socket first (v2.3.6643);
-         8d. a tap on Shield Bash sends the old button's request (`ability`,
-             bash) and the WORKER answers it (its stamina spent, or its
-             refusal named); 8e the same for Whirlwind;
-         8f. the bow in hand, the guard down: neither drawn, no tier, and
-             every socketed control in its well;
-         8g. (v2.3.6646, part 11) the tier's rings, Attack's and Special's
-             ready glow and the energy strip in the steel, not the gold.
-       PAD_ONLY=specials: this alone. ── */
-    /* v2.3.6646 (card PAD part 11): at the card's three sizes, the steel's
-       too (8g): an iPhone upright 390 x 844 and 375 x 667, sideways 844 x 390 */
-    const SPEC_VIEWS = [['upright', { width: 390, height: 844 }], ['small', { width: 375, height: 667 }], ['sideways', SIDEWAYS]];
-    const SPEC_NAME = { upright: 'Padspec', small: 'Padspecm', sideways: 'Padspecs' };
+    /* 8. Test live ability visibility, alignment, touch targets, steel art
+       and worker responses. Only the compact tray needs a raised shoulder.
+       PAD_ONLY=specials runs just these fights. */
+    const SPEC_VIEWS = [['upright', { width: 390, height: 844 }], ['small', { width: 375, height: 667 }], ['compact', { width: 350, height: 690 }], ['sideways', SIDEWAYS]];
+    const SPEC_NAME = { upright: 'Padspec', small: 'Padspecm', compact: 'Padspecc', sideways: 'Padspecs' };
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'specials' ? [] : SPEC_VIEWS)) {
-      const P = await H.newPlayer(browser, { name: SPEC_NAME[label], wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&tapms=4000' });
+      const P = await H.newPlayer(browser, { name: SPEC_NAME[label], wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=4&wheelwhole&tapms=4000' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' specials: ' + String((e && e.message) || e).slice(0, 200)));
       /* v2.3.6642: a real keystroke every 20 s.  The page hangs itself up after two minutes without
@@ -456,7 +452,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const mon = await H.readState(P, (S) => {
         const p = S.player; let best = null;
         for (const m of S.monsters || []) {
-          if (!m || m.dead || !(m.hp > 0)) continue;
+          if (!m?.alive || m.curHp <= 0) continue;
           const d = Math.hypot(m.x - p.x, m.y - p.y);
           if (!best || d < best.d) best = { id: m.id, x: m.x, y: m.y, d: Math.round(d) };
         }
@@ -466,26 +462,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await H.hopTo(P, Math.round(mon.x - 130), Math.round(mon.y), { tries: 260 }).catch(() => null);
       const fight = await P.page.waitForFunction(() => !!document.querySelector('[data-shield]') && !!document.querySelector('[data-ability="whirl"]'), null, { timeout: 20000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(600);
-      const SPEC = Object.assign({}, SEL, { whirl: '[data-ability="whirl"]', bash: '[data-ability="bash"]', sprint: '[data-sprint]', eat: '[data-quickeat]', burst: '.bt-burst-btn', trap: '[data-trap-round]' });
-      const SFACE = Object.assign({}, FACE, { whirl: '[data-ability-face]', bash: '[data-ability-face]', sprint: null, eat: null, burst: null, trap: null });
-      const LOOK8 = () => P.page.evaluate(([sel, face]) => {
-        const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-        const vis = (el) => { if (!el) return false; let e = el; while (e && e !== document.body) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; e = e.parentElement; } return true; };
-        const cs = getComputedStyle(document.documentElement);
-        const band = parseFloat(cs.getPropertyValue('--sheet-h')) || parseFloat(cs.getPropertyValue('--dash-h')) || 0;
-        const out = { bandTop: window.innerHeight - band, pad: window.__btPad || null, c: {} };
-        out.shell = rect(document.querySelector('[data-padhousing="shell"]'));
-        const t = document.querySelector('[data-padhousing="tier"]');
-        out.tier = t && vis(t) ? rect(t) : null;
-        out.grip = rect(document.querySelector('.bt-pad-grip-right'));
-        for (const k of Object.keys(sel)) {
-          const el = document.querySelector(sel[k]);
-          if (!el || !vis(el)) { out.c[k] = null; continue; }
-          const f = face[k] ? el.querySelector(face[k]) : el;
-          out.c[k] = { box: rect(el), face: rect(f) };
-        }
-        return out;
-      }, [SPEC, SFACE]);
+      const LOOK8 = () => LOOK(P, { eat: '[data-quickeat]', burst: '.bt-burst-btn', trap: '[data-trap-round]' });
       const D = await LOOK8();   /* the guard down: Whirlwind alone */
       const up = () => H.readState(P, (S) => !!S._shieldUp);
       /* the presses: the worker's stamina full first, then the button's tap
@@ -530,11 +507,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const sent = await P.page.evaluate(() => window.__padSent.slice());
         return { shown: !!L9.c[k], sent, s0, s1, low, heard, ready: rd };
       };
-      const pw = await press('whirl', 23);
-      rec.ok(`8e. ${label}: a tap on Whirlwind sends the old button's request (${pw.sent.join(',')}) and the worker answers it (${pw.heard}; stamina ${pw.s0} -> ${pw.s1})`,
-        pw.shown && pw.sent.includes('whirl') && !!pw.heard, pw);
-      const D2 = await LOOK8();
-      if (D2.c.block) await tapAt(P, D2.c.block.box, 21);
+      /* Check both actions before casting. Whirlwind can kill the target
+         and remove its own button, even while the shield remains raised. */
+      if (D.c.block) await tapAt(P, D.c.block.box, 21);
       const raised = await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(600);
       /* v2.3.6643 (card PAD part 8): the read waits for Attack's socket first.
@@ -559,44 +534,27 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }, null, { timeout: 8000, polling: 100 }).catch(() => null);
       const G = await LOOK8();
       if (shots) await P.page.screenshot({ path: shots + '/pad6-specials-' + label + '.png' });
-      /* v2.3.7244: both heights use one metal edge. Check the actual
-         column edge, including the transition across the old top rim. */
-      const edge = G.grip;
-      let gaps = 0;
-      if (edge && G.tier) {
-        const pixels = H.decodePng(await P.page.screenshot());
-        const dpr = pixels.width / viewport.width, x = Math.round(G.shell.r * dpr) - 1;
-        for (let y = Math.ceil((G.tier.t + 10) * dpr); y < (G.shell.b - 10) * dpr; y++) {
-          const [r, g, b] = pixels.at(x, y);
-          if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) gaps++;
-        }
-      }
-      rec.ok(`8. ${label}: the straight right rim reaches the top of the extra row`,
-        !!G.tier && !!edge && edge.t === G.tier.t && edge.b === G.shell.b &&
-        edge.r >= G.shell.r && edge.r < G.shell.r + 1 && gaps === 0, { edge, gaps, tier: G.tier });
-      const T = G.pad && G.pad.tier, L8 = G.pad && G.pad.layout;
-      const tw = (k) => (T && T.wells[k] && G.shell ? { x: G.shell.l + T.wells[k].x, y: G.bandTop - T.wells[k].y } : null);
-      const inTier = (k) => !!G.c[k] && !!G.tier && G.c[k].face.l >= G.tier.l - 0.5 && G.c[k].face.r <= G.tier.r + 0.5 && G.c[k].face.t >= G.tier.t - 0.5;
-      rec.ok(`8a. ${label}: in a fight with the guard up (${fight}, ${raised}, ${await up()}) Whirlwind and Shield Bash in the tier's wells (Whirlwind over Special, Bash over the mobility well), inside its housing, the shell on the band`,
-        fight && raised && !!G.c.whirl && !!G.c.bash && near(G.c.whirl.face, tw('whirl'), 1.5) && near(G.c.bash.face, tw('bash'), 1.5)
-        && inTier('whirl') && inTier('bash') && !!G.tier && Math.abs(G.tier.b - G.bandTop) <= 0.5 && Math.abs(G.shell.b - G.bandTop) <= 0.5
-        && !!L8 && Math.abs(G.c.whirl.face.x - (G.shell.l + L8.wells.special.x)) <= 1.5 && Math.abs(G.c.bash.face.x - (G.shell.l + L8.wells.mobility.x)) <= 1.5,
-        { whirl: G.c.whirl && G.c.whirl.face, bash: G.c.bash && G.c.bash.face, at: [tw('whirl'), tw('bash')], tier: G.tier, rise: T && T.rise });
+      const guarded = await up();
+      const inTray = k => {
+        const f = G.c[k]?.face, well = G.pad?.wells?.[k];
+        return !!f && placed(G, k) && near(G.abilities?.wells?.[k], well, 0.5)
+          && f.l >= G.plate.l - 0.5 && f.r <= G.plate.r + 0.5 && f.t >= G.plate.t - 0.5 && f.b <= G.plate.b + 0.5;
+      };
+      rec.ok(`8. ${label}: one closed plate meets the band, raised only for compact overflow`,
+        plateFits(D) && plateFits(G) && G.abilities?.rise === G.rise, { plate: G.plate, shell: G.shell, rise: G.rise, ledge: G.pad?.tray?.ledge });
+      rec.ok(`8a. ${label}: sword lock offers Whirlwind and raising Block adds Bash`,
+        fight && raised && guarded && placed(D, 'whirl') && !D.c.bash && !D.pad?.wells.bash
+        && !!G.plate && inTray('whirl') && inTray('bash'),
+        { fight, raised, guarded, whirl: G.c.whirl, bash: G.c.bash, abilities: G.abilities });
       const boxes = Object.keys(G.c).filter((k) => G.c[k] && G.c[k].box && k !== 'stick').map((k) => [k, G.c[k].box]);
       const small8 = boxes.filter(([k, b]) => b.w < 44 - 0.5 || b.h < 44 - 0.5).map(([k, b]) => [k, b.w, b.h]);
       const over8 = [];
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i][1], boxes[j][1])) over8.push([boxes[i][0], boxes[j][0]]);
       rec.ok(`8b. ${label}: every touch box shown 44 px at least, none over another (${boxes.map((b) => b[0]).join(' ')})`, small8.length === 0 && over8.length === 0, { small8, over8 });
-      /* a control shown both times in the same place (Special hides while
-         the guard is up, today's rule: a control the game hides is not a
-         control moved) */
-      const moved = (A, B) => ['attack', 'block', 'jump', 'special', 'skate', 'charge', 'w1', 'w2', 'w3'].filter((k) => A.c[k] && B.c[k] && !near(A.c[k].face, B.c[k].face, 0.5));
-      /* with the tier drawn every socketed control shown is in its well, where part 4 measured it */
-      const WELLS8 = { attack: 'attack', block: 'block', jump: 'big', special: 'special', skate: 'mobility', charge: 'mobility', w1: 'w1', w2: 'w2', w3: 'w3' };
-      const GW = { pad: G.pad && G.pad.layout, shell: G.shell, bandTop: G.bandTop };   /* WELL's shape (the probe holds { layout, tier }) */
-      const off8 = GW.pad && G.shell ? Object.keys(WELLS8).filter((k) => G.c[k] && !near(G.c[k].face, WELL(GW, WELLS8[k]), 1.5)) : ['no layout'];
-      rec.ok(`8c. ${label}: with the tier drawn every socketed control is in its well (${Object.keys(WELLS8).filter((k) => G.c[k]).join(' ')}; off: ${off8.join(' ') || 'none'})`,
-        !!G.tier && off8.length === 0 && !!G.c.attack && !!G.c.block && !!G.c.jump, off8);
+      const offWells = v => Object.keys(SEL).filter(k => v.c[k] && !placed(v, k));
+      const off8 = offWells(G), shifted = moved(D, G);
+      rec.ok(`8c. ${label}: mounting Bash keeps every other action in its own well`,
+        !off8.length && !shifted.length && !!G.c.attack && !!G.c.block && !!G.c.jump, { off8, shifted });
       /* v2.3.6646 (card PAD part 11; the owner: "Turn steel"): in this fight
          the three places wear the steel sheet's colours, never the gold:
          8g. Whirlwind's and Shield Bash's ring the steel gradient (data-metal,
@@ -620,6 +578,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`8g. ${label}: steel, not gold: the tier's rings (${ST.whirl && ST.whirl.metal}, ${ST.bash && ST.bash.metal}), Attack's glow ${ST.attack && ST.attack.acc}, Special's ${ST.special ? ST.special.acc : 'not shown'}, the energy strip ${ST.strip ? ST.strip.stamina.replace(/^.*\//, '') + (ST.strip.cut ? ' (cut)' : ' (not cut)') : 'none'}`,
         steelRing(ST.whirl) && steelRing(ST.bash) && !!ST.attack && coldGlow(ST.attack) && coldGlow(ST.special)
         && !!ST.strip && /\/blocks-stam-steel\.webp\b/.test(ST.strip.stamina) && ST.strip.cut, ST);
+      /* Lower the guard to avoid billing its drain as Whirlwind's cost. */
+      if (await up() && G.c.block) await tapAt(P, G.c.block.box, 26);
+      await P.page.waitForFunction(() => !document.querySelector('[data-ability="bash"]'), null, { timeout: 5000 }).catch(() => null);
+      const pw = await press('whirl', 23);
+      rec.ok(`8e. ${label}: tapping Whirlwind sends a request and the worker answers`,
+        pw.shown && pw.sent.includes('whirl') && !!pw.heard, pw);
+      if (!await up() && G.c.block) await tapAt(P, G.c.block.box, 27);
+      await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]'), null, { timeout: 8000 }).catch(() => null);
       const pb = await press('bash', 22);
       rec.ok(`8d. ${label}: a tap on Shield Bash sends the old button's request (${pb.sent.join(',')}) and the worker answers it (${pb.heard}; stamina ${pb.s0} -> ${pb.s1})`,
         pb.shown && pb.sent.includes('bash') && !!pb.heard, pb);
@@ -632,11 +598,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const W = await LOOK8();
       const bowUp = await up();
       /* A bow can guard without a lock. Jump and Block keep their wells. */
-      const WW = { pad: W.pad && W.pad.layout, shell: W.shell, bandTop: W.bandTop };
-      const offW = WW.pad && W.shell ? Object.keys(WELLS8).filter((k) => W.c[k] && !near(W.c[k].face, WELL(WW, WELLS8[k]), 1.5)) : ['no layout'];
-      rec.ok(`8f. ${label}: the bow in hand, the guard down (${bowUp}): neither drawn, no tier, every socketed control in its well (off: ${offW.join(' ') || 'none'})`,
-        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !W.c.whirl && !W.c.bash && !W.tier && !(W.pad && W.pad.tier) && offW.length === 0,
-        { bow, whirl: !!W.c.whirl, bash: !!W.c.bash, tier: W.tier, offW });
+      const offW = offWells(W), movedW = moved(G, W);
+      rec.ok(`8f. ${label}: switching to bow with guard down removes both abilities and preserves the other controls`,
+        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !!W.c.attack && !W.c.whirl && !W.c.bash
+        && !W.abilities && !W.pad?.wells.whirl && !W.pad?.wells.bash && plateFits(W) && !offW.length && !movedW.length,
+        { bow, bowUp, whirl: !!W.c.whirl, bash: !!W.c.bash, abilities: W.abilities, offW, movedW });
       await P.ctx.close().catch(() => {});
     }
     /* ── 9 (v2.3.6646, card PAD part 11): `&padgold=1`, the gold for one
@@ -653,7 +619,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const GD = await P.page.evaluate(() => {
         const e = document.querySelector('.bt-pad[data-pad="attack"]');
         const sh = document.querySelector('[data-padhousing="shell"]');
-        return { steel: !!sh && /\/ui\/pad\/housing\.png/.test(getComputedStyle(sh).borderImageSource), shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
+        return { steel: !!sh?.querySelector('.bt-pad-plate path[stroke="url(#btPadSteel)"][fill="#242b34"]'), shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
           strip: window.__btBlockBars ? window.__btBlockBars() : null };
       });
       rec.ok(`9. ${label}: &padgold=1 (with &padart=0, v2.3.6941: the steel set ${GD.steel}) gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,

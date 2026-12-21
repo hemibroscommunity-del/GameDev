@@ -24,18 +24,6 @@ function paint(g, name) {
   }
   g.lineJoin='round';g.lineCap='round';
   switch (name) {
-    case 'liquid':
-      path(shapes.liquid,gradient('#169dea','#0651a9','#18cbff'),'#b6ffff',3);
-      path(shapes.liquidGlints,null,'#82f7ff',4);
-      break;
-    case 'surf':
-      path(shapes.surf,gradient('#fff','#3fe8ff','#078fe6','#043bb8'),'#bafaff',3);
-      path(shapes.surfCrest,'#84efff');
-      path(shapes.foam,null,'white',4);
-      break;
-    case 'drop':
-      path(shapes.drop,gradient('#deffff','#1ad9ff','#1750bc'),'#baedff',3);
-      path(shapes.dropShine,null,'white',7);break;
     case 'fire':
       path(shapes.fire,gradient('#ff360078','#fa390b','#ffba12','#fff8a0'));
       path(shapes.fireHeart,gradient('#ff7d00','#ffdc3f','#ffffdc'));break;
@@ -79,24 +67,25 @@ function paint(g, name) {
     case 'cloud':halo('#fff','#ffffffcf','#ffffff78','#ffffff00');break;
   }
 }
-const names = 'liquid surf drop fire ice rock bubble petal leaf bolt wisp void chip ring orbit core star cloud'.split(' ');
+const cols = 5;
+const names = 'fire ice rock bubble petal leaf bolt wisp void chip ring orbit core star cloud'.split(' ');
 const cells = Object.create(null);
 function warm() {
-  if (cells.liquid || typeof document === 'undefined') return;
+  if (cells.core || typeof document === 'undefined') return;
   const canvas=document.createElement('canvas');
-  canvas.width=6*C; canvas.height=3*C;
+  canvas.width=cols*C; canvas.height=Math.ceil(names.length/cols)*C;
   const g=canvas.getContext('2d');
   if (!g || typeof Path2D === 'undefined') return;
   names.forEach((name,i)=>{
-    g.save();g.translate((i%6+.5)*C,(Math.floor(i/6)+.5)*C);
+    g.save();g.translate((i%cols+.5)*C,(Math.floor(i/cols)+.5)*C);
     paint(g,name);g.restore();
   });
-  // Centre of the opaque core tile in row 3, column 4.
-  witnessCanvas(canvas, C*3.5, C*2.5);
+  const core=names.indexOf('core');
+  witnessCanvas(canvas, (core%cols+.5)*C, (Math.floor(core/cols)+.5)*C);
   const source=Texture.from(canvas).source;
   keepAsImage(source,Cache);
   names.forEach((name,i)=>{
-    cells[name]=new Texture({source,frame:new Rectangle(i%6*C,Math.floor(i/6)*C,C,C)});
+    cells[name]=new Texture({source,frame:new Rectangle(i%cols*C,Math.floor(i/cols)*C,C,C)});
   });
 }
 export class ImpactTiles {

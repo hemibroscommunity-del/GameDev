@@ -61,7 +61,8 @@ import { useClock, useRoom } from '../sheet/CharacterPage.jsx';
 import { SAY } from '@/data/say/codexGrid.js';
 import { say } from '@/game/say.js';
 import { SAY as PAGES } from '@/data/say/codexPages.js';
-import { Bestiary } from './Bestiary.jsx';
+import { Bestiary, FieldPortrait } from './Bestiary.jsx';
+import { BESTIARY, bestiaryEntry } from '@/data/bestiary.js';
 
 const TABS = ['monsters', 'bestiary', 'folk', 'gather', 'items'];
 function tabWord(id) {
@@ -187,7 +188,7 @@ function ChipGrid({ p, pic, attr, drops = false }) {
 export function CodexGrid({ getS }) {
   useClock(() => revOf(getS()), 500);
   const [ref, room] = useRoom();
-  const [tab, setTab] = useState('monsters');
+  const [tab, setTab] = useState(() => Object.keys(getS()?._codex?.f || {}).length ? 'bestiary' : 'monsters');
   const [sel, setSel] = useState(() => Object.create(null));     /* tab -> chosen id */
   const [page, setPage] = useState(() => Object.create(null));   /* tab -> grid page */
   const [chip, setChip] = useState(0);                            /* the card's chip page */
@@ -208,7 +209,7 @@ export function CodexGrid({ getS }) {
     const gathersOpts = { artOf: artOfKey, nameOf: nameOfKey };
     const monsters = codexMonsters(opts);
     const gathers = codexGathers(gathersOpts);
-    const items = codexItems({ ...opts, monsters, gathers });
+    const items = codexItems({ ...opts, monsters, gathers, field: BESTIARY });
     return { monsters, folk: safe(() => codexFolk(), []), gather: gathers, items };
   }, [rev, shared, crack]);
 
@@ -224,7 +225,7 @@ export function CodexGrid({ getS }) {
   /* the NEW MONSTER card's tap: that monster, chosen */
   useEffect(() => {
     const k = takeCodexOpen(getS());
-    if (k) { setFull(null); setBack([]); goTo('monsters', k); }
+    if (k) { setFull(null); setBack([]); goTo(bestiaryEntry(k) ? 'bestiary' : 'monsters', k); }
     /* v2.3.6939 (card OG part 19): a quest card's Codex: its entry, Back's first stop the quest */
     const at = takeCodexAt();
     if (at) {
@@ -250,7 +251,10 @@ export function CodexGrid({ getS }) {
     );
   }
 
-  const pickTab = (t) => { setTab(t); setChip(0); setBack([]); };
+  const pickTab = (t) => {
+    if (t === 'bestiary') setSel(m => ({ ...m, bestiary: null }));
+    setTab(t); setChip(0); setBack([]);
+  };
   const pickEntry = (id) => { setSel((m) => ({ ...m, [tab]: id })); setChip(0); };
   const stepGrid = (dir) => { setPage((m) => ({ ...m, [tab]: stepPage(g.page, dir, g.pages) })); setChip(0); setSel((m) => ({ ...m, [tab]: null })); };
   const link = (t, id) => { setBack((b) => backPush(b, { tab, id: cur && cur.id })); goTo(t, id); };
@@ -284,7 +288,9 @@ export function CodexGrid({ getS }) {
           <button key={t} type="button" role="tab" aria-selected={t === tab} style={compact ? { ...tabStyle(t === tab), height: 26 } : tabStyle(t === tab)} data-cx-tab={t} onClick={() => pickTab(t)}>{tabWord(t)}</button>
         ))}
       </div>
-      {tab === 'bestiary' ? <Bestiary /> : <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : compact ? { ...S_SPLIT, padding: 3, gap: 3 } : S_SPLIT}>
+      {tab === 'bestiary' ? <Bestiary key={sel.bestiary} S={S} initialId={sel.bestiary} showDrops={!!sel.bestiary && !codexFresh(S, sel.bestiary).length}
+        onItem={(id, key) => { setBack(b => backPush(b, { tab: 'bestiary', id })); goTo('items', key); }}
+      /> : <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : compact ? { ...S_SPLIT, padding: 3, gap: 3 } : S_SPLIT}>
         <div style={S_LEFT} data-cx-left>
           <div style={S_GRID}>
             {g.slots.map((e, i) => (e ? (
@@ -303,13 +309,13 @@ export function CodexGrid({ getS }) {
             <button type="button" style={pagerBtn(g.page >= g.pages - 1)} disabled={g.page >= g.pages - 1} aria-label={say(SAY, 'codexGrid.nextPage')} onClick={() => stepGrid(1)}>{'›'}</button>
           </div>
         </div>
-        {cur ? <Card compact={compact} tiny={tiny} tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} /> : null}
+        {cur ? <Card compact={compact} tiny={tiny} tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} familySource={back.at(-1)?.tab === 'monsters'} /> : null}
       </div>}
     </div>
   );
 }
 
-function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest }) {
+function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest, familySource }) {
   const body = compact ? { ...S_CARD(side), padding: '3px 5px', gap: 2 } : S_CARD(side);
   const backBtn = back ? <button type="button" style={miniBtn} data-cx-back={backQuest ? 'quest' : ''} onClick={onBack}>{say(SAY, backQuest ? 'codexGrid.backQuest' : 'codexGrid.back')}</button> : null;
   const head = (art, sub, extra) => (
@@ -419,14 +425,16 @@ function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onB
   }
 
   /* an item: DROPPED BY / SOURCE, turned round from the monsters' and gatherings' tables */
-  const p = chipPage(e.sources.map((s) => ({ ...s, id: s.tab + ':' + s.id, on: () => link(s.tab, s.id) })), chip);
-  const srcPic = (c) => (c.tab === 'monsters' ? <PetPortrait pet={{ kind: c.kind, stage: 1 }} size={18} shadow={!c.met} /> : <Pic src={c.art} px={18} />);
+  const sources = !familySource && e.field ? e.field : e.sources;
+  const p = chipPage(sources.map((s) => ({ ...s, id: s.tab + ':' + s.id, on: () => link(s.tab, s.id) })), chip);
+  const srcPic = (c) => c.tab === 'bestiary' ? <FieldPortrait entry={bestiaryEntry(c.kind)} size={18} />
+    : c.tab === 'monsters' ? <PetPortrait pet={{ kind: c.kind, stage: 1 }} size={18} shadow={!c.met} /> : <Pic src={c.art} px={18} />;
   return (
     <div style={body} data-cx-card={e.id}>
       {head(<Pic src={e.art} px={30} />, e.type)}
       {e.desc ? <div style={{ ...S_QUOTE, fontStyle: 'normal', ...(tiny && { display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis', padding: '1px 6px' }) }} title={e.desc}>{e.desc}</div> : null}
       {section(say(SAY, 'codexGrid.droppedBy'), p)}
-      {e.sources.length ? <ChipGrid p={p} pic={srcPic} attr="data-cx-source" /> : <span style={{ fontSize: 11, color: COL.muted }}>{say(SAY, 'codexGrid.noSource')}</span>}
+      {sources.length ? <ChipGrid p={p} pic={srcPic} attr="data-cx-source" /> : <span style={{ fontSize: 11, color: COL.muted }}>{say(SAY, 'codexGrid.noSource')}</span>}
     </div>
   );
 }

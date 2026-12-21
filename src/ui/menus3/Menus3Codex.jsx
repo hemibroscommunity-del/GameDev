@@ -23,6 +23,7 @@
  * codexView.js's, read there only. */
 import React, { useEffect, useState } from 'react';
 import { Bestiary, BestiaryDoor } from '@/ui/mobile/dash/Bestiary.jsx';
+import { bestiaryEntry } from '@/data/bestiary.js';
 import { Ui2Slot, Ui2Group, Ui2Value, Ui2Empty, ui2RootClass } from '@/ui/kit/index.js';
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { codexView, codexMet } from '@/game/codexView.js';
@@ -87,7 +88,8 @@ function CodexRoot({ getS, top }) {
   /* the NEW MONSTER card's tap: that monster's page, over the Codex (as today's) */
   useEffect(() => {
     const k = takeCodexOpen(getS());
-    if (k && has(CODEX_ENTRIES, k)) menus3Bus.push('cxMonster', k);
+    if (bestiaryEntry(k)) setBestiary(k);
+    else if (k && has(CODEX_ENTRIES, k)) menus3Bus.push('cxMonster', k);
   });
   const S = getS();
   const shelf = codex3Shelf(top.rail);
@@ -100,7 +102,7 @@ function CodexRoot({ getS, top }) {
     : !(c && c.known) && !codexLive(S) ? say(SAY_CX, 'monsterCodex.noteOld') : '';
   const pick = (id) => { menus3Bus.keep({ rail: id, scroll: 0 }); menus3Bus.bump(); };
   const door = view.empty && view.empty.door;
-  if (bestiary) return <Bestiary onClose={() => setBestiary(false)} />;
+  if (bestiary) return <Bestiary key={bestiary} S={S} initialId={bestiary} onClose={() => setBestiary(false)} />;
   return (
     <div className="m3-codex" data-m3-codex={view.shelf} data-m3-codex-met={view.met}>
       <div className="m3-rail" role="tablist" aria-label={say(SAY, 'codexPages.shelvesAria')}>

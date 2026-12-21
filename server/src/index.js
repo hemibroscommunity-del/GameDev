@@ -40,6 +40,7 @@ import { storeMethods } from './store.js';   /* v2.3.2475: the per-listing aucti
 import { storeChatMethods } from './storechat.js';   /* v2.3.2621: talking about one listing */
 import { storeOfferMethods } from './storeoffer.js';   /* v2.3.2623: escrowed offers on one listing */
 import { storeGearMethods } from './storegear.js';   /* v2.3.2531: gear listings (store phase 3) */
+import { fieldRemains, fieldSkull } from '../../src/data/remains.js';
 import { shopMethods } from './shop.js';   /* v2.3.2047: Shopkeeper Bro's public pile */
 // v2.3.1119 (heavy-systems PR4): server-settled trades -- the relay
 // handshake stays, but the room intercepts it and moves the goods
@@ -2784,6 +2785,8 @@ export class GameRoom {
   // rpgCoins/rpgInventory; after that the stored record is the source.
 
   _invKeyForSkull(skull, baseArch) {
+    const field = fieldRemains(skull);
+    if (field) return field.key;
     if (skull === 'fireGoblin') return 'fire-goblin-remnants';
     // Mummy and skeleton both stack into 'skeleton-remnants' (matches
     // the client's local-pickup mapping at BroTown.jsx ~9071).  Skeleton
@@ -3887,7 +3890,10 @@ export class GameRoom {
     const skullSource = monster.variant || monster.arch;
     /* monster.arch is always the TRUE base archetype (the server runs AI on it
        and only the skin is per-zone), so it is the honest fallback. */
-    const skull = this._isRemnantSkullArch(skullSource, monster.arch) ? skullSource : null;
+    const source = this._isRemnantSkullArch(skullSource, monster.arch) ? skullSource : null;
+    // Freeze the single shared item at the killing blow. A later quest
+    // change or another player's pickup cannot rename or duplicate it.
+    const skull = zone === 'wheel' ? fieldSkull(monster, this.playerState[killerSessionId], source) : source;
     /* v2.3.2978: a Wheel monster's shard and weapon are its home zone's --
        'shard_wheel' is not an item (wheelzone.js _rewardZone).  The pile
        itself still lies where it died, in `zone`. */

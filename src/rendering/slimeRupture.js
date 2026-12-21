@@ -50,8 +50,9 @@ export function drawSlimeRupture(m, d, now, active, frame) {
   if (m._paintedFinished) return true;
   const fired = m._burstPeakFrom || (m._burstUntil && (m._burstScale || 3.5) > 2);
   const painted = d?._wildArt?.id === 'M000';
-  // A painted starter can be defeated without a server fuse. Give it a
-  // small harmless pop, never the old painted strip's second 1600 ms wait.
+  // No fuse on a painted creature: use its own collapse, including the
+  // starter's painted water. The warning and charged blast remain a pair.
+  if (!fired && d?._wildPage) return false;
   const blue = (m.archetype || m.type) === 'blueSlime';
   if (!fired && !painted && !blue) return false;
   const key = m._slimeDeathStart ??= now;
@@ -68,6 +69,9 @@ export function drawSlimeRupture(m, d, now, active, frame) {
   const tex = frame('rupture', SWELL + Math.floor(t * SPRAY));
   if (!tex || tex.destroyed || tex.source?.destroyed) return finish(m); // the server shockwave still plays
   show(d, tex, true);
+  // The first two spray cells have a solid white centre. Keep the blue
+  // warning's colour through the break, especially at full blast size.
+  d._spriteBody.tint = 0x66c4ed;
   const peak = BASE * (fired ? m._burstScale || 3.5 : 1);
   const body = d._spriteBody;
   // Expand around the swollen centre, not the feet. Gravity pulls the

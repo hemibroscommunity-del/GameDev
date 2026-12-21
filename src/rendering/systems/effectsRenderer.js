@@ -5,6 +5,7 @@
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
 import { swingElapsed } from '../../game/impactFeel.js';
+import { motionReduced } from '../../game/contactPunch.js';
 import { shotCrowns } from '../tables/shotCrowns.js';
 import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
@@ -216,6 +217,7 @@ import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, S
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1535 generalised */
 import { getRemnantsTexture as getSnowmanRemnantsTex, getSnowballTexture } from '../snowmanSprites.js'; /* v2.3.2217 */
 import { variantSpritesFor } from '../monsterVariantSprites.js';
+import { fieldRemains } from '../../data/remains.js';
 import { MONSTER_VARIANTS, ZONE_VARIANT_MAP, hitMaterialOf, hitFxTintOf /* v2.3.2923 */, isIntangible /* v2.3.3499: the whirlwind's catch is what it can hit */, lookFeetPad /* v2.3.4511 */ } from '../../data/monsterVariants.js';
 import { drawArrowWound, drawArrowWoundLip, StuckArrowBaker } from '../arrowWound.js';
 import { pinnedArrow, arrowPinStats, arrowPinOnArt } from '../arrowPin.js';   /* v2.3.2930: stuck arrows pinned to the art, carried with the animation */   /* v2.3.2923: the puncture round a stuck shaft */
@@ -4115,7 +4117,7 @@ export class EffectsRenderer {
     const _crowns = (n) => fetch('/sprites/skills/crowns.json?v=2.3.1715' + (n ? `&g=${n}` : ''))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('status ' + r.status)))).then((j) => {
         for (const a of Object.keys(FARM_ANIMS)) j[FARM_ANIMS[a].pose] = FARM_ANIMS[a];
-        this._skillCrowns = Object.assign(j, NEWBRO_SWING_CROWNS);   /* v2.3.7165: + his swing's crowns (?newbro=1; newBro.js) */
+        this._skillCrowns = j;
       }).catch(() => {
         try { if (!n) recordCrash('sheet', 'crowns.json failed'); } catch (e) { /* telemetry */ }
         setTimeout(() => { if (!this._skillCrowns && !this._destroyed) _crowns(n + 1); }, [2000, 6000][n] || 20000);
@@ -5149,7 +5151,7 @@ export class EffectsRenderer {
        parented there, so this costs nothing on the steady state. */
     const _gathering = _isGatheringStandIn(skillKey);
     this._seatStandInTraits(_gathering ? this.gestureLayer : this.nodeLayer);
-    const data = (this._skillCrowns || shotCrowns)[skillKey];
+    const data = NEWBRO_SWING_CROWNS[skillKey] || shotCrowns[skillKey] || this._skillCrowns?.[skillKey];
     if (!data || !data.crowns.length) { hideSkillTraits(this.skillTraits); return; }
     const cr = data.crowns[Math.min(fi, data.crowns.length - 1)];
     if (!cr) { hideSkillTraits(this.skillTraits); return; }
@@ -6061,20 +6063,15 @@ export class EffectsRenderer {
     const gfx = this.flashOverlay;
     clearIfDrawn(gfx);   /* v2.3.3339 */
 
-    if (S._damageFlash && now - S._damageFlash < 200) {
-      const age = (now - S._damageFlash) / 200;
-      gfx.rect(0, 0, viewW, viewH);
-      gfx.fill({ color: 0xff0000, alpha: (1 - age) * 0.3 });
-    }
-    if (S._blockFlash && now - S._blockFlash < 200) {
-      const age = (now - S._blockFlash) / 200;
-      gfx.rect(0, 0, viewW, viewH);
-      gfx.fill({ color: 0x60a5fa, alpha: (1 - age) * 0.12 });
-    }
-    if (S.rpg && S.rpg.hp > 0 && S.rpg.hp / S.rpg.maxHp < 0.25) {
-      const pulse = Math.sin(now / 300) * 0.5 + 0.5;
-      gfx.rect(0, 0, viewW, viewH);
-      gfx.fill({ color: 0xff0000, alpha: pulse * 0.12 });
+    // Incoming hits already recoil and mark the HP lost. Keep the centre
+    // clear during a block, a combo and the low-health warning.
+    const low = S.rpg && S.rpg.hp > 0 && S.rpg.hp / S.rpg.maxHp < .25;
+    const hurt = !motionReduced() && S._damageFlash && now - S._damageFlash < 200;
+    const block = !motionReduced() && S._blockFlash && now - S._blockFlash < 200;
+    if (low || hurt || block) {
+      const age = (now - (hurt ? S._damageFlash : S._blockFlash)) / 200;
+      gfx.rect(2, 2, viewW - 4, viewH - 4);
+      gfx.stroke({ width: 4, color: low || hurt ? 0xc95843 : 0x60a5fa, alpha: low ? .48 : .3 * (1 - age) });
     }
     if (S._levelUpFlash && now - S._levelUpFlash < 800) {
       const age = (now - S._levelUpFlash) / 800;
@@ -6528,18 +6525,11 @@ export class EffectsRenderer {
     /* v2.3.1334: reap magic-bolt sprites whose projectile is gone
        (expired, hit, or zone-reset) — same pattern as the slime-orb
        reaper below. */
-    /* v2.3.2841: the breathing overlay (_boltGlow) is pooled in this same
-       list, and clears its OWN back-reference -- the v2.3.2511 rule for the
-       special's pulse, for the same reason. */
     for (let i = this.magicBoltSprites.length - 1; i >= 0; i--) {
       const entry = this.magicBoltSprites[i];
       if (!_liveBolts.has(entry.proj) || !entry.sprite || entry.sprite.destroyed) {
-        const _wasGlow = !!(entry.proj && entry.proj._boltGlow === entry.sprite);
         if (entry.sprite && !entry.sprite.destroyed) entry.sprite.destroy();
-        if (entry.proj) {
-          if (_wasGlow) entry.proj._boltGlow = null;
-          else entry.proj._boltSprite = null;
-        }
+        if (entry.proj) entry.proj._boltSprite = null;
         this.magicBoltSprites.splice(i, 1);
       }
     }
@@ -6816,7 +6806,7 @@ export class EffectsRenderer {
        in over 90 ms, and lays its halo and spark trail (staffCastFx.bolt).
        (x, y) stays the projectile's real position: the hit test never sees any
        of this.  No S (a caller that predates this) -> drawn exactly as before. */
-    const fx = (S && this._staffFx) ? this._staffFx.bolt(p, x, y, ang, pk, now, S) : null;
+    const fx = (S && this._staffFx) ? this._staffFx.bolt(p, x, y, ang, pk, now, S, alpha) : null;
     const dx = fx ? fx.x : x, dy = fx ? fx.y : y;
     const rot = fx ? fx.rot : (ang || 0);
     const grow = fx ? fx.grow : 1;
@@ -6832,39 +6822,9 @@ export class EffectsRenderer {
     sprite.y = dy;
     sprite.rotation = rot;
     sprite.alpha = alpha;
-    /* ═══ v2.3.2841: THE BOLT BREATHES ═══
-       The four painted frames are nearly identical, so on its own the bolt
-       reads as a still ball.  A SECOND, ADDITIVE copy of the same frame swells
-       and fades over it -- the v2.3.2511 special-arrow pulse, for the same two
-       reasons: tint only multiplies (it cannot brighten white art), and a
-       filter is the iOS grain hazard.  Tinted the element's light colour, so a
-       flame staff's bolt burns warm and a frost staff's runs cold; no element
-       keeps the art's own lavender.  The breath steps at 12 fps, the same
-       pixel-art rhythm as the sparks. */
-    if (fx) {
-      let glow = p._boltGlow;
-      if (!glow || glow.destroyed) {
-        glow = new Sprite(frame);
-        glow.blendMode = 'add';
-        glow.anchor.set(MAGIC_BOLT_ANCHOR.x, MAGIC_BOLT_ANCHOR.y);
-        this.projectileLayer.addChild(glow);
-        p._boltGlow = glow;
-        this.magicBoltSprites.push({ proj: p, sprite: glow });
-      }
-      if (glow.texture !== frame) glow.texture = frame;
-      const _tq = Math.floor(now / (1000 / 12)) * (1000 / 12);
-      const _sw = 0.5 + 0.5 * Math.sin(((_tq - (p._fxSeen || 0)) / 260) * Math.PI * 2);
-      glow.scale.set(0.18 * (pk || 1) * grow * _bigK * (1 + 0.1 * _sw));
-      glow.x = dx;
-      glow.y = dy;
-      glow.rotation = rot;
-      if (glow.tint !== fx.ramp[1]) glow.tint = fx.ramp[1];
-      /* v2.3.2842: softer on the big bolt -- at 1.7x the same additive copy
-         washed the painted bolt out to a white blob on light ground. */
-      /* v2.3.3043: softer again at 2.55x (was 0.08 + 0.2), the same washing-out */
-      glow.alpha = alpha * (p.big ? 0.06 + 0.15 * _sw : 0.15 + 0.35 * _sw);
-      glow.visible = true;
-    }
+    // The arcane wake carries the movement. A second additive copy used
+    // to pulse over the white paint, washing out the special's inner shape.
+    if (fx) sprite.tint = p.big && !p._fxElem ? 0x99eaff : fx.ramp[1];
     liveSet.add(p);
   }
 
@@ -10138,7 +10098,14 @@ export class EffectsRenderer {
         continue;
       }
 
-      if (isFodder) {
+      const field = fieldRemains(l.skull);
+      if (isFodder || field) {
+        // Reuse the bag/drop-line cache. The full animation sheet can
+        // disappear on a turn or zone change while the pile is still here.
+        if (field && !l._dropIconUrl) {
+          l._dropIconUrl = field.icon;
+          acquireDropIcon(field.icon);
+        }
         /* v2.3.7190: mummy and skeleton kills award the same bones. Their
            small ground picture is ready even after the animated look is freed. */
         /* v2.3.1691 (owner: "the slime remnants should be the same blue
@@ -10166,7 +10133,10 @@ export class EffectsRenderer {
           ? getRecoloredFrame(variant, 'remnants', 0)
           : null;
         const slimeRemnantsTex = hasSlimeState('remnants') ? getSlimeFrame('remnants', 0) : null;
-        const remnTex = variantRemnTex || recolorRemnTex || (_variantKey === 'skeleton' ? LOOT_ICONS.skeletonRemains : slimeRemnantsTex);
+        // While the right art loads, show the coins and shard immediately.
+        // Never substitute the old family's slime splat on a field kill.
+        const remnTex = field ? (dropIconTexture(field.icon) || Texture.EMPTY)
+          : variantRemnTex || recolorRemnTex || (_variantKey === 'skeleton' ? LOOT_ICONS.skeletonRemains : slimeRemnantsTex);
         if (remnTex) {
           if (!l._pixiSprite || l._pixiSprite.destroyed) {
             const sp = new Sprite(remnTex);
@@ -10184,7 +10154,7 @@ export class EffectsRenderer {
           const targetPx = (variantRemnTex ? (variant.remnantsScalePx || 48) : 48) * LOOT_SCALE;
           l._pixiSprite.scale.set(targetPx / (l._pixiSprite.texture.width || targetPx));
           applySquash(l._pixiSprite, hR.sq, hR.rot * 0.5);   /* v2.3.2771; v2.3.2772: a puddle tilts less */
-          l._pixiSprite.visible = true;
+          l._pixiSprite.visible = remnTex !== Texture.EMPTY;
           /* Coin sits ON TOP of the remnants when gold rides on this drop.
              10 px above center so the player can see there's gold to grab
              without picking up the skull blindly.  Non-owners get a
@@ -14785,7 +14755,7 @@ export class EffectsRenderer {
      trait sprites. */
   /* v2.3.2516: + belowSprite, the peer's copy of the bow-cape cap. */
   _placeSkillTraitsOnFor(skillKey, sp, fi, dir, mirror, looks, traitSprites, belowSprite) {
-    const data = (this._skillCrowns || shotCrowns)[skillKey];
+    const data = NEWBRO_SWING_CROWNS[skillKey] || shotCrowns[skillKey] || this._skillCrowns?.[skillKey];
     if (!data || !data.crowns || !data.crowns.length) { hideSkillTraits(traitSprites); return; }
     const cr = data.crowns[Math.min(fi, data.crowns.length - 1)];
     if (!cr) { hideSkillTraits(traitSprites); return; }
@@ -14835,6 +14805,7 @@ export class EffectsRenderer {
       const isMelee = !wpn || wpn === 'sword' || wpn === 'greatsword';
       const elapsed = now - (o._swingTs || 0);
       if (!isMelee || elapsed < 0 || elapsed >= SWORD_SWING_MS) continue;
+      if (S._peerStandGeom?.get(id)?.attackPose !== 'sword') continue;
       const ang = (typeof o._swingAng === 'number') ? o._swingAng : 0;
       this._weaponMatter.swing(o._swingElem, o.renderX ?? o.x, o.renderY ?? o.y, ang, elapsed, SWORD_SWING_MS, o._swingSpecial);
       /* v2.3.1396: painted crescent for a remote SPECIAL swing — placed
@@ -15122,7 +15093,7 @@ export class EffectsRenderer {
          entityRenderer decides it (S._peerBlockPose, this frame) and hides the
          walking body for it; a shot in flight wins, as it does on your screen. */
       const _shotEl = o._bowShotAt ? now - o._bowShotAt : -1;
-      const _shot = _shotEl >= 0 && _shotEl < BOW_SHOT_MS;
+      const _shot = _shotEl >= 0 && _shotEl < BOW_SHOT_MS && S._peerStandGeom?.get(id)?.attackPose === 'bow';
       const _blk = (!_shot && S._peerBlockPose) ? S._peerBlockPose.get(id) : null;
       if (!_shot && !_blk) continue;
       const elapsed = _shot ? _shotEl : 0;
@@ -15710,7 +15681,7 @@ export class EffectsRenderer {
       }
     } else if (armorFrames && armorFrames[fi]) {
       sp.texture = armorFrames[fi];
-      hideSkillTraits(this.skillTraits);
+      this._placeSkillTraitsOn(cfg.crownKey, sp, fi, cfg.traitDir || 'south', mirror);
       place(this.swordWeaponSprite, weaponFrames && weaponFrames[fi]);
     } else {
       sp.texture = frames[fi];
@@ -15949,7 +15920,7 @@ export class EffectsRenderer {
     const sec = BOW_AIM_SECTORS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
     const fmap = this._bowFacing && this._bowFacing[sec];
     const cfg = fmap && this._bowCfg[fmap[0]];
-    const crowns = cfg && (this._skillCrowns || shotCrowns)[cfg.crownKey];
+    const crowns = cfg && shotCrowns[cfg.crownKey];
     const grip = crowns && crowns.grip;
     if (!grip) return;
     /* the plant entityRenderer works out every frame (S._standInFootY/BodyH):
@@ -16185,7 +16156,7 @@ export class EffectsRenderer {
     /* v2.3.937: publish the teal grip's WORLD position (same anchor math as
        _placeSkillTraitsOn) so the procedural arrow can launch from the bow
        rather than the player's feet.  scale.x carries the mirror sign. */
-    const _crowns = (this._skillCrowns || shotCrowns)[cfg.crownKey];
+    const _crowns = shotCrowns[cfg.crownKey];
     const _grip = _crowns && _crowns.grip;
     if (_grip) {
       S._bowGripX = sp.x + (_grip[0] - cfg.fw / 2) * sp.scale.x;

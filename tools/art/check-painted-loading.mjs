@@ -2,6 +2,7 @@
 // through the real page, retry and texture retirement functions with a clock.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fieldIndex } from '../../src/data/fieldIdentity.js';
 
 const source = name => readFileSync(new URL('../../src/rendering/' + name + '.js', import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '').replace(/^export /gm, '');
@@ -14,6 +15,7 @@ function advance(ms) {
   for (const [fn, at] of alarms) if (at <= now) { alarms.delete(fn); fn(); }
 }
 const env = {
+  fieldIndex,
   Texture: { EMPTY: {} }, fieldAim: () => null,
   PAINTED_WORLD: true, swHas: () => true,
   Date: { now: () => now },

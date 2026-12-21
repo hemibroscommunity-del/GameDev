@@ -62,7 +62,8 @@
  * No game imports beyond plain data tables: the worker's mirror audit reads
  * this file too. */
 import { GOLD_NUGGET_DROP, GEM_DROP_RATES, ZONE_RESOURCES } from './items.js';
-import { REMAINS_NAMES } from './remains.js';   /* v2.3.3525: "remains", not "remnants" */
+import { REMAINS_NAMES, fieldRemains } from './remains.js';
+import { bestiaryEntry } from './bestiary.js';
 import { ZONE_SHARDS, SHARD_GEM_ELEMENT } from './shards.js';   /* v2.3.3516: + the lands whose shards hold a gem */
 import { WHEEL_LAND_LEVELS } from './wheelSignposts.js';
 import { CODEX_ENTRIES } from './monsterCodex.js';
@@ -243,10 +244,11 @@ const PARTY_PILE = 'In a party, only players who did at least 5% of its damage c
 export function codexDropsFor(kind, opts) {
   const shared = !(opts && opts.shared === false);
   const crack = !!(opts && opts.crack);
-  const e = has(CODEX_ENTRIES, kind) ? CODEX_ENTRIES[kind] : null;
+  const field = bestiaryEntry(kind);
+  const e = field || (has(CODEX_ENTRIES, kind) ? CODEX_ENTRIES[kind] : null);
   if (!e) return null;
   const lo = WHEEL_LAND_LEVELS[0], hi = WHEEL_LAND_LEVELS[1];
-  const land = e.home;
+  const land = field ? field.land : e.home;
   const rows = [];
   const g0 = codexGoldAt(lo), g1 = codexGoldAt(hi);
   const amount = g0 === g1 ? String(g0) : g0 + '–' + g1;
@@ -257,12 +259,20 @@ export function codexDropsFor(kind, opts) {
     chanceNote: amount + ' gold every kill, more the higher its level',
     info: ['Every kill drops ' + g0 + ' to ' + g1 + ' gold: ' + g0 + ' at Lv ' + lo + ', ' + g1 + ' at Lv ' + hi + '.',
       'In a party it is shared by everyone who did at least 5% of its damage, split by the damage each did.'] });
-  const rem = has(CODEX_REMNANTS, kind) ? CODEX_REMNANTS[kind] : null;
+  // Storm Eye has its own field material even though the native combat
+  // archetype (the legacy fallback table above) is still "fodder".
+  const material = field ? fieldRemains(kind) : kind === 'sparklet' ? fieldRemains('M022') : null;
+  const rem = material ? material.key : has(CODEX_REMNANTS, kind) ? CODEX_REMNANTS[kind] : null;
   if (rem) {
-    rows.push({ id: 'remnant', key: rem, name: REMNANT_NAMES[rem] || rem, icon: ICON[rem], type: 'Material', chance: 1, who: 'pile',
-      desc: REMNANT_DESC[rem] || 'What is left of it.',
-      chanceNote: 'one every kill',
-      info: ['Every kill drops one.', 'Quests ask for them, and Diego buys them.', PARTY_PILE] });
+    // A Mist spawn either always has remains or never does. Its share of
+    // eligible spawns is separate from the single random item roll.
+    const chance = material?.chance ?? 1;
+    const note = chance < 1 ? 'Only some spawns leave remains.' : 'Every kill drops one.';
+    rows.push({ id: 'remnant', key: rem, name: material?.name || REMNANT_NAMES[rem] || rem,
+      icon: material?.icon || ICON[rem], type: 'Material', chance, who: 'pile',
+      desc: REMNANT_DESC[rem] || 'Remains of ' + e.name + '.',
+      chanceNote: chance < 1 ? note : 'one every kill',
+      info: [note, ...(material ? [] : ['Quests ask for them, and Diego buys them.']), PARTY_PILE] });
   }
   const shard = has(ZONE_SHARDS, land) ? ZONE_SHARDS[land] : null;
   if (shard) {
@@ -318,9 +328,10 @@ export function codexDropsFor(kind, opts) {
   const lay = Object.create(null);
   if (shared) for (const l of codexRollLayout(chances)) lay[l.id] = l;
   for (const r of rows) {
-    r.pct = codexPercent(r.chance);
-    r.oneIn = codexOneIn(r.chance);
-    const own = codexRoll(r.chance);
+    const fixed = r.id === 'remnant' && r.chance < 1;
+    r.pct = fixed ? (100 * r.chance).toFixed(1) + '% of spawns' : codexPercent(r.chance);
+    r.oneIn = fixed ? r.pct : codexOneIn(r.chance);
+    const own = fixed ? null : codexRoll(r.chance);
     r.from = own ? (shared ? (lay[r.id] ? lay[r.id].from : null) : 1) : null;
     r.to = own ? (shared ? (lay[r.id] ? lay[r.id].to : null) : own) : null;
     if (!r.chanceNote) r.chanceNote = r.chance >= 1 ? 'every kill' : 'about ' + r.oneIn.toLowerCase() + ' kills';

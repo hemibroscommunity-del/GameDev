@@ -955,7 +955,7 @@ import {
   STAFF_BIG_BOLT_BLAST_PX, /* v2.3.2849: how far its explosion reaches */
   bossSizeK, /* v2.3.3556: a dungeon boss's drawn size */
 } from '@/data/index.js';
-import { baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2511: arrows sound like what they hit */, hitSoundOf /* v2.3.3001: ...in its material's voice */, isIntangible /* v2.3.2224 */, maybeTransformMonster, xpMultFor } from '@/data/monsterVariants.js';
+import { localSkull, baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2511: arrows sound like what they hit */, hitSoundOf /* v2.3.3001: ...in its material's voice */, isIntangible /* v2.3.2224 */, maybeTransformMonster, xpMultFor } from '@/data/monsterVariants.js';
 import { monsterHitSfx, shotEndSfx } from '@/game/hitSounds.js'; /* v2.3.3001: hits and monster balls sound like their material */
 import { mcHitPitch, mcPerfectOn } from '@/game/manualCombat.js'; /* v2.3.4615: the free-swing trial's rising pitch, and its arrows named */
 import { contactPunch } from './contactPunch.js';
@@ -2374,7 +2374,7 @@ export function updateArrows(S, deps) {
                        through the drop instead of via a direct grant. */
                     var _killGoldR = Math.ceil(_isRareR ? (m.gold || 2) * 10 : (m.gold || m.coins || 2));
                     var _shardH = rollMonsterShard(S.currentZone);
-                    S.groundLoot.push({ x: m.x + (Math.random() - 0.5) * 15, y: m.y + (Math.random() - 0.5) * 15, coins: _killGoldR, xp: 0, skull: m.type, skullEmoji: '🦴', ts: Date.now(), shard: _shardH });
+                    S.groundLoot.push({ x: m.x + (Math.random() - 0.5) * 15, y: m.y + (Math.random() - 0.5) * 15, coins: _killGoldR, xp: 0, skull: localSkull(S, m), skullEmoji: '🦴', ts: Date.now(), shard: _shardH });
                     /* v2.3.1141: server-minted drops (caps.weaponDrops)
                        supersede this local mint -- legacy-worker fallback
                        only, same as monsterCombat.js.  NOTE this path's
@@ -2695,7 +2695,7 @@ export function updateArrows(S, deps) {
                    there, through the same orbCrashFx a monster hit uses, in the
                    element's colour, with the spell-landing voice on top. */
                 orbCrashFx(S, _impX, _impY, arrowElem && ELEMENTS[arrowElem] ? ELEMENTS[arrowElem].color : '#a78bfa',
-                  { elem: arrowElem || null, vdx: a._fxResX, vdy: a._fxResY });   /* v2.3.2841: the staff cast's crash, where the orb was seen */
+                  { elem: arrowElem || null, big: !!a.big, vdx: a._fxResX, vdy: a._fxResY });   /* v2.3.2841: the staff cast's crash, where the orb was seen */
                 try { BT_AUDIO.magicHit({ vol: 0.3 }); } catch (e) { /* audio is best-effort */ }
                 /* v2.3.2995: and it leaves its mark on the object, in its
                    element's way (combatHelpers.scorchStyle) -- unless the

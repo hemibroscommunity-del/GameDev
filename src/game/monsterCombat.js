@@ -40,7 +40,7 @@ import {
 import { prog3Live, prog3CatFor, prog3CritPct, prog3CritMult, prog3CritFlat } from '@/data/prog3.js'; /* v2.3.2218 */
 import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.6986: BOW_RANGE_PX x Range, as this worker flies it */
 import { toDisplayDamage, staffOrbLife, meleeRangeMult, bossSizeK /* v2.3.3556: a dungeon boss's drawn size */ } from '@/data/gameSystems.js'; /* v2.3.2387: one staff range for all four spawn sites; v2.3.2473: the sight gate's reach; v2.3.2520: the display damage scale; v2.3.2592: the RANGE stat scales the orb's life and the melee envelope */
-import { MONSTER_VARIANTS, baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2200 */, isIntangible /* v2.3.2224 */, isFodderLike, maybeTransformMonster, usesClientSideMovement, xpMultFor } from '@/data/monsterVariants.js';
+import { localSkull, MONSTER_VARIANTS, baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2200 */, isIntangible /* v2.3.2224 */, isFodderLike, maybeTransformMonster, usesClientSideMovement, xpMultFor } from '@/data/monsterVariants.js';
 import { monsterNewLife } from '@/game/monsterCarry.js'; /* v2.3.4910: the one new-life reset (TRAPS §245) */
 import { isWearingArmor } from '@/rendering/gearCatalog.js'; /* v2.3.1104: armoured-hit SFX check */
 import { rollMonsterShard } from '@/data/shards.js';
@@ -314,7 +314,7 @@ export function updateMonsterCombat(S, deps) {
                 y: m.y,
                 coins: m.gold || 2,
                 xp: 0,
-                skull: m.type,
+                skull: localSkull(S, m),
                 skullEmoji: '🦴',
                 ts: Date.now(),
                 shard: _shardD,
@@ -973,7 +973,7 @@ export function updateMonsterCombat(S, deps) {
                       y: m.y,
                       coins: m.gold,
                       xp: 0,
-                      skull: m.type,
+                      skull: localSkull(S, m),
                       skullEmoji: '🦴',
                       ts: Date.now(),
                       shard: _shardE,
@@ -2937,7 +2937,7 @@ export function updateMonsterCombat(S, deps) {
                       y: m.y + Math.sin(lootAngle) * lootDist + (Math.random() - 0.5) * 10,
                       coins: li === 0 ? killGold : 0,
                       xp: 0,
-                      skull: m.type,
+                      skull: localSkull(S, m),
                       skullEmoji: '🦴',
                       ts: Date.now() + li * 80,
                       rare: isRare && li === 0,

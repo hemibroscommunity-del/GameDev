@@ -15,7 +15,7 @@
  *   1. the worker says it counts (caps.codex) and sends the codex at join;
  *      the Codex button (v2.3.3215: its own, on the dashboard's row) opens on
  *      Monsters: nine cards, every one a shape;
- *   2. a snowman's kill: counted (snowling 1), announced on the NEW MONSTER
+ *   2. a Rime Owl's kill: counted (snowling 1), announced on the NEW MONSTER
  *      card (v2.3.3336, no words over your head), its card known and NEW; a
  *      tap on the announcement from the world opens the Codex on its page;
  *   3. its page, as the mockup lays it out, on the sheet's own short height
@@ -275,7 +275,7 @@ const watchStage = (P, ms) => P.page.evaluate((ms) => new Promise((resolve) => {
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
-  const P = await H.newPlayer(browser, { name: 'Codexbro', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel', init: '(' + BLOB_INIT.toString() + ')();', query: 'ui2=0' }); /* v2.3.6681: this check is about the old row of buttons, which ships under ?ui2=0 until the build's step 10 (card UI2-frame) */
+  const P = await H.newPlayer(browser, { name: 'Codexbro', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel', init: '(' + BLOB_INIT.toString() + ')();', query: 'ui2=0&cxgrid=0' }); /* v2.3.6681: this check is about the old row of buttons, which ships under ?ui2=0 until the build's step 10 (card UI2-frame) */
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String(e && e.message || e).slice(0, 200)));
   try {
@@ -309,39 +309,39 @@ export async function run({ browser, wsPort, webPort, rec }) {
        the codex area"): announced on the NEW MONSTER card, not in words over
        your head (src/ui/panels/NewMonsterCard.jsx) */
     const s1 = await said(P, /New in the Codex/);
-    const nm1 = await P.page.waitForSelector('[data-new-monster="snowling"]', { timeout: 4000 })
+    const nm1 = await P.page.waitForSelector('[data-new-monster="M009"]', { timeout: 4000 })
       .then(() => P.page.evaluate(() => {
-        const el = document.querySelector('[data-new-monster="snowling"]');
+        const el = document.querySelector('[data-new-monster="M009"]');
         const r = el.getBoundingClientRect();
         return { name: (el.querySelector('[data-new-monster-name]') || {}).textContent || '', text: el.innerText.replace(/\s+/g, ' '),
           top: Math.round(r.top), bottom: Math.round(r.bottom), w: Math.round(r.width), vw: innerWidth };
       })).catch(() => null);
-    rec.ok(`a snowman's kill is counted (snowling ${c1.k && c1.k.snowling ? c1.k.snowling.join('/') : '-'}) and announced: "${nm1 ? nm1.text : 'no card'}"`,
-      k1 && k1.ok && c1.k && c1.k.snowling && c1.k.snowling[0] === 1 && !!nm1 && nm1.name === 'Snowman' && /New monster/i.test(nm1.text),
+    rec.ok(`a Rime Owl's kill is counted (snowling ${c1.k && c1.k.snowling ? c1.k.snowling.join('/') : '-'}) and announced: "${nm1 ? nm1.text : 'no card'}"`,
+      k1 && k1.ok && c1.k && c1.k.snowling && c1.k.snowling[0] === 1 && !!nm1 && nm1.name === 'Rime Owl' && /New monster/i.test(nm1.text),
       { k1, c1, nm1 });
     rec.ok('...on its card, not in words over your head', s1.length === 0, s1);
     await P.page.waitForTimeout(700);
     const cs1 = await cards(P);
     const snowCard = cs1.find((c) => c.kind === 'snowling');
-    rec.ok(`...its card is known and NEW ("${snowCard && snowCard.text}")`, !!snowCard && snowCard.known && snowCard.fresh && /Snowman/.test(snowCard.text) && /1 defeated/.test(snowCard.text), snowCard);
+    rec.ok(`...the family card is known, NEW belongs to the owl ("${snowCard && snowCard.text}")`, !!snowCard && snowCard.known && !snowCard.fresh && c1.fresh.M009?.length && /Snowman/.test(snowCard.text) && /1 defeated/.test(snowCard.text), snowCard);
     /* v2.3.3215: and the Codex's own button on the dashboard's row says so */
     const badge1 = await codexBadge(P);
     rec.ok(`...and the Codex button on the dashboard counts it (${badge1 || 'no badge'})`, badge1 === '1', badge1);
     /* v2.3.3336: the announcement's tap, from the world (the dashboard
        folded): a REAL click, so nothing may sit over it (the minimap's open
-       button is a z 45 portal), and the Codex opens on the Snowman's page */
+       button is a z 45 portal), and the Codex opens on the Rime Owl's page */
     await H.closeDest(P).catch(() => {});
     await P.page.waitForTimeout(500);
     /* this box's frames are slow enough that the steps since the kill can
        outlast the card's six seconds, after which the game lets it go: the
-       real announcement was read above, so the same one (the Snowman's) is
+       real announcement was read above, so the same one (the Rime Owl's) is
        raised again (a new `at` is a new card, keyed) and given a moment to
        come up before it is tapped */
-    await P.page.evaluate(() => { const c = window._gameState.current._codex; if (c) c.announce = { kind: 'snowling', at: Date.now() }; });
-    await P.page.waitForSelector('[data-new-monster="snowling"]', { timeout: 3000 }).catch(() => {});
+    await P.page.evaluate(() => { const c = window._gameState.current._codex; if (c) c.announce = { kind: 'M009', at: Date.now() }; });
+    await P.page.waitForSelector('[data-new-monster="M009"]', { timeout: 3000 }).catch(() => {});
     await P.page.waitForTimeout(400);
     const nmBox = await P.page.evaluate(() => {
-      const el = document.querySelector('[data-new-monster="snowling"]');
+      const el = document.querySelector('[data-new-monster="M009"]');
       if (!el) return null;
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
@@ -349,11 +349,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     let tapped = false;
     if (nmBox) { await P.page.mouse.click(nmBox.x, nmBox.y); tapped = true; }
-    const toPage = await P.page.waitForSelector('[data-cx-page="snowling"]', { timeout: 5000 }).then(() => true).catch(() => false);
+    const toPage = await P.page.waitForSelector('[data-bestiary-entry="M009"]', { timeout: 5000 }).then(() => true).catch(() => false);
     const goneAfter = await P.page.evaluate(() => !document.querySelector('[data-new-monster]'));
-    rec.ok('a tap on the card, from the world, opens the Codex on the Snowman\'s page -- and puts the card away',
+    rec.ok('a tap on the card, from the world, opens the Codex on the Rime Owl\'s page -- and puts the card away',
       !!nmBox && nmBox.onTop && tapped && toPage && goneAfter, { nmBox, toPage, goneAfter });
-    await back(P);
+    await P.page.locator('[data-bestiary-index]').click();
+    await P.page.locator('[data-bestiary-close]').click();
     await P.page.waitForSelector('[data-cx-grid]', { timeout: 4000 }).catch(() => {});
     /* ── 3 ── */
     const sl0 = await sheetLook(P);
@@ -473,7 +474,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const fr1 = await codex(P);
     await P.page.waitForTimeout(400);
     const badge2 = await codexBadge(P);
-    rec.ok(`...and opening it clears its NEW, and the Codex button's count (${badge2 || 'none'})`, !(fr1.fresh && fr1.fresh.snowling) && !badge2, { fresh: fr1.fresh, badge2 });
+    rec.ok(`...and opening it clears its NEW, and the Codex button's count (${badge2 || 'none'})`, !(fr1.fresh && (fr1.fresh.snowling || fr1.fresh.M009)) && !badge2, { fresh: fr1.fresh, badge2 });
 
     /* ── 4 ── */
     const deep = await scrollTo(P, -1);

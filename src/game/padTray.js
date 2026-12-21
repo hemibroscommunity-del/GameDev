@@ -1,59 +1,59 @@
-/* v2.3.7175. Choose slots once per viewport. Visibility only controls
-   which wells are drawn, never the layout under a held thumb. */
+/* v2.3.6226. Every action owns a fixed place. A newly equipped weapon,
+   a guard, or two abilities mounted for one paint never repack a row. */
 import { PAD } from './padSkin.js';
 
-const MAIN = ['block', 'big', 'attack'];
-const TIER = ['bash', 'whirl'];
-
 export function padTray(base, visible, shown) {
-  const W = base.wells;
+  const width = Math.floor(base.shell.w);
+  const compact = width < 360;
+  const wide = width >= 710;
   const wells = Object.create(null);
-  const centre = Math.round(W.stick.y);
-  const width = base.shell.w;
-  const put = (key, x, y, d) => {
-    const size = Math.max(PAD.BOX, Math.round(d));
-    wells[key] = { x, y, d: Math.round(d), box: { x, y, size } };
-  };
-  put('stick', W.stick.x, W.stick.y, W.stick.d);
-  for (const k of MAIN) {
-    if (k === 'block' && !visible.block) continue;
-    if (k === 'big' && !visible.jump) continue;
-    put(k, W[k].x, centre, W[k].d);
-  }
-
-  /* Use the actual centres and touch widths. In particular a short phone
-     still fits two 44 px controls and the shield. A longer rail holds all
-     three weapons on one line and usually needs no extension at all. */
-  const start = Math.round(wells.stick.x + wells.stick.box.size / 2);
-  const end = Math.round(W.block.x - W.block.box.size / 2);
-  const space = end - start;
-  const cols = Math.max(2, Math.min(4, Math.floor(space / PAD.GAP_PX)));
-  const h = Math.max(centre * 2, 96);
-  const step = Math.min(56, space / cols);
-  const left = (start + end - (cols - 1) * step) / 2;
-  // Bash replaces Special while guarding. On the handoff frame, when
-  // both are mounted, Bash has a spare target clear of the regular four.
-  const special = visible.special ? 'special' : shown?.bash ? 'bash' : null;
-  const slots = cols === 2
-    ? ['w1', 'w2', 'mobility', special, 'w3', 'whirl', 'bash']
-    : cols === 3
-      ? ['w1', 'w2', 'w3', 'mobility', 'whirl', special, 'bash']
-      : ['w1', 'w2', 'w3', 'whirl', 'mobility', null, 'bash', special];
-  const high = Math.ceil(centre + Math.max(...MAIN.map(k => W[k].box.size)) / 2 + 2 + PAD.BOX / 2);
-  let ledge = null;
-  slots.forEach((k,i) => {
-    if (!k || wells[k] || (k === 'bash' && special === 'bash' && i !== cols*2-1)) return;
-    if (!(k === 'mobility' ? visible.charge || visible.skate : TIER.includes(k) ? shown?.[k] : visible[k])) return;
-    if (i < cols*2) {
-      put(k, left + step * (i % cols), h/2 + (i < cols ? 23 : -23), 38);
-    } else {
-      const x = W[MAIN[2 - (i-cols*2)]].x;
-      put(k, x, high, 40);
-      ledge = { left: Math.floor(x - PAD.BOX / 2 - 9), rise: high + PAD.BOX / 2 + 8 - h };
-    }
-  });
   const abilities = Object.create(null);
-  for (const k of TIER) if (wells[k]) abilities[k] = wells[k];
-  const shell = { ...base.shell, h, cutL: start, cutR: width - (ledge ? ledge.left : end) };
+  const stick = Math.round(base.wells.stick.d);
+  const gap = wide ? 6 : compact ? 3 : width < 384 ? 2 : 4;
+  const edge = wide ? 12 : 6;
+  const cols = wide ? 12 : compact ? 5 : 6;
+  const pitch = Math.min(wide ? 60 : 62, Math.floor((width - stick - edge * 2) / cols));
+  const small = Math.max(PAD.BOX, Math.min(48, pitch - gap));
+  const main = Math.max(PAD.BOX, Math.min(52, pitch - gap));
+  const step = wide ? 0 : Math.ceil((small + main) / 2) + 2;
+  const h = wide ? 96 : step + Math.ceil((small + main) / 2) + 14;
+  const bottom = wide ? h / 2 : 7 + Math.ceil(main / 2);
+  const top = bottom + step;
+  const start = Math.floor((width - stick - pitch * cols) / 2);
+  // Keep the stick and combat cluster at their own edge on tablets.
+  const left = Math.min(14, start);
+  const mid = width - 2 * left - stick - pitch * cols;
+  const centre = i => left + stick + pitch * (i + .5) + (i >= cols - 3 ? mid : 0);
+  const put = (k, x, y, size, face) => {
+    x = Math.round(x - size / 2) + size / 2;
+    y = Math.round(y - size / 2) + size / 2;
+    wells[k] = { x, y, d: face, box: { x, y, size } };
+    if (k === 'bash' || k === 'whirl') abilities[k] = wells[k];
+  };
+  put('stick', left - 1 + stick / 2, h / 2, stick, stick);
+
+  let ledge = null;
+  const row = (keys, y, first = 0) => {
+    keys.forEach((key, i) => {
+      if (key !== 'attack' && !(key === 'bash' || key === 'whirl' ? shown?.[key] : visible[key])) return;
+      const large = key === 'attack' || key === 'jump' || key === 'block';
+      const size = large ? main : small;
+      const x = centre(first + i);
+      const face = size - (key === 'attack' ? 2 : large || key === 'special' ? 4 : 5);
+      put(key === 'jump' ? 'big' : key, x, y, size, face);
+      if (y > h && !ledge) ledge = { left: Math.floor(x - size / 2 - 9), rise: size + 2 };
+    });
+  };
+  if (wide) {
+    row(['w1', 'w2', 'w3', 'skate', 'charge', 'sprint', 'whirl', 'bash', 'special', 'block', 'jump', 'attack'], bottom);
+  } else if (compact) {
+    row(['w1', 'w2', 'block', 'jump', 'attack'], bottom);
+    row(['w3', 'skate', 'charge', 'whirl', 'special'], top);
+    row(['sprint', 'bash'], top + small + 2, cols - 2);
+  } else {
+    row(['w1', 'w2', 'w3', 'block', 'jump', 'attack'], bottom);
+    row(['skate', 'charge', 'sprint', 'bash', 'whirl', 'special'], top);
+  }
+  const shell = { ...base.shell, w: width, h, cutL: left + stick, cutR: width - (ledge?.left ?? centre(cols - 3) - pitch / 2) };
   return { ...base, shell, wells, tray: { ledge, abilities } };
 }

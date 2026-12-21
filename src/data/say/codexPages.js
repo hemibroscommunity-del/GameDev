@@ -7,6 +7,10 @@ export const SAY = Object.freeze({
   /* the collection's kinds (Q73) */
   'codexPages.shelfMonsters': 'Monsters',
   'codexPages.bestiary': 'Bestiary',
+  'codexPages.bestiaryDoor': 'Bestiary & drop rates',
+  'codexPages.bestiaryDrops': 'Drop rates',
+  'codexPages.bestiaryPreviousDrops': 'Previous drops',
+  'codexPages.bestiaryNextDrops': 'Next drops',
   'codexPages.bestiaryLand': 'Filter by land',
   'codexPages.bestiaryAll': 'All lands',
   'codexPages.bestiaryList': 'Index',

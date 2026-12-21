@@ -7708,7 +7708,12 @@ html.bt-side-panels .bt-dashboard [data-band-box="page"]{
    Only a control hung from the right (its inline `right:`) moves; `translate`, not
    `transform`, so the attack disc's sideways scale (below) is kept.  The canvas is not
    touched (the world's size and scale stay). */
-html.bt-menus3-drawer-open :is(.bt-rjoy-zone, [data-ability], [data-jump], [data-special], [data-shield], [data-sprint],
+/* v2.3.6226. On touch screens keep the drawer above the controls.
+   Translating just the right half used to lay those buttons over weapons. */
+html.bt-padskin.bt-menus3-drawer-open:not(.bt-band-side-open) .bt-menus3-layer{
+  bottom:calc(var(--sheet-h,var(--dash-h,0px)) + var(--bt-pad-height,116px))
+}
+html.bt-menus3-drawer-open:not(.bt-padskin) :is(.bt-rjoy-zone, [data-ability], [data-jump], [data-special], [data-shield], [data-sprint],
   .bt-charge-pie, [data-ride], [data-trap-round])[style*="right:"]{ translate: -40vw 0; }
 /* ...and folded, they take the sideways geometry (bandSideways.js
    ctlLandscape: the side column's world was short too).  They are already
@@ -8463,37 +8468,8 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}
 html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
-/* v2.3.7467: the tray's middle flat strip supplies the same top and
-   bottom bevel all the way across. The end caps meet the dashboard.
-   Only a full centre rail can raise the small extension on the right. */
-.bt-pad-shell,.bt-pad-ledge{
-  background:#242629;
-  border-image:var(--pad-leather) 24 125 24 610 fill / var(--rim) 0 var(--rim) 0 stretch;
-}
-.bt-pad-shell::before,.bt-pad-shell::after,.bt-pad-ledge::after{
-  content:'';position:absolute;inset:0 auto 0 0;width:var(--rim);
-  background:linear-gradient(90deg,#262729,#54565a 50%,#34373a 76%,#111);
-  clip-path:polygon(0 0,100% var(--rim),100% calc(100% - var(--rim)),0 100%);
-}
-.bt-pad-shell::after,.bt-pad-ledge::after{left:auto;right:0;transform:scaleX(-1)}
-.bt-pad-ledge{
-  position:absolute;right:0;pointer-events:none;
-  border-image-slice:24 125 36 610 fill;
-  border-image-width:var(--rim) 0 0 0;
-  clip-path:inset(0 round 17px 0 0 0);
-  z-index:1;
-  -webkit-mask-image:linear-gradient(#000 calc(100% - 4px),transparent);
-  mask-image:linear-gradient(#000 calc(100% - 4px),transparent);
-}
-.bt-pad-ledge::before{
-  content:'';position:absolute;inset:0 0 0 -1px;
-  border-radius:17px 0 0;box-shadow:inset 2px 1px 3px #17191b,inset 4px 2px 1px #989a9c,inset 7px 1px 2px #282a2e;
-  -webkit-mask-image:linear-gradient(#000 calc(100% - 8px),transparent);
-  mask-image:linear-gradient(#000 calc(100% - 8px),transparent);
-}
-.bt-pad-ledge::after{
-  clip-path:polygon(0 0,100% var(--rim),100% 100%,0 100%);
-}
+.bt-pad-plate{display:block;position:absolute;left:0;pointer-events:none}
+.bt-pad-shell>[data-well-pic]{pointer-events:none}
 @media not (pointer:fine){
   html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}
 }

@@ -76,6 +76,15 @@ for (const [target, tex] of [[null, frame], [display(), () => null], [display(),
   assert.equal(active.size, 0);
 }
 assert.equal(drawSlimeRupture({ type: 'snowman' }, null, 5000, new Set(), frame), false);
+// Ordinary kills use the starter's own pool. Only a fired fuse gets the
+// large blast, even when a painted creature has a blueSlime combat kit.
+for (const id of ['M000', 'M001']) {
+  const painted = { ...display(), _wildPage: {}, _wildArt: { id } };
+  assert.equal(drawSlimeRupture({ ...packet }, painted, 5000, new Set(), frame), false);
+  assert.equal(drawSlimeRupture({ ...packet, _burstPeakFrom: 5000 }, painted, 5000, new Set(), frame), true);
+  assert.equal(painted._spriteBody.texture.cell, 7);
+  assert.notEqual(painted._spriteBody.tint, 0xffffff);
+}
 const pop = display(), active = new Set();
 assert.ok(drawSlimeRupture({ ...packet, type: 'fodder' }, pop, 5000, active, frame));
 assert.ok(active.has(m.id) && pop._spriteBody.scale.x < peak / 3);

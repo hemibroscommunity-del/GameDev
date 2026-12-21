@@ -28,6 +28,7 @@
  * QA: window.__btStaffFeelFx() -- what was drawn. */
 import { STAFF_FEEL } from '../../game/staffFeel.js';
 import { rampFor } from '../staffCastFx.js';
+import { motionReduced } from '../../game/contactPunch.js';
 
 const _st = { orbDrawn: 0, lastOrb: null, recoilDrawn: 0, lastRecoil: null };
 
@@ -68,16 +69,17 @@ export function staffFeelDraw(fx, S, er, now) {
   const ramp = rampFor((R && R.staffWeapon && R.staffWeapon.element1) || null);
   /* the stage's landing: a moment past its size */
   const pt = v.popStage === sg ? (now - v.popAt) / 160 : 1;
-  const pop = pt >= 0 && pt < 1 ? 1 + 0.45 * (1 - pt) : 1;
-  const breathe = 1 + 0.07 * Math.sin(now / 70);
+  const still = motionReduced();
+  const pop = !still && pt >= 0 && pt < 1 ? 1 + 0.28 * (1 - pt) : 1;
+  const breathe = still ? 1 : 1 + 0.06 * Math.sin(now / 120);
   const rad = STAFF_FEEL.ORB_PX[sg] * pop * breathe;
   const lean = STAFF_FEEL.LEAN_PX[sg];
   const a = typeof v.aim === 'number' && isFinite(v.aim) ? v.aim : 0;
   const x = S._staffTipX + Math.cos(a) * lean, y = S._staffTipY + Math.sin(a) * lean;
   const dim = S._staffTipBehind ? 0.35 : 1;
   if (sg === 2) fx.glow('staff:halo', x, y, rad * 5.2, 0.3 * dim, ramp[2]);
-  fx.glow('staff:orb', x, y, rad * 3, 0.8 * dim, ramp[1]);
-  fx.glow('staff:core', x, y, rad * 1.3, 0.95 * dim, 0xffffff);
+  fx.glow('staff:orb', x, y, rad * 3, 0.62 * dim, ramp[2]);
+  fx.glow('staff:core', x, y, rad * 1.3, 0.7 * dim, ramp[1]);
   _st.orbDrawn++;
   _st.lastOrb = { at: now, stage: sg, r: +rad.toFixed(2), x: +x.toFixed(1), y: +y.toFixed(1), lean };
 }

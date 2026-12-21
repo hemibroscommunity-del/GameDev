@@ -23,6 +23,7 @@
  * out of dropLocalRemnantOnce -> 1; `!S._serverLoot && ` taken out of the
  * tick's test -> 2. */
 import { readFileSync } from 'node:fs';
+import { isRemnantSkull, localSkull } from '../../src/data/monsterVariants.js';
 import { readSystem } from './lib/filesOf.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -43,9 +44,12 @@ const check = (name, ok, detail) => {
   if (m) {
     const body = m[0].replace(/^export /, '');
     // eslint-disable-next-line no-new-func
-    const make = new Function('isRemnantSkull', 'rollMonsterShard', body + '\nreturn dropLocalRemnantOnce;');
-    const drop = make((t) => t === 'blueSlime', () => null);
+    const make = new Function('isRemnantSkull', 'rollMonsterShard', 'localSkull', body + '\nreturn dropLocalRemnantOnce;');
+    const drop = make(isRemnantSkull, () => null, localSkull);
     const mon = () => ({ type: 'blueSlime', x: 100, y: 100 });
+    const wheel = { currentZone: 'wheel', groundLoot: [] };
+    check('1. a local hard-shell spawn leaves no phantom remains',
+      !drop(wheel, { type: 'bogLurker', home: 'mist', id: 'wm-mist-4' }) && !wheel.groundLoot.length);
     const Sw = { groundLoot: [], _serverLoot: true }, mw = mon();
     const r1 = drop(Sw, mw);
     check('1. under S._serverLoot: no page-made pile, the monster left unmarked', r1 === false && Sw.groundLoot.length === 0 && !mw._localRemnantDropped, { r1, n: Sw.groundLoot.length });

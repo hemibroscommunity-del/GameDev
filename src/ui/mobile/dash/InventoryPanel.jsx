@@ -1,6 +1,6 @@
 import { shieldIconFor } from '@/rendering/metalShield.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { REMAINS_NAMES } from '@/data/remains.js';   /* v2.3.3525: "remains", not "remnants" */
+import { REMAINS_NAMES, remainsForKey } from '@/data/remains.js';   /* v2.3.3525: "remains", not "remnants" */
 import { gearIdIcon, armorIconFor } from '@/rendering/gearVariants.js'; /* v2.3.1758: one armour art table */
 import { weaponMaterial, metalIconPath } from '@/rendering/traits/materialTints.js'; /* v2.3.1760 */
 import { COL, panelStyle, getState } from './common.js';
@@ -290,7 +290,7 @@ export const thumbFor = (key) => {
   if (k === 'fire-goblin-remnants') return FIRE_GOBLIN_REMNANTS_THUMB;
   if (k === 'skeleton-remnants')    return SKELETON_REMNANTS_THUMB;
   if (k === 'snowman')              return SNOWMAN_REMNANTS_THUMB;
-  return null;
+  return remainsForKey(k)?.icon || null;
 };
 /* v2.3.3473: the renderer draws a dropped item from this same lookup
    (game/dropLook.js says why it is handed over rather than imported) */
@@ -594,7 +594,7 @@ export const ItemTile = ({ ikey, count, style: styleOverride, onSelect, selected
         const raw = !!(parseGemKey(ikey) || {}).raw;
         return thumb
           ? <img src={thumb} alt={ikey} draggable={false} className="bt-bag-art" data-life={life || undefined}
-              style={{ width: raw ? '68%' : '94%', height: raw ? '68%' : '94%', objectFit: 'contain', imageRendering: 'auto', ...(raw ? { opacity: 0.78 } : null), ...fishArtStyle(ikey) }} />
+              style={{ width: raw ? '68%' : 'var(--bro-art, 94%)', height: raw ? '68%' : 'var(--bro-art, 94%)', objectFit: 'contain', imageRendering: 'auto', ...(raw ? { opacity: 0.78 } : null), ...fishArtStyle(ikey) }} />
           : <span className="bt-bag-art" data-life={life || undefined} style={{ display: 'inline-block' }}>{iconFor(ikey)}</span>;
       })()}
       {/* v2.3.2815: the glint and the arrival ring draw here (game.css) */}
@@ -1518,7 +1518,7 @@ const StashTile = ({ kind, obj, index, count, style: styleOverride, onSelect, se
       {thumb
         ? <img src={thumb} alt="" draggable={false} className="bt-bag-art"
             data-life={hidden ? undefined : (lifeKindForGear(kind, obj) || undefined)} data-life-q={!hidden && q && q !== 'normal' ? '1' : undefined}
-            style={{ width: '94%', height: '94%', objectFit: 'contain', imageRendering: 'auto', /* v2.3.4222: the new item art fills the slot */
+            style={{ width: 'var(--bro-art, 94%)', height: 'var(--bro-art, 94%)', objectFit: 'contain', imageRendering: 'auto', /* v2.3.4222: the new item art fills the slot */
               ...(hidden ? { filter: 'brightness(0) opacity(.88)' } : null) }} />
         : <span className="bt-bag-art" data-life={lifeKindForGear(kind, obj) || undefined}
             style={{ fontSize: 18, display: 'inline-block' }}>{fallbackGlyph}</span>}

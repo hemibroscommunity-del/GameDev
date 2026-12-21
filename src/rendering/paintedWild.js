@@ -13,20 +13,18 @@ import { reactionElapsed } from '../game/impactFeel.js';
 import { PAINTED_WORLD } from '../game/paintedWorld.js';
 import { swHas } from '../game/switches.js';
 import { wheelLandAt } from '../data/zones.js';
+import { fieldIndex } from '../data/fieldIdentity.js';
 import { BESTIARY, CLOCKS } from '../data/fieldArt.js';
 
 export const FIELD_ON = swHas('paintedwild') || PAINTED_WORLD;
 const offset = { idle: 0, move: 4, attack: 12, hit: 19, death: 23, sword: 31,
   bow: 37, staff: 43, critical: 49, 'bow-critical': 55, 'staff-critical': 61, remains: 67 };
-const byLand = Object.create(null);
-for (const a of BESTIARY) (byLand[a.land] ||= []).push(a);
 // Each heading is 648 KiB of indices. Six occupied headings plus a turn
 // fit in 4.43 MiB even before the next collection. Never evict a live pose.
 const MAX = 7;
 const pages = new Map();
 let requests = 0, lastSweep = 0;
 const metrics = { failures: 0, made: 0, retired: 0 };
-const weak = new WeakMap();
 
 const directions = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast',
   S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
@@ -154,26 +152,11 @@ function nearPage(file, now, turning = false) {
 
 // The Mayor calls out individual species. While the matching job is
 // active, keep its identity and native mechanics (including unwrapping).
-const namedJobs = { frost: 'tut_2', sky: 'tut_3', ember: 'tut_4' };
 export function fieldProfile(m, quests) {
   if (!m || m.boss) return null;
   const land = m.home || wheelLandAt('wheel', m.x, m.y);
-  const pool = byLand[land];
-  if (!pool) return null;
-  const job = namedJobs[land];
-  if (job && (quests?.[job] === 'active' || quests?.[job] === 'complete')) return null;
-  // Keep the whole starter meadow consistent, even before accepting.
-  if (land === 'verdant' && (quests?.tut_1 !== 'turnedIn' || !/-t[0-9]+-/.test(m.id))) return pool[0];
-  if (weak.has(m)) return weak.get(m);
-  // Stable over a turn, a hit, an archetype change and a reconnect.
-  const id = String(m.id);
-  let seed = 0;
-  for (let n = 0; n < id.length; n++) seed = (Math.imul(seed, 31) + id.charCodeAt(n)) >>> 0;
-  // Native slots use the original variant animation, load gate and remains.
-  const slot = pool[seed % pool.length];
-  const a = slot.native ? null : slot;
-  weak.set(m, a);
-  return a;
+  const slot = BESTIARY[fieldIndex(m, quests, land)];
+  return slot && !slot.native ? slot : null;
 }
 
 function heading(a, dx, dy, last) {
@@ -358,11 +341,18 @@ export function fieldDefeat(m, d, now, active) {
   const ms = now - d._wildDeath;
   if (d._hpUi) d._hpUi.visible = false;
   if (d._emoji) d._emoji.visible = false;
-  const end = CLOCKS[a.times.death].at(-1) + 120;
+  if (d._whirlGlow) d._whirlGlow.visible = false;
+  if (d._dynGfx && d._dynKey) { d._dynGfx.clear(); d._dynKey = ''; }
+  if (d.filters?.length) d.filters = null;
+  // The starter sheet opens with 1.6 seconds of pressure. Only its
+  // release and painted pool play here. A live fuse uses slimeRupture.
+  const times = CLOCKS[a.times.death];
+  const skip = a.id === 'M000' ? times[3] : 0;
+  const end = times.at(-1) - skip + 120;
   if (ms < end + 220 && !m._quietDeath) {
     d.visible = true;
     d.alpha = Math.max(0, Math.min(1, (end + 220 - ms) / 220));
-    draw(d, a, ms < end ? 'death' : 'remains', ms, 0, false);
+    draw(d, a, ms < end ? 'death' : 'remains', ms + skip, 0, false);
     active.add(m.id);
   } else {
     m._paintedFinished = true;
