@@ -63,7 +63,7 @@ import { isWheelSwimming } from '@/game/wheelSwim.js'; /* v2.3.3003: no fighting
 import { climbRefused } from '@/game/climbActions.js';   /* v2.3.6080: nor on the vines, as the tap (TRAPS §293) */
 import { jumpAirborne } from '@/game/jump.js'; /* v2.3.3017: nor in the air */
 import { tapAttackWaiting, tapAttackDone, tapSwingAim, freeArrowGo } from '@/game/tapJump.js'; /* v2.3.3712: a tap on the right stick asks for one attack; v2.3.6547: + its free arrow in the two buttons (game/freeAttack.js, card CT item 8) */
-import { swordFeelContact } from '@/game/swordFeel.js';   /* v2.3.4800: the cut's weight at contact */
+import { swordCutDir, swordFeelContact } from '@/game/swordFeel.js';   /* v2.3.4800: the cut's weight at contact */
 import { manualOn, mcFrame, mcFireWaiting, mcFireDone, mcTakeArmed, mcBowInterval, mcFreeSwing, mcHitVol, mcHitPitch } from '@/game/manualCombat.js'; /* v2.3.4395: manual combat (`?manual=1`) -- a bow or a staff shoots once for each flick, never because the stick is held */
 import { staffFeelCycle, staffFireWaiting, staffFireTake, staffShotLife, STAFF_FEEL } from '@/game/staffFeel.js'; /* v2.3.4803: the staff's feel -- a bolt for each lift, carrying its gather */
 import { bowFeelGapMs, bowFeelWire, bowFeelLoosed } from '@/game/bowFeel.js'; /* v2.3.4802: the bow's draw -- a drawn bow looses at once for its share, its relay carries the draw (`dr`), its arrow leaves on the loose */
@@ -2471,7 +2471,7 @@ export function updateMonsterCombat(S, deps) {
                 spawnHitDebris(S, m, baseAngle, {
                   mine: true,   /* v2.3.3985: your blow, written down for its death (deathBlow.js) */
                   weapon: 'sword', crit: !!isCrit || !!(_sfk && _sfk.tier === 'perfect'), big: !!S._specialAttack,   /* v2.3.4800: a perfect cut throws the crit's bigger sheet */
-                  heavy: (_activeWpn && _activeWpn.type) === 'greatsword',
+                  heavy: (_activeWpn && _activeWpn.type) === 'greatsword', side: swordCutDir(S),
                   elem: hitElement || null,
                 });
 

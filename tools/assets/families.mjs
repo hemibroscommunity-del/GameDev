@@ -675,7 +675,7 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: ['tools/ui/slice-trait-icons.mjs', 'tools/ui/make_brotype_tab_icon.py', 'tools/ui/make_none_tiles.py'], sources: 'tools/ui/trait-tab-icons-sheet.png, public/sprites/traits/species/<id>/thumb.png, assets/portrait-source/hemi-bros/', draw: 'dom', loader: 'src/ui/panels/NameModal.jsx' }),
   fam('ui-cc-tab-species', 'made', 'public/ui/welcome/cc/cc-tab-species.png',
     { tool: 'tools/ui/make_species_tab_icon.py', draw: 'none', note: 'replaced by cc-tab-brotype' }),
-  fam('ui-title', 'made', 'public/ui/welcome/title/{eclipse.webp,light.webp,dark.webp,brotown-lockup.png,brotown-lockup-mask.webp}',
+  fam('ui-title', 'made', 'public/ui/welcome/title/{gold.webp,light.webp,dark.webp,brotown-lockup.png,brotown-lockup-mask.webp}',
     { tool: 'unknown', draw: 'dom', loader: 'src/ui/panels/LoginScreen.jsx', note: 'BroTown title, two unlettered login plates and character creator lockup' }),
   fam('ui-title-unwired', 'made', ['public/ui/welcome/title/{divider,divider-sm,key,note}.png', 'public/ui/welcome/title/{banner-plain,logo-plain}.png'],
     { tool: ['tools/gear/slice-splash-art.mjs', 'tools/ui/clean-title-marks.mjs'], sources: 'tools/gear/src-art/splash/title-sheet.png', draw: 'none' }),

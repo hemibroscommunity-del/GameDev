@@ -6,8 +6,14 @@ import { GS_OUTER_RADIUS, MELEE_CONTACT_MS, SWING_RANGE } from '../data/gameSyst
 import { loadSetLater } from './loadSetLater.js';
 import { whenPaletteDecided } from './p256.js';
 import { WEAPON_MATTER, attackElement, blade, flight, scatter } from './elementAttack.js';
+import { STRIKE_LIFE, drawStrike, rememberStrike, strikeAtlas } from './strikeContact.js';
 
 const frames = Object.create(null);
+let masks;
+function cutRow(tex) {
+  return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,
+    frame: new Rectangle(i * 128, 0, 128, 128) }));
+}
 let warming;
 export function preloadWeaponMatter() {
   /* Load the indexed originals after renderer selection. A missing row
@@ -24,8 +30,7 @@ export function preloadWeaponMatter() {
         if (tex) await Assets.unload(url);
         return null;
       }
-      return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,
-        frame: new Rectangle(i * 128, 0, 128, 128) }));
+      return cutRow(tex);
     },
     unload: url => Assets.unload(url),
   });
@@ -37,8 +42,7 @@ export function preloadWeaponMatter() {
 const PIECES = 128, CONTACTS = 16;
 export class ElementAttackFx {
   constructor(layer) {
-    // Retain only the high-water mark of simultaneous elemental effects.
-    // Most early fights need none. A full arena keeps the same hard cap.
+    // Retain only the high-water mark of simultaneous weapon effects.
     this.group = layer.addChild(new Container());
     this.group.eventMode = 'none';
     this.sprites = [];
@@ -47,7 +51,7 @@ export class ElementAttackFx {
   }
 
   clear() {
-    for (const b of this.contacts) b.elem = null;
+    for (const b of this.contacts) b.weapon = null;
     for (const sprite of this.sprites) sprite.alpha = 0;
     this.cursor = this.used = this.previous = 0;
   }
@@ -59,7 +63,7 @@ export class ElementAttackFx {
     this.used = 0;
   }
 
-  place(cell, x, y, angle, width, height, opacity) {
+  place(cell, x, y, angle, width, height, opacity, tint = 0xffffff) {
     if (this.used >= PIECES || !Number.isFinite(x + y + angle + opacity)) return;
     const tex = this.row[cell];
     let s = this.sprites[this.used++];
@@ -69,6 +73,7 @@ export class ElementAttackFx {
       this.sprites.push(s);
     }
     if (s.texture !== tex) s.texture = tex;
+    s.tint = tint;
     s.position.set(x, y);
     s.scale.set(width / 128, height / 128);
     s.rotation = angle;
@@ -97,30 +102,29 @@ export class ElementAttackFx {
   /* Called inside the existing accepted-burst path after deduplication.
    * Keep only coordinates and scalar flags, never monster art references. */
   impact(rec) {
-    if (!frames[rec.elem] || (rec.weapon !== 'sword' && rec.weapon !== 'arrow' && rec.weapon !== 'bolt')) return;
-    const b = this.contacts[this.cursor];
+    if (!rememberStrike(this.contacts[this.cursor], rec)) return;
     this.cursor = (this.cursor + 1) % CONTACTS;
-    b.id = rec.id;
-    b.t0 = rec.t0;
-    b.elem = rec.elem;
-    b.weapon = rec.weapon;
-    b.ang = rec.ang;
-    b.ex = rec.ex;
-    b.ey = rec.ey;
-    b.ez = rec.ez;
-    b.crit = rec.crit;
-    b.big = rec.big;
+    if (masks === undefined) {
+      const sheet = strikeAtlas();
+      masks = sheet && cutRow(Texture.from(sheet, true));
+    }
   }
 
   end() {
     for (let i = 1; i <= CONTACTS && this.used < PIECES; i++) {
       const b = this.contacts[(this.cursor + CONTACTS - i) % CONTACTS];
-      if (!b.elem) continue;
-      const m = WEAPON_MATTER[b.elem];
+      if (!b.weapon) continue;
+      const m = frames[b.elem] && WEAPON_MATTER[b.elem];
       const t = (this.now - b.t0) / 1000;
-      if (t < 0 || t >= m.life) { b.elem = null; continue; }
-      this.row = frames[b.elem];
-      scatter(this, m, b, t);
+      if (t < 0 || t >= (m ? m.life : STRIKE_LIFE)) { b.weapon = null; continue; }
+      if (m) {
+        this.row = frames[b.elem];
+        scatter(this, m, b, t);
+      }
+      if (masks && t < STRIKE_LIFE) {
+        this.row = masks;
+        drawStrike(this, b, t);
+      }
     }
     for (let i = this.used; i < this.previous; i++) this.sprites[i].alpha = 0;
     this.previous = this.used;

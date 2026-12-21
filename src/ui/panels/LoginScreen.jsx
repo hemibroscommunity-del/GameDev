@@ -1,4 +1,5 @@
 import React from 'react';
+import { RealmLight } from './RealmLight.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
@@ -183,17 +184,11 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
      effects out of the layout and unmount them under the character list. */
   return (
     <div className="bt-name-modal bt-login-modal">
-      {!showPicker && <div className="bt-login-motes" aria-hidden="true">
-        <div className="bt-realms-fx">
-          <span className="bt-realms-eclipse" />
-          <span className="bt-realms-sun" />
-          <span className="bt-realms-gem" />
-          <i /><i /><i /><i /><i /><i /><i /><i />
-        </div>
-      </div>}
+      {!showPicker && <RealmLight />}
       <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
         <div className="bt-login-title">
-          <img className="bt-login-logo" src="/ui/welcome/title/eclipse.webp" width="1080" height="465"
+          <span className="bt-login-brand">{say(SAY, 'loginScreen.brand')}</span>
+          <img className="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453"
             alt={say(SAY, 'loginScreen.logoAlt')} draggable={false} />
           <span className="bt-login-genre">{say(SAY, 'loginScreen.genre')}</span>
         </div>

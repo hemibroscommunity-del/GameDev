@@ -6956,6 +6956,11 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   padding:clamp(4px,2dvh,24px) 0 0;
 }
 .bt-login-title{position:relative;flex:none}
+.bt-login-brand{
+  display:block;font:700 clamp(10px,1.5dvh,15px)/1.25 Georgia,"Times New Roman",serif;
+  text-transform:uppercase;letter-spacing:.32em;padding-left:.32em;
+  color:#ffdfa1;text-shadow:0 1px 4px #051027;margin-bottom:.24em
+}
 .bt-login-logo{
   position:relative;z-index:1;display:block;
   width:min(90vw,44dvh,540px);height:auto;
@@ -6966,18 +6971,12 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   letter-spacing:.05em;color:#ffe5a7;text-shadow:0 2px 5px #000
 }
 .bt-login-genre{
-  display:flex;align-items:center;justify-content:center;gap:.6em;
+  display:block;
   font:700 clamp(14px,2.25dvh,23px)/1.25 Georgia,"Times New Roman",serif;
   letter-spacing:.105em;text-transform:uppercase;color:#ffedbe;
   text-shadow:0 1px 3px #030811,0 0 10px #c5793559;
   margin:.16em auto 0;white-space:nowrap
 }
-.bt-login-genre::before,.bt-login-genre::after{
-  content:"";flex:0 1 2.45em;height:.42em;
-  background:linear-gradient(90deg,transparent,#fbc65f 84%,#fff4bd);
-  clip-path:polygon(0 44%,76% 38%,87% 0,100% 50%,87% 100%,76% 62%,0 56%)
-}
-.bt-login-genre::after{transform:scaleX(-1)}
 .bt-login-actions{
   flex:none;display:flex;flex-direction:column;container-type:inline-size;
   gap:clamp(5px,1.2dvh,12px);width:min(86vw,38dvh,370px);margin-top:auto
@@ -7158,45 +7157,69 @@ html.bt-desk-wide .bt-intro.bt-intro--shore .bt-ldb-frame{height:100%}
 .bt-realms-fx{
   position:absolute;left:50%;top:66%;transform:translate(-50%,-66%);
   width:max(100cqw,50cqh);aspect-ratio:1/2;
-  --night:22.2%;--day:78.9%;--sky:31.95%;--gem:79%;--light:42.9%;--orb:33%;--spark:15%
+  --night:22.2%;--day:78.9%;--sky:31.95%;--orb:33%
 }
 @media(min-aspect-ratio:2/3){.bt-realms-fx{top:62%;transform:translate(-50%,-62%)}}
 @media(min-aspect-ratio:4/5){.bt-realms-fx{
   top:72%;transform:translate(-50%,-72%);width:max(100cqw,100cqh);aspect-ratio:1;
-  --night:34.8%;--day:65.7%;--sky:30.55%;--gem:64.65%;--light:42.55%;--orb:17%;--spark:8%
+  --night:34.8%;--day:65.7%;--sky:30.55%;--orb:17%
 }}
 @media(min-aspect-ratio:6/5){.bt-realms-fx{
   top:59%;left:83%;transform:translate(-83%,-59%);width:max(100cqw,200cqh);aspect-ratio:2;
-  --night:54.1%;--day:89%;--sky:7.9%;--gem:83.8%;--light:35.5%;--orb:20%;--spark:9%
+  --night:54.1%;--day:89%;--sky:7.9%;--orb:20%
 }}
 @media(min-aspect-ratio:6/5) and (max-aspect-ratio:8/5){.bt-realms-fx{left:72%;transform:translate(-72%,-59%)}}
 .bt-realms-fx span{
   position:absolute;display:block;top:var(--sky);width:var(--orb);aspect-ratio:1;
-  translate:-50% -50%;border-radius:50%;animation:btRealmLight 7.6s ease-in-out infinite
+  translate:-50% -50%;border-radius:50%;animation:btRealmLight 8s ease-in-out infinite
 }
 .bt-realms-eclipse{
   left:var(--night);background:radial-gradient(circle,transparent 14%,#eddcff8c 20%,#b155ff69 26%,transparent 68%)
 }
 .bt-realms-fx .bt-realms-sun{
-  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-3.8s
+  left:var(--day);background:radial-gradient(circle,#fffacb 5%,#ffe59395 26%,#ffc54a44 45%,transparent 70%);animation-delay:-4s
 }
-.bt-realms-fx .bt-realms-gem{
-  top:var(--light);left:var(--gem);width:var(--spark);
-  background:radial-gradient(circle,#fff 4%,#fff6b5b3 12%,#ffc04b47 29%,transparent 68%);
-  animation:btRealmGlint 6s ease-in-out infinite
+/* One sixteen-second cycle. All shorter accents divide it evenly. Colour
+   only the metal so skin, cape, highlights and the two realms stay intact. */
+.bt-realms-fx svg{position:absolute;inset:0;width:100%;height:100%;display:none;overflow:visible}
+.bt-realms-fx .bt-realms-phone{display:block}
+@media(min-aspect-ratio:4/5){
+  .bt-realms-fx .bt-realms-phone{display:none}
+  .bt-realms-fx .bt-realms-square{display:block}
 }
-.bt-realms-gem::before,.bt-realms-gem::after{
-  content:"";position:absolute;inset:0 46%;background:linear-gradient(transparent,#fff9df 40% 60%,transparent);
-  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)
+@media(min-aspect-ratio:6/5){
+  .bt-realms-fx .bt-realms-square{display:none}
+  .bt-realms-fx .bt-realms-wide{display:block}
 }
-.bt-realms-gem::after{transform:rotate(90deg)}
+.bt-realms-metal{mix-blend-mode:color}
+.bt-metal-ink{fill:currentColor;animation:btRealmSteel 16s ease-in-out infinite}
+@keyframes btRealmSteel{
+  0%,4%,100%{color:#ffb537;opacity:0}
+  10%,19%{color:#ff4b0d;opacity:.82}
+  26%,36%{color:#37cfff;opacity:.89}
+  44%,62%{color:#993cff;opacity:.87}
+  72%,91%{color:#ffb512;opacity:.94}
+}
+.bt-realms-fx image{opacity:0;animation:16s ease-in-out infinite}
+.bt-realms-fx .bt-fire-look{animation-name:btFireLook}
+.bt-realms-fx .bt-frost-look{animation-name:btFrostLook}
+.bt-realms-fx .bt-dark-look{animation-name:btDarkLook}
+.bt-realms-fx .bt-light-look{animation-name:btLightLook}
+@keyframes btFireLook{4%,23%{opacity:0}9%,19%{opacity:1}}
+@keyframes btFrostLook{22%,40%{opacity:0}26%,36%{opacity:1}}
+@keyframes btDarkLook{39%,67%{opacity:0}44%,62%{opacity:1}}
+@keyframes btLightLook{66%,98%{opacity:0}72%,91%{opacity:1}}
+.bt-realm-stream path{
+  fill:none;stroke-linecap:round;stroke-dasharray:13 87;stroke-width:3;
+  stroke:#fff9ce;animation:btWindThread 4s ease-in-out infinite
+}
+.bt-realm-stream .bt-blade-glow{stroke-width:6;stroke:#fff;stroke-dasharray:18 82;animation-delay:-2s}
+.bt-realm-stream .bt-dusk-stream{stroke:#f3ceff;animation-delay:-.4s}
+@keyframes btWindThread{
+  0%{opacity:0;stroke-dashoffset:13}
+  20%{opacity:.84}62%{opacity:.96}90%,100%{opacity:0;stroke-dashoffset:-87}
+}
 @keyframes btRealmLight{0%,100%{opacity:.1;transform:scale(.9)}50%{opacity:.84;transform:scale(1.19)}}
-@keyframes btRealmGlint{
-  0%,100%{opacity:.18;transform:scale(.65) rotate(-25deg)}
-  41%{opacity:.99;transform:scale(1.36) rotate(10deg)}
-  68%{opacity:.4;transform:scale(.85) rotate(38deg)}
-  100%{transform:scale(.65) rotate(65deg)}
-}
 .bt-realms-fx i{
   position:absolute;top:67%;left:35%;width:3px;height:3px;border-radius:50%;
   background:currentColor;color:#ffe9a3;box-shadow:0 0 6px 1px currentColor;opacity:0;

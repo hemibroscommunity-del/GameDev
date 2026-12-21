@@ -6,6 +6,7 @@ import { inflateSync } from 'node:zlib';
 import { ELEMENTS } from '../../src/data/elements.js';
 import { decodePng8 } from '../../src/rendering/png8Decode.js';
 import { WEAPON_MATTER, attackElement, blade, flight, scatter } from '../../src/rendering/elementAttack.js';
+import { STRIKE_LIFE, drawStrike, rememberStrike } from '../../src/rendering/strikeContact.js';
 import { weaponHitElement } from '../src/weapongem.js';
 
 const keys = Object.keys(WEAPON_MATTER);
@@ -18,11 +19,12 @@ for (const w of [null, {}, {element1: '__proto__'}, {element1: 'constructor'}, {
 
 function draw(track, ...args) {
   const pieces = [];
-  const fx = { place(cell, x, y, angle, w, h, opacity) {
+  const fx = { place(cell, x, y, angle, w, h, opacity, tint = 0xffffff) {
     assert(Number.isInteger(cell) && cell >= 0 && cell < 4);
     assert([x, y, angle, w, h, opacity].every(Number.isFinite));
     assert(w > 0 && h > 0 && opacity > 0 && opacity <= 1);
-    pieces.push({cell, x, y, angle, w, h, opacity});
+    assert(Number.isInteger(tint) && tint >= 0 && tint <= 0xffffff);
+    pieces.push({cell, x, y, angle, w, h, opacity, tint});
   } };
   track(fx, ...args);
   return pieces;
@@ -70,3 +72,42 @@ for (const elem of keys) {
   assert.notDeepEqual(impacts[0], impacts[1]);
 }
 console.log('PASS 40 indexed cells, ten elements, sword, bow and staff, gem parity, contact timing and expiry');
+
+// This point is deliberately outside the material spray's height limit.
+const tip = { id: 5, t0: 401, weapon: 'arrow', ex: 123, ey: 90, ez: 15, contactY: 52, ang: 0 };
+const slot = {};
+assert(rememberStrike(slot, tip));
+assert.equal(slot.ey - slot.ez, tip.contactY);
+const stored = { ...slot };
+for (const skip of [{prop:true}, {bld:true}, {death:true}, {weapon:'splash'}, {weapon:null}]) {
+  assert(!rememberStrike(slot, { ...tip, ...skip, id: 42 }));
+  assert.deepEqual(slot, stored, 'a secondary burst cannot evict a weapon contact');
+}
+for (const weapon of ['arrow', 'sword', 'bolt']) {
+  for (const elem of [null, ...keys]) {
+    assert(rememberStrike(slot, { ...tip, weapon, elem }));
+    const start = draw(drawStrike, slot, 0);
+    assert(start.length && start.every(p => p.x === tip.ex && p.y === tip.contactY));
+    assert.equal(start[1].tint, 0xffffff, 'neutral white centre');
+    assert.equal(draw(drawStrike, slot, -.001).length, 0);
+    assert.equal(draw(drawStrike, slot, STRIKE_LIFE).length, 0);
+    const hard = { ...slot, crit: true };
+    assert(draw(drawStrike, hard, 0)[0].w > start[0].w);
+    for (let ms = 0; ms < 240; ms += 13) assert(draw(drawStrike, hard, ms / 1000).length <= 11);
+  }
+}
+assert.equal(new Set(keys.map(elem => draw(drawStrike, { ...tip, elem }, 0)[0].tint)).size, 10);
+assert(draw(drawStrike, tip, .16).every(p => p.x > tip.ex));
+assert(draw(drawStrike, { ...tip, ang: Math.PI }, .16).every(p => p.x < tip.ex));
+const radial = draw(drawStrike, { ...tip, weapon: 'bolt' }, .16);
+assert(radial.some(p => p.x < tip.ex) && radial.some(p => p.x > tip.ex));
+assert(radial.some(p => p.cell === 3 && p.x === tip.ex && p.y === tip.contactY));
+assert(rememberStrike(slot, { ...tip, weapon: 'sword', contactY: undefined }));
+assert.equal(draw(drawStrike, slot, 0)[0].y, tip.ey - tip.ez, 'no stale projectile point');
+for (const side of [-1, 1]) {
+  const cut = { ...slot, side };
+  const points = draw(drawStrike, cut, .08);
+  assert.deepEqual(draw(drawStrike, cut, .08), points);
+  assert(points.some(p => p.cell === 1 && Math.sign(p.angle) === side));
+}
+console.log('PASS direct strike masks, contact position, both sword turns, pressure wave, accents and bounded expiry');
