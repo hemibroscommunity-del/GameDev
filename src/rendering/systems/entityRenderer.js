@@ -70,7 +70,7 @@ import { deathCrumble } from '../deathCrumble.js';   /* v2.3.2712: the crumbling
 import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEATH_DONE } from '../monsterDeathFx.js';
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
-import { paintedSwordFit, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
+import { paintedSwordFit, profileBowTilt, setWeaponScale, swordCarryTilt } from '../swordCarry.js';
 import { getHeldHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
 import { NEWBRO, actionLook, usePaintedHead, profileWidth, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroSeatHood, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
@@ -11304,7 +11304,9 @@ export class EntityRenderer {
            peer mid-swing, and this branch's swing rotation is for that sheet. */
         const { dir, mirror } = resolveDirection(facing);
         const _oMat = (other && other.wpnMat) || undefined;
-        const _oGsDir = (oWpnType === 'greatsword' && !oSwingActive && hasWeapon(oWpnType, _oMat, dir)) ? dir : null;
+        // v2.3.7087: the same profile bow, handle and carry on both screens.
+        const profileBow = NEWBRO && oWpnType === 'bow' && dir === 'east' && display._animPose === 'jog';
+        const _oGsDir = ((oWpnType === 'greatsword' || profileBow) && !oSwingActive && hasWeapon(oWpnType, _oMat, dir)) ? dir : null;
         const wpnIconTex = hasWeapon(oWpnType, _oMat, _oGsDir) ? getWeaponTexture(oWpnType, _oMat, _oGsDir) : null;
         display._oWpnArt = wpnIconTex ? (oWpnType + (_oGsDir ? '-' + _oGsDir : '')) : null;   /* v2.3.3980: QA probe (__btPeerSword.art) */
         if (wpnIconTex) {
@@ -11321,7 +11323,7 @@ export class EntityRenderer {
              0.6 put the peer's grip well past the fist during a stride. */
           const bodyScale = bodyDirScale(display._animPose, dir) * LOCAL_BODY_SCALE;
           const animFrame = display._animFrame || 0;
-          const paintedCarry = NEWBRO && _oGsDir && paintedSwordFit[_oGsDir];
+          const paintedCarry = NEWBRO && oWpnType === 'greatsword' && _oGsDir && paintedSwordFit[_oGsDir];
           const hand = display._animPose
             ? getHeldHand(newBroKeyPose(display._animPose, display), dir, animFrame, mirror, paintedCarry)
             : null;
@@ -11339,7 +11341,7 @@ export class EntityRenderer {
 
           const targetH = oWpnType === 'greatsword' ? (_oGsDir ? 48 : 36)   /* v2.3.3980: the local carry's 48 */
                          : oWpnType === 'staff'      ? 34
-                         : oWpnType === 'bow'        ? 28
+                         : oWpnType === 'bow'        ? (_oGsDir ? 52 : 28)
                          :                              26;
           const fitScale = targetH / Math.max(8, _oGsDir ? weaponFitH(oWpnType, _oMat, _oGsDir, th) : th);
           /* v2.3.1786: carried blade points UP, same as the local player below —
@@ -11358,6 +11360,7 @@ export class EntityRenderer {
                _staffCastAt from their bolt).  Their cooldown is not on the
                wire, so a peer gets the kick without the charge-up dip. */
             const tilt = paintedCarry ? swordCarryTilt(dir, mirror, display._animPose === 'jog')
+              : profileBow ? profileBowTilt(mirror, !!_oGsDir)
               : (_oGsDir === 'south' ? SOUTH_IDLE_TILT : 0);
             oWeaponSprite.rotation = (oWpnType === 'staff')
               ? staffCastPose(now, other._staffCastAt, other._staffCastAng, 0, 0, weaponMirror, undefined,
@@ -12739,6 +12742,7 @@ export class EntityRenderer {
           _jogPhase = (frameIdx + 0.5) / fc;
           S._climbFrame = frameIdx;   /* QA (__btClimb) */
         }
+        display._jumpSheetFrames = jumping ? fc : null;
         display._jumpFrameIdx = jumping ? frameIdx : null;   /* QA (__btJumpFx) */
         if (!climbing && S._climbFrame != null) S._climbFrame = null;   /* v2.3.3994 */
         /* v2.3.1105: footsteps fire on the actual FOOT-PLANT frames of each
@@ -13351,6 +13355,7 @@ export class EntityRenderer {
                 : activeSlot === 'staff' ? (S.rpg.staffWeapon || S.rpg.rangedWeapon)
                 : S.rpg.rangedWeapon;
       const paintedCarry = NEWBRO && !swingActive && isInCombat && wpn && wpn.type === 'greatsword' && paintedSwordFit[dir];
+      const profileJog = NEWBRO && !swingActive && dir === 'east' && pose === 'jog';
       const hand = (spritesAvailable && display._animPose)
         ? getHeldHand(newBroKeyPose(display._animPose, display), dir, animFrame, mirror, paintedCarry)
         : null;
@@ -13545,7 +13550,8 @@ export class EntityRenderer {
                hand anchor -- which for jog-south is now fitted to the middle of
                the fist (tools/art/fit-fist-anchors.mjs), so there is no tap
                noise left to hide. */
-            const _snapToFist = paintedCarry || gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose);
+            // v2.3.7087: the painted profile has registered wrists, easing trails them at the crossover.
+            const _snapToFist = profileJog || paintedCarry || gripHoleWanted(wpn.type, facingIdx, swingActive, !isInCombat, pose);
             if (_snapToFist || display._wpnSmKey !== _smKey || display._wpnSmX == null) {
               display._wpnSmX = _txW; display._wpnSmY = _tyW;
             } else {
@@ -13635,6 +13641,7 @@ export class EntityRenderer {
                direction and angle sign disagree — and sweeping settles it in a
                way that reasoning about radians repeatedly has not. */
             const tilt = paintedCarry ? swordCarryTilt(dir, mirror, pose === 'jog')
+              : profileJog && wpn.type === 'bow' ? profileBowTilt(mirror)
               : (_gsDir === 'south' ? SOUTH_IDLE_TILT : 0);
             weaponSprite.rotation = (_gsDir === 'south' && typeof window !== 'undefined'
               && typeof window.__btSouthTilt === 'number' ? window.__btSouthTilt : tilt)

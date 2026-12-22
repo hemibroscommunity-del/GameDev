@@ -12,7 +12,8 @@
  * the loop).  Then the owner chose DRAWN frames (method C: "nano banana 3
  * sprite sheets in 2d would just be better"): a facing drawn as a strip by
  * an image maker is laid in by `newbro-strip.py` in place of its render:
- * all five now the owner's own, 8 frames a facing, running right 12
+ * 8 frames a facing, running right originally 12, now 20 (v2.3.7087,
+ * the classic stride with independent painted arms, newbro-east.mjs)
  * (v2.3.7165: "Try this instead for east run"; its frames show shorter,
  * its footsteps still at south's pace: newBroLoopMs) (the render's size and
  * loop kept: newBroRun.js SCALE, LOOP_MS): first from ChatGPT, then the

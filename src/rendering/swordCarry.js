@@ -29,6 +29,9 @@ export const paintedSwordFit = {
 // Keep the point clear of the runner's eyes on the front diagonals and
 // peeking past the shoulder on the back views. Angles pivot at the fist.
 export function swordCarryTilt(dir, mirror, jog) {
+  // v2.3.7087: as the right fist passes behind the hip, tip the blade
+  // forward to keep it below the face throughout the painted stride.
+  if (dir === 'east' && jog) return mirror ? -0.62 : 0.62;
   if (dir === 'south') return jog ? -0.92 : -0.72;
   if (dir === 'southwest') {
     if (jog) return mirror ? 0.16 : -0.16;
@@ -36,6 +39,13 @@ export function swordCarryTilt(dir, mirror, jog) {
   }
   if (dir === 'north') return -0.43;
   return dir === 'northeast' && mirror && !jog ? -0.48 : 0;
+}
+
+// v2.3.7087: clear the face as the painted profile's wrist rises.
+// A peer's fallback Bow2 icon curves the other way from bow-east.
+export function profileBowTilt(mirror, directional = true) {
+  const tilt = directional ? 0.85 : -0.35;
+  return mirror ? -tilt : tilt;
 }
 
 // The mirror and blade-up flips follow the fit and precede the sprite's
