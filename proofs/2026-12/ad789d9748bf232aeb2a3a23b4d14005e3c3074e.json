@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ad789d9748bf232aeb2a3a23b4d14005e3c3074e",
+  "tree": "f93a62fd406f267d7569b39894a99870ae10f48f",
+  "committedAt": "2026-12-21T16:47:31-08:00",
+  "subject": "Move the four gathering gestures below your Bro and keep controls clear (v2.3.7246) (#2721)",
+  "files": 12129,
+  "bytes": 1368467153,
+  "listingSha256": "7763c0629126d67567258f04a3b02befa1bde9c32b76f06a24b641ec98778117",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
