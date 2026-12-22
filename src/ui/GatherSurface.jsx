@@ -8,9 +8,20 @@ import { GatherInstrument, paintGatherInstrument } from './GatherInstrument.jsx'
 import '../styles/gatherSurface.css';
 
 export function GatherSurface({ surfaceRef }) {
-  return <div ref={surfaceRef} hidden data-gather-surface="" role="group"
+  // Keep the anchor for input and the guide. Mount the SVG only for a
+  // harvest, so combat never keeps four hidden tools or their animation DOM.
+  const [active, setActive] = React.useState(false);
+  const attach = React.useCallback(el => {
+    surfaceRef.current = el;
+    if (el) el._setActive = setActive;
+  }, [surfaceRef]);
+  React.useLayoutEffect(() => {
+    const el = surfaceRef.current;
+    if (active && el?._session) paintGatherInstrument(el, el._session, Date.now());
+  }, [active, surfaceRef]);
+  return <div ref={attach} hidden data-gather-surface="" role="group"
     onContextMenu={e => e.preventDefault()} onClick={e => e.stopPropagation()}>
-    <GatherInstrument />
+    {active && <GatherInstrument />}
     <div className="bt-gather-hint" role="status" aria-live="polite" />
   </div>;
 }
@@ -28,7 +39,8 @@ function hide(el) {
   el.hidden = true;
   el._session = null;
   el._position = null;
-  if (el._btDial) el._btDial.attempt = null;
+  el._btDial = null;
+  el._setActive(false);
   el.dataset.ready = '0';
   return 0;
 }
@@ -67,6 +79,7 @@ export function stampGatherSurface(el, S, now) {
     el._hint = el.querySelector('.bt-gather-hint');
     el.dataset.skill = ex.skill;
     el.setAttribute('aria-label', ex.skill);
+    if (el.hidden) el._setActive(true);
     el.hidden = false;
   }
   const ready = ex.status === 'ready';
