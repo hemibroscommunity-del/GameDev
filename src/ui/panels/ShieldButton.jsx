@@ -1,7 +1,7 @@
 import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { toggleShield, shieldButtonLive, shieldEquipped, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
-import { combatShortcut } from '@/game/combatShortcut.js';
+import { combatShortcut } from '../combatShortcut.js';
 import { showAimPost } from '@/game/dragAim.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
 import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */

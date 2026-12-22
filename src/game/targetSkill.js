@@ -11,7 +11,6 @@ import { bowGripPoint, isPlayerDead, lockShotPoint, rangedAimAngle, shotGroundDy
 import { comboMon } from './comboAim.js';
 import { arrowSureReachPast, firstSightHit } from './projectiles.js';
 import { angleOff, inSightView, SIGHT } from './sight.js';
-import { sightView } from './latch.js';
 import { swordAngle } from './swordStick.js';
 import { monsterLock } from './targeting.js';
 import { engageGap } from './thumbGlue.js';
@@ -64,7 +63,7 @@ export function skillInReach(S, kind, m) {
 // v2.3.6655: The swipe itself names a monster. Use the player's bearing,
 // not the line from the button to the sprite. Don't pull an offscreen foe
 // into a fight, or turn a swipe away from the crowd back into the crowd.
-export function strokeTarget(S, gesture, angle) {
+export function strokeTarget(S, gesture, angle, view) {
   if (!S?.player || !S.rpg || !S.monsters?.length || isPlayerDead(S) || S._zoneLoading
       || S._extraction || S._climb || S.lockedTarget?.type === 'player') return null;
   const bash = gesture === 'bash', spin = gesture === 'spiral';
@@ -77,7 +76,6 @@ export function strokeTarget(S, gesture, angle) {
   const kind = bash ? 'bash' : spin ? 'whirl' : 'sworddash';
   const cfg = abilityCfg(kind);
   const radius = spin ? cfg.radius : cfg.reach;
-  const view = sightView(S, S._viewW, S._viewH);
   let target = null, best = radius ** 2;
   let offset = Math.PI / 6;
   for (const m of S.monsters) {

@@ -1,13 +1,15 @@
 // v2.3.6655: Read the live fight on lift. A swipe claims at most one
 // action. In particular a refused close Special never turns into a dash.
-import { abilityStatus, castAbility, maybeSwordDash } from './abilities.js';
-import { latchTo, twoButtonsLive } from './latch.js';
-import { specialAttack } from './playerActions.js';
-import { strokeTarget, skillTarget } from './targetSkill.js';
-import { updateTargeting } from './targeting.js';
+import { abilityStatus, castAbility, maybeSwordDash } from '../game/abilities.js';
+import { latchTo, sightView, twoButtonsLive } from '../game/latch.js';
+import { specialAttack } from '../game/playerActions.js';
+import { strokeTarget, skillTarget } from '../game/targetSkill.js';
+import { updateTargeting } from '../game/targeting.js';
 
 export function combatShortcut(S, gesture, angle) {
-  const pick = strokeTarget(S, gesture, angle);
+  if (!S) return false;
+  const view = sightView(S, S._viewW, S._viewH);
+  const pick = strokeTarget(S, gesture, angle, view);
   if (!pick || S._bashDash || S._whirlWindup || S._playerStunUntil > Date.now()) return false;
   const { kind, target } = pick;
   if (kind === 'special') {

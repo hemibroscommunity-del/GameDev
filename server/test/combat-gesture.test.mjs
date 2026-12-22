@@ -70,7 +70,7 @@ for (const bad of [{alive:false}, {curHp:0}, {_burPhase:'pile'}, {zone:'elsewher
   assert.equal(pick(make({...mon(1, 180), ...bad})), undefined);
 }
 for (const change of [{_zoneLoading:true}, {_dying:true}, {_extraction:{}}, {_shieldUp:true},
-    {lockedTarget:{type:'player'}}, {camera:{x:-40,y:-40}, _viewW:80, _viewH:80}]) {
+    {lockedTarget:{type:'player'}}]) {
   assert.equal(pick(Object.assign(make(mon(2, 160)), change)), undefined);
 }
 for (const slot of ['ranged','staff']) {
@@ -79,6 +79,9 @@ for (const slot of ['ranged','staff']) {
   assert.equal(pick(s), undefined);
   assert(!C.swordDown(s, at), 'ranged drag remains a ranged drag');
 }
+const offscreen = Object.assign(make(mon(2, 160)), {camera:{x:-40,y:-40}, _viewW:80, _viewH:80});
+flick(offscreen, 50, 0);
+assert(!offscreen._bashDash && offscreen._tapAtk, 'an offscreen monster cannot claim a flick');
 const noWeapon = make(mon(2, 180));
 noWeapon.rpg.weapon = null;
 assert.equal(pick(noWeapon), undefined);

@@ -8535,19 +8535,19 @@ html.bt-padskin :is(.bt-rjoy-base,.bt-jump-btn,[data-shield],[data-pad-inactive]
 :is([data-column="attack"]:not([data-rtool]):is(:not([data-ricon]),[data-ricon=""],[data-ricon="none"],[data-ricon="melee"],[data-ricon="ranged"],[data-ricon="staff"],[data-ricon^="w-"]),[data-column="block"][data-shield]) .bt-pad-face{
   --post-angle:var(--aim-turn,0rad);
   --post-radius:calc(var(--pad-face)*.38);
-  --post-size:70%;
+  --post-size:calc(var(--pad-face)*.70);
   --post-center:calc(50% - var(--pad-face)*.10);
   --post-track:"";
   --post-z:1;
   --post-move:rotate(var(--post-angle)) translateY(var(--post-radius)) rotate(calc(-1 * var(--post-angle)));
 }
-[data-column="block"][data-shield] .bt-pad-face{--post-size:76%;--post-radius:calc(var(--pad-face)*.41)}
+[data-column="block"][data-shield] .bt-pad-face{--post-size:calc(var(--pad-face)*.76);--post-radius:calc(var(--pad-face)*.41)}
 /* Fit the full turn inside the key, even at the right screen edge. */
 [data-column][data-aim-post] .bt-pad .bt-pad-face{
-  --post-radius:calc(var(--pad-face)*.253);--post-size:58%;--post-center:50%;--post-ring:52%;
+  --post-radius:calc(var(--pad-face)*.253);--post-size:calc(var(--pad-face)*.58);--post-center:50%;--post-ring:52%;
 }
 @media (min-width:710px){
-  [data-column="attack"] .bt-pad .bt-pad-face{--post-radius:calc(var(--pad-face)*.30);--post-size:60%;--post-center:45%;--post-ring:60%}
+  [data-column="attack"] .bt-pad .bt-pad-face{--post-radius:calc(var(--pad-face)*.30);--post-size:calc(var(--pad-face)*.60);--post-center:45%;--post-ring:60%}
 }
 [data-column] .bt-pad-face::before{
   content:var(--post-track,none);pointer-events:none;position:absolute;
