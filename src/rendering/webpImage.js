@@ -9,6 +9,8 @@
  *
  * Drop-in replacement for the per-module `new Image()` / `loadImg` helpers.
  */
+import { newBroBaseImage } from './newBroLook.js';
+
 function _img(url) {
   return new Promise((res, rej) => {
     const im = new Image();
@@ -39,6 +41,7 @@ const _TWINS = typeof __WEBP_TWINS__ !== 'undefined' && Array.isArray(__WEBP_TWI
 /** Load `pngUrl` as WebP if possible, else fall back to the PNG. Preserves any
  *  `?v=`/`#` suffix. Non-.png URLs load as-is. */
 export function loadWebpOrPng(pngUrl) {
+  if (pngUrl.startsWith('/sprites/newbro/')) return newBroBaseImage(pngUrl, _img);
   const webpUrl = pngUrl.replace(/\.png(\?|#|$)/i, '.webp$1');
   if (webpUrl === pngUrl) return _img(pngUrl);
   /* Compare the PATH only — the callers append their own ?v= cache-bust. */

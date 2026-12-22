@@ -132,8 +132,13 @@ function draw(frame, part, from, to, far = false) {
       if (!(index >= 0)) continue;
       const p = py * width + frame * cell + px;
       const opaque = layers[0].original.idx[index];
+      // v2.3.7480: the trunk cut includes the waistband. Carry its
+      // matching greaves there, or drawing the trunk erases the hip
+      // plate. Limit this to trousers so bare skin stays bare.
+      const waistband = part === trunk && ROLES['run-east'].roles[opaque] === '2';
       for (const layer of layers) {
-        const c = part.slots.includes(layer.name) ? layer.original.idx[index] : 0;
+        const wear = part.slots.includes(layer.name) || (waistband && layer.name === 'legs');
+        const c = wear ? layer.original.idx[index] : 0;
         if (opaque || c) layer.out[p] = far ? layer.shade[c] : c;
       }
     }

@@ -27,7 +27,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { crc32 as zcrc } from 'node:zlib';
 import { REFS, ROLES } from '../../src/rendering/newBroRoles.js';
-import { newBroRecolourPng, newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, LOOK_CAP, LOOK_IDLE_MS, EYE_WHITE } from '../../src/rendering/newBroLook.js';
+import { newBroBaseImage, newBroRecolourPng, newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, LOOK_CAP, LOOK_IDLE_MS, EYE_WHITE } from '../../src/rendering/newBroLook.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -117,6 +117,69 @@ const eyeless = sheets.filter((s) => face(s) && !ROLES[s].roles.includes('4'));
 const backEyes = sheets.filter((s) => back(s) && ROLES[s].roles.includes('4'));
 check(`9: every facing that shows his face has an eye's white, the back of his head none, a look's whites white (${sheets.filter(face).length} faces)`,
   sheets.filter(face).length >= 15 && !eyeless.length && !backEyes.length && !notWhite.length, { eyeless, backEyes, notWhite: notWhite.slice(0, 5) });
+
+/* v2.3.7482: both the native and selected finishes keep every index, alpha,
+   contour and eye. Test the actual portrait, motion and combat palettes. */
+const equipment = [];
+for (const dir of ['south', 'southwest', 'east', 'northeast', 'north']) {
+  equipment.push('swing-' + dir + '-sword');
+  for (const part of ['chest', 'legs', 'shirt']) for (const pose of ['', 'hi/', 'run-', 'hit-', 'swing-']) {
+    equipment.push('gear/' + part + '/' + pose + dir);
+  }
+}
+const finishBad = [];
+for (const s of [...sheets, ...equipment]) {
+  const b = readFileSync(file(s)), { p, d, len } = plte(b);
+  for (const dyes of ROLES[s] ? [[null, null, null], [SKIN, PANTS, BOOTS]] : [[null, null, null]]) {
+    const base = ROLES[s] ? newBroRecolourPng(b, s, ...dyes) : b;
+    const out = newBroRecolourPng(b, s, ...dyes, null, true);
+    if (!out || !b.subarray(0, d).equals(out.subarray(0, d)) || !b.subarray(d + len + 4).equals(out.subarray(d + len + 4))
+      || u32(out, d + len) !== zcrc(out.subarray(p + 4, d + len))) { finishBad.push([s, 'PNG']); continue; }
+    let changed = false;
+    for (let i = 0; i < len; i++) if (out[d + i] !== base[d + i]) {
+      changed = true;
+      const role = ROLES[s]?.roles[Math.floor(i / 3)];
+      if (role === '0' || role === '4') { finishBad.push([s, 'ink/eye']); break; }
+    }
+    if (!changed) finishBad.push([s, 'unchanged']);
+  }
+}
+check(`10: material shading keeps every index, alpha, outline and eye on ${sheets.length + equipment.length} sheets`,
+  !finishBad.length && !newBroRecolourPng(forged, sheets[0], null, null, null, null, true), finishBad);
+
+// A phone may lose signal between the headers and the very first byte.
+// Test the fallback with a stalled body and an accelerated deadline.
+const realFetch = globalThis.fetch, realTimer = globalThis.setTimeout;
+try {
+  let calls = 0;
+  const url = '/sprites/newbro/gear/legs/run-east.png?v=1';
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: () => new Promise(() => {}) });
+  globalThis.setTimeout = (fn, ms) => realTimer(fn, ms === 20000 ? 0 : ms);
+  const result = await newBroBaseImage(url, (src) => { calls++; return src; });
+  check('11: a stalled body falls back once to the original sheet', result === url && calls === 1);
+} finally {
+  globalThis.fetch = realFetch;
+  globalThis.setTimeout = realTimer;
+}
+
+const lostDye = [];
+for (const s of sheets) {
+  const b = readFileSync(file(s)), { d, len } = plte(b);
+  const finish = skin => newBroRecolourPng(b, s, skin, PANTS, BOOTS, null, true);
+  const brown = finish(SKIN), blue = finish([65, 150, 210]);
+  let follows = false;
+  for (let i = 0; i < len; i += 3) {
+    const o = d + i;
+    if (ROLES[s].roles[i / 3] === '1') {
+      if (brown[o] > brown[o + 2] && blue[o] < blue[o + 2]) follows = true;
+    } else if (brown[o] !== blue[o] || brown[o + 1] !== blue[o + 1] || brown[o + 2] !== blue[o + 2]) {
+      lostDye.push([s, 'dye spilled']);
+      break;
+    }
+  }
+  if (!follows) lostDye.push([s, 'skin unchanged']);
+}
+check('12: bodies and separate arms retain the selected skin and isolate it from other dyes', !lostDye.length, lostDye);
 
 if (failed) { console.log(`\n${failed} FAILED`); process.exit(1); }
 console.log('\nall ok');

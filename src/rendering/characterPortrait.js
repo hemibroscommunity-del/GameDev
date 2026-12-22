@@ -66,7 +66,7 @@ import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6745: a trait picture 
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
 import { detailBody } from './newBroDetails.js';
-import { newBroMenuImage, menuRoles } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
+import { newBroBaseImage, newBroMenuImage, menuRoles } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
 import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, NEWBRO_FISTS_HI, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, his beard and his fist over the grip (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
@@ -212,7 +212,7 @@ function loadImage(url) {
     _imgCache.set(url, p);
     return p;
   }
-  const p = new Promise((res, rej) => {
+  const p = newBroBaseImage(url, () => new Promise((res, rej) => {
     const im = new Image();
     im.onload = () => { im.onload = im.onerror = null; res(im); };
     im.onerror = (err) => {
@@ -221,7 +221,7 @@ function loadImage(url) {
       rej(err);
     };
     im.src = url;
-  });
+  }));
   _imgCache.set(url, p);
   _lruTrim(_imgCache, _IMG_CAP);
   return p;

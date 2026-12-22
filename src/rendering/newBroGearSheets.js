@@ -110,7 +110,11 @@ export function loadNewBroGear() {
   if (!_set) {
     const files = Object.create(null);
     for (const layer of LAYERS) for (const dir of FACINGS[layer] || []) files[layer + '-' + dir] = `${newBroGearUrl(layer, dir)}?v=${SPRITE_VERSION}`;
-    for (const layer of LAYERS) for (const dir of RUN_FACINGS[layer] || []) files[layer + '-run-' + dir] = `${newBroGearRunUrl(layer, dir)}?v=${SPRITE_VERSION}`;
+    for (const layer of LAYERS) for (const dir of RUN_FACINGS[layer] || []) {
+      // v2.3.7480: refresh just the repaired hip plate, shared by east and west.
+      const revision = layer === 'legs' && dir === 'east' ? '.1' : '';
+      files[layer + '-run-' + dir] = `${newBroGearRunUrl(layer, dir)}?v=${SPRITE_VERSION}${revision}`;
+    }
     for (const layer of LAYERS) for (const dir of HIT_FACINGS) files[layer + '-hit-' + dir] = '/sprites/newbro/gear/' + layer + '/hit-' + dir + '.png?v=' + SPRITE_VERSION;
     _set = loadSetLater({ files, into: _got, load: (url) => (/\/(run|hit)-/.test(url) ? motionOf(url) : pieceOf(url)) });
   }

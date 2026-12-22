@@ -30,6 +30,7 @@ import { jumpFrame } from '../../src/game/jump.js';
 import { jogPlant } from '../../src/rendering/jogPlant.js';
 import { newBroSize, frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS } from '../../src/rendering/newBro.js';
 import * as RUN from '../../src/rendering/newBroRun.js';
+import { ROLES } from '../../src/rendering/newBroRoles.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -84,6 +85,13 @@ check('jump moves from toe-off to the reaching heel on each profile sheet',
 // crossing, including when the other hand passes behind the torso.
 const strip = name => decodePng8(readFileSync(new URL('../../public/sprites/newbro/' + name + 'run-east.png', import.meta.url)), inflateSync);
 const [body, arms] = await Promise.all([strip(''), strip('gear/arms/')]);
+// v2.3.7480: west mirrors this same strip. Even without a chest plate
+// every recolourable trouser pixel must sit behind opaque greaves.
+const legs = await strip('gear/legs/');
+const pants = ROLES['run-east'].roles;
+check('all east and west stride frames cover the trousers through the hip',
+  legs.w === body.w && legs.h === body.h && body.idx.some(c => pants[c] === '2') &&
+  body.idx.every((c, i) => pants[c] !== '2' || legs.alpha[legs.idx[i]] === 255));
 const visible = (image, i, [x, y]) => image.alpha[image.idx[(y >> 1)*image.w + i*128 + (x >> 1)]] > 127;
 check('painted hands stay on the body, near fist in front of the breastplate', [body,arms].every(img =>
   img.w === count*128 && img.h === 128) && hands.every(({ r,l }, i) =>

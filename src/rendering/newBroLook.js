@@ -69,28 +69,110 @@ function crc32(bytes, a, b) {
 }
 const u32 = (b, p) => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0;
 
+/* v2.3.7482: light the painted materials once, in their existing PLTE. The
+   artist's shading drives the light, even on a dark dye. The same entry gets
+   the same finish on a moving arm, its mirrored copy and the portrait. No
+   screen-space gradient, new frames, draw passes or extra texture per metal. */
+const STEEL = 5, LINEN = 6;
+function gearRole(sheet) {
+  if (/^gear\/(chest|legs)\//.test(sheet) || /^swing-[a-z]+-sword$/.test(sheet)) return STEEL;
+  return sheet.startsWith('gear/shirt/') ? LINEN : 0;
+}
+const byte = (x) => Math.min(255, Math.max(0, Math.round(x)));
+function ramp(x, lo, hi) {
+  const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
+  return t * t * (3 - 2 * t);
+}
+// Roll off very light dyes instead of clipping large areas of skin to white.
+const shoulder = (x) => x < 213 ? x : 255 - 1764 / (x - 171);
+function finishColour(out, o, role, light, target, ref) {
+  const r = target ? light * target[0] / ref : out[o];
+  const g = target ? light * target[1] / ref : out[o + 1];
+  const b = target ? light * target[2] / ref : out[o + 2];
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  let l, sat, warm, sky;
+  if (role === STEEL) {
+    // Cool recessed steel, bright sun on the bevel. Preserve both ink and
+    // the white glints that take the exact forge tint at draw time.
+    const shade = ramp(light, 12, 80) * (1 - ramp(light, 98, 178));
+    const edge = ramp(light, 76, 172) * (1 - ramp(light, 172, 255));
+    l = y - 5 * shade + 37 * edge;
+    sat = 0.88;
+    warm = 7 * edge - 10 * shade;
+    sky = 14 * shade - 7 * edge;
+  } else if (role === LINEN) {
+    const fold = ramp(light, 44, 170) * (1 - ramp(light, 184, 255));
+    l = y - 17 * fold;
+    sat = 0.9;
+    warm = -6 * fold;
+    sky = 8 * fold;
+  } else if (role === 1) {
+    // Warm half-tones, a soft neutral reflection on the lit planes. Its
+    // strength follows the original paint so dark skin keeps its modelling.
+    const half = ramp(light, 33, 112) * (1 - ramp(light, 122, 159));
+    const high = ramp(light, 129, 186);
+    const reflected = high * (0.16 + 0.08 * (1 - ramp(y, 50, 157)));
+    l = y + (240 - y) * reflected - 0.08 * y * half;
+    sat = (1 - reflected) * 0.93;
+    warm = 6 * half + 3 * high;
+    sky = -3 * half + 4 * (1 - ramp(light, 60, 112));
+    if (!target) {
+      // The separate arm paintings skew orange in profile. Bring their
+      // pigment and the torso towards the same tan without losing brushwork.
+      sat *= 0.26;
+      warm += 0.24 * y * (1 - reflected);
+      sky -= 0.20 * y * (1 - reflected);
+      l -= 0.052 * y * (1 - reflected);
+    }
+  } else if (role === 2) {
+    // Matte trousers retain broad folds and pick up a little cool fill.
+    const fold = ramp(light, 32, 73) * (1 - ramp(light, 76, 116));
+    l = y - 8 * fold + 9 * ramp(light, 91, 130);
+    sat = 0.84;
+    warm = -2 * fold;
+    sky = 5 * fold;
+  } else if (role === 3) {
+    // The painted leather is much darker than the skin. Catch only the
+    // narrow, worn edges above its own mid-tone.
+    const glint = ramp(light, 50, 79);
+    l = y + (207 - y) * 0.29 * glint;
+    sat = 0.95 - 0.15 * glint;
+    warm = 3 + 3 * glint;
+    sky = -2 + 7 * glint;
+  } else return;
+  const red = l + (r - y) * sat + warm;
+  const green = l + (g - y) * sat;
+  const blue = l + (b - y) * sat + sky;
+  out[o] = byte(role === 1 ? shoulder(red) : red);
+  out[o + 1] = byte(role === 1 ? shoulder(green) : green);
+  out[o + 2] = byte(role === 1 ? shoulder(blue) : blue);
+}
+
 /** The PNG `buf` of his sheet `sheet` (newBroRoles.js's key: 'run-south',
  *  'portrait/stand-east', ...) in a look: a copy with its palette's
  *  colours of each role taken to that role's target ([r, g, b], or null to
  *  keep it).  Null when the sheet has no roles, its palette is not theirs,
  *  or the file is not a palette PNG: the caller draws it as drawn. */
-export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles) {
+export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles, finish = false) {
   const row = ROLES[sheet];
-  if (!row || !buf) return null;
+  const gear = finish && !row && gearRole(sheet);
+  if ((!row && !gear) || !buf) return null;
   const b = new Uint8Array(buf);
+  if (b[25] !== 3) return null; // Indexed PNG only. Truecolour may have a suggested palette.
   const T = [null, skinT, pantsT, shoesT, skinT && EYE_WHITE], R = [0, REFS.skin, REFS.pants, REFS.boots, REFS.eye];
   for (let p = 8; p + 12 <= b.length;) {
     const len = u32(b, p), d = p + 8;
     const type = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]);
     if (type === 'IDAT' || type === 'IEND' || d + len + 4 > b.length) return null;
     if (type === 'PLTE') {
-      if (fnv(b, d, d + len) !== row.hash) return null;
+      if (!len || len % 3 || len > 768 || (row && fnv(b, d, d + len) !== row.hash)) return null;
       const out = b.slice();
-      const n = Math.min(len / 3, row.roles.length);
+      const n = Math.min(len / 3, row ? row.roles.length : 256);
       for (let i = 0; i < n; i++) {
-        const k = row.roles.charCodeAt(i) - 48, t = T[k];
+        const k = row ? row.roles.charCodeAt(i) - 48 : gear, t = T[k];
         const o = d + i * 3, lum = 0.299 * b[o] + 0.587 * b[o + 1] + 0.114 * b[o + 2];
-        if (t) for (let c = 0; c < 3; c++) out[o + c] = Math.min(255, Math.round(t[c] * lum / R[k]));
+        if (finish && k && k !== 4) finishColour(out, o, k, lum, t, R[k]);
+        else if (t) for (let c = 0; c < 3; c++) out[o + c] = Math.min(255, Math.round(t[c] * lum / R[k]));
         if (roles) {
           const rgb = (out[o] << 16) | (out[o + 1] << 8) | out[o + 2];
           // A role collision on an especially dark palette must preserve outlines.
@@ -112,7 +194,9 @@ export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles) {
    the plain sheet's own (the browser's copy, its loader's retries before it). */
 const LOOK_MS = 20000, LOOK_TRIES = 3, LOOK_AGAIN_MS = 2000;
 function lookBytes(url, n = 0) {
-  return timeLimit(fetch(url), LOOK_MS).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('http ' + r.status))))
+  // v2.3.7482: the request can still stall after the headers arrive.
+  // Keep the plain image fallback reachable while reading the whole PNG.
+  return timeLimit(fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('http ' + r.status)))), LOOK_MS)
     .catch(() => {
       /* v2.3.7165: the next try's promise is handed back, so a loading screen waiting on
          this waits for the retry too (TRAPS §266) */
@@ -140,10 +224,21 @@ function blobImage(png) {
  *  (drawn as drawn: no roles, another palette, the file not got). */
 export function newBroLookImage(url, sheet, skinT, pantsT, shoesT, roles) {
   if ((!roles && !newBroLookKey(skinT, pantsT, shoesT)) || !ROLES[sheet]) return Promise.resolve(null);
-  return lookBytes(url).then((buf) => {
-    const png = buf && newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles);
+  return paintedImage(url, sheet, 0, skinT, pantsT, shoesT, roles);
+}
+function paintedImage(url, sheet, attempt, skinT, pantsT, shoesT, roles) {
+  return lookBytes(url, attempt).then((buf) => {
+    const png = buf && newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT, roles, true);
     return png ? blobImage(png) : null;
   }).catch(() => null);
+}
+
+/** Default bodies, arms, shirts and metal share the custom look's finish.
+ *  Try once here. The original image loader owns fallback and retries. */
+export function newBroBaseImage(url, plain) {
+  const sheet = /^\/sprites\/newbro\/([a-z/-]+)\.png(?:[?#]|$)/.exec(url)?.[1];
+  if (!sheet || (!ROLES[sheet] && !gearRole(sheet))) return plain(url);
+  return paintedImage(url, sheet, LOOK_TRIES - 1).then((im) => im || plain(url));
 }
 
 /* ═══ HOW MANY LOOKS ARE KEPT (the memory law: a cache has a cap) ═══
