@@ -43,6 +43,8 @@ function scene(points, info = {}, now = 100) {
   };
   const deps = {
     buildObjectGrid, each, pageDropDue,
+    PropFooting: class { update() {} clear() {} destroy() {} },
+    RailGuide: class { update() {} clear() {} }, fitRailSprite: pic => pic,
     wheelInfo: () => ({ objects, worldW: objects.worldW, walk: { cols: 256 }, ...info }), wheelObjectStats: stats, wheelOnStop: noop,
     pageAddress: () => '', wheelLifeOn: () => false, buildingFireOn: () => false,
     setZoneBlockerHook: noop, onWheelBreak: noop, playerGroundDy: () => 0,

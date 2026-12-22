@@ -18,8 +18,7 @@
  *      tree; a press of Attack swings (a tap attack counted) and starts no
  *      chop; a touch on CHOP starts it, Attack still the weapon's; a press of
  *      Attack in the wind-up swings and leaves the chop running; at the
- *      window the same button wears CHOP as the beat, the gesture's anchor is
- *      the button, and a stroke on it finishes the chop;
+ *      window a stroke on the player HUD finishes the chop;
  *   3. SIDEWAYS: the same tree's button shows, under it, inside the window,
  *      and its touch starts the chop;
  *   4. `&ctxbuttons=0`: no button; Attack is HARVEST's again (the skill's
@@ -33,6 +32,7 @@
  *   node tools/qa/mp/run.mjs contextbuttons
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -76,27 +76,6 @@ const FEET = (P, kind, id) => P.page.evaluate(([k, nid]) => {
   const x = typeof t.renderX === 'number' ? t.renderX : t.x, y = typeof t.renderY === 'number' ? t.renderY : t.y;
   return { x: rc.left + (x - S.camera.x) * (S._worldScaleX || 1), y: rc.top + (y - S.camera.y) * (S._worldScaleY || 1) };
 }, [kind, id]);
-
-/* mp-tiertrees' stroke: side to side, 16 ms apart, in one run on the page */
-const swipeChop = (P, cue) => P.page.evaluate(([cx, cy]) => {
-  const S = window._gameState.current;
-  const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-  ev('pointerdown', cx, cy);
-  const t0 = performance.now();
-  let step = 0, lastProg = 0, next = t0;
-  while (performance.now() - t0 < 12000) {
-    while (performance.now() < next) { /* 16 ms */ }
-    next += 16;
-    const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-    ev('pointermove', cx + v, cy + Math.sin(step) * 3);
-    step++;
-    const ex = S._extraction;
-    if (ex) lastProg = ex.progress || 0;
-    if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-  }
-  ev('pointerup', cx, cy);
-  return { lastProg: +lastProg.toFixed(2), moves: step };
-}, [cue.x, cue.y]);
 
 /* a player in the world, the axe in the bag, Woodcutting 99, god */
 async function player(browser, wsPort, webPort, name, viewport, query, errs) {
@@ -253,14 +232,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
             rec.ok('2e. a press of Attack in the wind-up swings and the chop goes on', w1.taps > wait0.taps && !!w1.ex && w1.ex.skill === 'woodcutting', { before: wait0, after: w1 });
           }
           const ready = await H.waitFor(P, (S) => (S._extraction ? S._extraction.status : null), (v) => v === 'ready', { timeout: 60000, label: 'the window' }).catch(() => null);
+          if (ready === 'ready') await P.page.locator('[data-gather-surface]:visible').waitFor({ timeout: 5000 });
           const L2r = await LOOK(P);
-          const hv = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest() : null));
-          rec.ok('2f. at the window: the same button wears CHOP as the beat, Attack still ATTACK', ready === 'ready' && L2r.kind === 'beat' && L2r.word === 'CHOP' && L2r.probe.id === t.id && L2r.label === 'ATTACK' && weaponIcon(L2r.ricon), L2r);
-          rec.ok('2g. the gesture\'s anchor is the button under the tree', !!hv && !!hv.cue && !!L2r.box && Math.abs(hv.cue.x - L2r.box.x) < 2 && Math.abs(hv.cue.y - L2r.box.y) < 2, { cue: hv && hv.cue, box: L2r.box });
-          if (hv && hv.cue) {
-            const sw = await swipeChop(P, hv.cue);
+          rec.ok('2f. CHOP steps aside and Attack keeps its weapon', ready === 'ready' && L2r.show !== '1' && L2r.label === 'ATTACK' && weaponIcon(L2r.ricon), L2r);
+          if (ready === 'ready') {
+            const sw = await touchGather(P, 'woodcutting');
             const ended = await H.waitFor(P, (S) => !S._extraction, (v) => v === true, { timeout: 8000, label: 'the chop ends' }).catch(() => false);
-            rec.ok(`2h. strokes on the button land the beats (${sw.lastProg} of the meter) and finish the chop`, ended === true && sw.lastProg >= 0.85, sw);
+            rec.ok(`2g. strokes on the player HUD land the beats (${sw.lastProg} of the meter) and finish the chop`, ended === true && sw.lastProg >= 0.85, sw);
           }
         }
       }

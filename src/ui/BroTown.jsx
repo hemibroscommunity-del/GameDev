@@ -58,7 +58,7 @@ import { staffFeelOn, staffFeelFrame, staffGatherStart, staffGatherAim, staffGat
 import { swordFeelFrame } from '@/game/swordFeel.js'; /* v2.3.4800: the sword's feel -- the blade refills and glints, the cut follows the thumb (the timing bar of v2.3.4625 is gone: docs/specs/sword-feel.md) */
 import { bowFeelOn, bowFeelFrame, bowFeelWalkMult, bowFeelDeskDown } from '@/game/bowFeel.js'; /* v2.3.4802: the bow's feel -- nock, draw back, settle, loose (docs/specs/bow-feel.md) */
 import { WeaponPill } from './panels/WeaponPill.jsx'; /* v2.3.4130: the weapon pill, centred at the foot of the world (it was v2.3.3921's triangle, v2.3.3005's chip) */
-import { GESTURE_CUE_SPRITES, gestureCueFace, gestureIdle, extractionMeter01, DESK_GESTURE_HINT, PHONE_GESTURE_HINT, FIRST_HINTS } from '@/game/gesturePose.js'; /* v2.3.2760: the mini-tool cue on the button (it replaced v2.3.2245's strip and v2.3.2384's finger); extractionMeter01 v2.3.2514 (shared with the node's HP bar since v2.3.2956, the bar above the head before); DESK_GESTURE_HINT v2.3.3407 (a computer's words over the button) */
+import { GatherSurface, stampGatherSurface } from './GatherSurface.jsx';
 import { isTapLock, engagedStance, bodyFacesLock } from '@/game/targeting.js';   /* v2.3.6551: bodyFacesLock, the body faces mode 5's latched lock */ /* v2.3.2251: the target is acquired automatically; a tap is the only deliberate pick.  v2.3.2260: autoAcquires dropped with the forced-live line it gated -- visibility is input-driven now, not weapon-driven */
 import { discHeld, discHoldProbe } from '@/game/controlVisibility.js'; /* v2.3.2246: the discs hide themselves unless onboarding is pointing at one */
 import { statsUpdateSig, findClosestGatherNode } from '@/networking/rpgSync.js'; /* v2.3.7181: out-of-line stats sig & distance-first gather scan */
@@ -467,7 +467,8 @@ import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mc
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
 import { interactKind } from '@/game/desktopControls.js';   /* v2.3.3105: what E (and now a tap on the right stick) does here; v2.3.4105: talkBeforeDoor retired (E never talks) */
-import { jumpAirborne, overLow, jumpLatched, jumpLatch, landedOver, flipBoost } from '@/game/jump.js';         /* v2.3.3017: ...and the low things it clears; v2.3.3499: a crossing once begun stays begun */
+import { jumpAirborne, flipBoost } from '@/game/jump.js';
+import { feetStepBlocked, moveAgainstRails } from '@/game/townRailStep.js';   /* v2.3.7177 */
 import NmlBadge from '@/ui/mobile/NmlBadge.jsx';   /* v2.3.3107: No man's land's badge (v2.3.3629: beside the minimap's name plate) */
 import DeathCard from '@/ui/mobile/DeathCard.jsx';   /* v2.3.3817: "You died", what killed you, back in BroTown in N */
 import NmlAskCard from '@/ui/mobile/NmlAskCard.jsx';   /* v2.3.3253: "Attack <name>?" -- Attack / Party / Ignore (v2.3.4988: + Trade on a tap's) */
@@ -620,7 +621,7 @@ import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
-import { fineInput, computerFrame } from '../game/deviceProfile.js';   /* v2.3.4804: the device profile */
+import { computerFrame } from '../game/deviceProfile.js';   /* v2.3.4804: the device profile */
 import { act } from '@/game/actions.js';   /* v2.3.5192: the page's requests leave through the action door (card K PR 7, the last of the family) */
 import { dashInspectLive, inspectIsWindow, dashInspectCheck } from '@/game/dashInspect.js';   /* v2.3.6926: a tapped player in the band, not a window (card OG part 5) */
 import { ui2FrameOn } from './mobile/ui2Frame.js';   /* v2.3.6926: the new frame keeps today's pop-up */
@@ -4674,50 +4675,12 @@ export var BroTown = function BroTown(_ref0) {
        Only a step that goes DEEPER into a footprint is refused -- the rule
        _nodeBlock and _monBlock keep -- so a player a knockback or a spawn left
        standing in one can always walk back out. */
-    var _boxDepth = function (x, y, b, h) {
-      return Math.min(x + h - b.x0, b.x1 - (x - h), y + h - b.y0, b.y1 - (y - h));
-    };
-    var propFeetBlocked = function (curX, curY, px, py, h) {
+    var propFeetBlocked = function (curX, curY, px, py, h, railsOnly) {
+      if (railsOnly && S.currentZone !== 'wheel') return false;
       var bx = zoneBlockers(S.currentZone);
       if (!bx || !bx.length) return false;
       var fdy = playerGroundDy(S.currentZone, px, py);
-      var fy = py + fdy, cfy = curY + fdy;
-      /* ═══ v2.3.3017: IN THE AIR, THE LOW THINGS YOU WILL CLEAR ═══
-         A fence, a barrel, a crate, a bush... (game/jump.js JUMP_OVER, the
-         Wheel's objects carry their catalog id) does not stop your feet while
-         you are high enough AND the way you are going takes them out of its
-         footprint before you come down (overLow) -- so a jump clears it and
-         never lands in it.  The way you are going is this frame's walk,
-         P.vx/vy (px a 60 fps frame, set just before the walk tests). */
-      var _air = S._jump && jumpAirborne(S, Date.now()) ? S._jump : null;
-      var _airNow = 0, _avx = 0, _avy = 0;
-      if (_air) {
-        _airNow = Date.now();
-        /* px a 60 fps frame -> px a ms, as THIS frame moves you: dtScale over
-           the frame's real length (0.06 at any rate until the 3-frame cap; a
-           slower frame than that covers less ground than the clock moved, and
-           a crossing judged on the clock would come down inside the fence) */
-        var _pxMs = (S._dtScale || 1) / (S._frameMs > 0 ? S._frameMs : 16.667);
-        _avx = ((S.player && S.player.vx) || 0) * _pxMs;
-        _avy = ((S.player && S.player.vy) || 0) * _pxMs;
-      }
-      /* v2.3.3499: ...and once a jump has started across one, it is passed
-         for the rest of the jump, whatever this frame's speed, and a moment
-         after it (game/jump.js jumpLatched / landedOver): the owner's "gets
-         stuck on some props sometimes that it should be clearing". */
-      var _landNow = (!_air && S._jumpOver) ? Date.now() : 0;
-      for (var i = 0; i < bx.length; i++) {
-        var b = bx[i];
-        if (px + h <= b.x0 || px - h >= b.x1 || fy + h <= b.y0 || fy - h >= b.y1) continue;
-        if (_air && (jumpLatched(_air, b) || (overLow(b, _air, _airNow, h, px, fy, _avx, _avy) && jumpLatch(_air, b)))) continue;
-        var inNow = !(curX + h <= b.x0 || curX - h >= b.x1 || cfy + h <= b.y0 || cfy - h >= b.y1);
-        /* v2.3.3499: only feet ALREADY in it walk on out -- never a step into
-           a fence you have just cleared, on the ground */
-        if (inNow && _landNow && landedOver(S, b, _landNow)) continue;
-        if (!inNow) return true;
-        if (_boxDepth(px, fy, b, h) > _boxDepth(curX, cfy, b, h)) return true;
-      }
-      return false;
+      return feetStepBlocked(S, bx, curX, curY + fdy, px, py + fdy, h, railsOnly);
     };
     if (typeof window !== 'undefined') window.__btPropFeetBlocked = (cx, cy, px, py) => propFeetBlocked(cx, cy, px, py, 10);
     /* v2.3.3806: where a fetching pet may not step (game/petFetch.js): the
@@ -5084,8 +5047,8 @@ export var BroTown = function BroTown(_ref0) {
                while its invulnerability window, which is timed in ms, did not
                stretch with it: the roll out-ran its own i-frames. */
             var _dodgeStep = 6 * (S._dtScale || 1);
-            S.player.x += Math.cos(S._dodgeRoll.angle) * _dodgeStep;
-            S.player.y += Math.sin(S._dodgeRoll.angle) * _dodgeStep;
+            moveAgainstRails(S.player, S.player.x + Math.cos(S._dodgeRoll.angle) * _dodgeStep,
+              S.player.y + Math.sin(S._dodgeRoll.angle) * _dodgeStep, propFeetBlocked);
           } else S._dodgeRoll = null;
         } else if (S._dodgeRoll && _playerDead) {
           S._dodgeRoll = null;
@@ -5735,7 +5698,7 @@ export var BroTown = function BroTown(_ref0) {
            anti-teleport allowance. */
         if (S.monsters) {
           var _pushPt = monPushOut(S.monsters, P.x, P.y, hsM, isSolid, MONSTER_VARIANTS);
-          if (_pushPt) { P.x = _pushPt[0]; P.y = _pushPt[1]; }
+          if (_pushPt) moveAgainstRails(P, _pushPt[0], _pushPt[1], propFeetBlocked);
         }
         var _zone = ZONES[S.currentZone];
         var ZONE_W = _zone.w * TILE,
@@ -5966,14 +5929,10 @@ export var BroTown = function BroTown(_ref0) {
         /* ═══ v2.3.2245: THE BUTTON'S FACE, STAMPED PER FRAME ═══
            The right button is contextual: ATTACK with a monster in the
            perimeter (or nothing at all), HARVEST with a resource in reach and
-           no monster (control-redesign.md §5.10: Attack wins), and during a
-           harvest the owner's gesture cue -- the painted tool strip playing
-           at the thumb's own phase, a ring counting the wind-up down and then
-           filling with reps.  Imperative DOM writes rather than React state
-           because these change every frame while the loop already runs. */
+           no monster. v2.3.7246: the attack button starts the job. The dial
+           and progress ring now follow the player's boots in the world. */
         {
-          var _lbl = rLabelRef.current, _ring = rRingRef.current;
-          var _hint = rHintRef.current;   /* v2.3.2384 */
+          var _lbl = rLabelRef.current;
           var _ctxOn = ctxButtonsLive(); var _ctxHv = ctxHarvestLive(); var _ex = _ctxHv ? null : S._extraction;   /* v2.3.6550: in mode 5 the harvest is the button under the node's, and Attack wears none of it (card CT part 17); v2.3.6922: only with ?ctxharvest=1, Attack harvests again (card OG) */
           var _cands = S._targetCands || [];
           /* Priority (control-redesign.md §5.10, revised while building):
@@ -6043,21 +6002,9 @@ export var BroTown = function BroTown(_ref0) {
             /* ...and never while you ATTACK: the weapon then (attackingNow) */
             && !attackingNow(S, !!rJoyActive.current, Date.now());
           if (_lbl) {
-            var _want;
-            if (_ex) _want = (_ex.status === 'ready') ? ({ mining: 'PUMP', woodcutting: 'CHOP', fishing: 'REEL', cooking: 'FLIP' }[_ex.skill] || 'GO') : 'WAIT';
-            else if (_harvestCtx) _want = 'HARVEST';
-            else _want = 'ATTACK';
+            var _want = _harvestCtx || _ex ? 'HARVEST' : 'ATTACK';
             if (_lbl.textContent !== _want) _lbl.textContent = _want;
-            /* ═══ v2.3.3018: THE PICTURE SAYS IT; THE WORD SHOWS ONLY AS AN INSTRUCTION ═══
-               The owner's mockup puts a picture on every control and a word on
-               none (TouchControls' header).  So beside the word, the same
-               three facts pick the picture: the weapon in your hand to attack
-               (its Character-sheet picture -- an empty slot is fists, which
-               swing like the sword), the resource's skill to harvest (the
-               campfire is cooking), and NONE during a harvest, where the cue's
-               mini tool is the picture and the word (WAIT, CHOP ...) is what
-               to do.  Attribute writes, compared against the DOM like every
-               stamp here, so a re-render heals on the next frame. */
+            /* The equipped weapon returns to the button while the dial works below the Bro. */
             /* v2.3.6952 (card OG part 32): the chain below is game/gatherFace.js's rule now (the
                owner: "switched to sword icon though I was wielding staff"); this reads its inputs */
             var _icAct = null;
@@ -6083,150 +6030,16 @@ export var BroTown = function BroTown(_ref0) {
                 : _slotNow === 'staff' ? S.rpg.staffWeapon : S.rpg.weapon;
               var _wIc = weaponDiscIcon(_slotNow, _wNow);
             }
-            var _gf = gatherFace({ on: !sw('toolface'), ex: !!_ex, harvest: !!_harvestCtx, node: S._nearNode, now: Date.now(),
+            var _gf = gatherFace({ on: !sw('toolface'), ex: false, harvest: !!_harvestCtx, node: S._nearNode, now: Date.now(),
               skill: _harvestCtx ? ((S._nearNode === S._campfire) ? 'cooking' : gatherSkillForNodeType(S._nearNode.nodeType)) : null,
               act: _icAct, weapon: _wIc, slot: _slotNow, thumb: !!rJoyActive.current });
             var _icWant = _gf.ricon;
             var _rdI = rJoyRef.current;
             if (_rdI && _rdI.getAttribute('data-ricon') !== _icWant) _rdI.setAttribute('data-ricon', _icWant);
             gatherFaceStamp(_rdI, _gf);   /* v2.3.6952: data-rweapon, data-rtool (game.css: the weapon's raised face, capped, under a tool) */
-            var _showWant = _ex ? '1' : '0';
-            if (_lbl.getAttribute('data-show') !== _showWant) _lbl.setAttribute('data-show', _showWant);
           }
-          ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false });   /* v2.3.6550: the button under the one nearest thing (game/contextButton.js; card CT part 17) */
-          /* ═══ v2.3.2760: THE CUE -- A MINI TOOL, STILL AND FLASHING UNTIL YOU MOVE ═══
-             Owner: "before the player performs the gesture the starting spot of
-             the cue should be static but flash.  An effect should show you
-             which way the cue should move ... the cue was a mini sprite of the
-             tool being used."
-             gestureCueFace (gesturePose.js) owns every number; this only stamps
-             them.  The phase is the CHASED value (_posF) the renderer has
-             already written this frame -- the same number the character's
-             frames come from -- so the tool under the thumb and the body move
-             as one.  Until the first stroke it is 0 and the tool waits at the
-             start of its track (idle: flashing, chevrons, a comet running the
-             motion).  Every attribute write is guarded against its own last
-             value: this runs every frame of every harvest, and a setAttribute
-             on an SVG is a style invalidation even when the string is the same
-             (the v2.3.2330 reason the ring caches its radius). */
-          var _gPhase = null;
-          if (_ex && _ex.status === 'ready') {
-            _gPhase = Math.max(0, Math.min(0.9999,
-              (_ex._posF != null) ? _ex._posF : (_ex.cueFrame01 || 0)));
-          }
-          if (_hint) {
-            var _face = _gPhase != null ? gestureCueFace(_ex.skill, _gPhase, gestureIdle(_ex), Date.now()) : null;
-            if (_face) {
-              /* Addressed by data-cue, not by child index (v2.3.2384: the
-                 track is drawn twice, dark under light). */
-              if (_hint._btD !== _face.track) {
-                var _trks = _hint.querySelectorAll('[data-cue="track"]');
-                for (var _ti = 0; _ti < _trks.length; _ti++) _trks[_ti].setAttribute('d', _face.track);
-                var _arws = _hint.querySelectorAll('[data-cue="arrows"]');
-                for (var _ai = 0; _ai < _arws.length; _ai++) _arws[_ai].setAttribute('d', _face.arrows);
-                _hint._btD = _face.track;
-              }
-              /* The sprite: which image, and which window of it, per skill. */
-              var _spr = GESTURE_CUE_SPRITES[_ex.skill];
-              if (_spr && _hint._btSkill !== _ex.skill) {
-                var _sv = _hint.querySelector('[data-cue="sprite"]');
-                var _im = _sv && _sv.firstChild;
-                if (_sv && _im) {
-                  _sv.setAttribute('viewBox', _spr.vb);
-                  _im.setAttribute('href', _spr.url);
-                  /* ...and the xlink spelling too: older iOS WebKit honours only
-                     xlink:href on an SVG <image>, and iPhone Safari is the
-                     primary platform (CLAUDE.md). */
-                  try { _im.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', _spr.url); } catch (e) { /* ignore */ }
-                  _im.setAttribute('width', String(_spr.w));
-                  _im.setAttribute('height', String(_spr.h));
-                }
-                _hint._btSkill = _ex.skill;
-              }
-              var _tool = _hint.querySelector('[data-cue="tool"]');
-              if (_tool) {
-                var _tf = 'translate(' + _face.tool.x.toFixed(1) + ' ' + _face.tool.y.toFixed(1) + ') rotate(' + _face.tool.deg.toFixed(0) + ')';
-                if (_tool._btTf !== _tf) { _tool.setAttribute('transform', _tf); _tool._btTf = _tf; }
-                var _top = _face.tool.op.toFixed(2);
-                if (_tool._btOp !== _top) { _tool.setAttribute('opacity', _top); _tool._btOp = _top; }
-                var _glw = _tool.firstChild;
-                var _gop = _face.glow.toFixed(2);
-                if (_glw && _glw._btOp !== _gop) { _glw.setAttribute('opacity', _gop); _glw._btOp = _gop; }
-              }
-              /* The chevrons: bright while teaching, a faint guide once you go. */
-              var _aop = _face.idle ? '0.95' : '0.35';
-              if (_hint._btAop !== _aop) {
-                var _arws2 = _hint.querySelectorAll('[data-cue="arrows"]');
-                for (var _aj = 0; _aj < _arws2.length; _aj++) _arws2[_aj].setAttribute('opacity', _aop);
-                _hint._btAop = _aop;
-              }
-              var _cmt = _hint.querySelector('[data-cue="comet"]');
-              if (_cmt) {
-                for (var _ci = 0; _ci < _cmt.childNodes.length; _ci++) {
-                  var _dot = _cmt.childNodes[_ci];
-                  var _cd = _face.comet && _face.comet[_ci];
-                  if (_cd) {
-                    _dot.setAttribute('cx', _cd.x.toFixed(1));
-                    _dot.setAttribute('cy', _cd.y.toFixed(1));
-                    _dot.setAttribute('opacity', _cd.op.toFixed(2));
-                  } else if (_dot.getAttribute('opacity') !== '0') _dot.setAttribute('opacity', '0');
-                }
-              }
-              if (_hint.style.display !== 'block') _hint.style.display = 'block';
-            } else if (_hint.style.display !== 'none') _hint.style.display = 'none';
-          }
-          if (_ring) {
-            if (_ex) {
-              var _c = _ring.firstChild;
-              var _frac, _col;
-              /* v2.3.2514: the two fractions come from extractionMeter01
-                 (gesturePose.js) now, because the new bar above the
-                 character's head shows the SAME wind-up and the same strokes.
-                 Two meters on two copies of the arithmetic drift, and the
-                 drift is the thing a player notices.  (v2.3.2956: that bar is
-                 the node's HP bar now, and the strokes are this ring's alone.)  The ring's own
-                 behaviour is unchanged: amber sweep for the wind-up, green
-                 sweep for the strokes, each from 0. */
-              var _m = extractionMeter01(_ex, Date.now());
-              if (_ex.status === 'ready') { _frac = _m.reps; _col = 'rgba(89,191,145,.95)'; }
-              else { _frac = _m.windup; _col = 'rgba(216,168,95,.55)'; }
-              /* r = 40% of the box: circumference in the SVG's own units --
-                 the box is square, so a percentage radius resolves against
-                 its width; stamp the dash as a fraction of 2*pi*r in px. */
-              /* v2.3.2330: clientWidth is a forced style recalc (on some frames a
-                 layout flush), and this ran every frame of every harvest after
-                 style writes on the ring's siblings, for a box whose size only
-                 changes on resize.  Re-read at most once a second. */
-              var _rnow = Date.now();
-              /* v2.3.2336: show the ring BEFORE measuring it.  The v2.3.2330
-                 1s cache read clientWidth while the ring was still
-                 display:none from the idle frame before -- 0 -- so the 96
-                 fallback was cached for the first second of every harvest
-                 (landscape's 108px box drew an ~11% short pie).
-                 v2.3.7191: (this note ended "One forced layout on the first
-                 frame of a harvest is the intended cost".  Not since
-                 v2.3.7181: the read is only ASKED for here, and made at the
-                 top of the game's next frame (framePacer.js beforeDraw), so
-                 it no longer lands among this frame's style writes.  What a
-                 harvest pays now is its first frame drawn at the width last
-                 read, 96 before any read: one frame, with the sweep at its
-                 start.  Showing the ring first still matters: the read must
-                 find it shown.) */
-              if (_ring.style.display !== 'block') _ring.style.display = 'block';
-              if (!_ring._rpxW || (_rnow - (_ring._rpxAt || 0)) > 1000) {
-                _ring._rpxAt = _rnow;
-                var _ringEl = _ring;
-                beforeDraw(function () { if (_ringEl) _ringEl._rpxW = _ringEl.clientWidth || 96; });
-              }
-              var _rpx = (_ring._rpxW || 96) * 0.4;
-              var _circ = 2 * Math.PI * _rpx;
-              if (_c) {
-                var _dash = (_circ * _frac).toFixed(1) + ' 9999';
-                if (_c.getAttribute('stroke-dasharray') !== _dash) _c.setAttribute('stroke-dasharray', _dash);
-                if (_c.getAttribute('stroke') !== _col) _c.setAttribute('stroke', _col);
-              }
-            } else if (_ring.style.display !== 'none') _ring.style.display = 'none';
-          }
+          ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn && !S._extraction, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false });   /* v2.3.6550: the button under the one nearest thing (game/contextButton.js; card CT part 17) */
+          var _gatherLift = stampGatherSurface(gatherSurfaceRef.current, S, Date.now());
 
           /* ═══ v2.3.2246: THE DISCS SHOW THEMSELVES ═══
              Owner: "Hide the joystick overlays. Just show the left joystick
@@ -6361,40 +6174,10 @@ export var BroTown = function BroTown(_ref0) {
           var _rw = rWrapRef.current;
           var _rWant = _rOn ? '1' : '0';
           if (_rw && _rw.style.opacity !== _rWant) _rw.style.opacity = _rWant;
-          /* ═══ v2.3.3407: ON A COMPUTER THE BUTTON COMES BACK FOR THE HARVEST ═══
-             The owner: "I don't think you can harvest lifeskills right now on
-             the computer."  game.css hides this whole box under pointer:fine,
-             and with it the cue that teaches the gesture and the ring that
-             counts it -- so a computer's harvest stopped at a full bar with
-             nothing on screen to say what came next (gesturePose.js
-             DESK_GESTURE_HINT).  `data-harvest` while one runs brings the box
-             back there (game.css; on a phone it is shown anyway), and over it
-             a line in words while the window is open: drag the way the arrows
-             go with the mouse, or hold E.  Not over a locked try, which asks
-             for nothing.  DOM-compared like every stamp here. */
-          var _hvWant = _ex ? '1' : null;
+          /* Keep the coach and keyboard legend clear of the gathering controls. */
+          var _hvWant = S._extraction ? '1' : null;
           if (_rw && _rw.getAttribute('data-harvest') !== _hvWant) {
             if (_hvWant) _rw.setAttribute('data-harvest', _hvWant); else _rw.removeAttribute('data-harvest');
-          }
-          if (_rw) {
-            var _dh = _rw._btDeskHint;
-            if (!_dh || _dh.parentNode !== _rw) _dh = _rw._btDeskHint = _rw.querySelector('.bt-rjoy-deskhint');
-            if (_dh) {
-              var _dhText = (_ex && _ex.status === 'ready' && !_ex.locked) ? (DESK_GESTURE_HINT[_ex.skill] || '') : '';
-              /* v2.3.4196: the first FIRST_HINTS harvests say "Now ..." on a phone too (a harvest counted once, as its window first opens) */
-              var _dhFirst = '0';
-              if (_dhText) {
-                if (_rw._btHintEx !== _ex) {
-                  _rw._btHintEx = _ex;
-                  try { var _hn = (Number(localStorage.getItem('bt_harvestHints')) || 0) + 1; localStorage.setItem('bt_harvestHints', String(_hn)); _rw._btHintN = _hn; } catch (e) { _rw._btHintN = 99; }
-                }
-                if (_rw._btHintN <= FIRST_HINTS) { _dhFirst = '1'; if (!fineInput()) _dhText = PHONE_GESTURE_HINT[_ex.skill] || _dhText; }
-              }
-              if (_dh.textContent !== _dhText) _dh.textContent = _dhText;
-              var _dhShow = _dhText ? '1' : '0';
-              if (_dh.getAttribute('data-show') !== _dhShow) _dh.setAttribute('data-show', _dhShow);
-              if (_dh.getAttribute('data-first') !== _dhFirst) _dh.setAttribute('data-first', _dhFirst);
-            }
           }
           var _rd = rJoyRef.current;
           var _peWant = _rPressable ? 'auto' : 'none';   /* v2.3.2260: PRESSABLE, not painted */
@@ -7721,7 +7504,7 @@ export var BroTown = function BroTown(_ref0) {
         }
 
         /* v2.3.6660: the camera moves by your step, then closes what gap is left, so the view follows you, not your speed: no slide forward on a push, back on a roll-off; the punch, the chase's rates and their frame-rate power moved whole (game/cameraFollow.js; `?camfollow=0` the old lead and chase; card GR part 2) */
-        followCamera(S, P.x, P.y, W, H, dx, dy, Date.now(), !sw('camfollow'), menus3CamShift(H));   /* v2.3.6861: the new panel open upright: the view aims lower so the bro stays above it (card MN step 4) */
+        followCamera(S, P.x, P.y, W, H, dx, dy, Date.now(), !sw('camfollow'), Math.max(menus3CamShift(H), S._extraction ? _gatherLift : 0));   /* v2.3.6861: the new panel open upright: the view aims lower so the bro stays above it (card MN step 4) */
         /* v2.3.819: clamp the camera to the map so the viewport never shows
            the out-of-bounds void.  Player movement is already bounded to the
            same ZONE_W/ZONE_H (the P.x/P.y clamp above), so the player keeps
@@ -9986,8 +9769,7 @@ export var BroTown = function BroTown(_ref0) {
   var rBodyRef = useRef(null);   /* v2.3.2263: the right disc's painted metal, faded on its own */
   var rWrapRef = useRef(null);
   var rLabelRef = useRef(null);   /* v2.3.2242: the button's contextual label */
-  var rHintRef = useRef(null);    /* v2.3.2384: the gesture cue; v2.3.2760: a mini tool (the strip's rCueRef is gone) */
-  var rRingRef = useRef(null);    /* v2.3.2245: the wind-up / reps ring */
+  var gatherSurfaceRef = useRef(null);
   var rJoyActive = useRef(false);
   var rTouchId = useRef(null);
   var lTrail = useRef([]);
@@ -10744,29 +10526,8 @@ export var BroTown = function BroTown(_ref0) {
       for (var i = 0; i < tl.length; i++) if (tl[i].identifier === id) return tl[i];
       return null;
     };
-    /* v2.3.845: while a fishing reel is in progress, a touch that lands ON the
-       character (the reel zone) must drive the circular reel gesture
-       (ExtractionSwipeLayer), NOT spawn a movement / aim joystick -- otherwise
-       reeling walks the player off the spot and the catch is cancelled before
-       the gesture can complete (so no fish is ever awarded).  The reel cue is
-       centered on the player; claim touches within ~170 px of it.  Touches
-       outside that (screen edges) still move, so walking away to cancel works. */
-    /* v2.3.1429: isReelTouch (v2.3.845) is retired — it predated the
-       world-scale fix so its 170px claim circle sat ~20% off at mobile
-       viewports, and isGestureTouch below covers fishing (correctly
-       scaled) along with every other skill. */
-    /* v2.3.1429 (owner: "make sure all life skills can be walked away
-       from — I tried walking away while fishing and couldn't"): the
-       v2.3.848 guard below used to bail the WHOLE joystick zone while a
-       gesture window was open.  Back then 'ready' expired in seconds;
-       since v2.3.1416 removed the timeout it lasts forever, so the
-       blanket bail rooted the player permanently.  Replace it with a
-       cue-proximity claim mirroring ExtractionSwipeLayer's own start
-       gate (SWIPE_START_RADIUS 160 + slack): touches near the gesture
-       cue belong to the gesture; anything else is movement, so walking
-       away works mid-animation for every skill. */
-    /* ═══ v2.3.2174: VIEWPORT COORDS ARE NOT CANVAS COORDS ═══
-       The two classifiers below compare a raw touch `clientX` (measured from
+    /* The gathering surface sits above both joystick zones. Touches outside it still steer. */
+    /* Each classifier compares a raw touch (measured from
        the SCREEN's left edge) against world coords converted to CANVAS space
        by (world - camera) * scale.  Those two agree only while the canvas
        starts at screen x=0 -- true on a phone until now, and never true on
@@ -10785,9 +10546,6 @@ export var BroTown = function BroTown(_ref0) {
       var r = canvasCorner(c);   /* v2.3.6282: remembered under `?afterpaint` (canvasCorner, below) */
       return { x: clientX - r.left, y: clientY - r.top };
     };
-    /* v2.3.2245: isGestureTouch is gone -- the harvest gesture is performed on
-       the right button (ExtractionSwipeLayer anchors on .bt-rjoy-base), so no
-       world-space touch is ever a gesture touch. */
     var isSelfTouch = function (clientX, clientY) {
       var S = stateRef.current;
       var cam = S && S.camera, P = S && S.player;
@@ -10982,18 +10740,10 @@ export var BroTown = function BroTown(_ref0) {
       return nextWeaponSlot(S2.rpg);
     };
     var lS = function lS(e) {
-      /* v2.3.848: while the chop swipe window is open, the joystick zones
-         must NOT grab the touch — the axe-grab swipe was walking the
-         character around.  The chop swipe is handled by the window-level
-         pointer layer (ExtractionSwipeLayer), a separate event stream, so
-         bailing here leaves it working while stopping movement. */
-      /* v2.3.1429: was a blanket "ready => no movement" bail (v2.3.848);
-         now only touches near the gesture cue are ceded — see
-         isGestureTouch above.  Walking away mid-gesture cancels. */
+      /* Steering stays live during the skill gesture, so walking away cancels. */
       e.preventDefault();
       e.stopPropagation();
       var t = e.changedTouches[0];
-      /* v2.3.2245: the harvest gesture lives on the right button now, so the movement zone cedes nothing. */
       /* v2.3.1307: the v2.3.1283 "movement collapses the sheet"
          interlock is REMOVED (owner: players may just want to play
          with menus open).  The joystick zones end above the sheet
@@ -11482,8 +11232,7 @@ export var BroTown = function BroTown(_ref0) {
          and a latch left standing would make the NEXT press a no-op. */
       bSwipe.toShield = false;
       /* ═══ v2.3.2245: THE BUTTON IS CONTEXTUAL ═══
-         A harvest in progress owns the button: the press is the gesture
-         (ExtractionSwipeLayer takes it at the pointer level), not a swing.
+         Keep button drags as an input to the world tool. Never swing during a harvest.
          A resource in reach with no monster in the perimeter: the press
          STARTS the harvest -- exactly what the old shell's tap did.
          Otherwise it is Attack. */
@@ -15290,7 +15039,7 @@ export var BroTown = function BroTown(_ref0) {
       setShowFurniture(true);
       BT_AUDIO.enterBuilding();
     }
-  }, "\uD83E\uDE91 Farmhouse · Furniture"), /* v2.3.2245: the mid-screen harvest shell (#bt-node-prompt, the painted brass-on-navy pill that followed the node) is GONE -- the right button reads HARVEST when a resource is in reach and starts the harvest on a tap (bS in the touch effect). */ null, /*#__PURE__*/React.createElement(ExtractionSwipeLayer, {
+  }, "\uD83E\uDE91 Farmhouse · Furniture"), React.createElement(GatherSurface, { surfaceRef: gatherSurfaceRef }), React.createElement(ExtractionSwipeLayer, {
     stateRef: stateRef,
     onSuccess: _succeedExtraction
   }), /* v2.3.1235: removed a literal "e.preventDefault();" STRING child —
@@ -15719,7 +15468,7 @@ export var BroTown = function BroTown(_ref0) {
      (z>=20).  bt-desktop-hide drops them on desktop so the mouse reaches the
      canvas. */
   /* v2.3.4395: manual combat's build-up ring and weapon badge (nothing without `?manual=1`) */
-  /* v2.3.6550: the button under the thing (mode 5): a tap does what Attack did there, or talks (game/contextButton.js ctxTap; card CT part 17) */ React.createElement(ContextButton, { btnRef: ctxBtnRef, onTap: function (p, pos) { _ctxActs.at = pos; window.__btCtxTap = { kind: p.kind, did: ctxTap(p, _ctxActs), ts: Date.now() }; } }), /*#__PURE__*/React.createElement(TouchControls, { stateRef: stateRef, lZoneRef: lZoneRef, rZoneRef: rZoneRef, joystickRef: joystickRef, lStickRef: lStickRef, knobRef: knobRef, lJoyPreviewRef: lJoyPreviewRef, rJoyRef: rJoyRef, rBodyRef: rBodyRef, rLabelRef: rLabelRef, rRingRef: rRingRef, rHintRef: rHintRef, rStickRef: rStickRef, rKnobRef: rKnobRef, lWrapRef: lWrapRef, rWrapRef: rWrapRef, isLandscape: isLandscape }), /* v2.3.1733: the two stamina-ability buttons ride with the touch controls — they self-hide until the worker advertises caps.abil (AbilityButtons.jsx; v2.3.2662: no level gate -- the milestone ladder is gone). */ /*#__PURE__*/React.createElement(AbilityButtons, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.2242: the shield is a toggle button under the Attack button; it shows itself during combat (ShieldButton.jsx). */ /*#__PURE__*/React.createElement(ShieldButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.2542: ...and the Special button orbits the ATTACK disc, a second trigger for the flick (SpecialButton.jsx). */ /*#__PURE__*/React.createElement(SpecialButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.4800: the timing bar (v2.3.4590) is gone: readiness is on the blade (game/swordFeel.js) */ /* v2.3.4130: the weapon pill, centred at the foot of the world on a phone and a computer alike -- a tap or click on a weapon runs the same swap as the double tap and the keys (WeaponPill.jsx; it was v2.3.3921's triangle). */ /*#__PURE__*/React.createElement(WeaponPill, { stateRef: stateRef, onCycle: _desktopCycleWeapon, isLandscape: isLandscape })), /* ═══ v2.3.1796: THE COACH MARKS LIVE OUTSIDE THE WRAP ═══
+  /* v2.3.6550: the button under the thing (mode 5): a tap does what Attack did there, or talks (game/contextButton.js ctxTap; card CT part 17) */ React.createElement(ContextButton, { btnRef: ctxBtnRef, onTap: function (p, pos) { _ctxActs.at = pos; window.__btCtxTap = { kind: p.kind, did: ctxTap(p, _ctxActs), ts: Date.now() }; } }), /*#__PURE__*/React.createElement(TouchControls, { stateRef: stateRef, lZoneRef: lZoneRef, rZoneRef: rZoneRef, joystickRef: joystickRef, lStickRef: lStickRef, knobRef: knobRef, lJoyPreviewRef: lJoyPreviewRef, rJoyRef: rJoyRef, rBodyRef: rBodyRef, rLabelRef: rLabelRef, rStickRef: rStickRef, rKnobRef: rKnobRef, lWrapRef: lWrapRef, rWrapRef: rWrapRef, isLandscape: isLandscape }), /* v2.3.1733: the two stamina-ability buttons ride with the touch controls — they self-hide until the worker advertises caps.abil (AbilityButtons.jsx; v2.3.2662: no level gate -- the milestone ladder is gone). */ /*#__PURE__*/React.createElement(AbilityButtons, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.2242: the shield is a toggle button under the Attack button; it shows itself during combat (ShieldButton.jsx). */ /*#__PURE__*/React.createElement(ShieldButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.2542: ...and the Special button orbits the ATTACK disc, a second trigger for the flick (SpecialButton.jsx). */ /*#__PURE__*/React.createElement(SpecialButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.4800: the timing bar (v2.3.4590) is gone: readiness is on the blade (game/swordFeel.js) */ /* v2.3.4130: the weapon pill, centred at the foot of the world on a phone and a computer alike -- a tap or click on a weapon runs the same swap as the double tap and the keys (WeaponPill.jsx; it was v2.3.3921's triangle). */ /*#__PURE__*/React.createElement(WeaponPill, { stateRef: stateRef, onCycle: _desktopCycleWeapon, isLandscape: isLandscape })), /* ═══ v2.3.1796: THE COACH MARKS LIVE OUTSIDE THE WRAP ═══
      Not a style choice — a hard requirement this cost a round of QA to
      find.  .brotown-wrap is position:fixed, and Chrome treats that as its
      own stacking context, so EVERY element inside it is confined to one

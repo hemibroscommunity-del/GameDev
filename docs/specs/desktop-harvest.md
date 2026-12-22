@@ -1,4 +1,18 @@
-# Harvesting on a computer (v2.3.3407)
+# Harvesting on a computer
+
+## v2.3.7246 — the tool below your Bro
+
+Click a resource or press E within reach. When the resource bar empties,
+follow the direction shown on the tool or hold E. A mouse drag can
+start anywhere in the world or on the tool. The tool carries the only
+instruction while gathering, including during the first lesson.
+
+`gatherLayout` places the tool inside the play column at any window width.
+The pointer and the tool use viewport coordinates for hit testing. The
+fixed layer uses the column's left edge as its origin for drawing.
+The gesture timing, grade and server reward rules stay the same.
+
+## Background from v2.3.3407
 
 The owner, 2026-10-18: "Make sure all actions/buttons can be completed in
 landscape mode and on the computer. For instance I don't think you can harvest
@@ -33,7 +47,7 @@ Two smaller faults rode along:
 - **A click during a harvest set the attack's state** (the canvas's
   mousedown), for nothing: a swing is refused mid-harvest.
 
-## What a computer does now
+## Earlier desktop controls
 
 - **The right button comes back for the harvest.** BroTown's resolver stamps
   `data-harvest` on its box while a harvest runs, and game.css shows the box

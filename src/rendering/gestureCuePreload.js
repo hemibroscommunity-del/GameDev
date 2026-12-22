@@ -1,11 +1,8 @@
 /* ═══ v2.3.2760: THE GESTURE CUE'S MINI TOOLS, ON THE GATE ═══
  *
- * CLAUDE.md's preloading LAW applied to the harvest cue.  The cue on the right
- * button is a mini sprite of the tool (gesturePose.js GESTURE_CUE_SPRITES): the
- * bag's own pickaxe / axe / rod icons and cell 0 of the pan strip.  They are
- * DOM images (an SVG <image> on the button), not Pixi textures -- exactly the
- * kind of thing a later reader assumes was forgotten, which is why this file
- * exists (levelUpBurstPreload.js and statDemoPreload.js make the same case).
+ * v2.3.7246. The gesture dial below the Bro uses the bag's ore, log, fish,
+ * pick and axe, and a cell from the pan strip. DOM images need their own
+ * decode before the first harvest, even with Pixi textures ready.
  *
  * Why they would NOT already be warm:
  *   - the icons are drawn by the bag, but only once somebody opens it -- a
@@ -29,6 +26,9 @@ const _held = [];
 const warm = warmOnce(_held);
 
 export function preloadGestureCue() {
-  const urls = [...new Set(Object.values(GESTURE_CUE_SPRITES).map((s) => s.url))];
+  const urls = [...new Set([
+    ...Object.values(GESTURE_CUE_SPRITES).map((s) => s.url),
+    '/icons/items/ore-copper.webp', '/icons/items/wood-log.webp', '/icons/items/fish-clownfish.webp',
+  ])];
   return Promise.all(urls.map(warm));
 }

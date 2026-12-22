@@ -10,7 +10,7 @@
    through the ways the spec names.  A read that truly must stay (a size
    read once at start, the window's own resize) is a row with its `why`,
    added only with the planning session's yes, in a PR that says so. */
-export const LINE = 324;   /* 324 reads in 72 files */
+export const LINE = 323;   /* 323 reads in 72 files */
 
 export const KNOWN = Object.freeze([
   /* src/debug/DebugOverlay.jsx */
@@ -81,7 +81,7 @@ export const KNOWN = Object.freeze([
   { file: 'src/ui/BroTown.jsx', fn: 'onClick', kind: 'scrollTop', n: 1 },
   { file: 'src/ui/BroTown.jsx', fn: 'relock', kind: 'innerHeight', n: 2 },
   /* src/ui/ExtractionSwipeLayer.jsx */
-  { file: 'src/ui/ExtractionSwipeLayer.jsx', fn: 'buttonCueScreenPos', kind: 'getBoundingClientRect', n: 2 },
+  { file: 'src/ui/ExtractionSwipeLayer.jsx', fn: 'buttonCueScreenPos', kind: 'getBoundingClientRect', n: 1 },
   /* src/ui/LevelUpBurst.jsx */
   { file: 'src/ui/LevelUpBurst.jsx', fn: 'LevelUpBurst', kind: 'clientHeight', n: 1 },
   { file: 'src/ui/LevelUpBurst.jsx', fn: 'LevelUpBurst', kind: 'clientWidth', n: 1 },

@@ -25,6 +25,9 @@ import { pushDmgPopup, swimRefused /* v2.3.3012 */, offlineRefused /* v2.3.3034 
 import { climbOut } from '@/game/wheelSwim.js';   /* v2.3.3012: a seat on the bank ends a swim */
 import { jumpAirborne } from '@/game/jump.js';     /* v2.3.3017 */
 import { MINE_SEAT_DX, MINE_SEAT_DY, FISH_SEAT_DX, FISH_SEAT_DY } from '@/data/constants.js';   /* v2.3.2915 */
+import { seatAcrossRail } from '@/game/townRailStep.js';
+import { TOWN_RAIL_WORDS } from '@/data/wheelSignposts.js';
+import { playerGroundDy } from '@/rendering/systems/entityRenderer.js';
 import { gatherNeed } from '@/data/lifeSkills.js';   /* v2.3.3038: a resource's level is a real requirement */
 import { cue } from '@/game/eventSounds.js';   /* v2.3.3434: the prize heard landing in the bag */
 import { act } from '@/game/actions.js';   /* v2.3.5188: the page's requests leave through the action door (card K PR 7) */
@@ -183,31 +186,23 @@ export function startExtraction(S, node, skill, extra) {
       var _need = gatherNeed(S, node);
       if (_need && !_need.ok) _locked = _need;
     }
-    /* v2.3.854: mining lines the character up with the vein the same way
-       fishing lines up with the pond.  Seat the player above the ore so the
-       pickaxe strike (the baked rock in the south 'mine' sheet, centered
-       ~(+7, +40) px from the body) lands on the real ore -- which is rendered
-       ABOVE the player during mining (effectsRenderer) to hide that baked
-       rock.  ~70 px keeps us inside EXTRACT_CANCEL_R (90).  This replaces the
-       old "must stand one tile north" gate: tapping the vein from anywhere in
-       range snaps you in, exactly like the fish-spot. */
-    if (skill === 'mining' && S.player) {
-      /* v2.3.2915: the offsets are MINE_SEAT_DX/DY now (data/constants.js) --
-         a watcher finds the vein you are mining from them. */
-      S.player.x = node.x + MINE_SEAT_DX;   /* -7 */
-      S.player.y = node.y + MINE_SEAT_DY;   /* -86: baked rock (~+40 below body) lands on the
-                                               ore's opaque mass (~46px above its base) */
-      S.player.vx = 0; S.player.vy = 0;
-    }
-    /* v2.3.844: fishing lines the character up with the pond.  The baked
-       'fish' rod line drops down-LEFT of the body (tip ~(-52, +43) px from
-       the body center at the south render scale), so seat the player up-and-
-       right of the fish-spot and the line falls straight into the existing
-       pond -- no separate hole needed.  67 px from the node keeps us inside
-       EXTRACT_CANCEL_R (90).  Velocity zeroed so the snap holds. */
-    if (skill === 'fishing' && S.player) {
-      S.player.x = node.x + FISH_SEAT_DX;   /* 52, v2.3.2915: named, as mining's */
-      S.player.y = node.y + FISH_SEAT_DY;   /* -43 */
+    /* v2.3.2915: the same offsets a watcher sees. The miner sits above
+       the vein so the pick hits the rock. The angler sits up and right
+       so the rod's line falls directly into the pond. */
+    if ((skill === 'mining' || skill === 'fishing') && S.player) {
+      const seatX = node.x + (skill === 'mining' ? MINE_SEAT_DX : FISH_SEAT_DX);
+      const seatY = node.y + (skill === 'mining' ? MINE_SEAT_DY : FISH_SEAT_DY);
+      /* v2.3.7177: a tap from town must never move the player across
+         the fence. Check the whole trip before moving or sending a hit. */
+      if (S.currentZone === 'wheel') {
+        const dy = playerGroundDy(S.currentZone, S.player.x, S.player.y);
+        if (seatAcrossRail(S.currentZone, S.player, seatX, seatY, dy)) {
+          pushDmgPopup(S, S.player.x, S.player.y - 30, TOWN_RAIL_WORDS.gather, '#ffda83');
+          return;
+        }
+      }
+      S.player.x = seatX;
+      S.player.y = seatY;
       S.player.vx = 0; S.player.vy = 0;
     }
     /* v2.3.3012: seated on the bank is out of the water, with the drip of

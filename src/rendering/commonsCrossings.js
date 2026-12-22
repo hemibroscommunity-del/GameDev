@@ -115,8 +115,8 @@ export class CommonsCrossings {
       earth(half + 36, 4, -194, 108, 0.85);
       put(true, 'steps', -half - 43, 5, 79, 44);
       put(true, 'steps', half + 53, 4, -86, 46);
-      prop('fish', half + 90, north + 1, 64, 90);
-      prop('iris', half + 65, north + 3, -43, 40);
+      prop('fish', half + 153, north + 1, 64, 90);
+      prop('iris', half + 135, north + 3, -43, 40);
       prop('rock', -half + 7, north - 9, 75, 50);
       prop('rush', -half + 39, north - 17, 51, 57);
       prop('iris', -half - 33, north - 3, 41, 38);

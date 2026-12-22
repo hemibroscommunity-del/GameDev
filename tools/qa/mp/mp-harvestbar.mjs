@@ -19,6 +19,7 @@
  * QA_HB_TYPES=oreVein (any of tree, oreVein, fishSpot) runs just those.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -238,34 +239,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         return window.__btNodeHpBar ? Object.assign({}, window.__btNodeHpBar) : null;
       });
       rec.ok(`${skill}: at ready it reads "0/${bar.max}"`, opened === 'ready' && !!atReady && atReady.text === '0/' + bar.max, { opened, atReady });
-      const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-      const g = await P.page.evaluate(([sk, cx, cy]) => {
-        const S = window._gameState.current;
-        const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y,
-          pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-        ev('pointerdown', cx, cy);
-        const t0 = performance.now();
-        let step = 0, lastProg = 0, next = t0;
-        while (performance.now() - t0 < 12000) {
-          while (performance.now() < next) { /* the phone's 16 ms */ }
-          next += 16;
-          let x = cx, y = cy;
-          if (sk === 'fishing') {
-            const a = step * (Math.PI / 6);
-            x = cx + Math.cos(a) * 28; y = cy + Math.sin(a) * 28;
-          } else {
-            const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-            if (sk === 'woodcutting') { x = cx + v; y = cy + Math.sin(step) * 3; } else { y = cy + v; x = cx + Math.sin(step) * 3; }
-          }
-          ev('pointermove', x, y);
-          step++;
-          const ex = S._extraction;
-          if (ex) lastProg = ex.progress || 0;
-          if (!ex || ex.status !== 'ready' || lastProg >= 1) break;
-        }
-        ev('pointerup', cx, cy);
-        return { lastProg: +lastProg.toFixed(2), ms: Math.round(performance.now() - t0) };
-      }, [skill, cue ? cue.x : 200, cue ? cue.y : 700]);
+      const g = await touchGather(P, skill, { realPress: true });
+      const closed = await P.page.locator('[data-gather-surface]').waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false);
+      rec.ok(`${skill}: a real touch reaches the player HUD and the gesture closes it`,
+        closed && g.lastProg >= 0.85, g);
       let got = 0;
       for (let i = 0; i < 20 && got <= 0; i++) {
         got = sumPrefix(await srvInv(wsPort, myId), RES[type]) - sumPrefix(invBefore, RES[type]);

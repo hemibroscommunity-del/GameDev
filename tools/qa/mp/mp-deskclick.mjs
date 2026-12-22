@@ -40,6 +40,7 @@
  *  10. its footsteps at the phone's own level, unchanged.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { FARM_BEDS } from '../../../src/data/farmLayout.js';
 export const lane = 'full';
 
@@ -421,24 +422,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     await L.page.touchscreen.tap(disc.x, disc.y);
     await H.waitFor(L, (S) => (S._extraction ? S._extraction.status : null), (v) => v === 'ready', { timeout: 90000, label: 'the window opens' }).catch(() => null);
-    /* the gesture on the button, as a finger makes it (mp-deskharvest step 5) */
-    const g = await L.page.evaluate(async (o) => {
-      const S = window._gameState.current;
-      const fire = (t, px, py) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: px, clientY: py, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true, buttons: t === 'pointerup' ? 0 : 1 }));
-      fire('pointerdown', o.x, o.y);
-      const t0 = performance.now();
-      let step = 0, next = t0;
-      while (performance.now() - t0 < 9000) {
-        while (performance.now() < next) { /* 16 ms */ }
-        next += 16;
-        const k = step % 12, v = k < 6 ? -30 + 60 * k / 6 : 30 - 60 * (k - 6) / 6;
-        fire('pointermove', o.x + Math.sin(step) * 3, o.y + v);
-        step++;
-        if (!S._extraction || S._extraction.status !== 'ready') break;
-      }
-      fire('pointerup', o.x, o.y);
-      return S._extraction ? S._extraction.status : 'gone';
-    }, disc);
+    const g = (await touchGather(L, 'mining')).after;
     const got = await paidSince(L, wsPort, myId, 'ore_', before);
     await H.waitFor(L, () => (window.__btBagFlights || []).length, (n) => n > flights0, { timeout: 8000, label: 'the ore flies' }).catch(() => 0);
     const f = await lastFlight(L);

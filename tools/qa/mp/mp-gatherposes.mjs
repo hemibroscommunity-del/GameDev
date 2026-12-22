@@ -16,7 +16,7 @@
  *      walking body -- never an empty spot, never the two at once -- and the
  *      next fire, once he is made, draws him with the body put away;
  *   4. the fire it lights makes the cook; a tap on the fire with a fish in the
- *      bag starts a cook drawn by him, the body put away;
+ *      bag starts a cook drawn by him. Flicking the HUD cooks the fish;
  *   5. what the three hold once made: what the loading screen no longer pays
  *      for a player who never gathers (and the 2D canvases alive before and
  *      after, from an init script that keeps every canvas the page makes) --
@@ -25,6 +25,7 @@
  *   6. no page errors.
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 export const lane = 'full';
 
 const PHONE = { width: 390, height: 844 };
@@ -357,7 +358,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const cookOn = cookF.filter((f) => f.on);
       rec.ok(`...drawn by the cook, the body put away (${cookOn.filter((f) => f.fig && f.hid).length} of ${cookOn.length} cooking frames)`,
         cookOn.length > 0 && cookOn.every((f) => f.fig && f.hid), cookF.slice(0, 5));
-      await P.page.evaluate(() => { window._gameState.current._extraction = null; });
+      const ready = await H.waitFor(P, (S) => S._extraction?.status, (v) => v === 'ready',
+        { timeout: 60000, label: 'the cooking gesture opens' }).catch(() => null);
+      rec.ok('cooking reaches the gesture', ready === 'ready', { ready });
+      if (ready === 'ready') {
+        const g = await touchGather(P, 'cooking', { realPress: true });
+        const cooked = await H.waitFor(P, (S) => S.rpg?.inventory?.cooked_fish_minnow || 0,
+          (n) => n > 0, { timeout: 10000, label: 'a cooked minnow' }).catch(() => 0);
+        rec.ok('flicking up and down on the player HUD cooks a minnow', g.lastProg >= 0.85 && cooked > 0, { g, cooked });
+      }
     }
 
     /* 5 */

@@ -180,7 +180,7 @@ The life skills: gathering, cooking, smithing, the farm, fishing, trapping.
 
 - **Files**: `src/rendering/tables/`: skills
 - **Files**: `server/src/`: gathering, cooking, smelting, armorforge, forgeladder, farm, farmorders, farmspots, fishlog, trapping, hardening, hardenedwood, drawgather, firetrail, gscopper, shardcrack, gems
-- **Files**: `src/game/`: smithing, forgeTabs, farmFeedback, farmTrip, farmWalk, farmWork, townPlots, townWork, farmTools, fishWeigh, fishCard, fishCatchShow, trapping, tierOre, tierTrees, nodeSeen, drawGather, lifeSkillRewards, harvestDoor, quickEat, fightFood, mastery, shardCrack, fireRefuse
+- **Files**: `src/game/`: gatherLayout, smithing, forgeTabs, farmFeedback, farmTrip, farmWalk, farmWork, townPlots, townWork, farmTools, fishWeigh, fishCard, fishCatchShow, trapping, tierOre, tierTrees, nodeSeen, drawGather, lifeSkillRewards, harvestDoor, quickEat, fightFood, mastery, shardCrack, fireRefuse
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#skills)
 - **Words**: `gather`, `cook`, `smelt`, `smith`, `forge`, `farm`, `fish`, `trap`, `harden`, `firemaking`, `skill`, `gem`, `ore`, `tree`, `shard`
@@ -231,7 +231,7 @@ The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props
 Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 
 - **Files**: `server/src/`: movement, movepath, steadymovers, sprint, sprintpool, rest, ride, staminaregen, safeheal
-- **Files**: `src/game/`: sprint, sprintArc, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
+- **Files**: `src/game/`: sprint, sprintArc, jump, jumpActions, townRailStep, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#movement)
 - **Words**: `move`, `sprint`, `jump`, `climb`, `ride`, `swim`, `rest`, `stamina`, `walk`, `step`

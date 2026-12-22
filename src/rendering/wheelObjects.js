@@ -61,6 +61,8 @@ import { SHADE } from './formShade.js';                         /* v2.3.3000: sh
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400 */
 import { readArtBottoms } from './propGround.js';               /* v2.3.3028: where each column of a picture meets the ground */
 import { commonsSites, CommonsCrossings, wantCrossings } from './commonsCrossings.js';   /* v2.3.7177 */
+import { PropFooting } from './propFooting.js';
+import { RailGuide, fitRailSprite } from './railGuide.js';
 import { buildObjectGrid, each } from './wheelObjectGrid.js';
 import { pageDropDue } from './artHolds.js';                    /* v2.3.4416: a failed page is asked for again */
 import { litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
@@ -537,7 +539,9 @@ wheelOnStop(() => { wheelObjectsFree(); freeWheelNpcArt(); });
 
 /* ── the renderer ── */
 export class WheelObjects {
-  constructor(layer, renderer, ground) {
+  constructor(layer, renderer, ground, front) {
+    this.footing = new PropFooting(ground, layer, renderer);
+    this.guide = new RailGuide(front);
     this.crossings = new CommonsCrossings(ground, layer);
     this.layer = layer;
     this.renderer = renderer || null;
@@ -706,6 +710,8 @@ export class WheelObjects {
           s._life = new BuildingLife(id, ix.w[ix.pk[i]], ix.h[ix.pk[i]], ix.ax[ix.pk[i]], ix.scl[ix.pk[i]], pic);
           s.addChild(s._life.view);
         }
+        const rail = ix.o.rails?.[i];
+        if (rail) s = fitRailSprite(pic, rail, y < ix.o.worldH / 2);
         s.x = x; s.y = y;
         s.label = 'wheelObject';
         s._wheelObject = i;
@@ -737,6 +743,7 @@ export class WheelObjects {
     }
     /* v2.3.2999: ...and a tree you stand behind, see-through */
     this._seeThrough(ix, S, now);
+    this.footing.update(ix, this.sprites);
     /* v2.3.2983: the buildings' life, for the ones drawn */
     if (this.life) {
       const dt = this._lifeT != null ? Math.min(0.1, (now - this._lifeT) / 1000) : 0;
@@ -765,7 +772,8 @@ export class WheelObjects {
       const out = [], o = ix.o;
       each(ix, P.x - BLOCK_R - ix.maxHalfW, P.y - BLOCK_R, P.x + BLOCK_R + ix.maxHalfW, P.y + BLOCK_R + ix.maxH, (i) => {
         const rec = _pages.get(ix.page[ix.pk[i]]);
-        if (!rec || rec.state !== 'ready') return;
+        const rail = o.rails?.[i];
+        if (!rail && (!rec || rec.state !== 'ready')) return;
         if (isWheelBroken(i)) return;      /* v2.3.2995: rubble stops nobody */
         for (let b = o.boxOf[i]; b < o.boxOf[i + 1]; b++) {
           /* v2.3.2995: + `oi`, which object: a hit on it is that object's
@@ -773,12 +781,21 @@ export class WheelObjects {
           /* v2.3.3206: + `h`, its picture's height, so a hit at the boots is
              shown on the picture, not in the air over a bench
              (combatHelpers.propHitHeight) */
+          if (rail && !rail.arch) {
+            /* v2.3.7177: stop at the perimeter even if its first texture is late.
+               It has no breakable scenery id, and the usual jump clears it. */
+            out.push({ x0: o.boxes[b * 4], y0: o.boxes[b * 4 + 1], x1: o.boxes[b * 4 + 2], y1: o.boxes[b * 4 + 3],
+              id: o.kinds[o.kind[i]], h: 55, townRail: true });
+            continue;
+          }
           out.push({ x0: o.boxes[b * 4], y0: o.boxes[b * 4 + 1], x1: o.boxes[b * 4 + 2], y1: o.boxes[b * 4 + 3], id: o.kinds[o.kind[i]], oi: i, h: ix.h[ix.pk[i]] });
         }
       });
       for (const m of wheelMouthBlockers()) out.push(m);
       this._blockers = out;
     }
+
+    this.guide.update(S, this._blockers, ix.o.fencePath, P && playerGroundDy(S.currentZone, P.x, P.y));
 
     /* 4. the numbers */
     wheelObjectStats.drawn = this.sprites.size;
@@ -909,6 +926,9 @@ export class WheelObjects {
       let want = 1;
       if (fy != null) {
         if (s._crown == null) { const m = wheelMaterialOf(ix.o.kinds[ix.o.kind[i]]); s._crown = !!(m && m.canopy); }
+        const rail = ix.o.rails?.[i];
+        if (rail?.arch && Math.abs(px - ix.o.x[i]) < 86 && fy < ix.o.y[i] && fy > ix.o.y[i] - 154) want = 0.27;
+        if (rail?.vertical && Math.abs(px - ix.o.x[i]) < 36 && fy <= ix.o.y[i] && fy > ix.o.y[i] - rail.span - 75) want = SEE_ALPHA;
         if (s._crown) {
           const x = ix.o.x[i], y = ix.o.y[i], h = ix.h[ix.pk[i]], hw = ix.reach[ix.pk[i]] * 0.8;
           /* behind its foot, under its crown, and the crown over your body */
@@ -940,6 +960,8 @@ export class WheelObjects {
   }
 
   _clearSprites() {
+    this.guide.clear();
+    this.footing.clear();
     this.crossings.clear();
     for (const s of this.sprites.values()) { try { s.destroy({ children: true }); } catch (e) { /* gone */ } }
     this.sprites.clear();
@@ -949,6 +971,7 @@ export class WheelObjects {
     if (this.dead) return;
     this.dead = true;
     this._clearSprites();
+    this.footing.destroy();
     this._blockers = [];
     if (this._offHook) { this._offHook(); this._offHook = null; }
     /* v2.3.2995: the shards and the count go with the Wheel: everything is

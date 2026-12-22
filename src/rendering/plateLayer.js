@@ -77,7 +77,7 @@ export class PlateLayers {
         if (!on) {
           for (const r of this.rl.values()) {
             const kids = (r.renderLayerChildren || []).slice();
-            for (const k of kids) r.detach(k);
+            for (const k of kids) this._place(k, null);
           }
           this.on = false;
         } else this.on = this.rl.size > 0;
@@ -92,6 +92,11 @@ export class PlateLayers {
     if (was === want) return;
     if (was) was.detach(ui);
     if (want) want.attach(ui);
+    /* Moving a local pill to the front changes two render groups.
+       Pixi invalidates the destination layer, but the original batch
+       can still draw the previous name until the next depth sort. */
+    const home = ui.renderGroup || ui.parentRenderGroup;
+    if (home && home !== (want || was).parentRenderGroup) home.structureDidChange = true;
   }
 
   /** After the depth pass (every figure in its final layer this frame):
@@ -126,7 +131,8 @@ export class PlateLayers {
       const kids = r.renderLayerChildren;
       for (let i = kids.length - 1; i >= 0; i--) {
         const k = kids[i];
-        if (k._plateStamp !== stamp || k.destroyed) r.detach(k);
+        if (k.destroyed) r.detach(k);
+        else if (k._plateStamp !== stamp) this._place(k, null);
       }
     }
   }

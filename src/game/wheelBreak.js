@@ -118,6 +118,7 @@ export function strikeWheelObject(S, hit) {
   const o = sameWorld();
   if (!o) return null;
   const oi = hit.oi;
+  if (o.rails?.[oi]) return null;   /* v2.3.7177: the town boundary remains in place for every player */
   if (_broken.has(oi)) return null;
   const k = wheelObjectKind(oi);
   if (!k) return null;
