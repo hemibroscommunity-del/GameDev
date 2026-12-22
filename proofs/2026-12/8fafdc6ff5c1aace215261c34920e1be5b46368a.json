@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "8fafdc6ff5c1aace215261c34920e1be5b46368a",
+  "tree": "252f93f41d9ffce5ffab26d1e4c72564da5c4790",
+  "committedAt": "2026-12-22T08:02:41-08:00",
+  "subject": "Add combat gestures and circular aim indicators (v2.3.6655) (#2729)",
+  "files": 12165,
+  "bytes": 1367538662,
+  "listingSha256": "86143cab9fe9f97ef4c106282c90d9cc87b317368d9df242d6611f00f829b9ca",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
