@@ -712,7 +712,8 @@ export function paintedLook(skinT, pantsT, shoesT, eyeId, styleId, art) {
   if (!ink && !style && !iris) return { key: base };
   return {
     key: (base || '-') + '/' + (style ? 'blank' : iris || '-') + ink,
-    detail: { style, iris, forDir: (dir) => ink ? artForFacing(art, dir) : null },
+    detail: { style, iris, mirrorDirs: ink ? MIRRORED_SOURCE_DIRS : null,
+      forDir: (dir) => ink ? artForFacing(art, dir) : null },
   };
 }
 
@@ -727,8 +728,12 @@ export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shir
      colours, as their twenty-odd looks would hold 40 MB (newBroLook.js). */
   if (newBroPose(pose)) {
     if (folk) return getFrame(pose, dir, frameIdx);
-    const sT = skinTarget(skinId), look = paintedLook(sT, pantsT, shoesT, eyeId, eyeStyleId, art);
-    return look.key ? getNewBroLookFrame(look.key, sT, pantsT, shoesT, pose, dir, frameIdx, look.detail) : getFrame(pose, dir, frameIdx);
+    // v2.3.7090: the preload and both players share one body look. A
+    // mirrored drawing is a variant of that look, not another 30 strips.
+    const mirror = !!art?.mirror;
+    const sT = skinTarget(skinId), look = paintedLook(sT, pantsT, shoesT, eyeId, eyeStyleId,
+      mirror ? { ...art, mirror: false } : art);
+    return look.key ? getNewBroLookFrame(look.key, sT, pantsT, shoesT, pose, dir, frameIdx, look.detail, mirror) : getFrame(pose, dir, frameIdx);
   }
   const eye = eyeFor(pose, dir, eyeId);
   /* v2.3.2643: LAST in the list, so the two dev harnesses that call this

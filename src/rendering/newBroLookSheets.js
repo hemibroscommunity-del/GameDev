@@ -24,6 +24,20 @@ const POSES = Object.freeze(['stand', 'jog', 'hit']);
 const DIRS = Object.freeze(['east', 'north', 'northeast', 'south', 'southwest']);
 const _looks = new Map();   /* look key -> { sheets: { 'pose-dir': frames | null }, done: promise } */
 
+// v2.3.7090: pre-flip ink for the three sheets shown both ways. Reuse
+// their decoded pixels, arms and palette. A blank or failed variant
+// must leave the ordinary body available on the first turn.
+function bodyFrames(img, roles, pose, dir, detail, art, key) {
+  const body = detail ? detailBody(img, roles, pose, dir, { ...detail, art }) : img;
+  try {
+    const out = framesOf(body, pose, dir, { requireInk: true });
+    if (out) for (const t of out) t._btNewBroLook = key;
+    return out;
+  } finally {
+    if (body && body !== img) body.width = 0;
+  }
+}
+
 function _loadLook(key, skinT, pantsT, shoesT, detail) {
   const slot = newBroLookAsk(key, skinT, pantsT, shoesT, undefined, detail);
   if (!slot) return null;
@@ -44,12 +58,11 @@ function _loadLook(key, skinT, pantsT, shoesT, detail) {
       const roles = detail ? new Map() : null;
       tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, sheet, skinT, pantsT, shoesT, roles).then((img) => {
         if (!img || !newBroLookHeld(key, slot)) return;
-        const body = detail ? detailBody(img, roles, pose, dir, { ...detail, art: detail.forDir(dir) }) : img;
-        const out = framesOf(body, pose, dir);
-        if (body !== img) body.width = 0;
-        if (out && !newBroLookHeld(key, slot)) { releaseFrames(out); return; }   /* dropped while it loaded */
-        if (out) for (const t of out) t._btNewBroLook = key;   /* QA: the look on the body (mp-newbrolook) */
-        L.sheets[pose + '-' + dir] = out;
+        const id = pose + '-' + dir, art = detail?.forDir(dir);
+        L.sheets[id] = bodyFrames(img, roles, pose, dir, detail, art, key);
+        if (art && detail.mirrorDirs?.includes(dir)) {
+          L.sheets[id + '-mirror'] = bodyFrames(img, roles, pose, dir, detail, { ...art, mirror: true }, key);
+        }
       }).catch(() => {}));
     }
   }
@@ -107,8 +120,9 @@ export function loadNewBroLook(key, skinT, pantsT, shoesT, detail) {
 
 /** His frame in a look (playerSkins getBodyFrame, a player's): the look's
  *  when in, else his own colours (getFrame). */
-export function getNewBroLookFrame(key, skinT, pantsT, shoesT, pose, dir, frameIdx, detail) {
-  const L = _loadLook(key, skinT, pantsT, shoesT, detail), set = L && L.sheets[pose + '-' + dir];
+export function getNewBroLookFrame(key, skinT, pantsT, shoesT, pose, dir, frameIdx, detail, mirror) {
+  const L = _loadLook(key, skinT, pantsT, shoesT, detail), id = pose + '-' + dir;
+  const set = L && ((mirror && L.sheets[id + '-mirror']) || L.sheets[id]);
   if (!set || !set.length) return getFrame(pose, dir, frameIdx);
   return set[((frameIdx % set.length) + set.length) % set.length];
 }

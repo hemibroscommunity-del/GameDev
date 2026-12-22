@@ -6746,6 +6746,9 @@ function createPlayerDisplay() {
      the sheet loader finishes, _updatePlayer will assign textures and
      hide the procedural body. */
   const spriteBody = new Sprite();
+  // v2.3.7090: only the local body gets a separate draw on the phone
+  // renderer. Other players and townsfolk keep sharing their batches.
+  spriteBody._btLocalBody = true;
   spriteBody.anchor.set(0.5, 0.5);
   spriteBody.visible = false;
   container.addChild(spriteBody);

@@ -236,7 +236,7 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
        smaller on disk. No-op for full-res art (upscaleToFrameHeight returns
        the image untouched when already >= 256 tall). */
     const img = await loadWebpOrPng(url);   // v2.3.1122: WebP w/ PNG fallback
-    manifest[pose][dir] = framesOf(img, pose, dir);
+    manifest[pose][dir] = framesOf(img, pose, dir, { requireInk: true, base: true });
   } catch {
     /* Sheet missing — retry on a backoff, then leave undefined (caller
        falls back to procedural / the stand frame). */
@@ -262,11 +262,19 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
 /** v2.3.7165: a loaded sheet's picture made into its frames (loadSheet's
  *  steps, moved here whole: the new bro's looks go through them too,
  *  ./newBroLookSheets.js). */
-export function framesOf(img, pose, dir) {
-  const normalized = upscaleToFrameHeight(img, FRAME_H);
+export function framesOf(img, pose, dir, opts) {
+  const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS));
+  const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
+  const srcH = img.naturalHeight || img.height || 0;
+  // v2.3.7090: painted cells already at display size keep exactly their
+  // pixels. Doubling the profile made a 5120 x 256 scratch canvas for each
+  // layer and each look, only to halve it again on the very next draw.
+  const painted = newBroPose(pose);
+  const nativeSize = painted && srcH === fh && DISPLAY_DS === 2;
+  const normalized = nativeSize ? img : upscaleToFrameHeight(img, FRAME_H);
   /* v2.3.1120: frame COUNT comes from the full-res (256-space) width BEFORE the
      display downscale, so the per-direction jog count is unchanged. */
-  const _fullW = normalized.naturalWidth || normalized.width || 0;
+  const _fullW = (normalized.naturalWidth || normalized.width || 0) * (nativeSize ? DISPLAY_DS : 1);
   const frames = deriveFrameCount(pose, { source: { width: _fullW } });
   /* v2.3.1120: store the DISPLAY texture at 256/DISPLAY_DS px (the figure shows
      ~100px on a phone) -> ~DISPLAY_DS^2 less VRAM.
@@ -278,7 +286,7 @@ export function framesOf(img, pose, dir) {
      gives 128px-on-disk sheets the anti-aliasing resample the DS=2 'high'
      downscale (v2.3.1121) used to provide; at DS>1 it defers to
      downscaleByFactor unchanged, and native 256px sheets pass through sharp. */
-  let small = bakeDisplayCanvas(normalized, img.naturalHeight || img.height || 0);
+  let small = nativeSize ? img : bakeDisplayCanvas(normalized, srcH);
   /* v2.3.1239: strip the jog-NE marker-scrub residue (detached specks off
      the head crown) that reads as a trailing outline; NW mirrors this sheet
      so the one clean fixes both.  See stripDetachedComponents above. */
@@ -290,30 +298,42 @@ export function framesOf(img, pose, dir) {
      see toolRecolor.js), then this display copy is recoloured.  The skin
      bakes load their own copy of the sheet and recolour after the skin
      pass (playerSkins buildBodySheet), so the key is still there for them. */
-  if (pose === 'fish') {
-    recordFishRodMask(img, frames);
-    if (!small.getContext) {
-      const _c = document.createElement('canvas');
-      _c.width = small.naturalWidth || small.width; _c.height = small.naturalHeight || small.height;
-      _c.getContext('2d').drawImage(small, 0, 0);
-      small = _c;
-    }
-    recolorToolKeyCanvas(small, TOOL_SPECS.rod);
+  if (pose === 'fish') recordFishRodMask(img, frames);
+  // A custom print or eye bake clears its canvas immediately after this
+  // call. Keep a private copy for the case where the packer uses plain
+  // slices. Decoded images can go straight to the packer's own canvas.
+  if ((nativeSize && small.getContext) || (pose === 'fish' && !small.getContext)) {
+    const copy = document.createElement('canvas');
+    copy.width = small.naturalWidth || small.width;
+    copy.height = small.naturalHeight || small.height;
+    copy.getContext('2d').drawImage(small, 0, 0);
+    small = copy;
   }
-  const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS));
-  const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
+  if (pose === 'fish') recolorToolKeyCanvas(small, TOOL_SPECS.rod);
   /* v2.3.2791: cropped (gearSheets.sliceCropped) -- 16% of a body frame is
      the body.  `orig` is the whole frame, so every Sprite lands where it did;
      the readers that cut or copy body pixels by position go through
      subTexture / drawGearFrame (entityRenderer, TRAPS §106). */
   /* v2.3.6965: its look sheet's shape, on a computer.  v2.3.7165: not the new
      bro's run (?newbro=1): those shapes are today's run's, frame by frame */
-  const _cut = sliceCropped(small, fw, fh, frames);
-  const out = newBroPose(pose) ? _cut : litDeskTag(_cut, 'body', pose + '-' + dir);   /* v2.3.7165: his standing too */
+  let cut;
+  try {
+    cut = sliceCropped(small, fw, fh, frames, painted && opts?.requireInk ? opts : undefined);
+  } catch (error) {
+    // A failed look falls back to the base sheet. If the base pack itself
+    // failed, draw the decoded file directly, without a canvas readback.
+    if (!nativeSize || !opts?.base || img.naturalWidth !== frames * fw) throw error;
+    cut = sliceCropped(img, fw, fh, frames, { untrimmed: true });
+  } finally {
+    // Only trimmed frames have their own packed sheet. Plain slices
+    // still use our copy, so leave it alive without reading the texture.
+    if (nativeSize && small !== img && (!cut || cut[0]?.trim)) small.width = small.height = 0;
+  }
+  const out = painted ? cut : litDeskTag(cut, 'body', pose + '-' + dir);   /* v2.3.7165: his standing too */
   const source = out[0].source;
   source.scaleMode = 'linear';
   source.autoGenerateMipmaps = true;
-  if (newBroPose(pose)) for (const t of out) t._btNewBro = pose + '-' + dir;   /* v2.3.7165: his frame, as a test reads it off the body (mp-newbro) */
+  if (painted) for (const t of out) t._btNewBro = pose + '-' + dir;   /* v2.3.7165: his frame, as a test reads it off the body (mp-newbro) */
   return out;
 }
 

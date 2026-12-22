@@ -897,6 +897,16 @@ function patchPipes() {
         const n = obj.batcherName;
         if (_oneRoute) {
           if (n === 'default' || n === 'sharp' || n === PAL_BATCHER) { obj._btSharp = n === 'sharp'; obj.batcherName = ONE_BATCHER; }
+          // v2.3.7090: on iPhone the body can drop out when the weapon
+          // draws behind it (SW/W/NW, TRAPS §260). Give the local body
+          // its own draw in slot zero, even as the held item changes
+          // sides. Keep the same shader, tint, transforms and layer order.
+          if (obj.batcherName === ONE_BATCHER && obj.renderable?._btLocalBody) {
+            this.break(instructionSet);
+            add.call(this, obj, instructionSet);
+            this.break(instructionSet);
+            return;
+          }
         } else if (n === ONE_BATCHER) {
           obj.batcherName = obj._btSharp ? 'sharp' : (palTex(obj.texture) ? PAL_BATCHER : 'default');
         }
