@@ -1352,31 +1352,22 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('snowball burst: ...and it is preloaded per-zone, not on first use',
     /ensureSnowballBurstTex/.test(pre) && /tasks\.push\(Promise\.resolve\(ensureSnowballBurstTex/.test(pre), {});
 
-  /* ═══ v2.3.2245: THE HARVEST LIVES ON THE RIGHT BUTTON ═══
-     Owner: "No resource extraction button in the middle of the screen or
-     needing to tap on the resource or perform the gestures in the middle of
-     the screen area. ... The gesture cues will be on the right button."
-     Three pins: the mid-screen shell element is gone from BroTown; the
-     gesture layer anchors on the button; and the strip URLs the button face
-     plays (gesturePose.js GESTURE_TOOL_URLS) are the SAME files the world
-     renderer slices (effectsRenderer GESTURE_TOOLS) -- a hand-copied mirror,
-     which is exactly the kind this suite exists to hold in lockstep.
-     v2.3.2760: the button no longer plays the strips whole -- its cue is a
-     mini tool (gesturePose GESTURE_CUE_SPRITES), and only the pan is cut from
-     a strip (cell 0, there is no pan icon) -- but GESTURE_TOOL_URLS is still
-     where that pan URL comes from, so the pin still guards a real mirror. */
+  /* The launch button is separate from the player gesture. The HUD uses
+     gesturePose's GESTURE_TOOL_URLS to match GESTURE_TOOLS. The character
+     follows the same phase in both renderers. */
   const _bro = readFileSync(new URL('../../src/ui/BroTown.jsx', import.meta.url), 'utf8');
   const _esl = readFileSync(new URL('../../src/ui/ExtractionSwipeLayer.jsx', import.meta.url), 'utf8');
   const _gp = readFileSync(new URL('../../src/game/gesturePose.js', import.meta.url), 'utf8');
-  check('harvest on the button: the mid-screen shell element (#bt-node-prompt) is gone',
+  check('harvest HUD: the mid-screen shell element (#bt-node-prompt) is gone',
     !/id:\s*["']bt-node-prompt["']/.test(_bro), {});
-  check('harvest on the button: the gesture layer anchors on the right button',
-    /querySelector\('\.bt-rjoy-base'\)/.test(_esl) && !/FISH_CUE_DY/.test(_esl), {});
+  check('harvest HUD: all skills use the player surface as their anchor',
+    /querySelector\(['"]\[data-gather-surface\]['"]\)/.test(_esl)
+    && /on:\s*button \? 'button' : 'player'/.test(_esl) && !/FISH_CUE_DY/.test(_esl), {});
   const _urlsA = [...fx.matchAll(/url:\s*'([^']+gesture[^']+)'/g)].map((m) => m[1]).sort();
   const _urlsB = [...(_gp.match(/'\/sprites\/tools\/[^']+'/g) || [])].map((u) => u.slice(1, -1)).sort();
-  check('harvest on the button: the gesture strips gesturePose names are the ones the world renderer slices',
-    _urlsA.length === 4 && JSON.stringify(_urlsA) === JSON.stringify(_urlsB), { world: _urlsA, button: _urlsB });
-  check('harvest on the button: the character frames follow the hand (both renderers read gesturePose01)',
+  check('harvest HUD: the gesture strips gesturePose names are the ones the world renderer slices',
+    _urlsA.length === 4 && JSON.stringify(_urlsA) === JSON.stringify(_urlsB), { world: _urlsA, hud: _urlsB });
+  check('harvest HUD: the character frames follow the hand (both renderers read gesturePose01)',
     /gesturePose01\(/.test(rend) && /gesturePose01\(/.test(fx), {});
 
   /* ═══ v2.3.2243: MAGIC HITS AS WIDE AS AN ARROW ═══

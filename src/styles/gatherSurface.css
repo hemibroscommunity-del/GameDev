@@ -1,0 +1,31 @@
+[data-gather-surface] {
+  position:fixed; top:0; left:0; z-index:29; aspect-ratio:1; touch-action:none;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent; cursor:grab; pointer-events:auto;
+}
+[data-gather-surface][hidden], .bt-gather-hint:empty { display:none; }
+[data-gather-surface]:active { cursor:grabbing; }
+.bt-gather-hint {
+  position:absolute; top:calc(100% + 5px); left:50%; transform:translateX(-50%);
+  color:#fff2ce; background:rgba(14,25,37,.96); border:1px solid #d6a357;
+  font:700 13px/1.12 'Source Sans 3',sans-serif; padding:4px 7px; pointer-events:none;
+  text-align:center; width:max-content; max-width:var(--gather-hint-width, 100%); box-sizing:border-box;
+  text-wrap:balance; border-radius:10px; box-shadow:0 2px 5px #080a10a6;
+}
+
+/* During a skill the on-tool line replaces the two separate beginner
+   prompts. Leave the reminder on a missed harvest and all other lessons. */
+body:has([data-gather-surface]:not([hidden])) [data-guide-arrow],
+body:has([data-gather-surface]:not([hidden])) [data-desk-teach]:has(> [data-desk-teach-key]) {
+  display:none !important;
+}
+@media (pointer:fine) {
+  .bt-gather-hint { font-size:15px; padding:6px 9px; }
+}
+/* On shorter screens the words sit beside the tool so the hand has room
+   to swing and the feedback never touches the controller. */
+[data-gather-surface]:is([data-hint="left"],[data-hint="right"]) .bt-gather-hint {
+  top:50%; transform:translateY(-50%);
+}
+[data-gather-surface][data-hint="left"] .bt-gather-hint { left:auto; right:calc(100% + 6px); }
+[data-gather-surface][data-hint="right"] .bt-gather-hint { left:calc(100% + 6px); }

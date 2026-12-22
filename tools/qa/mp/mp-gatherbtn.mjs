@@ -21,6 +21,7 @@
  * `?toolface=0` is the old look (the empty well, the sword while cutting).
  */
 import * as H from './harness.mjs';
+import { touchGather } from './gather-surface.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -195,32 +196,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const ready = await LOOK(P);
     rec.ok(`4c the gesture's window open: still never the sword (faces ${ready.faces})`, opened === 'ready' && noSword(ready), ready);
     /* the chop's gesture (mp-harvestbar's), sampling the face mid-stroke */
-    const cue = await P.page.evaluate(() => (window.__btHarvest ? window.__btHarvest().cue : null));
-    const g = await P.page.evaluate(async ([cx, cy]) => {
-      const S = window._gameState.current;
-      const el = document.querySelector('.bt-rjoy-base');
-      const ev = (t, x, y) => window.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }));
-      ev('pointerdown', cx, cy);
-      const t0 = performance.now();
-      let step = 0, next = t0, mid = null;
-      while (performance.now() - t0 < 12000) {
-        while (performance.now() < next) { /* the phone's 16 ms */ }
-        next += 16;
-        const k = step % 12, v = k < 6 ? -26 + 52 * k / 6 : 26 - 52 * (k - 6) / 6;
-        ev('pointermove', cx + v, cy + Math.sin(step) * 3);
-        step++;
-        if (step === 8) {
-          await new Promise((r) => requestAnimationFrame(r));
-          const shown = (n) => { const cs = getComputedStyle(n); return cs.display !== 'none' && cs.visibility !== 'hidden'; };
-          mid = [...el.querySelectorAll('.bt-pad-face>img')].filter(shown).map((i) => i.getAttribute('data-pic') + (i.hasAttribute('data-down') ? '-down' : ''));
-        }
-        const ex = S._extraction;
-        if (!ex || ex.status !== 'ready' || (ex.progress || 0) >= 1) break;
-      }
-      ev('pointerup', cx, cy);
-      return { mid, ms: Math.round(performance.now() - t0) };
-    }, [cue ? cue.x : 200, cue ? cue.y : 700]);
-    rec.ok(`4d mid-stroke: never the sword (faces ${g.mid})`, Array.isArray(g.mid) && g.mid.indexOf('on') < 0 && g.mid.indexOf('on-down') < 0, g);
+    const g = await touchGather(P, 'woodcutting', { sampleFace: true });
+    rec.ok(`4d mid-stroke: never the sword (faces ${g.mid})`, Array.isArray(g.mid) && g.mid.includes('staff') && !g.mid.includes('on') && !g.mid.includes('on-down'), g);
 
     /* 5. the tree down, waiting to come back; then walking away */
     await P.page.evaluate((id) => { window._gameState.current.__gbTree = id; }, tree.id);

@@ -1,0 +1,39 @@
+.bt-gather-instrument {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 4px 7px #02071080;
+  pointer-events: none;
+}
+.bt-gather-instrument * { pointer-events: none }
+.bt-gather-instrument > g { display: none }
+.bt-gather-instrument[data-tool="fishing"] > [data-part="fishing"],
+.bt-gather-instrument[data-tool="cooking"] > [data-part="cooking"],
+.bt-gather-instrument[data-tool="mining"] > [data-part="mining"],
+.bt-gather-instrument[data-tool="woodcutting"] > [data-part="woodcutting"],
+.bt-gather-instrument > [data-part="chips"] { display: inline }
+
+[data-gather-surface][data-ready="0"] .bt-gi-guide { display: none }
+.bt-gi-guide { opacity: .52 }
+.bt-gi-runner, .bt-gi-orbit { display: none }
+.bt-gather-instrument[data-guide="1"] .bt-gi-guide { opacity: 1 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bt-gather-instrument[data-guide="1"] .bt-gi-runner {
+    display: inline;
+    animation: bt-gi-track .56s ease-in-out infinite alternate;
+  }
+  .bt-gather-instrument[data-guide="1"] .bt-gi-orbit {
+    display: inline;
+    transform-origin: 60px 60px;
+    animation: bt-gi-turn 1.3s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-gather-instrument > [data-part="chips"] { display: none }
+}
+@keyframes bt-gi-track { to { transform: translateY(26px) } }
+@keyframes bt-gi-turn { to { transform: rotate(360deg) } }

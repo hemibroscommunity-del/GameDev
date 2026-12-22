@@ -1,73 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import { GESTURE_STROKE, STROKE_SPAN_PX, GESTURE_FLOOR_MS, GESTURE_QUICK_CYCLE_MS, gestureTargetCycles, gradeGesture, KEY_WORK } from '@/game/gesturePose.js'; /* v2.3.2760; v2.3.3407: the grade lives there now, with the keyboard's work */
 
-/* v2.3.229 / v2.4 — ExtractionSwipeLayer
+/* v2.3.7246. The action button starts a harvest. The large tool under the
+ * player takes its gesture. Keep drags on the launch button as an alternate
+ * input, with no duplicate cue. A mouse or pen can drag in the world, and E
+ * can work the same meter.
  *
- * Captures the phase-2 ACTIVE gesture for resource extraction. Sits above the
- * game canvas as a transparent fixed-position layer, listening to native
- * pointer events (passive: false) so iOS Safari delivers preventDefault.
- *
- * Activation: only routes events while stateRef.current._extraction.status
- * === 'ready'. Otherwise pointer events fall through to the game / dashboard.
- *
- * Phase-2 is a SUSTAINED, per-skill gesture that fills a meter (reps):
- *   - mining:      up/down pump (vertical oscillation) -> 1 rep per full pump
- *   - woodcutting: horizontal chops                    -> 1 rep per stroke
- *   - fishing:     clockwise circular reel             -> 1 rep per full turn
- * When the meter reaches REPS_TARGET we grade the gesture (perfect/good/ok by
- * how fast it filled) and call onSuccess(accuracy), which routes to BroTown's
- * _succeedExtraction. Lifting early just pauses — the accumulator lives on
- * S._extraction._gesture so a re-press resumes, and the game tick still fails
- * the attempt when the window closes.
- *
- * The recognizer reads the full sampled path (not just start->end) so the
- * oscillation/rotation shapes are detectable. Anti-bot entropy/fingerprint
- * (swipeFp) is preserved on success.
- *
- * ═══ v2.3.2245: THE GESTURE IS PERFORMED ON THE RIGHT BUTTON ═══
- * Owner: "No resource extraction button in the middle of the screen or
- * needing to tap on the resource or perform the gestures in the middle of
- * the screen area. ... The gesture will be performed on that right button
- * (same gestures per resource). ... The gesture cues will be on the right
- * button."
- *
- * So the cue's screen position is no longer the node (or the player, for
- * fishing) -- it is the CENTRE OF THE RIGHT BUTTON (.bt-rjoy-base), and a
- * gesture starts only when the finger goes down ON the button (its rect plus
- * a thumb's worth of slack).  Everything after the start -- the pump, chop,
- * reel and flip recognizers, the rep meter, the anti-bot fingerprint, the
- * cueFrame01 the tool frame follows -- is untouched, because the owner asked
- * for the SAME gestures.  Two consequences of the new anchor:
- *   - chopping has no "tree-ward" on a disc, so either horizontal direction
- *     scores (treeward 0, which the recognizer already accepted for a tree
- *     directly above or below);
- *   - the reel is a circle around the button centre, which is what a thumb
- *     on a round button draws naturally.
- * Moves and ups stay at the window so a stroke may run off the disc.
- *
- * ═══ v2.3.2760: THE REP METER ABOVE IS NOW ~3s OF WORK ═══
- * The per-skill rep rules described at the top (1 rep per pump / stroke /
- * turn, one flip = cooked) are gone: the meter counts CYCLES of the motion
- * against gestureTargetCycles (3s at a quick pace, floored at 2.4s of real
- * motion; 1.5s and 1.2s since v2.3.3036, gesturePose.js GESTURE_TARGET_MS and
- * GESTURE_FLOOR_MS), and one stroke tracker drives both the meter and the pose -- see
- * stepStroke, docs/specs/gesture-cue.md and TRAPS §107.
- */
-
-const MIN_SWIPE_LEN = 30; /* px — ignore micro-jitters before any motion counts */
-/* px — travel past the last turning point to count a half-stroke.
-   v2.3.2760: 40 -> 28.  The disc is 96px (108 landscape); a thumb pumping on
-   it naturally travels ~50px peak to peak, and with the first stroke measured
-   from the press point (below) a 40px threshold asked for most of the button
-   in ONE direction before anything counted. */
-const STROKE_AMP = 28;
+ * A press during the wind-up waits for the worker's hits. Once ready, the
+ * gesture stays on the extraction across lifts. One tracker drives the pose,
+ * the work clock and the grade, with the sampled pointer path saved for
+ * swipeFp. The game tick owns walking away and losing the resource. */
+const STROKE_AMP = 28; /* px from the last turning point to count a half-stroke */
 const TWO_PI = Math.PI * 2;
-/* v2.3.2245: a press counts as "on the button" inside its radius plus this
-   much slack -- the disc is 96/108px, a thumb pad is ~40px wide, and a start
-   a few px off the rim is still plainly aimed at the button. */
-const BUTTON_SLACK_PX = 14;
-
-function sign(n) { return n > 0 ? 1 : n < 0 ? -1 : 0; }
 
 /* Wrap an angle delta into [-PI, PI] so cumulative rotation is continuous. */
 function wrapPi(a) {
@@ -177,69 +121,31 @@ function cyclesFromGesture(skill, g) {
 /* (v2.3.3407: gradeGesture moved to gesturePose.js, unchanged -- the keyboard
    is graded by it too.) */
 
-/* ═══ v2.3.3407: A MOUSE CIRCLES ANYWHERE ═══
-   The reel counts turns round the button's centre, which is where a thumb on
-   a round button draws them.  A mouse on a computer is pressed anywhere on the
-   world, so its turns are counted from the way it is HEADING instead: a circle
-   of any size, anywhere, turns its heading once round.  A step is measured
-   only once the pointer has gone FREE_STEP_PX (a pixel's jitter has no
-   heading), and a turn of more than FREE_TURN_MAX in one step is a reversal,
-   not a circle -- so wiggling back and forth reels nothing, as it reels
-   nothing on the button. */
+/* A mouse on the world turns by its heading. Jitter has no heading and a
+   sharp reversal is not a circle. On the actual reel, turn about the hub. */
 const FREE_STEP_PX = 6;
 const FREE_TURN_MAX = 2.2;   /* radians, ~126 degrees */
 
-/* v2.3.2245: the cue lives on the right button.  Its centre in CSS px.
-   DESKTOP has no right button (game.css hides the touch controls under
-   pointer:fine), so there the gesture anchors on the CHARACTER instead --
-   the mouse pumps / circles over the figure, which is where fishing's cue
-   always sat -- with a generous radius.  Null only before the HUD mounts.
-   v2.3.3407: ...measured from the CANVAS's corner, which is where the
-   projection lands.  It was not: a computer plays in a centred phone-shaped
-   column (game.css, v2.3.1715), so the point lay in the black margin left of
-   the game, ~420 px from the figure at 1280 wide, and no press could reach it.
-   (A computer shows the button for the harvest since this version, so this is
-   the fallback for a page where it is not on screen.) */
-export function buttonCueScreenPos(S) {
+/* Keep one source of screen-space geometry for the reel and the QA probe.
+   Hidden during a locked attempt and when gathering ends. */
+export function buttonCueScreenPos(button = null) {
   if (typeof document === 'undefined') return null;
-  /* v2.3.6550: in the two buttons the button under the node while it shows
-     (panels/ContextButton.jsx; card CT part 17: "Attack button always stays
-     attack"), the Attack disc everywhere else */
-  const el = document.querySelector('.bt-ctx-btn[data-show="1"]') || document.querySelector('.bt-rjoy-base');
-  if (el) {
-    const r = el.getBoundingClientRect();
-    if (r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, on: 'button' };
-  }
-  if (S && S.camera && S.player) {
-    const sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
-    const cv = document.querySelector('canvas.brotown-canvas');
-    const cr = cv ? cv.getBoundingClientRect() : null;
-    const ox = cr ? cr.left : 0, oy = cr ? cr.top : 0;
-    return { x: ox + (S.player.x - S.camera.x) * sx, y: oy + (S.player.y - 24 - S.camera.y) * sy, r: 80, on: 'player' };
-  }
-  return null;
-}
-
-/* v2.3.3407: a press that is a MOUSE (or a pen) rather than a finger, and one
-   that lands on the world itself rather than on a menu, a card or the strip of
-   keys over it -- a computer's gesture may start anywhere the world shows. */
-function freeHand(e) {
-  return !!e && (e.pointerType === 'mouse' || e.pointerType === 'pen');
-}
-function onWorld(e) {
-  const t = e && e.target;
-  return !!(t && typeof t.closest === 'function' && t.closest('canvas.brotown-canvas'));
+  const el = button || document.querySelector('[data-gather-surface]');
+  if (!el || el.hidden) return null;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, on: button ? 'button' : 'player' };
 }
 
 export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
-  const swipeRef = useRef(null); /* { startX, startY, samples: [] } while pointer down */
+  const swipeRef = useRef(null); /* active extraction, owning pointer and sampled path */
 
   useEffect(() => {
     const target = window;
 
     const readyExtraction = () => {
       const S = stateRef && stateRef.current;
-      if (!(S && S._extraction && S._extraction.status === 'ready')) return null;
+      if (!S?._extraction || S._extraction.locked || S._extraction.status !== 'ready') return null;
       return S._extraction;
     };
 
@@ -247,42 +153,30 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
       (ex.nodeRef && ex.nodeRef.alive) ? ex.nodeRef
         : (S.gatherNodes && ex.nodeId ? S.gatherNodes.find(n => n.id === ex.nodeId) : null);
 
-    /* v2.3.2245: the cue is the button -- one anchor for every skill.
-       (Fishing used to centre on the character and the others on the node;
-       the world->CSS conversion those needed is gone with them.) */
-    const cueScreenPos = () => buttonCueScreenPos(stateRef && stateRef.current);
+    /* Remember the starting surface through wind-up. Starting to steer
+       and then passing over a tool must never count as a stroke. */
+    let pending = null;
+    const gestured = new Set(); /* mouse clicks consumed by a gesture */
 
-    /* ═══ v2.3.2514: THE FINGER THAT WAS ALREADY DOWN ═══
-     *
-     * Owner: the character stops following your thumb partway through a
-     * harvest and goes back to playing the demonstration.
-     *
-     * A harvest STARTS on the right button's touchstart (BroTown), and for a
-     * touch the browser fires `pointerdown` BEFORE `touchstart` -- so for the
-     * very finger that started the harvest, this layer's pointerdown ran while
-     * S._extraction was still null, bailed at `if (!ex) return`, and never
-     * opened a gesture.  A player who presses CHOP and simply keeps their
-     * thumb on the button through the wind-up therefore pumps into nothing:
-     * swipeRef stays null, every pointermove returns at its own guard, and the
-     * demo keeps playing because `_gestureDown` was never set.  Lifting and
-     * re-pressing was the only way through, which is exactly what it felt
-     * like.
-     *
-     * So every pointer that goes down is remembered here whether or not a
-     * harvest is ready, and the first MOVE of a remembered finger over the
-     * button, once the window has opened, adopts it (see onPointerMove).  A
-     * gesture needs movement to count anyway, so adopting on the first move
-     * loses nothing and costs no polling.
-     *
-     * Map, not object: pointerIds are browser-supplied, and an id-keyed plain
-     * object is the '__proto__' foot-gun this repo has stepped on three times
-     * (CLAUDE.md). */
-    const downPointers = new Map();   /* pointerId -> { x, y } */
-
-    /* v2.3.3407: the mouse presses that began a gesture -- their click, when
-       they let go, is the end of a drag and not a tap on the world (onPointerUp
-       stamps the canvas's own "already handled" mark). */
-    const gestured = new Set();
+    const releaseGesture = () => {
+      const sw = swipeRef.current;
+      if (!sw) return;
+      cancelAnimationFrame(sw.raf);
+      swipeRef.current = null;
+      sw.ex._gesturePointer = false;
+      if (!keyWorking() || kb.ex !== sw.ex) {
+        sw.ex._gestureDown = false;
+        sw.ex._gestureMovedAt = performance.now();
+      }
+    };
+    /* Walking away, losing the node or zoning can end a harvest under a
+       stationary finger. Unpin the tool in that case even without a move. */
+    const watchGesture = () => {
+      const sw = swipeRef.current;
+      if (!sw) return;
+      if (readyExtraction() !== sw.ex) { releaseGesture(); return; }
+      sw.raf = requestAnimationFrame(watchGesture);
+    };
 
     /* The gesture's record, made at the first press of a window (v2.3.3407:
        its own function, so the keyboard's work -- which has no press -- makes
@@ -351,61 +245,44 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
       }
       /* v2.3.3407: a mouse's reel heads from the press */
       ex._gesture.hx = x; ex._gesture.hy = y; ex._gesture.lastHeading = null;
-      ex._gestureDownAt = performance.now();   /* v2.3.2245: the button face reads this */
-      /* v2.3.2384: A THUMB THAT IS DOWN OWNS THE PHASE, FULL STOP.
-         (v2.3.2760: the demo is gone from the body -- the flag now keeps the
-         button's teaching cue (gestureIdle) off while a thumb is down.)
-         The idle demo (gestureDemo01) stood down for HOLD_MS after the last
-         movement, and on its own that is a TIMER -- so one frame longer than
-         HOLD_MS between two pointermoves (a GC pause, a zone load, a slow
-         first frame after a texture upload) and the demo blinks in on top of
-         a gesture the player is in the middle of making.  Measured in the
-         headless harness, where the main thread stalls for over a second at a
-         time: the display phase jumped off the thumb's value and back twice in
-         four seconds.  This flag makes the common case a FACT rather than an
-         inference -- while the finger is on the glass there is no demo, no
-         matter how long the frame took. */
+      ex._gestureDownAt = performance.now();
       ex._gestureDown = true;
-      /* v2.3.2514: WHOSE finger this is.  onPointerUp used to clear the
-         gesture for ANY pointer that lifted -- the left thumb coming off the
-         movement stick killed the harvest stroke the right thumb was in the
-         middle of, and the demo came back 600ms later.  Recorded on the press
-         so the lift can be matched to it.
-         v2.3.3407: `free` -- a mouse's press, which reels by its heading. */
-      swipeRef.current = { startX: x, startY: y, pointerId, free: !!free, samples: [{ x, y, t: performance.now() }] };
-      if (free && pointerId != null) gestured.add(pointerId);
+      ex._gesturePointer = !free; /* the grip follows lastAngle on the instrument */
+      swipeRef.current = { ex, pointerId, free, samples: [{ x, y, t: performance.now() }] };
+      watchGesture();
     };
 
     const onPointerDown = (e) => {
+      const ex = stateRef.current && stateRef.current._extraction;
+      const sw = swipeRef.current;
+      if (sw) {
+        if (sw.ex === ex && sw.pointerId !== e.pointerId) return;
+        releaseGesture();
+      }
+      if (pending && pending.ex === ex && pending.pointerId !== e.pointerId) return;
+      pending = null;
+      gestured.delete(e.pointerId);
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      const mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
+      const free = mouse && !!t.closest('canvas.brotown-canvas');
+      if (ex?.locked) return;
+      // A button press can precede the touchstart that launches the job.
+      // Keep its centre for fishing, while all artwork stays under the Bro.
+      const button = t.closest('.bt-rjoy-base');
+      if (!free && !button && (!ex || !t.closest('[data-gather-surface]'))) return;
+      if (button && !ex && !stateRef.current?._btnHarvest) return;
       const x = e.clientX, y = e.clientY;
-      /* Remembered BEFORE any of the guards below: at this instant the
-         extraction may not exist yet (see the note above beginGesture).
-         The map is emptied by pointerup/pointercancel; the size guard is for
-         the pointer that goes down and never reports either (a lost capture,
-         a backgrounded tab), so a long session cannot accumulate ids.  A
-         hand has ten fingers, so 12 is already generous.
-         v2.3.3407: + whether it is a mouse pressed on the world, which may be
-         adopted anywhere (onPointerMove). */
-      if (downPointers.size > 12) downPointers.clear();
-      downPointers.set(e.pointerId, { x, y, free: freeHand(e) && onWorld(e) });
-      const ex = readyExtraction();
-      if (!ex) return;
-      const cue = cueScreenPos();
-      /* v2.3.2245: ON the button, not merely near where a cue happened to be. */
-      const onCue = !!cue && Math.hypot(x - cue.x, y - cue.y) <= cue.r + BUTTON_SLACK_PX;
-      /* ═══ v2.3.3407: ...OR, FOR A MOUSE, ANYWHERE ON THE WORLD ═══
-         A computer has no thumb resting on the button, and a mouse that has
-         just clicked the tree is already over the world: a press there is the
-         gesture as much as one on the button.  Only a mouse (or a pen) -- a
-         finger still starts on the button, so a left thumb steering on a
-         phone can never be read as a chop. */
-      const free = freeHand(e) && (onCue || onWorld(e));
-      if (!onCue && !free) return;
-      /* ...and the press is the gesture's, not a swing's: on a computer the
-         world's mousedown is an attack (BroTown's canvas onMouseDown), and a
-         cancelled pointerdown sends no mousedown after it. */
-      if (free && e.cancelable) e.preventDefault();
-      beginGesture(ex, x, y, cue || { x, y }, e.pointerId, free);
+      const cue = free ? { x, y } : buttonCueScreenPos(button);
+      /* The hint can protrude outside the square. Only its tool is a target. */
+      if (!cue || (!free && (Math.abs(x - cue.x) > cue.r || Math.abs(y - cue.y) > cue.r))) return;
+      if (ex && e.cancelable) e.preventDefault(); /* no synthetic attack on drag */
+      if (!ex || ex.status !== 'ready') {
+        pending = { ex, x, y, pointerId: e.pointerId, cue, free, mouse };
+        return;
+      }
+      if (mouse) gestured.add(e.pointerId);
+      beginGesture(ex, x, y, cue, e.pointerId, free);
     };
 
     /* ═══ v2.3.2760: THE STROKE TRACKER ═══
@@ -491,8 +368,8 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
         };
       }
       const accuracy = gradeGesture(g.activeMs, tNow - (g.firstMoveT || tNow), ent);
-      swipeRef.current = null;
       keyStop();
+      releaseGesture();
       if (typeof onSuccess === 'function') onSuccess(accuracy);
     };
     const settle = (ex, g, tNow, sw) => {
@@ -507,41 +384,34 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
     };
 
     const onPointerMove = (e) => {
-      const x = e.clientX, y = e.clientY;
-      /* v2.3.2760: where the finger WAS, read before this move overwrites it
-         -- the adoption below promises to start the stroke from there, and
-         since v2.3.2514 it had been handed this move's own position instead
-         (the map was updated first), so the travel already made was lost. */
-      const wasAt = downPointers.get(e.pointerId);
-      if (wasAt) downPointers.set(e.pointerId, { x, y, free: !!wasAt.free });   /* v2.3.3407: keeps `free` */
-      let sw = swipeRef.current;
-      /* v2.3.2514: ADOPT A FINGER THAT WAS DOWN BEFORE THE WINDOW OPENED.
-         See the note above beginGesture: the thumb that pressed CHOP is
-         already on the glass when `ready` arrives, and its pointerdown came
-         and went while there was nothing to start.  This is where it gets
-         picked up -- the first move, on the button, of a pointer we know is
-         down.  Deliberately NOT "any move at all": a left thumb steering the
-         character must not be mistaken for a chop.
-         v2.3.3407: ...but a MOUSE pressed on the world is adopted wherever it
-         moves (onPointerDown's note): the click that started the harvest on
-         the tree, held through the wind-up, is already making the gesture. */
-      if (!sw && wasAt) {
-        const exNow = readyExtraction();
-        const cueNow = exNow ? cueScreenPos() : null;
-        if (exNow && (wasAt.free || (cueNow && Math.hypot(x - cueNow.x, y - cueNow.y) <= cueNow.r + BUTTON_SLACK_PX))) {
-          /* Start the stroke from where the finger WAS, not from where this
-             move landed, so the travel already made counts toward the first
-             half-stroke instead of being swallowed by the anchor. */
-          beginGesture(exNow, wasAt.x, wasAt.y, cueNow || wasAt, e.pointerId, !!wasAt.free);
-          sw = swipeRef.current;
-        }
+      /* A mouse released outside the window can return without a pointerup. */
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        if (pending?.pointerId === e.pointerId) pending = null;
+        if (swipeRef.current?.pointerId === e.pointerId) releaseGesture();
+        return;
       }
-      if (!sw) return;
-      /* v2.3.2514: one gesture, one finger.  A second pointer wandering over
-         the button must not feed the stroke the first one is making. */
-      if (sw.pointerId != null && e.pointerId !== sw.pointerId) return;
+      const x = e.clientX, y = e.clientY;
       const ex = readyExtraction();
-      if (!ex || !ex._gesture) return;
+      if (swipeRef.current && swipeRef.current.ex !== ex) releaseGesture();
+      if (pending && pending.pointerId === e.pointerId) {
+        const press = pending;
+        const current = stateRef.current && stateRef.current._extraction;
+        if (press.ex && current !== press.ex) { pending = null; return; }
+        if (!ex) {
+          /* A world press can precede the harvest it started. Bind it when
+             that record first appears, and consume only motion after ready. */
+          press.ex = current;
+          press.x = x; press.y = y;
+          return;
+        }
+        pending = null;
+        const cue = press.free || press.cue.on === 'button' ? press.cue : buttonCueScreenPos();
+        if (!cue) return;
+        if (press.mouse) gestured.add(e.pointerId);
+        beginGesture(ex, press.x, press.y, cue, e.pointerId, press.free);
+      }
+      const sw = swipeRef.current;
+      if (!sw || sw.pointerId !== e.pointerId || !ex || !ex._gesture) return;
       sw.samples.push({ x, y, t: performance.now() });
       if (e.cancelable) e.preventDefault();
 
@@ -610,7 +480,7 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
 
     const onPointerUp = (e) => {
       const id = e && e.pointerId;
-      downPointers.delete(id);
+      if (pending && pending.pointerId === id) pending = null;
       /* v2.3.3407: a mouse that made a gesture lets go with a CLICK, and on a
          computer the world takes a click as a tap -- a monster's lock, a
          character's quest, the next resource.  It was a drag, so the canvas
@@ -621,29 +491,14 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
         const S0 = stateRef.current;
         if (S0) S0._touchHandledAt = Date.now();
       }
-      /* ═══ v2.3.2514: ONLY THE FINGER THAT IS MAKING THE GESTURE ENDS IT ═══
-         This handler took no argument and cleared the press for ANY pointer.
-         Both thumbs are on the glass during a harvest -- the left one steers,
-         and on a phone it lifts and lands constantly -- so every one of those
-         lifts dropped swipeRef and cleared `_gestureDown` while the right
-         thumb was still chopping.  From there the right thumb's moves fell out
-         at `if (!sw) return`, the reps stopped counting and the demo came back
-         600ms later, which is the "animation stops following me" report.
-         Matching the id also means pointercancel for an unrelated touch (iOS
-         cancels liberally) no longer ends a stroke. */
-      const sw = swipeRef.current;
-      if (sw && sw.pointerId != null && id != null && id !== sw.pointerId) return;
-      /* Pause: drop the active press but keep ex._gesture so a re-press resumes
-         and the cue meter holds its progress. */
-      swipeRef.current = null;
-      /* v2.3.2384: the finger is off the glass, so the demo may come back --
-         but not instantly.  Stamping the movement clock HERE starts the same
-         HOLD_MS the demo already waits after the last move, so a player who
-         lifts between strokes gets their own pose held for a beat rather than
-         the demo cutting in on the pause.
-         v2.3.3407: ...unless E is working it (keyStep owns the flag then). */
-      const ex = readyExtraction();
-      if (ex && !keyWorking()) { ex._gestureDown = false; ex._gestureMovedAt = performance.now(); }
+      if (swipeRef.current && swipeRef.current.pointerId === id) releaseGesture();
+    };
+
+    const resetInput = () => {
+      pending = null;
+      gestured.clear();
+      keyStop();
+      releaseGesture();
     };
 
     /* ═══ v2.3.3407: HOLD E -- THE GESTURE FROM A KEYBOARD ═══
@@ -665,10 +520,14 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
        A fresh press works at least KEY_WORK.tapMs, so tapping in a rhythm
        works too.  Graded with no path (never 'perfect'), and no fingerprint
        is sent: a key draws nothing to read. */
-    let kb = null;   /* { down, until, lastT, raf } while E is held or its tap's work runs */
+    let kb = null;   /* { ex, down, until, lastT, raf } while E is held or its tap's work runs */
     const keyWorking = () => !!kb && (kb.down || performance.now() < kb.until);
     function keyStop() {
       if (kb && kb.raf) { try { cancelAnimationFrame(kb.raf); } catch (e2) { /* gone */ } }
+      if (kb && kb.ex._gestureDown && swipeRef.current?.ex !== kb.ex) {
+        kb.ex._gestureDown = false;
+        kb.ex._gestureMovedAt = performance.now();
+      }
       kb = null;
     }
     const keyStep = () => {
@@ -680,21 +539,17 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
       const dt = Math.max(0, Math.min(KEY_WORK.dtMax, tNow - kb.lastT));
       kb.lastT = tNow;
       const held = kb.down || tNow < kb.until;
-      if (!ex) { keyStop(); return; }
+      if (!ex || ex !== kb.ex) { keyStop(); return; }
       if (ex.status !== 'ready') {
         /* the wind-up: a held E waits for the window; a let-go one is done */
         if (!held) { keyStop(); return; }
         kb.raf = requestAnimationFrame(keyStep);
         return;
       }
-      if (!held) {
-        if (!swipeRef.current) { ex._gestureDown = false; ex._gestureMovedAt = tNow; }
-        keyStop();
-        return;
-      }
+      if (!held) { keyStop(); return; }
       let g = ex._gesture;
       if (!g) {
-        const c = cueScreenPos() || { x: 0, y: 0 };
+        const c = buttonCueScreenPos() || { x: 0, y: 0 };
         g = newGesture(ex, c.x, c.y, c);
       }
       g.kb = true;
@@ -717,7 +572,8 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
         const S = stateRef.current;
         if (!(S && S._extraction)) return false;
         const tNow = performance.now();
-        if (!kb) kb = { down: false, until: 0, lastT: tNow, raf: 0 };
+        if (kb && kb.ex !== S._extraction) keyStop();
+        if (!kb) kb = { ex: S._extraction, down: false, until: 0, lastT: tNow, raf: 0 };
         if (!kb.down) { kb.down = true; kb.until = tNow + KEY_WORK.tapMs; }
         if (!kb.raf) kb.raf = requestAnimationFrame(keyStep);
         return true;
@@ -728,8 +584,7 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
     };
     if (stateRef && stateRef.current) stateRef.current._harvestKeys = harvestKeys;
 
-    /* v2.3.2245 QA probe (house style): is a gesture live, and where does the
-       layer think the button is -- neither is visible from a screenshot. */
+    /* QA sees the same anchor and ownership as the live recognizer. */
     try {
       window.__btHarvest = () => {
         const S = stateRef && stateRef.current;
@@ -739,13 +594,13 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
           pressed: !!swipeRef.current, reps: ex ? +(ex.reps || 0).toFixed(2) : null,
           /* v2.3.2514: the two facts the pointer fixes are about, neither of
              which a screenshot can see -- whether the layer believes a finger
-             is on the button (the demo stands down on this) and WHICH finger
+             is on the tool (the demo stands down on this) and WHICH finger
              owns the stroke (so a second one lifting cannot end it). */
           gestureDown: !!(ex && ex._gestureDown),
           pointerId: swipeRef.current ? (swipeRef.current.pointerId ?? null) : null,
           progress: ex ? +(ex.progress || 0).toFixed(2) : null,
           frame01: ex ? +(ex.cueFrame01 || 0).toFixed(3) : null,
-          cue: buttonCueScreenPos(S),
+          cue: buttonCueScreenPos(),
           /* v2.3.2760: the three-second meter's parts -- cycles of motion
              against the target, and the active clock the floor reads. */
           cycles: ex && ex._gesture ? +(ex._gesture.cycles || 0).toFixed(2) : null,
@@ -760,22 +615,18 @@ export const ExtractionSwipeLayer = ({ stateRef, onSuccess }) => {
       };
     } catch (e) { /* non-browser */ }
 
+    target.addEventListener('blur', resetInput);
     target.addEventListener('pointerdown', onPointerDown, { passive: false });
     target.addEventListener('pointermove', onPointerMove, { passive: false });
     target.addEventListener('pointerup', onPointerUp, { passive: false });
     target.addEventListener('pointercancel', onPointerUp, { passive: false });
     return () => {
+      target.removeEventListener('blur', resetInput);
       target.removeEventListener('pointerdown', onPointerDown);
       target.removeEventListener('pointermove', onPointerMove);
       target.removeEventListener('pointerup', onPointerUp);
       target.removeEventListener('pointercancel', onPointerUp);
-      /* v2.3.2384: with the listeners gone nothing can ever clear the flag,
-         so a record that outlived this layer with a thumb "down" would sit
-         with its demo suppressed forever.  Clear it on the way out. */
-      const ex = readyExtraction();
-      if (ex) ex._gestureDown = false;
-      /* v2.3.3407: and E's work stops with the layer that does it */
-      keyStop();
+      resetInput();
       const S1 = stateRef && stateRef.current;
       if (S1 && S1._harvestKeys === harvestKeys) S1._harvestKeys = null;
     };
