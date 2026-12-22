@@ -580,7 +580,7 @@ export function frameBounds(spr) {
   return { x, y, width: w, height: h, minX: x, minY: y, maxX: x + w, maxY: y + h };
 }
 
-export function sliceCropped(cv, fw, fh, n) {
+export function sliceCropped(cv, fw, fh, n, opts) {
   /* QA only (mp-geartrim sets __btTrimVerify before load): keep the whole
      sheet so the scenario can prove the crops byte-identical */
   let verify = null;
@@ -591,7 +591,14 @@ export function sliceCropped(cv, fw, fh, n) {
       verify.getContext('2d').drawImage(cv, 0, 0);
     }
   } catch (e) { verify = null; }
-  const packed = packTrimmed(cv, fw, fh, n);
+  const packed = opts?.untrimmed ? null : packTrimmed(cv, fw, fh, n);
+  // v2.3.7090: painted bodies have ink in every pose. A lost canvas
+  // readback or an empty cell would cache an invisible figure. Let the
+  // caller fall back before creating any textures. Gear can be empty.
+  if (opts?.requireInk && (!packed || packed.cells.some(c => c.blank))) {
+    if (packed) packed.canvas.width = packed.canvas.height = 0;
+    throw new Error('Unreadable painted body strip');
+  }
   const src = Texture.from(packed ? packed.canvas : cv).source;
   const out = [], orig = packed ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {

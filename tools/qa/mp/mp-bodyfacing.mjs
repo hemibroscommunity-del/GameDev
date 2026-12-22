@@ -7,8 +7,8 @@
  * in the world.  For each of the eight facings, standing and jogging (the
  * stick held that way), bare and in the kit's iron: the walking body is
  * asked whether it is drawn -- visible, with a picture, its alpha above
- * nought -- AND the screen is asked: the figure's box photographed with the
- * body sprite drawn and with it held back for one frame must differ by a
+ * nought -- AND the screen is asked: the same scene drawn with and
+ * without the body, before the game advances, must differ by a
  * body's worth of pixels (a sprite that says it is drawn and paints nothing
  * is the bug a phone shows).
  *
@@ -61,28 +61,55 @@ try {
   }
 } catch (e) {}`;
 
-/* the page's tools: a render hook that can hold the body sprite back for
-   the next frames, and the body's own state */
+/* Count screen frames and read the local sprite's actual draw. */
 const TOOLS = () => {
   if (window.__qaBF) return true;
   const R = window._pixiRenderer;
   const app = R && R.app;
   if (!app) return false;
-  const T = window.__qaBF = { renders: 0, hideBody: false };
+  const T = window.__qaBF = { renders: 0 };
   const rend = app.renderer;
   const orig = rend.render.bind(rend);
   rend.render = function (...a) {
-    const me = R.playerDisplayRaw();
-    const sb = me && me._spriteBody;
-    let was = null;
-    if (T.hideBody && sb) { was = sb.renderable; sb.renderable = false; }
     /* v2.3.3882: only the screen's own frames count (the stage): other
        renders run inside one frame (off-screen bakes: fillBatch, the palette's
        warm-ups, the water, render textures), and two of those can pass before
        the held-back state is ever shown -- M4's finding, the "first-frame miss"
        that was never one */
     if (a[0] === app.stage || (a[0] && a[0].container === app.stage)) T.renders++;
-    try { return orig(...a); } finally { if (was != null) sb.renderable = was; }
+    return orig(...a);
+  };
+  // v2.3.7090: two screenshots of a moving character also count the
+  // moving ground. Compare the exact same frame, with only the body hidden.
+  T.bodyPixels = () => {
+    const sb = R.playerDisplayRaw()?._spriteBody;
+    if (!sb?.renderable || !sb.visible) return 0;
+    const gl = rend.gl;
+    rend.render(app.stage);
+    const rect = sb.getBounds();
+    const scale = rend.resolution;
+    const w = Math.ceil(rect.width * scale), h = Math.ceil(rect.height * scale);
+    if (!(w > 0 && h > 0 && w <= gl.drawingBufferWidth && h <= gl.drawingBufferHeight)) return 0;
+    const x = Math.floor(rect.x * scale), y = gl.drawingBufferHeight - Math.ceil(rect.y * scale) - h;
+    const read = () => {
+      const px = new Uint8Array(w*h*4);
+      gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    const a = read();
+    try {
+      sb.renderable = false;
+      rend.render(app.stage);
+      const b = read();
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (Math.abs(a[i]-b[i]) + Math.abs(a[i+1]-b[i+1]) + Math.abs(a[i+2]-b[i+2]) > 24) n++;
+      }
+      return n;
+    } finally {
+      sb.renderable = true;
+      rend.render(app.stage);
+    }
   };
   T.body = () => {
     const S = window._gameState.current;
@@ -90,6 +117,8 @@ const TOOLS = () => {
     const sb = me && me._spriteBody;
     if (!sb) return { none: true };
     const t = sb.texture, src = t && t.source;
+    const gpu = rend.renderPipes.sprite._getGpuSprite(sb);
+    const batch = gpu._batch;
     let wa = sb.alpha, n = sb.parent;
     while (n) { wa *= n.alpha; if (!n.visible) wa = 0; n = n.parent; }
     return {
@@ -101,13 +130,16 @@ const TOOLS = () => {
       frame: t && t.frame ? [Math.round(t.frame.width), Math.round(t.frame.height)] : null,
       scale: [+sb.scale.x.toFixed(3), +sb.scale.y.toFixed(3)],
       shader: !!sb._lookRow || sb._lookRow === 0 ? sb._lookRow : null,
-      batcher: sb.batcherName || (sb.groupBatcher) || null,
+      batcher: gpu.batcherName, slot: gpu._textureId, batchSize: batch?.size,
+      one: !!window.__btOneBatch?.().on, painted: t?._btNewBro || null,
       look: !!(window.__btLookPalette && window.__btLookPalette().on),
       /* the carried weapon: shown, and above (true) or below the body */
       weapon: (() => {
         const wc = me._weaponContainer;
         if (!wc || !wc.visible) return null;
-        return { above: me.getChildIndex(wc) > me.getChildIndex(sb), held: S.rpg && S.rpg.weapon ? S.rpg.weapon.type : null, slot: S.rpg ? S.rpg.activeSlot : null };
+        const r = S.rpg || {}, slot = r.activeSlot || 'melee';
+        const held = slot === 'melee' ? r.weapon : slot === 'staff' ? r.staffWeapon || r.rangedWeapon : r.rangedWeapon;
+        return { above: me.getChildIndex(wc) > me.getChildIndex(sb), held: held?.type, slot };
       })(),
     };
   };
@@ -115,7 +147,7 @@ const TOOLS = () => {
 };
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  const P = await H.newPlayer(browser, { name: 'Facebro', wsPort, webPort, viewport: VIEW, touch: true, dpr: 3, world: 'wheel', init: INIT, ...(process.env.BT_BF_QUERY ? { query: process.env.BT_BF_QUERY } : {}) });
+  const P = await H.newPlayer(browser, { name: 'Facebro', wsPort, webPort, viewport: VIEW, touch: true, dpr: 3, world: 'wheel', init: INIT, query: process.env.BT_BF_QUERY || 'onebatch=1' });
   const page = P.page;
   const errors = [];
   page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
@@ -166,23 +198,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
     console.log('    look palette:', JSON.stringify(look).slice(0, 300));
     const renders = () => page.evaluate(() => window.__qaBF.renders);
     const drawn = async (n = 2) => { const r0 = await renders(); for (let i = 0; i < 200; i++) { await page.waitForTimeout(40); if (await renders() >= r0 + n) return; } };
-    const bodyPx = async () => {
-      const box = await H.figureBox(P, { pad: 6 });
-      if (!box) return null;
-      await page.evaluate(() => { window.__qaBF.hideBody = false; });
-      await drawn(2);
-      const a = await H.screenshotPixels(P, box);
-      await page.evaluate(() => { window.__qaBF.hideBody = true; });
-      await drawn(2);
-      const b = await H.screenshotPixels(P, box);
-      await page.evaluate(() => { window.__qaBF.hideBody = false; });
-      let n = 0;
-      for (let i = 0; i < a.data.length && i < b.data.length; i += 4) {
-        if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 24) n++;
-      }
-      return n;
-    };
-
     const outfits = (process.env.BT_BF_OUTFITS || 'bare,iron').split(',');
     for (const outfit of outfits) {
       if (outfit === 'iron') {
@@ -234,7 +249,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
             if (pose !== 'jog') { await stick(0, 0); await page.waitForTimeout(900); }
             b = await page.evaluate(() => window.__qaBF.body());
           }
-          const px = await bodyPx();
+          const px = await page.evaluate(() => window.__qaBF.bodyPixels());
+          // Mobile uses one program by default. A weapon behind the
+          // character must never share the local body's six indices.
+          const separate = !b.one || b.batcher !== 'bt-one' || (b.slot === 0 && b.batchSize === 6);
           /* two frames' draws: which programs drew, and any GL error */
           await page.evaluate(() => { const A = window.__glAudit; if (A) { A.draws = []; A.errors = []; A.on = true; } });
           await drawn(2);
@@ -248,7 +266,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
           });
           if (gl && gl.errors.length) console.log(`    GL errors at ${pose} ${dir}:`, JSON.stringify(gl.errors));
           b.gl = gl;
-          const ok = (!gl || !gl.errors.length) && b.facing === dir && b.displayVisible && b.visible && b.renderable && b.worldAlpha > 0.05 && !b.empty && !b.destroyed && px != null && px >= MIN_BODY_PX;
+          const ok = separate && (wantW === 'none' || b.weapon?.held === wantW)
+            && (!gl || !gl.errors.length) && b.facing === dir && b.pose === pose && b.displayVisible && b.visible
+            && b.renderable && b.worldAlpha > 0.05 && !b.empty && !b.destroyed && px >= MIN_BODY_PX;
           rec.ok(`${outfit} ${pose} ${dir}: the body is drawn (${px} px)`, ok, b);
           if (pose === 'jog') { await stick(0, 0); await page.waitForTimeout(400); }
         }

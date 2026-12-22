@@ -8,10 +8,14 @@ const b = await build({ stdin:{contents:`
 import { drawCharacterPortrait as portrait } from './src/rendering/characterPortrait.js';
 import { newBroLookImage } from './src/rendering/newBroLook.js';
 import { detailBody } from './src/rendering/newBroDetails.js';
-import { paintedLook } from './src/rendering/playerSkins.js';
+import { getBodyFrame, paintedLook, skinTarget } from './src/rendering/playerSkins.js';
+import { loadNewBroLook } from './src/rendering/newBroLookSheets.js';
+import { resolveDirection, framesOf } from './src/rendering/playerSprites.js';
+import { releaseFrames } from './src/rendering/releaseCanvasTexture.js';
 import { SHEET } from './src/rendering/newBroSwing.js';
 import { newBroShirtFrame } from './src/rendering/newBroGearSheets.js';
-Object.assign(window,{newBroShirtFrame,portrait, newBroLookImage,detailBody, paintedLook, SHEET});
+Object.assign(window,{newBroShirtFrame,portrait, newBroLookImage,detailBody, paintedLook, SHEET,
+ getBodyFrame, skinTarget, loadNewBroLook, resolveDirection, framesOf, releaseFrames});
 `,resolveDir:process.cwd()},alias:{'@':resolve('src')}, bundle:true,format:'iife',write:false,define:{'import.meta.env.DEV':'false','import.meta.env.PROD':'true','import.meta.env.BASE_URL':'"/"'}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true});
 try {
@@ -27,6 +31,41 @@ await page.route('http://local.test/**', async r=>{
 });
 await page.goto('http://local.test/?paintedworld');
 await page.addScriptTag({content:b.outputFiles[0].text});
+// A phone can return transparent pixels for part of a canvas. A lost
+// body frame must fail before caching, while a hidden sleeve is valid.
+await page.evaluate(() => {
+ const strip = document.createElement('canvas');
+ strip.width = 256;
+ strip.height = 128;
+ strip.getContext('2d').fillRect(33,14,42,90);
+ let refused = false;
+ try {
+   window.releaseFrames(window.framesOf(strip,'jog','east',{requireInk:true}));
+ } catch (error) {
+   refused = error.message === 'Unreadable painted body strip';
+ }
+ if(!refused) throw Error('Cached a transparent body frame');
+ const gear = window.framesOf(strip,'jog','east');
+ if(gear.length!==2) throw Error('Dropped a transparent equipment frame');
+ window.releaseFrames(gear);
+});
+// v2.3.7090: read synchronously on first turn, before another bake could finish.
+await page.evaluate(async () => {
+ const ink = {tattooArm:'3'.repeat(128)+'0'.repeat(128), shoesPattern:'check:3'};
+ const skin = window.skinTarget('ebony');
+ const look = window.paintedLook(skin,null,null,'ice','none',ink);
+ await window.loadNewBroLook(look.key,skin,null,null,look.detail);
+ for(const face of ['west','northwest','southwest','southeast','south','north','east','northeast']){
+   const {dir,mirror} = window.resolveDirection(face);
+   for(const pose of ['jog','stand','hit']){
+     const frame = flipped => window.getBodyFrame('ebony','default','default',pose,dir,0,null,'none','ice',{...ink,mirror:flipped},'none');
+     const t = frame(mirror);
+     if(t?._btNewBroLook!==look.key || t._btNewBro!==pose+'-'+dir) throw Error('Missing first frame of '+pose+' '+face);
+     if(mirror && t.source===frame(false).source) throw Error('Unflipped ink on '+pose+' '+face);
+   }
+ }
+ if(window.__btNewBroLooks().length!==1) throw Error('First turn loaded another body look');
+});
 const report=await page.evaluate(async()=>{
  const options = [
    {},{eyeColor:'ice'},{eyeStyle:'demon'},{eyeStyle:'sleepy'},{eyeStyle:'one-eye'},{eyeStyle:'wtf'},{eyeStyle:'alien'},
