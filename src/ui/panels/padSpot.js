@@ -94,7 +94,8 @@ export function padAnchor(name, isLandscape, today) {
   const L = padLive() && padFor(isLandscape, name);
   const s = L && padSpot(name, L, today && today.size);
   if (!s) return today;
-  return { size: s.size, right: s.edge, bottomPx: s.bottom, face: s.face, pad: true, well: s.well, dy: s.dy };
+  // v2.3.6654. The height extends both sides of the original aim centre.
+  return { size: s.size, height: L.wells[s.well].box.height, right: s.edge, bottomPx: s.bottom, face: s.face, pad: true, well: s.well, dy: s.dy };
 }
 
 /** v2.3.6642 (card PAD part 6): Whirlwind's or Shield Bash's place in the

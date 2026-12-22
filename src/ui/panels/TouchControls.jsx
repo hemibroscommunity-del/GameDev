@@ -399,6 +399,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
   /*#__PURE__*/React.createElement("div", {
     ref: rJoyRef,
     className: "bt-rjoy-base",
+    'data-column': arcA.pad && arcA.height ? 'attack' : undefined,   /* v2.3.6654: extend the touch surface around the aim centre */
     'data-rbutton': '1',
     'data-pad': arcA.pad ? '1' : undefined,   /* v2.3.6640: in the controller (game.css: the sword is the face's) */
     style: {
@@ -406,7 +407,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
          its container rather than sitting inside a slightly bigger zone
          box, because the zone box is no longer where touches land. */
       width: discW,
-      height: discW,
+      height: arcA.pad && arcA.height || discW,
       position: 'absolute',
       left: '50%',
       top: '50%',

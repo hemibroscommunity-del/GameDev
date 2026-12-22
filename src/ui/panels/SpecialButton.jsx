@@ -1,3 +1,5 @@
+import { besideMonster, TargetAction, SKILL_SIZE } from './TargetAction.jsx';   /* v2.3.6654 */
+import { specialPerimeter, skillTarget } from '@/game/targetSkill.js';
 import React from 'react';
 import { TARGET_PERIMETER_PX, getActiveWeapon, specialManaCost } from '@/data/index.js';
 import { specialAttack } from '@/game/playerActions.js';
@@ -204,11 +206,12 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       var s0 = stateRef && stateRef.current;
       var now = Date.now();
-      var live0 = !!(s0 && s0.rpg && specialButtonLive(s0, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)));
+      const byTarget = !!s0 && besideMonster(s0);
+      var live0 = !!(s0 && s0.rpg && specialButtonLive(s0, byTarget ? specialPerimeter(s0.rpg) : combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)));
       var cd0 = s0 ? Math.max(0, SPECIAL_CD_MS - (now - (s0._lastSwipe || 0))) : 0;
       var fl0 = readyFlash(flashRef.current, 'one', !!(s0 && cd0 > 0), now);   /* v2.3.7191 */
       var key = !live0 ? 'off' : ('on|' + (s0._sightPhase || '') + '|' + (s0._latchPhase || '') + '|' + (s0._thumbPhase || '') + '|' + (fightOn(s0) ? 1 : 0) + '|' + (cd0 > 0 ? 1 : 0) + '|' + (((s0.rpg.mana || 0) >= specialManaCost(s0.rpg)) ? 1 : 0) + '|' + (specialQueued(s0) ? 1 : 0) + '|' + (mcArmed(s0) ? 1 : 0) + '|' + (s0.rpg.activeSlot || '') + (fl0 ? '|flash' : ''));
-      if (drawNow(st, key, live0 && cd0 > 0)) {
+      if (drawNow(st, byTarget ? 'monster|' + key : key, live0 && cd0 > 0)) {
         React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
       }
     }, 200);
@@ -223,13 +226,14 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
       var s2 = stateRef && stateRef.current;
       if (!s2 || !s2.rpg) return { live: false };
       var cd2 = Math.max(0, SPECIAL_CD_MS - (Date.now() - (s2._lastSwipe || 0)));
-      return { live: specialButtonLive(s2, TARGET_PERIMETER_PX), cdLeft: cd2,
+      const byTarget = besideMonster(s2);
+      return { live: specialButtonLive(s2, byTarget ? specialPerimeter(s2.rpg) : TARGET_PERIMETER_PX), cdLeft: cd2,
         mana: s2.rpg.mana, cost: specialManaCost(s2.rpg),
         weapon: !!getActiveWeapon(s2.rpg), lock: !!(s2.lockedTarget && s2.lockedTarget.ref),
         /* v2.3.2543: the held-special state, which replaced a popup.  A
            scenario can read a flag; it cannot read a ring. */
         queued: specialQueued(s2),
-        shown: specialsShown(s2, twoButtonsLive(), fightOn), phase: s2._thumbPhase || 'calm' };   /* v2.3.6543; v2.3.6549: the specials' own moment, and the right side's phase (thumbSide.js) */
+        shown: byTarget ? !!skillTarget(s2, 'special') : specialsShown(s2, twoButtonsLive(), fightOn), phase: s2._thumbPhase || 'calm' };
     };
     window.__btSpecialBtn = fn;
     return function () { if (window.__btSpecialBtn === fn) window.__btSpecialBtn = null; };
@@ -241,7 +245,10 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && SPECIAL_CD_MS - (_flNow - (S._lastSwipe || 0)) > 0), _flNow);   /* v2.3.7191: the look's own store (above) */
   if (!S || !S.rpg) return null;
-  if (!specialButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) || !specialsShown(S, twoButtonsLive(), fightOn)) return null;   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js) */
+  const nearby = besideMonster(S);
+  if (nearby) {
+    if (!specialButtonLive(S, specialPerimeter(S.rpg))) return null;
+  } else if (!specialButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) || !specialsShown(S, twoButtonsLive(), fightOn)) return null;
 
   /* v2.3.2574: the shared RIGHT cluster decides the size, the right edge and
      the slot height -- one rule for this button and Whirlwind beside it. */
@@ -249,6 +256,7 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   var arc = thumbAnchor('special', isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons */
   /* v2.3.6640: in the controller, its socket (padSpot.js; today's box kept when bigger) */
   arc = padAnchor('special', isLandscape, arc || { size: col.size, right: col.rightPx(RCTL_SLOT.special), bottomPx: col.bottomPx(RCTL_SLOT.special) });
+  if (nearby) arc = { size: SKILL_SIZE, right: 0, bottomPx: 0 };
   var size = arc.size;
 
   var cdLeft = Math.max(0, SPECIAL_CD_MS - (Date.now() - (S._lastSwipe || 0)));
@@ -310,7 +318,8 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
      if a weapon somehow has none */
   var specKind = specialArtKind(getActiveWeapon(S.rpg));
 
-  return React.createElement('div', {
+  return React.createElement(nearby ? TargetAction : 'div', {
+    ...(nearby ? { stateRef, kind: 'special', 'aria-label': 'Special attack' } : {}),
     className: 'bt-desktop-hide',
     'data-special': armed ? 'armed' : queued ? 'queued' : (ready ? 'ready' : 'wait'),
     onTouchStart: press,

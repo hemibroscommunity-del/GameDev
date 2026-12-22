@@ -867,8 +867,16 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
         arrow.current.parentNode?.removeAttribute('data-pressed');
       }
     };
+    // v2.3.6654. Safari may suspend a drag without a final touch event.
     window.addEventListener('blur', cancel);
-    return () => { window.removeEventListener('blur', cancel); cancel(); };
+    window.addEventListener('pagehide', cancel);
+    document.addEventListener('visibilitychange', cancel);
+    return () => {
+      window.removeEventListener('blur', cancel);
+      window.removeEventListener('pagehide', cancel);
+      document.removeEventListener('visibilitychange', cancel);
+      cancel();
+    };
   }, [stateRef]);
   var isLandscape = props.isLandscape;
   var _tick = React.useState(0);
@@ -1005,6 +1013,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
        `bt-blockflash` on it on a change (blockFlash.js); React never writes
        this className again, so the class it adds stays until it is taken off */
     ref: blockFlashEl,
+    'data-column': anchor.pad && anchor.height ? 'block' : undefined,
     'data-shield': on ? 'up' : 'down',
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
@@ -1018,8 +1027,8 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     style: {
       position: 'fixed',
       right: right,
-      bottom: ctlBottom(anchor.bottomPx),
-      width: size, height: size, borderRadius: '50%',
+      bottom: ctlBottom(anchor.bottomPx - (anchor.pad && anchor.height ? (anchor.height - size) / 2 : 0)),
+      width: size, height: anchor.pad && anchor.height || size, borderRadius: '50%',
       zIndex: 31,
       touchAction: 'none',
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
@@ -1043,7 +1052,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     ref: arrow, 'aria-hidden': true, viewBox: '0 0 64 64',
     style: { position: 'absolute', pointerEvents: 'none', zIndex: 4,
       width: anchor.face || size, height: anchor.face || size,
-      left: (size - (anchor.face || size)) / 2, top: (size - (anchor.face || size)) / 2 + (anchor.dy || 0),
+      left: (size - (anchor.face || size)) / 2, top: ((anchor.height || size) - (anchor.face || size)) / 2 + (anchor.dy || 0),
       transform: aimTransform(S) },
   }, React.createElement('path', { d: 'M49 23 L63 32 L49 41 L52 32 Z',
     fill: '#fff3bd', stroke: '#182938', strokeWidth: 2, strokeLinejoin: 'round' })));

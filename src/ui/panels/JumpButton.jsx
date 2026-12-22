@@ -213,6 +213,7 @@ export function JumpButton(props) {
      the sheet's Ready / Charged on the warm face while you are in the air. */
   return React.createElement('div', {
     className: 'bt-desktop-hide bt-jump-btn',
+    'data-column': anchor.pad && anchor.height ? 'jump' : undefined,   /* v2.3.6654: the whole key is live */
     'data-jump': air ? 'air' : 'ground',
     'data-uisfx': 'off',   /* the menu click is not this control's sound */
     role: 'button',
@@ -228,8 +229,8 @@ export function JumpButton(props) {
     style: {
       position: 'fixed',
       right: anchor.right,
-      bottom: ctlBottom(anchor.bottomPx),
-      width: size, height: size,
+      bottom: ctlBottom(anchor.bottomPx - (anchor.pad && anchor.height ? (anchor.height - size) / 2 : 0)),
+      width: size, height: anchor.pad && anchor.height || size,
       /* v2.3.3799: touched by its circle, not its box: on the ring south-west
          of the disc, the box's corner reached into the disc's circle, and a
          touch there jumped (a browser takes a touch by the rounded shape) */

@@ -6141,7 +6141,7 @@ body.bt-intro-up .bt-zone-loading{visibility:hidden}
 }
 .bt-wpill-nope { animation: bt-wpill-nope 300ms ease; }
 .bt-wpill-well { transition: transform 90ms cubic-bezier(.2,.8,.2,1); }
-.bt-wpill-well[data-pressed="1"], .bt-wpill-well:active { transform: scale(.92); }
+.bt-wpill:not([data-pad]) .bt-wpill-well:is([data-pressed="1"],:active) { transform: scale(.92); }
 @media (prefers-reduced-motion: reduce) {
   .bt-wpill-nope { animation: none; }
   .bt-wpill-well { transition: none; }
@@ -7661,7 +7661,7 @@ html.bt-one-band:not(.bt-band-side) [data-band-box="page"]{width:100%}
 /* v2.3.6860 (card MN step 1): and upright under ?menus3 while a menu is open
    (menus3Wire.js `bt-menus3-hide-ctl`; the owner's decision 1) */
 :is(html.bt-band-side-open, html.bt-menus3-hide-ctl) :is([data-joyzone], .bt-joystick-zone, .bt-rjoy-zone, [data-sprint], [data-ride], [data-quickeat],
-  [data-jump], [data-shield], [data-special], [data-weapon-tri], [data-weapon-pill], [data-ability], .bt-burst-btn, .bt-charge-pie, [data-trap-round],
+  [data-jump], [data-shield], [data-special], [data-charge], [data-sprint-pool], [data-weapon-tri], [data-weapon-pill], [data-ability], .bt-burst-btn, .bt-charge-pie, [data-trap-round],
   [data-padhousing]){
   /* v2.3.6640: + the controller's housings (PadHousings.jsx); v2.3.6641: its one shell */
   /* v2.3.4152: + the weapon pill (v2.3.4130), the triangle's successor */
@@ -8431,8 +8431,8 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    Nor does the old disc's opacity ladder (BroTown's resolver stamps the disc 0.5 at rest, 0.92 under a thumb, and its
    face 0.45 while a monster is in play: v2.3.2251, v2.3.2263, for the see-through metal disc that sat on the world).
    In the controller the face sits on the plate, not on the world, and a press shows the PRESSED twin: so the disc and
-   its face are whole there, save the ghost (a monster's body under it, v2.3.2472), which still fades it */
-.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]),.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]) [data-rbody]{opacity:1!important}
+   its face stay solid even when an enemy passes behind the opaque plate (v2.3.6654). */
+.bt-rjoy-base[data-pad],.bt-rjoy-base[data-pad] [data-rbody]{opacity:1!important}
 .bt-rjoy-base[data-pad][data-rstate="hot"] .bt-pad-glow{opacity:.85}
 .bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
 .bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
@@ -8458,8 +8458,87 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    that"): in the controller the knob's groove has no warm edge (rgba(240,200,120,.28), the old gold disc's) but the
    steel's grey, and the turn ring wears no sprint orange (TouchControls: RimGlow not mounted with a stick) */
 .bt-joystick-base[data-pad]>[data-rod]{box-shadow:inset 0 0 0 1px rgba(214,224,229,.28)}
-/* a weapon well pressed (WeaponPill in the controller) */
-[data-pad-well][data-pressed="1"]>img{transform:scale(.96);transition:transform 100ms ease-out}
+/* v2.3.6654. The fixed pad uses the down picture and a rim visible
+   outside the thumb. Keep the hit area, the picture and its seat still. */
+html.bt-padskin :is(.bt-joystick-zone,.bt-rjoy-zone){transition-property:opacity!important}
+html.bt-padskin :is([data-jump],[data-shield],[data-special],[data-ride],[data-charge],[data-ability],[data-sprint],.bt-rjoy-base[data-pad]){
+  border-radius:20%!important;
+  touch-action:none!important;
+}
+html.bt-padskin [data-pressed="1"] :is(.bt-skin,.bt-pad-face),
+.bt-rjoy-base[data-pad][data-latch="auto"] .bt-skin{transform:none}
+[data-pressed="1"] .bt-pad .bt-pad-glow{opacity:.95;transition:none}
+[data-pad-well][data-pressed="1"] .bt-pad-wellpic{border-radius:50%;box-shadow:0 0 0 2px #ffdb81}
+.bt-pad-shell [data-pad-inactive]{pointer-events:auto;touch-action:none;opacity:.42}
+.bt-pad-shell [data-pad-inactive] .bt-pad{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.bt-pad-shell [data-pad-inactive] img{position:relative;pointer-events:none}
+/* v2.3.6654. Brushed separators run to the two inside edges of the plate.
+   The selector lives on the controller only, including the compact L. */
+.bt-pad-shell [data-weapon-tray]{
+  position:absolute;top:8px;bottom:8px;pointer-events:none;
+  background:linear-gradient(100deg,#182c3b42,transparent 32%,#111e2b40),
+    linear-gradient(#223344,#3e5668 47%,#263b4c 87%,#1c2d39);
+  box-shadow:inset 0 2px 4px #070c1690,inset 0 -1px 1px #bad4e21f,0 0 0 1px #070e17;
+}
+.bt-pad-shell [data-weapon-tray]::before,.bt-pad-shell [data-weapon-tray]::after{
+  content:"";position:absolute;top:0;bottom:0;width:1px;
+  background:linear-gradient(#15212b,#90a7b5 13%,#a9bac4 45%,#586472 91%,#15212b);
+  box-shadow:0 0 0 1px #0b142080;
+}
+.bt-pad-shell [data-weapon-tray]::after{right:0}
+.bt-pad-shell [data-weapon-tray] span{
+  position:absolute;left:50%;top:calc(75% + 12px);transform:translate(-50%,-50%);
+  color:#fff0bd;font:bold 12px/14px 'Source Sans 3',sans-serif;letter-spacing:.14em;
+  text-transform:uppercase;text-shadow:0 1px 2px #08121c;white-space:nowrap;
+}
+.bt-pad-shell [data-weapon-tray]:not(.bt-equip-compact) span::before,
+.bt-pad-shell [data-weapon-tray]:not(.bt-equip-compact) span::after{
+  content:"";display:inline-block;width:18px;height:1px;background:#bdad87;vertical-align:middle;margin:0 7px;
+}
+.bt-pad-shell [data-weapon-tray].bt-equip-compact span{font-size:11px;letter-spacing:.03em}
+.bt-pad-shell [data-weapon-tray].bt-equip-wide span{top:calc(100% - 8px);font-size:11px}
+/* The steel surrounds frame the whole touch surface. The centre is the
+   original unstretched weapon or Jump picture and its pressed twin. */
+.bt-rjoy-base[data-column="attack"],.bt-jump-btn[data-column="jump"]{
+  --key-hi:#ff8468;--key-mid:#cc291f;--key-low:#7d0c11;--key-edge:#460807;
+  --key-radius:30px;
+}
+.bt-jump-btn[data-column="jump"]{
+  --key-hi:#c9f558;--key-mid:#63950b;--key-low:#304e02;--key-edge:#152802;
+  --key-radius:24px;
+}
+[data-column="block"]{
+  --key-hi:#6fbeff;--key-mid:#1a57a5;--key-low:#0a2761;--key-edge:#0a1c44;
+  --key-radius:24px;
+}
+html.bt-padskin :is(.bt-rjoy-base,.bt-jump-btn,[data-shield],[data-pad-inactive])[data-column]{border-radius:var(--key-radius)!important}
+[data-column]>.bt-pad{
+  border-radius:var(--key-radius);
+  background:linear-gradient(125deg,#30353e 3%,#f1f5fa 14%,#858b92 31%,#4b515e 70%,#9ba0a3 87%,#31363b);
+  box-shadow:inset 0 0 0 1px #151921,inset 0 2px 0 #ffffffc9,inset 0 -3px 3px #080c15b3,0 1px 2px 1px #090c0f;
+}
+[data-column]>.bt-pad::before{
+  content:"";position:absolute;inset:4px;border-radius:calc(var(--key-radius) - 4px);
+  background:radial-gradient(ellipse 72% 25% at 40% 3%,#fff8,transparent 80%),
+    linear-gradient(160deg,var(--key-hi),var(--key-mid) 40%,var(--key-low) 85%);
+  box-shadow:inset 0 0 0 2px var(--key-edge),inset 0 4px 2px #ffffff94,
+    inset 0 -6px 2px #0a010458,inset 0 -7px 12px 2px #0004,0 1px 1px #fffe;
+}
+[data-column]>.bt-pad>[data-well-pic="attack"]{display:none}
+[data-column] .bt-pad-face>img,[data-pad-inactive] img{
+  -webkit-mask-image:radial-gradient(closest-side,#000 54%,#000b 65%,transparent 77%);
+  mask-image:radial-gradient(closest-side,#000 54%,#000b 65%,transparent 77%);
+}
+[data-column="attack"]:not([data-rtool]) .bt-pad-face>img:is([data-pic="on"],[data-pic="bow"],[data-pic="staff"]){
+  width:74%;height:74%;left:13%;top:13%;-webkit-mask-image:none;mask-image:none;
+}
+[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="on"]{content:url('/ui/padart/icon-sword.png')}
+[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="bow"]{content:url('/ui/padart/icon-bow.png')}
+[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="staff"]{content:url('/ui/padart/icon-staff.png')}
+[data-column][data-pressed="1"]>.bt-pad::before,[data-column]>.bt-pad[data-held="1"]::before{
+  box-shadow:inset 0 0 0 2px var(--key-edge),inset 0 7px 9px #28040899,0 0 0 2px #ffe598;
+}
+[data-column]>.bt-pad>.bt-pad-glow{inset:3px;width:auto;height:auto;margin:0;border-radius:calc(var(--key-radius) - 3px)}
 /* the sideways band's nudges were for the old places (bandSideways.js): in the
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}

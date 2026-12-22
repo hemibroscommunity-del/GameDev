@@ -1,3 +1,4 @@
+import { besideMonster, TargetAction, SKILL_SIZE } from './TargetAction.jsx';   /* v2.3.6654 */
 import React from 'react';
 import { ABILITY_META } from '@/data/index.js';
 import { abilityStatus, castAbility } from '@/game/abilities.js';
@@ -105,7 +106,8 @@ import { abilityLook } from '@/game/abilityLook.js';   /* v2.3.7191: that gate's
    before the early return; the comments below are its history) */
 function liveSpecials(S) {
   if (!S || !S.rpg) return null;
-  if (!specialsShown(S, twoButtonsLive(), fightOn)) return null;   /* v2.3.6543: in the two buttons Whirlwind and Shield Bash come with the sight (controlVisibility.js; card CT PR 4) */
+  // v2.3.6654. The locked dash and Whirlwind reach beyond a normal swing.
+  if (!besideMonster(S) && !specialsShown(S, twoButtonsLive(), fightOn)) return null;
   var kinds = ['bash', 'whirl'];
   var live = [];
   for (var i = 0; i < kinds.length; i++) {
@@ -185,7 +187,7 @@ function AbilityButtons(props) {
          (padHeld.js's rule). */
       var now0 = Date.now();
       var look = abilityLook(list, {
-        phase: s0 && s0._thumbPhase,
+        phase: s0 && (besideMonster(s0) ? 'monster' : s0._thumbPhase),
         flash: function (kind, cooling) { return readyFlash(flashRef.current, kind, cooling, now0); },
         held: function (kind) { return padHeld(kind, kind === 'whirl' ? { windup: !!(s0 && s0._whirlWindup) } : dashFacts(s0, 'bash', now0)); },
       });
@@ -211,7 +213,9 @@ function AbilityButtons(props) {
      so the hook below tells the controller's shell every render (the tier
      over its right lobe while either shows; padTier.js) */
   var live = liveSpecials(S) || [];   /* null: none (the render's gate, sight.test 10) */
+  const nearby = !!S && besideMonster(S);
   var tierKey = live.map(function (e) { return e.kind; }).join(',');
+  if (nearby) tierKey = ''; // the target owns the buttons, so leave the tray flat
   React.useLayoutEffect(function () {
     padTierBus.set(tierKey ? { bash: tierKey.indexOf('bash') >= 0, whirl: tierKey.indexOf('whirl') >= 0 } : null);
   }, [tierKey]);
@@ -272,7 +276,7 @@ function AbilityButtons(props) {
        ~200ms window between the lock dropping and the next tick re-rendering,
        if a future change ever renders an unengaged ability for its own reason. */
     var ready = st.cdLeft <= 0 && st.afford && st.equipped && st.engaged !== false;
-    var anchor = anchorOf(kind);
+    var anchor = nearby ? { size: SKILL_SIZE, face: SKILL_SIZE } : anchorOf(kind);
     var size = anchor.size;
     /* v2.3.3018: the skin's state -- see the header.  A cooldown wins over
        "cannot cast": it is the one with a clock to watch. */
@@ -283,7 +287,8 @@ function AbilityButtons(props) {
        `dy` lower in the 44 px box (padSkin.js specialLayout) */
     var faceSize = anchor.face > 0 ? anchor.face : size;
     var iconSize = Math.round(faceSize * 0.7);
-    return React.createElement('div', {
+    return React.createElement(nearby ? TargetAction : 'div', {
+      ...(nearby ? { stateRef, kind } : {}),
       key: kind,
       className: 'bt-desktop-hide',
       'data-ability': kind,

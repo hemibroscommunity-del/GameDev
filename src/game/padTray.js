@@ -1,67 +1,99 @@
-/* v2.3.6226. Every action owns a fixed place. A newly equipped weapon,
-   a guard, or two abilities mounted for one paint never repack a row. */
+/* v2.3.6654. Centre the weapons between the stick and three tall action keys. Determine
+   every centre from the width alone, before checking which actions are
+   mounted. Distance from the dashboard is measured upwards in CSS px. */
 import { PAD } from './padSkin.js';
 
 export function padTray(base, visible, shown) {
   const width = Math.floor(base.shell.w);
-  const compact = width < 360;
-  const wide = width >= 710;
   const wells = Object.create(null);
   const abilities = Object.create(null);
-  const stick = Math.round(base.wells.stick.d);
-  const gap = wide ? 6 : compact ? 3 : width < 384 ? 2 : 4;
-  const edge = wide ? 12 : 6;
-  const cols = wide ? 12 : compact ? 5 : 6;
-  const pitch = Math.min(wide ? 60 : 62, Math.floor((width - stick - edge * 2) / cols));
-  const small = Math.max(PAD.BOX, Math.min(48, pitch - gap));
-  const main = Math.max(PAD.BOX, Math.min(52, pitch - gap));
-  const step = wide ? 0 : Math.ceil((small + main) / 2) + 2;
-  const h = wide ? 96 : step + Math.ceil((small + main) / 2) + 14;
-  const bottom = wide ? h / 2 : 7 + Math.ceil(main / 2);
-  const top = bottom + step;
-  const start = Math.floor((width - stick - pitch * cols) / 2);
-  // Keep the stick and combat cluster at their own edge on tablets.
-  const left = Math.min(14, start);
-  const mid = width - 2 * left - stick - pitch * cols;
-  const rightStart = cols - (wide ? 5 : 3);
-  const centre = i => left + stick + pitch * (i + .5) + (i >= rightStart ? mid : 0);
-  const put = (k, x, y, size, face) => {
+  const inactive = Object.create(null);
+  let ledge = null;
+  const put = (key, x, y, size, d = size - 2) => {
+    const ability = key === 'bash' || key === 'whirl';
+    const live = key === 'stick' || key === 'attack' || (ability ? shown?.[key] : visible[key]);
+    if (!live && key !== 'block') return;
+    // Snap the edges, including the half-pixel centres of odd diameters.
     x = Math.round(x - size / 2) + size / 2;
     y = Math.round(y - size / 2) + size / 2;
-    wells[k] = { x, y, d: face, box: { x, y, size } };
-    if (k === 'bash' || k === 'whirl') abilities[k] = wells[k];
+    const box = { x, y, size };
+    // The original square remains the centre for aiming and cooldowns.
+    if (key === 'attack' || key === 'jump' || key === 'block') box.height = h - (key === 'attack' ? 16 : wide ? 20 : 28);
+    const well = { x, y, d, box };
+    if (!live) { inactive[key] = well; return; }
+    wells[key === 'jump' ? 'big' : key] = well;
+    if (ability) abilities[key] = well;
   };
-  put('stick', left - 1 + stick / 2, h / 2, stick, stick);
 
-  let ledge = null;
-  const row = (keys, y, first = 0) => {
-    keys.forEach((key, i) => {
-      if (key !== 'attack' && !(key === 'bash' || key === 'whirl' ? shown?.[key] : visible[key])) return;
-      const large = key === 'attack' || key === 'jump' || key === 'block';
-      const size = large ? main : small;
-      const x = centre(first + i);
-      const face = size - (key === 'attack' ? 2 : large || key === 'special' ? 4 : 5);
-      // v2.3.6652. Leave room for Equip even with a charge above the
-      // bow or the staff folded up. Preserve every target's full size.
-      const weapon = key === 'w1' || key === 'w2' || key === 'w3';
-      const inset = !wide && (weapon || key === 'charge');
-      const dy = inset ? (y === bottom ? -2 : 2) : 0;
-      put(key === 'jump' ? 'big' : key, x, y + dy, size, inset ? face - 3 : face);
-      if (y > h && !ledge) ledge = { left: Math.floor(x - size / 2 - 9), rise: size + 2 };
-    });
-  };
-  // v2.3.6653. Skate belongs immediately left of Jump. Reserve a separate
-  // Shield spot even in town so neither control moves at the safe boundary.
+  const wide = width >= 710;
+  const stick = Math.round(base.wells.stick.d);
+  const compact = width < 375;
+  const columns = compact ? 2 : 3;
+  // Budget a real gap between adjacent touch boxes, even on a 320 px phone.
+  // The narrow layout puts the staff above the two other weapons.
+  const room = width - stick - 12 - 2 * (columns + 3) - (columns + 2) * PAD.BOX;
+  const bonus = Math.max(0, room - 54);
+  const attack = Math.min(compact ? 64 : 72, 54 + Math.ceil(bonus * .47));
+  const action = Math.min(compact ? 50 : 54, PAD.BOX + Math.floor((room - attack) / 2));
+  const slot = Math.min(48, PAD.BOX + Math.floor((room - attack - 2 * (action - PAD.BOX)) / columns));
+  const h = wide ? 96 : Math.max(120, 2 * action + 16);
+  const free = width - stick - columns * slot - 2 * action - attack;
+  const gap = Math.min(8, Math.floor((free - 12) / (columns + 3)));
+  const edge = Math.min(16, Math.floor((free - (columns + 3) * gap) / 2));
+  const ax = width - edge - attack / 2;
+  const jump = ax - (attack + action) / 2 - gap;
+  const block = jump - action - gap;
+  const left = edge + stick;
+  const right = block - action / 2;
+  const rail = (left + right) / 2;
+  const pitch = slot + gap;
+  const weapon = i => rail + (i - (columns - 1) / 2) * pitch;
+
+  put('stick', edge + stick / 2, h / 2, stick, stick);
+  put('attack', ax, h / 2, attack, attack - 4);
+
   if (wide) {
-    row(['w1', 'w2', 'w3', 'charge', 'sprint', 'whirl', 'bash', 'special', 'block', 'skate', 'jump', 'attack'], bottom);
-  } else if (compact) {
-    row(['w1', 'w2', 'skate', 'jump', 'attack'], bottom);
-    row(['w3', 'charge', 'block', 'whirl', 'special'], top);
-    row(['sprint', 'bash'], top + small + 2, cols - 2);
+    // Sideways there is room for a single low row. Keep the thumb
+    // groups at their edges instead of spreading them down the strip.
+    const order = ['w1', 'w2', 'w3', 'sprint', 'charge', 'bash', 'whirl', 'skate', 'special', 'block', 'jump'];
+    const step = Math.min(62, (width - edge - attack - left - 8) / order.length);
+    order.forEach((k, i) => {
+      const big = k === 'block' || k === 'jump' || k === 'special';
+      const x = i < 4 ? left + 4 + step * (i + .5) : width - edge - attack - 4 - step * (order.length - i - .5);
+      put(k, x, h / 2, big ? Math.min(56, Math.floor(step) - 2) : Math.min(48, Math.floor(step) - 2));
+    });
   } else {
-    row(['w1', 'w2', 'w3', 'skate', 'jump', 'attack'], bottom);
-    row(['sprint', 'charge', 'bash', 'block', 'whirl', 'special'], top);
+    put('block', block, h / 2, action);
+    put('jump', jump, h / 2, action);
+    const belt = compact ? (h - pitch) / 2 : h / 2;
+    put('w1', weapon(0), belt, slot);
+    put('w2', weapon(1), belt, slot);
+    put('w3', compact ? weapon(0) : weapon(2), compact ? h - belt : belt, slot);
+    // Situational actions rise only as far as needed to clear the row
+    // below. The three short positions sit above the centred equipment.
+    const extra = (k, x, short = false) => {
+      const y = short ? h / 2 + Math.ceil(slot / 2) + 25 : h + 20;
+      put(k, x, y, PAD.BOX);
+      if (!wells[k]) return;
+      const lo = Math.floor(x - 31), hi = Math.ceil(x + 31);
+      ledge = { left: Math.min(lo, ledge?.left ?? width), right: Math.max(hi, ledge?.right ?? 0),
+        rise: Math.max(ledge?.rise || 24, Math.ceil(y + 30 - h)) };
+    };
+    if (compact) {
+      put('charge', weapon(1), h - belt, slot);
+      extra('whirl', weapon(0));
+      extra('special', weapon(1));
+      extra('skate', block);
+      extra('bash', jump);
+    } else {
+      extra('whirl', weapon(0), true);
+      extra('charge', weapon(1), true);
+      extra('skate', weapon(2), true);
+      extra('special', block);
+      extra('bash', jump);
+    }
+    extra('sprint', ax);
   }
-  const shell = { ...base.shell, w: width, h, cutL: left + stick, cutR: width - (ledge?.left ?? centre(rightStart) - pitch / 2) };
-  return { ...base, shell, wells, tray: { ledge, abilities } };
+  const shell = { ...base.shell, w: width, h, cutL: left, cutR: width - (ledge?.left ?? right) };
+  return { ...base, shell, wells, tray: { ledge, abilities, inactive } };
 }
