@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "cb4b91cacd732e7d44546a5807d271f038f7672c",
+  "tree": "19ba25f111b6522dfaf9624f1979d5e2aadff32f",
+  "committedAt": "2026-12-21T17:38:07-08:00",
+  "subject": "Finish the Commons crossings, enclose town and soften the side run (v2.3.7177) (#2722)",
+  "files": 12151,
+  "bytes": 1368811745,
+  "listingSha256": "764b330a5da54bebc77652e170956466f332dbadcba210547d3d121144485182",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
