@@ -25,7 +25,7 @@ export function TargetAction({ stateRef, kind, style, ...button }) {
     const plate = document.querySelector('.bt-pad-shell .bt-pad-plate');
     let next = 0, side = 0, last = '';
     function place(S) {
-      if (el.dataset.pressed === '1') return;
+      if (el.dataset.pressed === '1' && target.current && skillInReach(S, kind, target.current)) return;
       const now = Date.now();
       if (!S?.player || !S.camera) {
         target.current = null;

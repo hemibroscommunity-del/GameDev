@@ -7,7 +7,7 @@ import { bowReachPx, staffReachPx } from '../data/rangedReach.js';
 import { monsterById } from '../networking/entityIndex.js';
 import { arrowEdgeRoom } from './arrowEdge.js';
 import { bowSpecialMon } from './bowSpecialNow.js';
-import { bowGripPoint, lockShotPoint, rangedAimAngle, shotGroundDy } from './combatHelpers.js';
+import { bowGripPoint, isPlayerDead, lockShotPoint, rangedAimAngle, shotGroundDy } from './combatHelpers.js';
 import { comboMon } from './comboAim.js';
 import { arrowSureReachPast, firstSightHit } from './projectiles.js';
 import { angleOff, SIGHT } from './sight.js';
@@ -31,7 +31,7 @@ export function specialPerimeter(R) {
 /** Cheap between picks. No sight scan, lock hysteresis or button hold time. */
 export function skillInReach(S, kind, m) {
   const P = S?.player, R = S?.rpg;
-  if (!P || !R || S._zoneLoading || !m?.alive || m.curHp <= 0 || isIntangible(m)
+  if (!P || !R || isPlayerDead(S) || S._zoneLoading || !m?.alive || m.curHp <= 0 || isIntangible(m)
       || m.id == null || monsterById(S.monsters, m.id) !== m
       || (m.zone != null && m.zone !== S.currentZone)) return false;
   const lock = monsterLock(S)?.ref;
@@ -100,7 +100,7 @@ function nearby(S, kind) {
 
 /** Reacquire periodically and again at the press, never for a player lock. */
 export function skillTarget(S, kind) {
-  if (!S?.player || !S.rpg || !S.monsters?.length || S._zoneLoading) return null;
+  if (!S?.player || !S.rpg || !S.monsters?.length || S._zoneLoading || isPlayerDead(S)) return null;
   const lock = monsterLock(S)?.ref;
   if (S.lockedTarget && !lock) return null;
   if (kind === 'special') {

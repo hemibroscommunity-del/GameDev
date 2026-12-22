@@ -13,6 +13,10 @@ S.monsters = [near, far];
 S.lockedTarget = lock(far);
 S._thumbPhase = 'threat'; // still outside the normal swing
 assert.equal(skillTarget(S, 'whirl'), far);
+S._dying = true;
+assert.equal(skillTarget(S, 'whirl'), null, 'no action over the death screen');
+assert.equal(skillInReach(S, 'bash', far), false, 'a held action also clears');
+S._dying = false;
 assert.equal(skillTarget(S, 'bash'), far);
 assert.equal(skillTarget(S, 'special'), null, 'a nearer bystander does not move a locked control');
 far.x++;
@@ -80,6 +84,7 @@ const view = {camera: {x: 80, y: 100}, player: {x: 136, y: 250}, _worldScaleX: 2
 const foe = {x: 175, y: 245};
 const spot = kind => skillPosition(view, foe, box, 176, kind);
 const special = spot('special'), whirl = spot('whirl');
+assert.equal(special.y + 24, 290, 'first skill is level with the feet, clear of the monster label');
 assert.ok(special.x > 190 && whirl.y >= special.y + 52);
 assert.deepEqual(spot('bash'), special);
 foe.x = 280;
