@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "e98d83ad578556cfd75c2c06f4842d918ed50aa3",
+  "tree": "23fbcadffd8b77779478f299ef5a249f15b51114",
+  "committedAt": "2026-12-22T06:15:00-08:00",
+  "subject": "Make monster hits recoil and killing blows break the body apart (v2.3.6227) (#2727)",
+  "files": 12158,
+  "bytes": 1367494338,
+  "listingSha256": "baca493cb67b2ed0db3fd38a62f4fd7e8fb66aaf7a97a9f36923859fabfe06b0",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
