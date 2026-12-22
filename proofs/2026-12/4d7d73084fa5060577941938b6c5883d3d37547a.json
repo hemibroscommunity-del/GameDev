@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4d7d73084fa5060577941938b6c5883d3d37547a",
+  "tree": "1e4863652b4c26a782b185db9a2ba9b79b5f373c",
+  "committedAt": "2026-12-22T04:34:47-08:00",
+  "subject": "Give the Sweetwater River softer reflections and shaded banks (v2.3.7129) (#2726)",
+  "files": 12154,
+  "bytes": 1367444519,
+  "listingSha256": "07880a248ae5842691001ca1203a8a15fe409ceb27aa63ced46eee586c2f940d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
