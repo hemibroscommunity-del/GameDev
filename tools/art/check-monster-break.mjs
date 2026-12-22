@@ -7,9 +7,28 @@ import { MONSTER_MATTER } from '../../src/game/monsterMatter.js';
 import { noteBlow } from '../../src/game/deathBlow.js';
 import { setPaletteRenderer } from '../../src/rendering/paletteTex.js';
 import { preloadWeaponMatter, matterFrame } from '../../src/rendering/elementAttackFx.js';
+import { HitMaterialFx } from '../../src/rendering/hitMaterialFx.js';
 import { ElementFalls } from '../../src/rendering/elementFalls.js';
 import { breakProbe } from '../../src/rendering/monsterBreak.js';
 import { drawSlimePressure } from '../../src/rendering/slimeRupture.js';
+
+// The particle pool grows with concurrent hits, not total hits. A full
+// fight can still draw 720 pieces, then return its slots on zone exit.
+{
+  const fx = Object.create(HitMaterialFx.prototype);
+  const b = { ex:0, ey:0, ez:10, t0:0, u:1 };
+  const side = { begin(){}, end(){}, trim(){} };
+  Object.assign(fx, { P:[], _si:0, _bursts:[b], _last:new Map(), front:side, back:side });
+  for (let i=0;i<1500;i++) fx._take(b,0).on = false;
+  assert.equal(fx.P.length,32);
+  for (let i=0;i<800;i++) fx._take(b,0);
+  assert.equal(fx.P.filter(p=>p.on).length,720);
+  fx.update({},6000);
+  assert(!fx._bursts.length && fx.P.length <= 64 && fx.P.every(p=>!p.on));
+  fx.clear();
+  assert.equal(fx.P.length,0);
+  assert(fx._take(b,7000).on);
+}
 
 // Give each weapon strip a distinct source. A water frame must never be
 // borrowed for a defeat, even after the renderer has loaded the whole set.

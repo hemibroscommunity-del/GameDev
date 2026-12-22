@@ -7841,7 +7841,7 @@ export class EntityRenderer {
        without -- the renderer's own stage timings), for nothing on screen.
        So past the view's half-diagonal plus FAR_MARGIN from its middle, a
        live monster's display -- body and above-head UI -- is hidden and
-       skipped.  It keeps its display (activeIds), so walking back costs no
+       skipped.  Near that boundary it keeps its display, so walking back costs no
        re-create, and the lines below show it again the frame it is in range
        (`display.visible !== m.alive`, `_ui.visible`).  (v2.3.2989: its
        look loads as you walk toward it and goes once you are well away,
@@ -8306,6 +8306,13 @@ export class EntityRenderer {
             if (field && _fd._wildPage) field.dropField(_fd);
             if (_fd.visible) _fd.visible = false;
             if (_fd._hpUi && _fd._hpUi.visible) _fd._hpUi.visible = false;
+            // v2.3.6227. Beyond the turn-back margin, release the old body
+            // and its detached plate in the normal cleanup pass. Returning
+            // reuses the loaded art and never repeats the life/death edge.
+            if (_fox * _fox + _foy * _foy > (_farR + 180) ** 2) {
+              activeIds.delete(m.id);
+              m._paintedLook = null;
+            }
           }
           _farHidden++;
           continue;
