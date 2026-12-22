@@ -93,6 +93,8 @@ const TILE = PIXEL.groundTile;                                    /* 1024 px a s
 /* v2.3.2982: the plan this worker lays -- the plan itself, or the big-town
    preview's (`?trial=wheel&bigtown`, plan.js bigTownPlan), chosen on init */
 import { marketPlan, dressMarket } from './marketOverlay.js';
+import { joinCommonsFences, fitFenceFeet } from './commonsFences.js';
+import { encloseTown, fitTownRails } from './townPerimeter.js';
 import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
@@ -822,6 +824,8 @@ async function init(m) {
     objects = placeObjects(PLAN, full, placing);
   }
   if (PLAN !== base && objects.n) dressMarket(objects, mayorSpot(PLAN, view), porchRows(objects));
+  const fenceRuns = joinCommonsFences(objects, F.decks, F.S * WPA);   /* v2.3.7177: one post at each joint, before footprints */
+  encloseTown(objects, fenceRuns);
   objects.placeMs = Math.round(performance.now() - tp0);
   objects.baked = baked;
   objects.mayor = mayorSpot(PLAN, view);
@@ -848,6 +852,8 @@ async function init(m) {
      have pictures (an object with none is not drawn and stops nobody) */
   objects.manifest = await objMan;
   const foot = objectFootprints(objects, objects.manifest);
+  fitFenceFeet(objects, foot);
+  fitTownRails(objects, foot);
   objects.present = foot.present; objects.boxOf = foot.boxOf; objects.boxes = foot.boxes;
   /* v2.3.3032: and the doors of the buildings that have a picture
      (placing.js doorSpots) -- what the game opens at each is its table's
@@ -866,6 +872,8 @@ async function init(m) {
   }
   post({
     type: 'ready',
+    fenceRuns,
+    bridges: F.decks.filter(d => d.kind === 'bridge'),   /* v2.3.7177: actual plank edges, in cells */
     /* v2.3.3190: pieces come as colour numbers (piecePalette) */
     palette: !!W.palette,
     worldW: F.bw * F.S * WPA, worldH: F.bh * F.S * WPA,

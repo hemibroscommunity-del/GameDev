@@ -564,6 +564,18 @@
     "stonewall"
    ],
    "palette": true
+  },
+  {
+   "name": "creek-1",
+   "group": "commons",
+   "w": 576,
+   "h": 868,
+   "image": "creek-1.png",
+   "sheet": "creek-1.json",
+   "objects": 12,
+   "kinds": [],
+   "palette": true,
+   "scenery": true
   }
  ],
  "objects": [

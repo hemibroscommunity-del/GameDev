@@ -39,7 +39,8 @@
  * instead of leaving one.  (v2.3.3019: three art px, for the water's swell,
  * which reads the picture up to 4 game px away; still half a game px shown.)
  */
-import { Container, Sprite, Texture, Rectangle, BufferImageSource, CanvasSource, ImageSource } from 'pixi.js';
+import { Container, Sprite, Texture, Rectangle, BufferImageSource, CanvasSource, ImageSource, MeshSimple } from 'pixi.js';
+import { grassRoots, grassGeometry, bendGrass } from './grassWind.js';
 import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWarmGen, wheelOverview, watchOverviewCanvas, wheelStats, wheelOnGot } from '../game/wheelTrial.js';   /* v2.3.3823: + wheelWarmGen; v2.3.7199: + watchOverviewCanvas */
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
@@ -111,6 +112,26 @@ const UNDER_PAD = 48;
    exactly as the pieces over the overview do (mp-speedtest): the pieces root
    drawn twice, the overview hidden and shown, over the view's rectangle */
 let _liveGround = null;
+
+/* v2.3.7177: one draw for the grass in view, behind ground details and
+   every standing thing. Only a piece whose own paint is grass sprouts it. */
+export function updateWheelGrass(texture, cam, t, wind, still, probe) {
+  const g = _liveGround;
+  if (!g || !texture || !cam) return;
+  if (still) { if (g.grass) g.grass.alpha = 0; return; }
+  if (!g.grass) {
+    for (const rec of g.pieces.values()) {
+      if (!rec.draw || !rec.grass) continue;
+      const { vertices, uvs, indices } = grassGeometry();
+      g.grass = new MeshSimple({ texture, vertices, uvs, indices });
+      g.grass.label = 'wheelGrass';
+      g.grass._btNoSnap = true;
+      g.root.addChild(g.grass);
+      break;
+    }
+  }
+  if (g.grass) bendGrass(g.grass, g.pieces, cam, t, wind, probe);
+}
 if (typeof window !== 'undefined') {
   window.__btUnderSame = (x, y, w, h, res = 0.5) => {
     const G = _liveGround;
@@ -637,6 +658,7 @@ export class WheelGround {
 
   /* v2.3.2959: which pictures the piece went without, if any */
   _short(rec, m) {
+    rec.grass = grassRoots(m, wheelInfo(), rec.i, rec.j);
     rec.lacking = m.partial && m.lacking && m.lacking.length ? m.lacking : null;
     rec.due = false;
   }
@@ -698,6 +720,12 @@ export class WheelGround {
     if (this._offGot) { this._offGot(); this._offGot = null; }
     for (const [key, rec] of [...this.pieces]) this._free(key, rec);
     if (this.water) { this.water.destroy(); this.water = null; }
+    if (this.grass) {
+      const geometry = this.grass.geometry;
+      this.grass.destroy();
+      geometry.destroy(true);  /* this mesh owns its vertex and UV buffers */
+      this.grass = null;
+    }
     if (this.under) { try { this.under.destroy({ texture: true, textureSource: true }); } catch (e) { /* ignore */ } this.under = null; }
     try { this.root.destroy(); } catch (e) { /* ignore */ }
     wheelStats.resident = 0;

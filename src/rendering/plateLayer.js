@@ -63,6 +63,7 @@ export class PlateLayers {
       r._depthLast = true;
       L.addChild(r);
       this.rl.set(L, r);
+      if (name === 'gatherNodesFront') this.front = r;
     }
     if (typeof window !== 'undefined') {
       window.__btPlateLayer = () => {
@@ -76,7 +77,7 @@ export class PlateLayers {
         if (!on) {
           for (const r of this.rl.values()) {
             const kids = (r.renderLayerChildren || []).slice();
-            for (const k of kids) r.detach(k);
+            for (const k of kids) this._place(k, null);
           }
           this.on = false;
         } else this.on = this.rl.size > 0;
@@ -91,13 +92,18 @@ export class PlateLayers {
     if (was === want) return;
     if (was) was.detach(ui);
     if (want) want.attach(ui);
+    /* Moving a local pill to the front changes two render groups.
+       Pixi invalidates the destination layer, but the original batch
+       can still draw the previous name until the next depth sort. */
+    const home = ui.renderGroup || ui.parentRenderGroup;
+    if (home && home !== (want || was).parentRenderGroup) home.structureDidChange = true;
   }
 
   /** After the depth pass (every figure in its final layer this frame):
       each other player's plate attached to the plates of the layer its
       figure is in, or to none (a picture, or a layer with no plates: the
       gesture layer a miner or angler is drawn in). */
-  update(displays, isPicture, npcs) {
+  update(displays, isPicture, npcs, crossingPlate) {
     if (!this.on || !displays) return;
     const stamp = ++this._stamp;
     for (const d of displays.values()) {
@@ -113,6 +119,9 @@ export class PlateLayers {
       if (!d?._stall || d.destroyed || d._stall.y <= d.y || !d._namePill || d._namePill.destroyed) continue;
       this._place(d._namePill, this.rl.get(d.parent) || null, stamp);
     }
+    /* v2.3.7177: a rope should cover a boot but never cross the name
+       below it. The usual sweep detaches the local pill on leaving. */
+    if (crossingPlate && !crossingPlate.destroyed && this.front) this._place(crossingPlate, this.front, stamp);
     /* v2.3.4990 (on for everyone): a plate whose display left the players'
        list, or the scene, without being destroyed with its children (which
        detaches it: Pixi's removeChildren) is let go here, never drawn by a
@@ -122,7 +131,8 @@ export class PlateLayers {
       const kids = r.renderLayerChildren;
       for (let i = kids.length - 1; i >= 0; i--) {
         const k = kids[i];
-        if (k._plateStamp !== stamp || k.destroyed) r.detach(k);
+        if (k.destroyed) r.detach(k);
+        else if (k._plateStamp !== stamp) this._place(k, null);
       }
     }
   }

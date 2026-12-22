@@ -1,0 +1,14 @@
+[
+  {"head":{"top":[124,30],"bottom":[124,85],"left":[96,57],"right":[153,57],"center":[124,57],"width":58,"height":56},"crown":[127,32],"aim":[124,47]},
+  {"head":{"top":[125,38],"bottom":[125,91],"left":[98,64],"right":[153,64],"center":[125,64],"width":56,"height":54},"crown":[127,38],"aim":[125,54]},
+  {"head":{"top":[128,34],"bottom":[128,89],"left":[104,61],"right":[153,61],"center":[128,61],"width":50,"height":56},"crown":[127,36],"aim":[128,51]},
+  {"head":{"top":[128,22],"bottom":[128,75],"left":[104,48],"right":[153,48],"center":[128,48],"width":50,"height":54},"crown":[126,22],"aim":[128,38]},
+  {"head":{"top":[128,22],"bottom":[128,73],"left":[104,47],"right":[153,47],"center":[128,47],"width":50,"height":52},"crown":[126,22],"aim":[128,38]},
+  {"head":{"top":[128,22],"bottom":[128,69],"left":[104,45],"right":[153,45],"center":[128,45],"width":50,"height":48},"crown":[127,22],"aim":[128,36]},
+  {"head":{"top":[128,30],"bottom":[128,77],"left":[104,53],"right":[153,53],"center":[128,53],"width":50,"height":48},"crown":[127,30],"aim":[128,44]},
+  {"head":{"top":[128,36],"bottom":[128,85],"left":[104,60],"right":[153,60],"center":[128,60],"width":50,"height":50},"crown":[128,38],"aim":[128,51]},
+  {"head":{"top":[128,34],"bottom":[128,87],"left":[104,60],"right":[153,60],"center":[128,60],"width":50,"height":54},"crown":[127,36],"aim":[128,50]},
+  {"head":{"top":[128,34],"bottom":[128,89],"left":[104,61],"right":[153,61],"center":[128,61],"width":50,"height":56},"crown":[128,34],"aim":[128,51]},
+  {"head":{"top":[128,20],"bottom":[128,73],"left":[104,46],"right":[153,46],"center":[128,46],"width":50,"height":54},"crown":[127,22],"aim":[128,36]},
+  {"head":{"top":[128,20],"bottom":[128,69],"left":[104,44],"right":[153,44],"center":[128,44],"width":50,"height":50},"crown":[127,22],"aim":[128,35]}
+]

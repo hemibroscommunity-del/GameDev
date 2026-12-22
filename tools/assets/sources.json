@@ -1,7 +1,7 @@
 {
   "about": "v2.3.5027: every file git tracks under assets/, named by the SHA-256 of its bytes (grand plan step 9.0). Written by tools/assets/weights.mjs --write-sources; never by hand.",
-  "files": 386,
-  "bytes": 417805369,
+  "files": 392,
+  "bytes": 417884017,
   "rows": [
     {"path":"assets/armor boards/fullset-steel-jog-east.png","bytes":2441342,"sha256":"c0b8f40f4f2345599442937916311a82d65ab4e00a98e8f99f1b5bb0cda2bbbc"},
     {"path":"assets/character animations/hit-east.mov","bytes":869586,"sha256":"5cb25f298075213288d907bf9c753026e5a8f8247348a6bbd443ac2e01ebe3f4"},
@@ -13,6 +13,12 @@
     {"path":"assets/character animations/jog-northeast.mov","bytes":182130,"sha256":"fa7180895c3572f398e26d9bab1fd68027c9e0b5703b1fa7124f8ddc8b554a5c"},
     {"path":"assets/character animations/jog-south.mov","bytes":264643,"sha256":"6ae2bb6e3abc6aaee942ad58ede1d10ab7cc80073de8210dc73bd7c581533b5c"},
     {"path":"assets/character animations/jog-southwest.mov","bytes":212620,"sha256":"5e824344b754c633ec81289f86d1198b875489f643c7ae86bee55b0baee22c63"},
+    {"path":"assets/character animations/newbro-east/anchors.json","bytes":1837,"sha256":"7d93c9f683365c598d92a0fefd469ac6ed63d8903efbcdcf5ea510bc9d213a17"},
+    {"path":"assets/character animations/newbro-east/arms.png","bytes":5403,"sha256":"7ae5e3f01b87441401919879afee9724e467142e8cdf97546d5139cc8ea24aa6"},
+    {"path":"assets/character animations/newbro-east/body.png","bytes":33353,"sha256":"1f78556a9a8ad4734050753ee2c866cac79b70ae237d9c6c0bdafc838df34427"},
+    {"path":"assets/character animations/newbro-east/chest.png","bytes":10285,"sha256":"0754e900835e200fed4dbeafb931712056461c57ffa0f8de00c540bd3114364b"},
+    {"path":"assets/character animations/newbro-east/legs.png","bytes":18071,"sha256":"05ef2a4f8807c963159dfebccbd477bc8ed632131477a6bec618bf96ef1efe7d"},
+    {"path":"assets/character animations/newbro-east/shirt.png","bytes":9699,"sha256":"f734896ea797913b489e1a7a34d1018426a3f8993605842f8afdedf8e31f60c2"},
     {"path":"assets/character animations/pickup.mov","bytes":587155,"sha256":"4952c6d5a768a67515948398c8efcbc8afafe10e48ade58bb82874691f83518e"},
     {"path":"assets/character animations/shield/wood-shield-3q-source.jpeg","bytes":92014,"sha256":"186f07c7db68d010a10a14185367624aa7f7da80a433cc425eefb69a85f5b3c6"},
     {"path":"assets/character animations/shield/wood-shield-front-source.jpeg","bytes":98613,"sha256":"e015a6b0b9100c15a6d61c0e780d35fd4cc1668871004e1408a744ced70207ea"},

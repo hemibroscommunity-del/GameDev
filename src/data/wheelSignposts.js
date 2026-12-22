@@ -60,3 +60,14 @@ export const SIGNPOST_TOWN_R = 2600;
    least 80% up anywhere on the street at the gate -- and none a screen away. */
 export const SIGNPOST_SHOW_R = 300;
 export const SIGNPOST_SHOW_FADE = 60;
+
+/* v2.3.7177: the town rail is an early warning. Keep the message
+   distinct from the actual safety change farther along the road. */
+export const TOWN_RAIL_WORDS = Object.freeze({
+  north: 'NORTH',
+  south: 'SOUTH',
+  leave: 'Move + Jump to leave town',
+  return: 'Move + Jump to return',
+  warning: 'Monsters and PvP farther out',
+  gather: 'Jump the fence first',
+});

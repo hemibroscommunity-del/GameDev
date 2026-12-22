@@ -467,7 +467,8 @@ import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mc
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
 import { interactKind } from '@/game/desktopControls.js';   /* v2.3.3105: what E (and now a tap on the right stick) does here; v2.3.4105: talkBeforeDoor retired (E never talks) */
-import { jumpAirborne, overLow, jumpLatched, jumpLatch, landedOver, flipBoost } from '@/game/jump.js';         /* v2.3.3017: ...and the low things it clears; v2.3.3499: a crossing once begun stays begun */
+import { jumpAirborne, flipBoost } from '@/game/jump.js';
+import { feetStepBlocked, moveAgainstRails } from '@/game/townRailStep.js';   /* v2.3.7177 */
 import NmlBadge from '@/ui/mobile/NmlBadge.jsx';   /* v2.3.3107: No man's land's badge (v2.3.3629: beside the minimap's name plate) */
 import DeathCard from '@/ui/mobile/DeathCard.jsx';   /* v2.3.3817: "You died", what killed you, back in BroTown in N */
 import NmlAskCard from '@/ui/mobile/NmlAskCard.jsx';   /* v2.3.3253: "Attack <name>?" -- Attack / Party / Ignore (v2.3.4988: + Trade on a tap's) */
@@ -4674,50 +4675,12 @@ export var BroTown = function BroTown(_ref0) {
        Only a step that goes DEEPER into a footprint is refused -- the rule
        _nodeBlock and _monBlock keep -- so a player a knockback or a spawn left
        standing in one can always walk back out. */
-    var _boxDepth = function (x, y, b, h) {
-      return Math.min(x + h - b.x0, b.x1 - (x - h), y + h - b.y0, b.y1 - (y - h));
-    };
-    var propFeetBlocked = function (curX, curY, px, py, h) {
+    var propFeetBlocked = function (curX, curY, px, py, h, railsOnly) {
+      if (railsOnly && S.currentZone !== 'wheel') return false;
       var bx = zoneBlockers(S.currentZone);
       if (!bx || !bx.length) return false;
       var fdy = playerGroundDy(S.currentZone, px, py);
-      var fy = py + fdy, cfy = curY + fdy;
-      /* ═══ v2.3.3017: IN THE AIR, THE LOW THINGS YOU WILL CLEAR ═══
-         A fence, a barrel, a crate, a bush... (game/jump.js JUMP_OVER, the
-         Wheel's objects carry their catalog id) does not stop your feet while
-         you are high enough AND the way you are going takes them out of its
-         footprint before you come down (overLow) -- so a jump clears it and
-         never lands in it.  The way you are going is this frame's walk,
-         P.vx/vy (px a 60 fps frame, set just before the walk tests). */
-      var _air = S._jump && jumpAirborne(S, Date.now()) ? S._jump : null;
-      var _airNow = 0, _avx = 0, _avy = 0;
-      if (_air) {
-        _airNow = Date.now();
-        /* px a 60 fps frame -> px a ms, as THIS frame moves you: dtScale over
-           the frame's real length (0.06 at any rate until the 3-frame cap; a
-           slower frame than that covers less ground than the clock moved, and
-           a crossing judged on the clock would come down inside the fence) */
-        var _pxMs = (S._dtScale || 1) / (S._frameMs > 0 ? S._frameMs : 16.667);
-        _avx = ((S.player && S.player.vx) || 0) * _pxMs;
-        _avy = ((S.player && S.player.vy) || 0) * _pxMs;
-      }
-      /* v2.3.3499: ...and once a jump has started across one, it is passed
-         for the rest of the jump, whatever this frame's speed, and a moment
-         after it (game/jump.js jumpLatched / landedOver): the owner's "gets
-         stuck on some props sometimes that it should be clearing". */
-      var _landNow = (!_air && S._jumpOver) ? Date.now() : 0;
-      for (var i = 0; i < bx.length; i++) {
-        var b = bx[i];
-        if (px + h <= b.x0 || px - h >= b.x1 || fy + h <= b.y0 || fy - h >= b.y1) continue;
-        if (_air && (jumpLatched(_air, b) || (overLow(b, _air, _airNow, h, px, fy, _avx, _avy) && jumpLatch(_air, b)))) continue;
-        var inNow = !(curX + h <= b.x0 || curX - h >= b.x1 || cfy + h <= b.y0 || cfy - h >= b.y1);
-        /* v2.3.3499: only feet ALREADY in it walk on out -- never a step into
-           a fence you have just cleared, on the ground */
-        if (inNow && _landNow && landedOver(S, b, _landNow)) continue;
-        if (!inNow) return true;
-        if (_boxDepth(px, fy, b, h) > _boxDepth(curX, cfy, b, h)) return true;
-      }
-      return false;
+      return feetStepBlocked(S, bx, curX, curY + fdy, px, py + fdy, h, railsOnly);
     };
     if (typeof window !== 'undefined') window.__btPropFeetBlocked = (cx, cy, px, py) => propFeetBlocked(cx, cy, px, py, 10);
     /* v2.3.3806: where a fetching pet may not step (game/petFetch.js): the
@@ -5084,8 +5047,8 @@ export var BroTown = function BroTown(_ref0) {
                while its invulnerability window, which is timed in ms, did not
                stretch with it: the roll out-ran its own i-frames. */
             var _dodgeStep = 6 * (S._dtScale || 1);
-            S.player.x += Math.cos(S._dodgeRoll.angle) * _dodgeStep;
-            S.player.y += Math.sin(S._dodgeRoll.angle) * _dodgeStep;
+            moveAgainstRails(S.player, S.player.x + Math.cos(S._dodgeRoll.angle) * _dodgeStep,
+              S.player.y + Math.sin(S._dodgeRoll.angle) * _dodgeStep, propFeetBlocked);
           } else S._dodgeRoll = null;
         } else if (S._dodgeRoll && _playerDead) {
           S._dodgeRoll = null;
@@ -5735,7 +5698,7 @@ export var BroTown = function BroTown(_ref0) {
            anti-teleport allowance. */
         if (S.monsters) {
           var _pushPt = monPushOut(S.monsters, P.x, P.y, hsM, isSolid, MONSTER_VARIANTS);
-          if (_pushPt) { P.x = _pushPt[0]; P.y = _pushPt[1]; }
+          if (_pushPt) moveAgainstRails(P, _pushPt[0], _pushPt[1], propFeetBlocked);
         }
         var _zone = ZONES[S.currentZone];
         var ZONE_W = _zone.w * TILE,

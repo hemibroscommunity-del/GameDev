@@ -60,6 +60,9 @@ import { WHEEL_SUN } from './lightfx/zoneLight.js';             /* v2.3.3000: ho
 import { SHADE } from './formShade.js';                         /* v2.3.3000: shaded toward the ground, as the old props */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400 */
 import { readArtBottoms } from './propGround.js';               /* v2.3.3028: where each column of a picture meets the ground */
+import { commonsSites, CommonsCrossings, wantCrossings } from './commonsCrossings.js';   /* v2.3.7177 */
+import { PropFooting } from './propFooting.js';
+import { RailGuide, fitRailSprite } from './railGuide.js';
 import { buildObjectGrid, each } from './wheelObjectGrid.js';
 import { pageDropDue } from './artHolds.js';                    /* v2.3.4416: a failed page is asked for again */
 import { litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
@@ -175,7 +178,7 @@ function index() {
      year (public/_headers): a changed page is a new address.  The page is
      asked for by its own address, never the sheet's with its query copied
      on (png8Worker.js, sheetPage.js) */
-  _idx = { src: o, o, n: o.n, ...grid, page, w, h, ax, reach, scl, frame, pageNames, pageMB, palette,
+  _idx = { sites: commonsSites(info), creekPage: pageOf['creek-1'], src: o, o, n: o.n, ...grid, page, w, h, ax, reach, scl, frame, pageNames, pageMB, palette,
     sheets: man.atlases.map((a) => assetUrl(BASE + a.sheet)),
     images: man.atlases.map((a) => assetUrl(BASE + (a.image || a.sheet.replace(/\.json$/, '.png')))) };
   return _idx;
@@ -503,6 +506,7 @@ export async function wheelObjectsWarm(x, y, rx, ry) {
   if (wheelLifeOn()) wheelLifeWarm();
   const want = new Set();
   each(ix, x - rx - ix.maxHalfW, y - ry, x + rx + ix.maxHalfW, y + ry + ix.maxH, (i) => want.add(ix.page[ix.pk[i]]));
+  wantCrossings(ix, want, x - rx, y - ry, x + rx, y + ry);
   const all = Promise.all([...want].map((k) => loadPage(ix, k)));
   await Promise.race([all, new Promise((r) => setTimeout(r, PAGE_WAIT_MS))]);
   wheelObjectStats.warmMs = Math.round(performance.now() - t0);
@@ -535,7 +539,10 @@ wheelOnStop(() => { wheelObjectsFree(); freeWheelNpcArt(); });
 
 /* ── the renderer ── */
 export class WheelObjects {
-  constructor(layer, renderer) {
+  constructor(layer, renderer, ground, front) {
+    this.footing = new PropFooting(ground, layer, renderer);
+    this.guide = new RailGuide(front);
+    this.crossings = new CommonsCrossings(ground, layer);
     this.layer = layer;
     this.renderer = renderer || null;
     this.sprites = new Map();       /* object index -> Sprite */
@@ -608,6 +615,9 @@ export class WheelObjects {
       each(ix, cx - LOAD_MARGIN + Math.min(0, ax) - ix.maxHalfW, cy - LOAD_MARGIN + Math.min(0, ay),
         cx + viewW + LOAD_MARGIN + Math.max(0, ax) + ix.maxHalfW, cy + viewH + LOAD_MARGIN + ix.maxH + Math.max(0, ay), (i) => want.add(ix.page[ix.pk[i]]));
       each(ix, cx - DROP_MARGIN - ix.maxHalfW, cy - DROP_MARGIN, cx + viewW + DROP_MARGIN + ix.maxHalfW, cy + viewH + DROP_MARGIN + ix.maxH, (i) => keep.add(ix.page[ix.pk[i]]));
+      wantCrossings(ix, want, cx - LOAD_MARGIN + Math.min(0, ax), cy - LOAD_MARGIN + Math.min(0, ay),
+        cx + viewW + LOAD_MARGIN + Math.max(0, ax), cy + viewH + LOAD_MARGIN + Math.max(0, ay));
+      wantCrossings(ix, keep, cx - DROP_MARGIN, cy - DROP_MARGIN, cx + viewW + DROP_MARGIN, cy + viewH + DROP_MARGIN);
       for (const k of want) {
         const rec = _pages.get(k);
         if (rec) { rec.wanted = now; continue; }
@@ -647,6 +657,7 @@ export class WheelObjects {
       || Math.abs(vx0 - this._scanX0) > pad || Math.abs(vx1 - this._scanX1) > pad
       || Math.abs(vy0 - this._scanY0) > pad || Math.abs(vy1 - this._scanY1) > pad;
     if (moved || rescan) {
+      this.crossings.update(ix.sites, _pages.get(ix.creekPage)?.sheet?.textures, vx0, vy0, vx1, vy1);
       const seen = this._seen || (this._seen = new Set());
       const edge = this._edge || (this._edge = []);
       const SLX = WHEEL_SUN.lx, SLY = WHEEL_SUN.ly;
@@ -699,6 +710,8 @@ export class WheelObjects {
           s._life = new BuildingLife(id, ix.w[ix.pk[i]], ix.h[ix.pk[i]], ix.ax[ix.pk[i]], ix.scl[ix.pk[i]], pic);
           s.addChild(s._life.view);
         }
+        const rail = ix.o.rails?.[i];
+        if (rail) s = fitRailSprite(pic, rail, y < ix.o.worldH / 2);
         s.x = x; s.y = y;
         s.label = 'wheelObject';
         s._wheelObject = i;
@@ -730,6 +743,7 @@ export class WheelObjects {
     }
     /* v2.3.2999: ...and a tree you stand behind, see-through */
     this._seeThrough(ix, S, now);
+    this.footing.update(ix, this.sprites);
     /* v2.3.2983: the buildings' life, for the ones drawn */
     if (this.life) {
       const dt = this._lifeT != null ? Math.min(0.1, (now - this._lifeT) / 1000) : 0;
@@ -758,7 +772,8 @@ export class WheelObjects {
       const out = [], o = ix.o;
       each(ix, P.x - BLOCK_R - ix.maxHalfW, P.y - BLOCK_R, P.x + BLOCK_R + ix.maxHalfW, P.y + BLOCK_R + ix.maxH, (i) => {
         const rec = _pages.get(ix.page[ix.pk[i]]);
-        if (!rec || rec.state !== 'ready') return;
+        const rail = o.rails?.[i];
+        if (!rail && (!rec || rec.state !== 'ready')) return;
         if (isWheelBroken(i)) return;      /* v2.3.2995: rubble stops nobody */
         for (let b = o.boxOf[i]; b < o.boxOf[i + 1]; b++) {
           /* v2.3.2995: + `oi`, which object: a hit on it is that object's
@@ -766,12 +781,21 @@ export class WheelObjects {
           /* v2.3.3206: + `h`, its picture's height, so a hit at the boots is
              shown on the picture, not in the air over a bench
              (combatHelpers.propHitHeight) */
+          if (rail && !rail.arch) {
+            /* v2.3.7177: stop at the perimeter even if its first texture is late.
+               It has no breakable scenery id, and the usual jump clears it. */
+            out.push({ x0: o.boxes[b * 4], y0: o.boxes[b * 4 + 1], x1: o.boxes[b * 4 + 2], y1: o.boxes[b * 4 + 3],
+              id: o.kinds[o.kind[i]], h: 55, townRail: true });
+            continue;
+          }
           out.push({ x0: o.boxes[b * 4], y0: o.boxes[b * 4 + 1], x1: o.boxes[b * 4 + 2], y1: o.boxes[b * 4 + 3], id: o.kinds[o.kind[i]], oi: i, h: ix.h[ix.pk[i]] });
         }
       });
       for (const m of wheelMouthBlockers()) out.push(m);
       this._blockers = out;
     }
+
+    this.guide.update(S, this._blockers, ix.o.fencePath, P && playerGroundDy(S.currentZone, P.x, P.y));
 
     /* 4. the numbers */
     wheelObjectStats.drawn = this.sprites.size;
@@ -902,6 +926,9 @@ export class WheelObjects {
       let want = 1;
       if (fy != null) {
         if (s._crown == null) { const m = wheelMaterialOf(ix.o.kinds[ix.o.kind[i]]); s._crown = !!(m && m.canopy); }
+        const rail = ix.o.rails?.[i];
+        if (rail?.arch && Math.abs(px - ix.o.x[i]) < 86 && fy < ix.o.y[i] && fy > ix.o.y[i] - 154) want = 0.27;
+        if (rail?.vertical && Math.abs(px - ix.o.x[i]) < 36 && fy <= ix.o.y[i] && fy > ix.o.y[i] - rail.span - 75) want = SEE_ALPHA;
         if (s._crown) {
           const x = ix.o.x[i], y = ix.o.y[i], h = ix.h[ix.pk[i]], hw = ix.reach[ix.pk[i]] * 0.8;
           /* behind its foot, under its crown, and the crown over your body */
@@ -927,11 +954,15 @@ export class WheelObjects {
 
   _dropPage(ix, k) {
     /* its sprites first: drop the reference, then the texture (CLAUDE.md) */
+    if (k === ix.creekPage) this.crossings.clear();
     for (const i of this.sprites.keys()) if (ix.page[ix.pk[i]] === k) this._removeSprite(i);
     dropPage(ix, k);
   }
 
   _clearSprites() {
+    this.guide.clear();
+    this.footing.clear();
+    this.crossings.clear();
     for (const s of this.sprites.values()) { try { s.destroy({ children: true }); } catch (e) { /* gone */ } }
     this.sprites.clear();
   }
@@ -940,6 +971,7 @@ export class WheelObjects {
     if (this.dead) return;
     this.dead = true;
     this._clearSprites();
+    this.footing.destroy();
     this._blockers = [];
     if (this._offHook) { this._offHook(); this._offHook = null; }
     /* v2.3.2995: the shards and the count go with the Wheel: everything is
@@ -1094,7 +1126,9 @@ function swayKindOf(id) {
  *  null for a shrub -- what a gust shakes loose of it (worldLife). */
 export function forEachWheelSwayer(fn) {
   const live = _live, ix = _idx;
-  if (!live || live.dead || !ix || !live.sprites.size) return;
+  if (!live || live.dead || !ix) return;
+  live.crossings.forEachSwayer(fn);   /* v2.3.7177: the same wind bends the reeds at the waterline */
+  if (!live.sprites.size) return;
   const o = ix.o;
   for (const [i, s] of live.sprites) {
     if (!s || s.destroyed || s._pic) continue;   /* a building with life never sways */
