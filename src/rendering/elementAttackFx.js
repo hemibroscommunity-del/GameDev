@@ -11,9 +11,8 @@ import { witnessCanvas } from './canvasWitness.js';
 import { keepAsImage } from './keepAsImage.js';
 
 const frames = Object.create(null);
-// The tide creatures borrow this preloaded row. Their death must never
-// trigger a second request or dispose of the weapons' textures.
-export function waterFrames() { return frames.water; }
+// Shared with material fragments. The weapon system owns these textures.
+export function matterFrame(element, cell) { return frames[element]?.[cell]; }
 let masks;
 function cutRow(tex) {
   return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,

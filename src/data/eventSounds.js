@@ -212,21 +212,34 @@ export const EVENT_SOUNDS = {
      bash's impact, slowed), and a lunge that finds nobody. */
   slamHit: [['tree-fall', 1.12, 0.6, 0.4, 0.9, 0, 0.15], ['shield-bash', 0.03, 0.4, 0.3, 0.7, 0, 0.1]],
   lungeMiss: [['sword-swing', 0.05, 0.28, 0.39, 0.85, 0, 0.06]],
-  /* The Blue Slime swelling to burst (the slime orb's splort, stretched to
-     ~1.3 s), and the burst: v2.3.3462, the owner's explosion (a crack until
-     now), short and a little high for a slime, over the wet blast it had,
-     ~1.3 (its splat comes with the kill, as every slime's does). */
+  /* v2.3.6227. Keep the fuse warning. Its release is one dry crack and
+     the owner's recorded explosion. There is no second splash on death. */
   blueSwell: [['slime-projectile-hit', 0, 0, 1.6, 0.5]],
-  blueBurst: [['explosion', 0, 1.2, own('explosion', 0.85), 1.1, 0, 0.35], ['catch-splash', 0.1, 0.6, 0.55, 0.85, 0.02, 0.15]],
+  blueBurst: [['explosion', 0, 0.82, own('explosion', 0.85), 1, 0, 0.32], ['ore-crack', 0.01, 0.27, 0.4, 1.12, 0.01, 0.12]],
   /* A snowman digging into its pile, and bursting out of it. */
   burrow: [['snowman-hit', 0.03, 0.25, 0.35, 0.8], ['snowman-hit', 0.03, 0.25, 0.3, 0.72, 0.18]],
   emerge: [['snowman-death', 0.05, 0.4, 0.35, 1.1, 0, 0.12]],
   /* Deaths of the creatures that had only the generic bone crunch.  ~1-1.4
      (the snowman's and skeleton's own are ~1.8), by distance. */
   dieGoblin: [['monster-hit', 0, 0, 2.2, 0.85], ['pan-sizzle', 0.3, 0.9, 1.6, 1, 0.04, 0.4]],
-  dieRock: [['mine-strike', 0.06, 0.4, 0.6, 0.75], ['skeleton-death', 0.55, 0.55, 0.45, 0.72, 0.04, 0.15]],
-  dieFish: [['catch-splash', 0.1, 0.7, 0.6, 0.95, 0, 0.2], ['monster-hit', 0, 0, 2, 0.8]],
-  dieLurker: [['monster-hit', 0, 0, 2.2, 0.68], ['slime-death', 0, 0.5, 0.22, 0.6, 0.03, 0.15]],
+  dieRock: [['mine-strike', 0.58, 0.35, 0.49, 0.76], ['skeleton-death', 0.55, 0.52, 0.4, 0.78, 0.12, 0.2]],
+  dieFish: [['shield-bash', 0.07, 0.27, 0.4, 0.84, 0, 0.12], ['sword-hit3', 0, 0.16, 0.62, 0.83, 0.01, 0.055]],
+  dieLurker: [['monster-hit', 0, 0, 2.2, 0.68], ['tree-fall', 0.03, 0.32, 0.25, 0.87, 0.035, 0.16]],
+  /* v2.3.6227. The kill event owns the initial blow. Bring the rupture
+     close behind it. Each body gets at most two short layers, one for
+     the force and one for what breaks. Only solid debris lands later. */
+  fallSlime: [['explosion', 0.01, 0.34, 0.17, 1.13, 0.035, 0.16], ['tree-fall', 0.035, 0.25, 0.22, 1.24, 0.06, 0.10]],
+  fallShell: [['ore-crack', 0.016, 0.34, 0.38, 0.85, 0.045, 0.15], ['skeleton-death', 0.55, 0.42, 0.18, 1.17, 0.17, 0.14]],
+  fallPressure: [['explosion', 0, 0.32, 0.16, 1.18, 0.035, 0.19], ['bamboo-swing', 0.375, 0.17, 0.58, 0.9, 0.05, 0.07]],
+  fallGoo: [['shield-bash', 0.07, 0.29, 0.27, 0.7, 0.045, 0.12], ['axe-chop', 0.145, 0.17, 0.83, 0.8, 0.08, 0.07]],
+  fallWood: [['tree-fall', 0.025, 0.47, 0.32, 0.98, 0.045, 0.18], ['axe-chop', 1.15, 0.23, 0.9, 0.77, 0.11, 0.08]],
+  fallLeaf: [['tree-fall', 0.032, 0.21, 0.22, 1.24, 0.043, 0.08], ['bamboo-swing', 0.35, 0.25, 0.8, 0.78, 0.07, 0.08]],
+  fallIce: [['ore-crack', 0.015, 0.3, 0.35, 1.2, 0.062, 0.1], ['skeleton-death', 0.54, 0.54, 0.3, 1.46, 0.235, 0.15]],
+  fallGlass: [['ore-crack', 0.01, 0.29, 0.36, 1.05, 0.05, 0.13], ['sword-hit2', 0, 0.24, 0.24, 1.18, 0.16, 0.075]],
+  fallStone: [['ore-crack', 0.01, 0.42, 0.4, 0.75, 0.04, 0.18], ['explosion', 0, 0.34, 0.11, 0.85, 0.075, 0.23]],
+  fallArc: [['magic-hit', 0.04, 0.32, 0.62, 1.35, 0.06, 0.15], ['explosion', 0.01, 0.25, 0.11, 1.22, 0.05, 0.13]],
+  fallBlast: [['explosion', 0.01, 0.55, 0.17, 1.08, 0.04, 0.24], ['ore-crack', 0.014, 0.23, 0.28, 0.87, 0.06, 0.09]],
+  fallWind: [['shield-bash', 0.08, 0.21, 0.27, 0.82, 0.053, 0.1], ['whirlwind', 0.56, 0.67, 0.25, 1.27, 0.075, 0.22]],
   /* Coming back to life: a slime's plop, anything else a faint shimmer. */
   respawnSlime: [['lure-drop', 0, 0, 2.2, 0.8]],
   respawnOther: [['magic-cast', 0, 0.6, 0.4, 1.25, 0, 0.12]],
@@ -561,9 +574,20 @@ export const EVENT_SOUNDS = {
   peerCast: [['lure-drop', 0, 0, 2.2, 1]],
 };
 
+/* v2.3.6227. By the body's material, regardless of the AI under it. */
+export const FALL_CUES = {
+  slime: 'fallSlime', husk: 'fallWood', wing: 'fallLeaf', bloom: 'fallLeaf', timber: 'fallWood',
+  kiln: 'fallBlast', cinder: 'fallBlast', basalt: 'fallStone', plume: 'fallLeaf',
+  glacier: 'fallIce', mirror: 'fallGlass', gust: 'fallWind', coil: 'fallWind', vortex: 'fallWind',
+  drill: 'fallStone', granite: 'fallStone', geode: 'fallGlass', arc: 'fallArc', current: 'fallArc',
+  thunder: 'fallBlast', skiff: 'fallWood', puffer: 'fallPressure', claw: 'fallShell', ink: 'fallPressure',
+  blister: 'fallGoo', moth: 'fallLeaf', glass: 'fallGlass', maw: 'fallGoo',
+};
+
 /* The least time between two plays of one cue, for those a crowd or a pack
    can fire many times in a moment.  Absent = no gap. */
 export const CUE_GAP_MS = {
+  ...Object.fromEntries(Object.values(FALL_CUES).map(name => [name, 90])),
   lootDrop: 120,
   respawnSlime: 250,
   respawnOther: 250,

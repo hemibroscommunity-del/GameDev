@@ -62,6 +62,9 @@ export function noteBlow(m, b) {
   m._deathBlow = {
     dx: d ? d[0] : (same ? o.dx : null),
     dy: d ? d[1] : (same ? o.dy : null),
+    // v2.3.6227. A lethal server echo may beat the local projectile
+    // to the body. Preserve the weapon through that race and a long fuse.
+    weapon: b.weapon || (same ? o.weapon : null),
     aim: aim || !!(same && o.aim),
     big: !!b.big || !!(same && o.big),
     by: b.by || (same ? o.by : null),
@@ -83,6 +86,7 @@ export function noteHitBlow(S, p, m) {
   const known = !!(src && typeof src.x === 'number' && typeof src.y === 'number' && typeof mx === 'number' && typeof my === 'number');
   noteBlow(m, {
     dx: known ? mx - src.x : undefined, dy: known ? my - src.y : undefined,
+    weapon: p.slot === 'melee' ? 'sword' : p.slot === 'ranged' ? 'arrow' : p.slot === 'staff' ? 'bolt' : null,
     big: isBigHit(p), by: p.attackerId || null,
     mine: !!(p.attackerId && p.attackerId === S.myId),
   });
@@ -96,5 +100,5 @@ export function deathBlowOf(m, now) {
   const t = typeof now === 'number' ? now : Date.now();
   if (!b || !(t - b.t < BLOW_FRESH_MS) || t < b.t - 60000) return { known: false, dx: 0, dy: 0, big: false };
   const known = b.dx != null && b.dy != null;
-  return { known, dx: known ? b.dx : 0, dy: known ? b.dy : 0, big: !!b.big };
+  return { known, weapon: b.weapon, dx: known ? b.dx : 0, dy: known ? b.dy : 0, big: !!b.big };
 }

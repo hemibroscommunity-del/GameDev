@@ -1,7 +1,6 @@
-/* v2.3.7175. One effect per living -> defeated edge. Loose particles
-   outlive a reaped corpse. Water follows the painted death frame. */
-import { waterFrames } from './elementAttackFx.js';
-import { beginSpill, stepSpill, endSpill } from './waterSpill.js';
+/* v2.3.6227. One effect per living -> defeated edge. */
+import { beginBreak, endBreak, stepBreak } from './monsterBreak.js';
+import { contactPunch } from '../game/contactPunch.js';
 import { ImpactTiles } from './impactTiles.js';
 import { ELEMENTS } from '../data/elements.js';
 import { seedOfId } from '../game/elemWindup.js';
@@ -29,7 +28,7 @@ export function scatter(pool, kind, t, seed) {
   const put=(...args)=>pool.draw(...args);
   const lift=ease(t*3);
   const pop=max(0,1-t*3);
-  if (kind==='water') return; // painted directly on the actor
+  if (kind==='water') return; // Never add liquid on a defeat.
   if (kind==='dark') {
     const sink=1-ease(t*.97);
     put('void',0,-41,95*sin(PI*t),95*sin(PI*t),fade);
@@ -108,25 +107,27 @@ export function scatter(pool, kind, t, seed) {
 }
 
 export class ElementFalls {
-  constructor(layer, water=waterFrames) {
-    this.water=water;
-    this.spills=[];
+  constructor(layer) {
+    this.breaks=[];
     this.layer=layer;
     this.slots=[];
     this.motion=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)');
   }
   start(m,d,now,S) {
     if (m._quietDeath || !d?.visible || this.motion?.matches || !d._spriteBody?.visible) return;
-    const kind=deathMaterial(m,d._wildArt);
-    if (!kind) return;
-    const x=d.x, y=d.y+(d._size||0), cam=S.camera;
+    const x=d.x, y=d.y+(d._size||0)*(d.scale?.y || 1), cam=S.camera;
     if (cam && S._viewW && (x<cam.x-150 || x>cam.x+S._viewW+150 || y<cam.y-150 || y>cam.y+S._viewH+150)) return;
-    if (this.spills.length + this.slots.reduce((n,p)=>n+Number(!!p.kind),0)>=6) return;
-    if (kind==='water') {
-      const spill=beginSpill(m,d,now,this.water());
-      if (spill) this.spills.push(spill);
+    if (this.breaks.length + this.slots.reduce((n,p)=>n+Number(!!p.kind),0)>=6) return;
+    const body = beginBreak(m,d,now);
+    if (body) {
+      this.breaks.push(body);
+      if (m._killMine || (m._deathBlow?.mine && body.aimed)) {
+        contactPunch(S, Math.atan2(body.dy,body.dx), body.big ? 7 : 4.5, 110, now);
+      }
       return;
     }
+    const kind=deathMaterial(m,d._wildArt);
+    if (!kind || kind==='water') return;
     let slot=this.slots.find(p=>!p.kind);
     if (!slot) {
       slot=new ImpactTiles(this.layer,36,'element-death');
@@ -136,12 +137,29 @@ export class ElementFalls {
     slot.box.scale.set(max(.77,min(1.6,(d._wildArt?.size || (d._size||46)*2)/106)));
     slot.kind=kind;slot.seed=(seedOfId(m.id)&255)/255*TAU;slot.at=now;
   }
+  // The break owns this life until its last frame, even after a re-push.
+  // Returning true on the last tick prevents a second, sheet-based death.
+  drawBody(m,d,now,active) {
+    if (!d?._breakup) return false;
+    if (m.alive) {
+      endBreak(d._breakup);
+      return false;
+    }
+    if (!m._quietDeath && !this.motion?.matches && stepBreak(d._breakup,now)) {
+      active.add(m.id);
+    } else {
+      endBreak(d._breakup);
+      d.visible=false;
+      m._paintedFinished=true;
+    }
+    return true;
+  }
   step(now) {
-    for(let i=this.spills.length-1;i>=0;i--) {
-      const spill=this.spills[i];
-      if (this.motion?.matches || !stepSpill(spill,now)) {
-        endSpill(spill);
-        this.spills.splice(i,1);
+    for(let i=this.breaks.length-1;i>=0;i--) {
+      const s=this.breaks[i];
+      if (s.d.destroyed || s.d._breakup!==s) {
+        endBreak(s);
+        this.breaks.splice(i,1);
       }
     }
     for(const slot of this.slots) {
@@ -154,8 +172,8 @@ export class ElementFalls {
     }
   }
   clear() {
-    for (const spill of this.spills) endSpill(spill);
-    this.spills.length=0;
+    for (const s of this.breaks) endBreak(s);
+    this.breaks.length=0;
     for (const slot of this.slots) slot.box.destroy({children:true});
     this.slots.length=0;
   }

@@ -11,7 +11,47 @@ loop"*. So every death below has two sizes (an ordinary kill and a big
 finishing blow), its pieces go the way the killing blow went, and a look's
 eyes are pieces of their own.
 
-## What a player sees
+## Field creatures and impact response (v2.3.6227)
+
+The painted field renderer originally ended most fights with the same
+stationary collapse. The following rules supersede the older table below
+where a painted actor or a breakable native body is on screen.
+
+* A living body compresses, twists off a sword, recoils along an arrow or
+  lifts off a bolt. The next render first restores the exact sprite transform.
+  A teammate can move the target without pausing the local player's swing.
+  The body weight, hit material and audio use the visible species.
+* On the first living-to-dead transition, ElementFalls takes the pose before
+  the strip paths can replace it. A single batched mesh draws six to ten
+  moving pieces of that same frame. Sites follow the kind of body such as
+  paired wings, a tall trunk, facets or a coiled spine. Its texture still
+  belongs to the actor. All times use the original kill clock. A server
+  refresh of the same death does not start a second effect.
+* A cut shears the two sides apart, an arrow drives a narrower cone and a
+  spell kicks pieces higher. A heavy blow widens the spread. Flight, spin,
+  gravity, secondary impacts and dust use the same seeded trajectories.
+  The initial impulse separates the pieces in the first tenth of a second.
+  Wings flutter down, storm pieces arc together, wind spirals away and the
+  blue kiln and orange newt burn out in their own colours. A charged creature
+  keeps its warning and breaks at the server's release. Slime fragments
+  dissipate in flight. Water creatures use their own scales, shell, spines
+  or tentacles. Death adds no splash, pool, ripple or trailing water sound.
+  A player's own kill gives the view one bounded kick.
+* Native stone, thorn, storm-eye, rotcap, water frog and blue slime bodies
+  participate too. A body with authored anatomy that would roll a plain
+  strip now uses its own pieces.
+* At most six of these effects run at once. Reduced motion, missing art,
+  off-camera deaths and overflow retain the existing paths except for
+  watery death sheets, which give way to a brief fade of the living pose.
+  A quiet removal
+  skips the new effects and sound. There are no new image or sound files.
+  The shared impact atlas grows by one 96-pixel row (180 KiB of RGBA).
+* Run `node tools/art/check-monster-break.mjs` after installing the client
+  dependencies. For the full client and a local worker, build and run
+  `node tools/qa/mp/run.mjs monsterbreak`. The latter exercises a teammate
+  contact, a real kill, the same creature coming back and a quiet removal.
+
+## Original anatomy and strip paths
 
 Every monster drawn from sprite sheets has a death of its own, built from its
 own picture:
@@ -24,7 +64,7 @@ own picture:
 | Fire goblin | he lets his torch fall, crumples where he stands, his yellow eyes pop, and the flame of his hair gutters out | the torch flung in embers, the flame leaps off his head guttering, he topples over the way he was hit, in smoke |
 | Skeleton | its bones come down in a heap: the skull pops and rolls, arms, ribs, pelvis and legs clatter down where it stood | every bone goes its own way in a spray of bone chips |
 | Mummy (killed before it sheds) | its head pops off, its red eyes pop out of the wrappings, its arms fall away, its middle comes down in a heap of wrappings, its legs give way | arms and middle thrown in linen ash, the legs topple over |
-| Water frog (the Water Caves' monster since v2.3.4355, key `fishman`) | no zones: its own animation on every kill, its water sac spinning up and bursting (`docs/specs/water-frog.md`). The fishman it replaced went over like a landed fish. | the same animation |
+| Water frog (`fishman`) | Breaks from the last living pose | Wider, faster break |
 | Rotcap and great rotcap (the Poison Forest's two since v2.3.4357, keys `mireWisp` and `bogLurker`) | no zones: their own animation on every kill, sagging and rotting down flat (`docs/specs/rotcap.md`). The bog lurker they replaced sank into a pool of its own mud. | the same animation |
 | Rock golem and thorn shambler (since v2.3.4358, keys `rockmonster` and `thornShambler`) | no zones: the golem's own animation on every kill, its eyes going out as it cracks and falls to rubble (`docs/specs/rock-golem.md`). The one-pose rock monster they replaced crumbled into five stones cut from its picture. | the same animation |
 

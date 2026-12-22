@@ -12,6 +12,10 @@ export class ImpactBodies {
     for (const body of this.bodies) {
       if (body.destroyed) continue;
       body.position.set(body._impactX, body._impactY);
+      if (body.scale) {
+        body.scale.set(body._impactSX, body._impactSY);
+        body.rotation = body._impactRotation;
+      }
     }
     this.bodies.length = 0;
   }
@@ -25,6 +29,15 @@ export class ImpactBodies {
     this.bodies.push(body);
     body._impactX = body.x;
     body._impactY = body.y;
-    body.position.set(body.x + impact.dx / display.scale.x, body.y + impact.dy / display.scale.y);
+    // Save the actual pose, including an attack mirrored on this tick.
+    // No scale, tilt or offset can leak into the next frame or a death.
+    if (body.scale) {
+      body._impactSX = body.scale.x;
+      body._impactSY = body.scale.y;
+      body._impactRotation = body.rotation;
+      body.scale.set(body.scale.x * (1 + impact.squeeze), body.scale.y / (1 + impact.squeeze));
+      body.rotation += impact.lean;
+    }
+    body.position.set(body.x + impact.dx / display.scale.x, body.y + (impact.dy - impact.lift) / display.scale.y);
   }
 }

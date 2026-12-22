@@ -34,6 +34,7 @@
  * Sound only: nothing here changes a hit, a number or a position. */
 import { BT_AUDIO } from '@/data/index.js';
 import { hitSoundOf } from '@/data/monsterVariants.js';
+import { MONSTER_MATTER } from './monsterMatter.js';
 import { shotStyleOf, shotThrowerArch } from '@/data/monsterShots.js';
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5203: the shots' ends forgotten at the zone edge's one door (card L) */
 
@@ -84,6 +85,13 @@ export function earVol(S, x, y) {
   return k * k;
 }
 
+/* v2.3.6227. The same AI can wear a wooden shell or a pair of wings.
+   Pitch the recorded contact and its landing together, without losing
+   the rising pitch of a combo. Native creatures retain their own voices. */
+export function bodyPitch(matter) {
+  return matter ? 1 + (1 - matter.weight) * 0.2 : 1;
+}
+
 /** A hit you landed on monster `m`, at the call site's level `vol` (melee
  *  0.55, lunge 0.5, arrow 0.6, a bolt's 0.22 under its magic).  `src` names
  *  the weapon for the tests; `mat` is the voice when the caller captured it
@@ -94,12 +102,14 @@ export function monsterHitSfx(m, vol, src, mat, pitch) {   /* v2.3.4615: `pitch`
      here may throw into them */
   try {
     const arch = m.archetype || m.type;
-    const snd = mat || hitSoundOf(arch);
+    const matter = MONSTER_MATTER[m._paintedLook];
+    const snd = matter?.sound || mat || hitSoundOf(arch);
+    const rate = (pitch > 0 ? pitch : 1) * bodyPitch(matter);
     const now = Date.now();
     m._hitSndAt = now;
     hitSoundStats.local++;
-    hitSoundStats.last = { arch, mat: snd, vol, src: src || null, at: now, pitch: pitch || 1 };
-    BT_AUDIO.materialHit(snd, pitch > 0 && pitch !== 1 ? { vol, pitch } : { vol });
+    hitSoundStats.last = { arch, mat: snd, vol, src: src || null, at: now, pitch: rate };
+    BT_AUDIO.materialHit(snd, { vol, pitch: rate });
     noteVoice(hitSoundStats.last);
   } catch (e) {
     /* never silent: the arrow's own old sample (v2.3.2511's fallback) */
@@ -138,12 +148,13 @@ export function echoHitSfx(S, p, m) {
     if (k <= 0.02) return false;
     const vol = ECHO_VOL * ECHO_K * k;
     const arch = m.archetype || m.type;
-    const snd = hitSoundOf(arch);
+    const matter = MONSTER_MATTER[m._paintedLook];
+    const snd = matter?.sound || hitSoundOf(arch);
     _echoAt.push(now);
     m._hitSndAt = now;
     hitSoundStats.echo++;
     hitSoundStats.lastEcho = { arch, mat: snd, vol, mine, ability: p.ability || null, splash: !!p.splash, burst: !!p.burst, at: now };
-    BT_AUDIO.materialHit(snd, { vol });
+    BT_AUDIO.materialHit(snd, { vol, pitch: bodyPitch(matter) });
     noteVoice(hitSoundStats.lastEcho);
     return true;
   } catch (e) { return false; /* sound only: never into the event handler */ }

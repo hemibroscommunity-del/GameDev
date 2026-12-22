@@ -158,7 +158,10 @@ export function rollDeathKind(m, blob, noStrip, own, bigOwn) {
   if (forced && (KINDS_BODY.indexOf(forced) >= 0 || forced === 'topple')) return kinds.indexOf(forced) >= 0 ? forced : fall;
   const h = hash32(`${m.id}|${Math.round(m.x)}|${Math.round(m.y)}`);
   if (own && (bigOwn || ((h >>> 16) & 1) === 0)) return 'own';
-  return kinds[h % kinds.length];
+  // v2.3.6227. Keep the authored anatomy and cuts in rotation. A
+  // simple strip is now a fallback, never the reward for a clean kill.
+  const rolled = kinds[h % kinds.length];
+  return own && rolled === 'normal' ? 'own' : rolled;
 }
 
 /* v2.3.3985: which look's zones a display is cut by (the snowman is not a

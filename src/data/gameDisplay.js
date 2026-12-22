@@ -3059,6 +3059,28 @@ BT_AUDIO.HIT_VOICES = {
     layer: [['fish-on-hook', 0.375, 0.16, 1.5, 1, 0.01, 0.05], ['fish-on-hook', 1.465, 0.12, 1.25, 1, 0.01, 0.04]],
     fb: ['monster-hit', 0, 0, 2.73],
   },
+  /* v2.3.6227. A short, sharp attack before the texture. Two voices
+     maximum per hit, using only the recordings already in combat memory. */
+  wood: {
+    hit: [['axe-chop', 0.148, 0.2, 1.75, 0.96], ['axe-chop', 1.156, 0.2, 1.48, 1.03]],
+    layer: [['tree-fall', 0.025, 0.18, 0.13, 1.16, 0.008, 0.055]],
+    fb: ['sword-hit3', 0, 0, 1],
+  },
+  leaf: {
+    hit: [['bamboo-swing', 0.375, 0.21, 1.22, 1.15, 0, 0.05]],
+    layer: [['step-grass', 0.145, 0.32, 3.6, 1.18, 0.006, 0.07]],
+    fb: ['sword-hit3', 0, 0, 1],
+  },
+  wind: {
+    hit: [['sword-hit3', 0, 0.17, 0.77, 0.88]],
+    layer: [['sword-swing', 0.132, 0.22, 0.48, 1.12, 0.012, 0.064]],
+    fb: ['sword-hit3', 0, 0, 1],
+  },
+  storm: {
+    hit: [['sword-hit3', 0, 0.17, 0.68, 1.18]],
+    layer: [['magic-hit', 0.042, 0.27, 0.68, 1.62, 0.015, 0.065]],
+    fb: ['sword-hit3', 0, 0, 1],
+  },
 };
 /* Is sample `key` decoded and ready to play? */
 BT_AUDIO._has = function (key) {
@@ -3629,7 +3651,7 @@ BT_AUDIO.monsterNoise = function (clip, k) {
    is, from recordings already here (data/eventSounds.js die*): the goblin a
    thud and a fizzle, the rock monster and the thorn shambler (the rock
    monster's own body, mossy: HIT_MATERIALS calls both stone) a stone crack
-   and rubble, the fishman a splash, the bog lurker a deep squelch.  Their
+   and rubble, the fishman a shell crack, the bog lurker a deep tear.  Their
    elder forms past level 20 share the archetype, so they share the sound.
    And the slime-sheet variants (the Blue Slime, the Mire Wisp, the unused
    Moss Slime) are slimes HERE too: entityRenderer has played the slime's
