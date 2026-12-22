@@ -36,7 +36,7 @@
  *   express this directly as anchor.set(hx/srcW, hy/srcH).
  */
 
-import { newBroHands } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { newBroHands, newBroRun } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 
 const ANCHORS_URL = '/sprites/player/anchors.json?v=17'; /* v17 (v2.3.2925): jog-south right hand pulled from the tap onto the middle of the fist (tools/art/fit-fist-anchors.mjs), so the greatsword's grip hole shows the fist round the handle; v16: hands re-tapped after the animation re-cut (idle + jog); jog frame counts corrected */
 const HANDLES_URL = '/sprites/weapons/handles.json?v=10'; /* v10 (v2.3.2910): greatsword-<dir> grips re-pinned for the widened art; v8: metal greatsword art re-grip (re-pinned for new sprites); v9 (v2.3.2354): sword + sword:wood grips rescaled into the 256px twins' space -- a cached v8 against the new art would fling the blade off the hand */
@@ -123,6 +123,9 @@ export function getJogForwardHand(dir, frame) {
 /** Pick the same fist for the local carry and for peers. The painted
  *  SW/SE stride otherwise swings the blade up through the runner's face. */
 export function getHeldHand(pose, dir, frame, mirror, paintedSword) {
+  // v2.3.7087: the painted profile has a full stride. Keep the same right
+  // hand through both steps (near when facing east, far when facing west).
+  if (dir === 'east' && newBroRun(pose)) return getAnchor(pose, dir, frame, mirror);
   if (pose === 'jog' && (dir === 'east' || dir === 'northeast' || (paintedSword && dir === 'southwest'))) {
     const forward = getJogForwardHand(dir, frame);
     if (forward) return forward;

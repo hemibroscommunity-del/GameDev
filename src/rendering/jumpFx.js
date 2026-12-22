@@ -84,7 +84,7 @@ export class JumpFx {
         if (j || (look && shaped)) {
           p.self = {
             lift: look ? +look.lift.toFixed(2) : 0, y: +pd.y.toFixed(1), feet: +figureFeetY(pd).toFixed(2), feetX: +figureFeetX(pd).toFixed(2),
-            pose: pd._lastPoseKey || null, dir: pd._lastFacingKey || null, frame: pd._jumpFrameIdx != null ? pd._jumpFrameIdx : null,
+            pose: pd._lastPoseKey || null, dir: pd._lastFacingKey || null, frameCount: pd._jumpSheetFrames, frame: pd._jumpFrameIdx != null ? pd._jumpFrameIdx : null,
             air: !!j, flip: !!(look && look.flip) /* v2.3.3682 */, t: look ? +look.t.toFixed(3) : null, u: look && !look.air ? +look.u.toFixed(3) : null,
             ky: shaped ? +look.ky.toFixed(3) : 1, kx: shaped ? +look.kx.toFixed(3) : 1, rot: shaped ? +look.rot.toFixed(4) : 0,
             shaped, across: +across.toFixed(3), hud: this._hudProbe(pd),

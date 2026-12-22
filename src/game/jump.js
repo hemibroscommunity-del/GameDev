@@ -368,13 +368,21 @@ export function landedOver(S, b, now) {
   return L.keys.has(jumpBoxKey(b));
 }
 
+/* v2.3.7087: the painted profile now has its own toe-off, knee drive,
+   split and reaching heel. Both players and their peers resolve the
+   actual loaded sheet. Classic's 28-frame jog retains its sequence. */
+const PROFILE_JUMP = Object.freeze([5, 7, 8, 9]);
+export function jumpFramesFor(dir, frameCount) {
+  return dir === 'east' && frameCount === 20 ? PROFILE_JUMP : JUMP_FRAMES[dir];
+}
+
 /** The jog frame for a sheet direction (the five that are drawn) at phase t
     of the air (v2.3.3499: JUMP_FRAMES, one after the other); with no phase,
     the rising one (JUMP_FRAME). */
 export function jumpFrame(dir, frameCount, t) {
   const n = frameCount > 0 ? frameCount : 24;
-  const seq = JUMP_FRAMES[dir];
-  let f = JUMP_FRAME[dir];
+  const seq = jumpFramesFor(dir, n);
+  let f = seq ? seq[1] : JUMP_FRAME[dir];
   if (seq && Number.isFinite(t)) {
     let i = 0;
     while (i < JUMP_FRAME_AT.length && t >= JUMP_FRAME_AT[i]) i++;

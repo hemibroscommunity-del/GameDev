@@ -56,7 +56,7 @@ const PEAK = 85;          /* JUMP_PEAK (game/jump.js; 68 until v2.3.3499, the ow
 const HS = 10;            /* the walk box's half-width (hs in BroTown.jsx) */
 /* v2.3.3499: the stride's four frames and the look's numbers, from the rules
    themselves (game/jump.js is pure) */
-import { JUMP_FRAMES, JUMP_LEAN, JUMP_LEAN_PX_MS, jumpStretchAt, jumpLeanAt, jumpLandStretch } from '../../../src/game/jump.js';
+import { jumpFramesFor, JUMP_LEAN, JUMP_LEAN_PX_MS, jumpStretchAt, jumpLeanAt, jumpLandStretch } from '../../../src/game/jump.js';
 const OVER = ['fence'];   /* a long straight one, easiest to cross square-on */
 const TREES = ['oak', 'pine', 'birch', 'orchard'];
 
@@ -276,7 +276,7 @@ async function body({ P, Q, wsPort, rec, shot, errors }) {
     pressed && airS.length >= 4 && maxLift > PEAK * 0.85 && maxLift <= PEAK + 0.01, { pressed, n: airS.length, lifts: airS.map((r) => r.self.lift) });
   /* v2.3.3499: the stride's four frames, in order, for the way he faces */
   const poses = airS.map((r) => `${r.self.dir}/${r.self.frame}`);
-  const seqIdx = airS.map((r) => (JUMP_FRAMES[r.self.dir] || []).indexOf(r.self.frame));
+  const seqIdx = airS.map((r) => (jumpFramesFor(r.self.dir, r.self.frameCount) || []).indexOf(r.self.frame));
   const seen = [...new Set(seqIdx)];
   rec.ok(`...running through the stride's four frames for the way he faces, in order (${[...new Set(poses)].join(' -> ')})`,
     airS.length > 0 && airS.every((r) => r.self.pose === 'jog') && seqIdx.every((i) => i >= 0)

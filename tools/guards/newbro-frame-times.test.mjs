@@ -23,6 +23,10 @@
  * Break: newBro.js frameEnds `at += heels.includes(i) ? other : heel` ->
  * FAIL 2.
  */
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { decodePng8 } from '../../src/rendering/png8Decode.js';
+import { jumpFrame } from '../../src/game/jump.js';
 import { jogPlant } from '../../src/rendering/jogPlant.js';
 import { newBroSize, frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS } from '../../src/rendering/newBro.js';
 import * as RUN from '../../src/rendering/newBroRun.js';
@@ -62,7 +66,32 @@ for (const [dir, fc] of Object.entries(RUN.FRAMES)) {
   d._animDir = 'east'; d._animPose = 'stand';
   check('restart cannot cross stale contacts', !foot(11,true));
 }
-const heels = RUN.FOOT_FRAMES.east;
+// v2.3.7087: no hand-off at a passing pose or when wrapping. The
+// opposite hand comes through half a cycle later on the same path.
+const hands = RUN.HANDS['jog-east'];
+const count = RUN.FRAMES.east;
+check('each arm swings through both steps without changing sides', hands.length === count &&
+  hands.every(({ r, l }, i) => {
+    const next = hands[(i+1)%count].r;
+    return String(hands[(i+count/2)%count].r) === String(l) &&
+      Math.hypot(r[0]-next[0], r[1]-next[1]) < 26;
+  }) && hands[0].r[0] > hands[0].l[0] && hands[count/2].r[0] < hands[count/2].l[0]);
+check('jump moves from toe-off to the reaching heel on each profile sheet',
+  [count,28].every((n,k) => [0,.2,.55,.9].map(t=>jumpFrame('east',n,t)).join() ===
+    ['5,7,8,9','13,1,3,4'][k]));
+
+// The glove above the steel must stay on the near hand throughout the
+// crossing, including when the other hand passes behind the torso.
+const strip = name => decodePng8(readFileSync(new URL('../../public/sprites/newbro/' + name + 'run-east.png', import.meta.url)), inflateSync);
+const [body, arms] = await Promise.all([strip(''), strip('gear/arms/')]);
+const visible = (image, i, [x, y]) => image.alpha[image.idx[(y >> 1)*image.w + i*128 + (x >> 1)]] > 127;
+check('painted hands stay on the body, near fist in front of the breastplate', [body,arms].every(img =>
+  img.w === count*128 && img.h === 128) && hands.every(({ r,l }, i) =>
+    visible(body, i, r) && visible(body, i, l) && visible(arms, i, r)) &&
+  [0,count/2].every(start => hands.slice(start,start+count/2).some(({ l }, j) => !visible(arms, j+start, l))));
+
+// Exercise the optional heel timing on a real eight-frame strip.
+const heels = RUN.FOOT_FRAMES.south;
 const ends = frameEnds(8, heels, 0.6);
 check('1: the ends rise to exactly 1', !!ends && ends.length === 8 && ends[7] === 1 && ends.every((e, i) => i === 0 || e > ends[i - 1]), ends);
 const len = ends.map((e, i) => e - (i ? ends[i - 1] : 0));
