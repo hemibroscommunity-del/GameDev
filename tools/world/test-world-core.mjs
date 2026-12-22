@@ -3580,7 +3580,7 @@ console.log('the water moves (v2.3.3019)');
   const plain = composeGround(PLAN, bp, mmF, coast.r, wtiles, { scale: K });
   let same = plain.data.length === coast.out.data.length;
   for (let k = 0; k < plain.data.length && same; k++) same = plain.data[k] === coast.out.data[k];
-  ok('only when asked (the studios never ask): without it no field, and with it the picture is the same to the last px',
+  ok('only when asked (the studios never ask): without it no field, and the sea coast keeps the same picture to the last px',
     plain.waterField === null && same && !!coast.out.waterField);
   const F = coast.out.waterField, n = F.w * F.h;
   let landR = 0, wetLow = 0, top = 0;
@@ -3637,7 +3637,22 @@ console.log('the water moves (v2.3.3019)');
   ok(`pieces laid apart meet with no seam: the shared texels east (${cmpE}) and south (${cmpS}) agree`, cmpE > 0 && cmpS > 0 && seamE === 0 && seamS === 0, { seamE, seamS, cmpE, cmpS });
 
   /* the river by the Mill Bridge runs, the way the river goes */
-  const river = lay(pieceOf(19177, 21504)).waterField;
+  const bridgeRect = pieceOf(19177, 21504);
+  const movingBridge = lay(bridgeRect), river = movingBridge.waterField;
+  /* v2.3.7129: on a fresh bank the moving water paints its own foam.
+     Only the old white rim may change. The walk and water masks stay put. */
+  const stillBridge = lay(bridgeRect, { waterField: null });
+  let rim = 0, stray = 0;
+  for (let i = 0; i < movingBridge.mat.length; i++) {
+    const a = stillBridge.data, b = movingBridge.data, j = 4 * i;
+    if (movingBridge.mat[i] !== stillBridge.mat[i] || a[j + 3] !== b[j + 3]) stray++;
+    const foam = isWaterQ(stillBridge.mat[i]) && a[j] === 226 && a[j + 1] === 238 && a[j + 2] === 240;
+    if (foam) {
+      rim++;
+      if (b[j] !== 0 || b[j + 1] !== 0 || b[j + 2] !== 200) stray++;
+    } else if (a[j] !== b[j] || a[j + 1] !== b[j + 1] || a[j + 2] !== b[j + 2]) stray++;
+  }
+  ok('Mill Bridge: only the baked line of foam becomes fresh water, on the same bank', rim > 0 && stray === 0, { rim, stray });
   const P = sw.pts, m = P.length >> 1;
   let flowing = 0, notFresh = 0, down = 0;
   for (let k = 0; k < river.w * river.h; k++) {
@@ -3645,7 +3660,7 @@ console.log('the water moves (v2.3.3019)');
     if (B === 128 && A === 128) continue;
     flowing++;
     if (river.data[k * 4 + 1] !== WF_KIND.fresh || !river.data[k * 4]) notFresh++;
-    const r = pieceOf(19177, 21504), ax = r.x + (k % river.w) + 0.5, ay = r.y + ((k / river.w) | 0) + 0.5;
+    const ax = bridgeRect.x + (k % river.w) + 0.5, ay = bridgeRect.y + ((k / river.w) | 0) + 0.5;
     let bd = Infinity, bt = null;
     for (let s = 0; s < m - 1; s++) {
       const x0 = P[2 * s], y0 = P[2 * s + 1], dx = P[2 * s + 2] - x0, dy = P[2 * s + 3] - y0, ll = dx * dx + dy * dy || 1;
@@ -3766,10 +3781,14 @@ console.log("the water's frozen web of light taken out (v2.3.3021)");
        init has carried `palette` since v2.3.3190, and `size`, the Wheel the
        room plays, since v2.3.3315) */
     /calm: wavesOn\(search\) && !!\(m && m\.moving\)/.test(workerSrc) && /W && W\.calm && WATER_SWATCHES\.includes\(id\)/.test(workerSrc)
-    && /postMessage\(\{ type: 'init', search, moving: _waterMoves(, palette: _palette)?(, size)? \}\)/.test(trialSrc) && /setWheelWaterMoves\(wavesOn\(\) && webgl2\(\)\)/.test(waterSrc), {});
-  ok("and the game draws its own web of light, moving: round cells (the nearest point's distance over the next's), on every water but a running river, `?caustics=k` its brightness",
-    /float cellEdge\(vec2 p, float t\)/.test(waterSrc) && /return f1 \/ max\(f2, 1e-4\);/.test(waterSrc) && /uniform float uCaustics;/.test(waterSrc)
-    && /\(1\.0 - smoothstep\(0\.02, 0\.10, sp\)\)/.test(waterSrc) && /caustics=\(\[0-9\.\]\+\)/.test(waterSrc), {});
+    && /postMessage\(\{ type: 'init', [^}]*\bmoving: _waterMoves\b/.test(trialSrc) && /setWheelWaterMoves\(wavesOn\(\) && webgl2\(\)\)/.test(waterSrc), {});
+  /* v2.3.7129: the former cell search was replaced by two moving bands.
+     Keep them off the river, where light travels with the current instead. */
+  const bands = waterSrc.match(/if \(!river\) \{([\s\S]+?)\n    \}/)?.[1] || '';
+  ok('the moving web uses the swell outside the river and obeys the caustics control',
+    /uniform float uCaustics;/.test(waterSrc) && /caustics=\(\[0-9\.\]\+\)/.test(waterSrc)
+    && bands.includes('float brk = uCaustics * strength') && bands.includes('caustic * brk')
+    && bands.includes('slope') && (bands.match(/sin\(/g) || []).length === 2);
 }
 
 /* ── v2.3.3032: the Wheel's buildings have doors ──

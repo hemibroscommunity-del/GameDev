@@ -1693,7 +1693,7 @@ function composeFine(plan, bp, mm, rect, tiles, opts, K) {
   };
   const wt = waterTiles(tiles);   /* v2.3.2980: the water's pictures, if any */
   const shoreAt = wt ? shoreSampler(bp, mm, X0, Y0, RW, RH) : null;   /* v2.3.2984 */
-  let wlx = null, wly = null, wlt = null;
+  let wlx = null, wly = null, wlt = null, wlFresh = false;
   for (let oy = 0; oy < OH; oy++) {
     const aoy = OY0 + oy, ay = Math.floor(aoy / K);
     let lastAx = null, bsel = 0;
@@ -1712,9 +1712,16 @@ function composeFine(plan, bp, mm, rect, tiles, opts, K) {
         const dd = odep[e0];
         /* v2.3.2980: the water's own pictures where made (waterLook), one
            look an art px, laid in output px like any swatch */
-        if (!land && wt) {
-          if (ax !== wlx || ay !== wly) { wlx = ax; wly = ay; wlt = wt[waterLook(bp, mm, ax, ay, shoreAt(ax, ay), seed)] || null; }
-          if (wlt && wlt.A) {
+        /* v2.3.7129: let the moving freshwater lap reach the bank without a
+           fixed white line beneath it. Keep the surf and no-waves pictures. */
+        if (wt && (!land || opts.waterField)) {
+          if (ax !== wlx || ay !== wly) {
+            wlx = ax; wly = ay;
+            const kind = waterLook(bp, mm, ax, ay, shoreAt(ax, ay), seed);
+            wlFresh = kind === 'fresh';
+            wlt = wt[kind] || null;
+          }
+          if ((!land || wlFresh) && wlt && wlt.A) {
             const tile = wlt.B && fbm(ax / 1100, ay / 1100, seed + 17, 2) > 0 ? wlt.B : wlt.A, T = tile.w;
             let u = aox % T, v = aoy % T;
             if (u < 0) u += T;
