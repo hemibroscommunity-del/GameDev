@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a65a7b3adafd5ee7157fc14059f344b864d51c84",
+  "tree": "fbd5fe799c244d9d1b79a0332d790a522e5e3167",
+  "committedAt": "2026-12-21T18:39:34-08:00",
+  "subject": "Bring the classic Hemi Bro stride to the painted side run and keep each arm on its own side (v2.3.7087) (#2723)",
+  "files": 12151,
+  "bytes": 1368819799,
+  "listingSha256": "9be0de90003a023422f1dbd4cab90681f5bf9a2858363d8dccd9941ec1b2040b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
