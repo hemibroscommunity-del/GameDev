@@ -155,7 +155,7 @@ The monsters' lives, moves, status, spawns and the boss.
 
 - **Files**: `src/rendering/tables/`: monsters
 - **Files**: `server/src/`: monsterlife, monstermoves, fieldcombos, monsterstatus, slimeboss, spawnscale, wheelspawns, wheelspawns1, aggrogrid
-- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMoves, fieldFacing, fieldWarnings, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
+- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMatter, monsterMoves, fieldFacing, fieldWarnings, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#monsters)
 - **Words**: `monster`, `slime`, `spawn`, `boss`, `aggro`, `mob`

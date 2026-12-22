@@ -301,7 +301,10 @@ export function fieldDraw(S, m, d, now) {
     d._wildNext = face;
     d._wildSince = now;
   }
-  if (!d._wildPage) return false;
+  if (!d._wildPage) {
+    m._paintedLook = null;
+    return false;
+  }
   d._wildPage.last = now;
   releaseElement(S, m, shot, face, x, y, now);
   if (d._wildDeath != null) d.alpha = 1;

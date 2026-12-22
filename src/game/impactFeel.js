@@ -3,6 +3,8 @@
  * the same animation, never from movement, recovery or the next attack. */
 import { motionReduced } from './contactPunch.js';
 
+import { MONSTER_MATTER } from './monsterMatter.js';
+
 const bodies = new WeakMap();
 const swings = new WeakMap();
 const SKID = 148;
@@ -26,10 +28,24 @@ export function startImpact(S, m, angle, o, now = Date.now()) {
   if (o.weapon === 'sword' && S.swingTimer && swings.get(S)?.stamp !== S.swingTimer) {
     swings.set(S, { stamp: S.swingTimer, at: Math.max(0, now - S.swingTimer), hold });
   }
+  recoil(m, angle, hold, o.weapon, now, 1);
+}
+
+// v2.3.6227. A confirmed hit with no prediction site only moves its
+// target. It must never pause this phone's swing or punch its camera.
+export function echoImpact(m, angle, o, now = Date.now()) {
+  if (!Number.isFinite(angle) || motionReduced()) return;
+  recoil(m, angle, impactWeight(o) || (o.crit ? 50 : 24), o.weapon, now, .74);
+}
+
+function recoil(m, angle, hold, weapon, now, power) {
   if (!m._hitAnimStart || !(now < m._hitAnimEnd) || m.curHp <= 0) return;
-  const px = 1.5 + hold * .056;
+  const mat = MONSTER_MATTER[m._paintedLook];
+  const mass = mat?.weight || (m.boss ? 1.75 : 1);
+  const px = power * (3 + hold * .119) / Math.sqrt(mass);
+  const softness = mat?.kind === 'slime' ? 1.55 : 1 / mass;
   bodies.set(m, { at: m._hitAnimStart, hold, x: Math.cos(angle) * px, y: Math.sin(angle) * px,
-    dx: 0, dy: 0 });
+    weapon, softness, dx: 0, dy: 0, lean: 0, squeeze: 0, lift: 0 });
 }
 
 // No transient vectors or filters allocated in the render loop. Most of
@@ -44,7 +60,15 @@ export function readImpact(m, now) {
   }
   if (age < 0 || age >= p.hold + SKID) return null;
   const t = Math.max(0, age - p.hold) / SKID;
-  const kick = (1 - Math.exp(-15 * t)) * (1 - t * t) ** 3;
+  // Load into the hit, spring clear of the planted foot, then brake.
+  // A bolt lifts the body. A blade twists it. An arrow jabs and settles.
+  const bite = 1 - Math.min(1, age / p.hold);
+  const kick = (1 - Math.exp(-17 * t)) * (1 - t * t) ** 5;
+  const rebound = Math.sin(Math.PI * t) * t ** 2;
+  const weight = Math.min(1, Math.hypot(p.x, p.y) / 10);
+  p.squeeze = weight * p.softness * (.15 * bite - .076 * kick + .09 * rebound);
+  p.lean = p.x * (p.weapon === 'sword' ? .012 : .006) * (kick - .69 * rebound);
+  p.lift = weight * (p.weapon === 'bolt' ? 9 : p.weapon === 'arrow' ? 1 : 4) * kick;
   p.dx = p.x * kick;
   p.dy = p.y * kick;
   return p;

@@ -20,7 +20,8 @@ import { playerGroundDy } from '@/rendering/systems/entityRenderer.js';   /* v2.
 import { isDazed, isStaggered, isFrozen } from '@/game/elemHits.js';   /* v2.3.3014: nor while a rock monster has you dazed; v2.3.3264: nor while a parry has you staggered */
 import { cue } from '@/game/eventSounds.js';   /* v2.3.3462: a refusal is heard (the owner's "denied" tick) */
 import { climbRefused } from '@/game/climbActions.js';   /* v2.3.3994: nor on the vines */
-import { startImpact } from './impactFeel.js';
+import { MONSTER_MATTER } from './monsterMatter.js';
+import { startImpact, echoImpact } from './impactFeel.js';
 import { noteBlow } from '@/game/deathBlow.js';   /* v2.3.3985: your own blow at its contact, for the monster's own death */
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5206: what a fight left on the place you leave goes at the zone door (card L) */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
@@ -932,7 +933,9 @@ export function hurtPlayerLocal(S, R, amount) {
 export function spawnHitDebris(S, m, angle, opts) {
   if (!S || !m) return;
   var o = opts || {};
-  if (o.mine) startImpact(S, m, o.contactAngle ?? angle, o);
+  angle = o.contactAngle ?? angle;
+  if (o.mine) startImpact(S, m, angle, o);
+  else echoImpact(m, angle, o);
   if (m._paintedLook) {
     m._paintedHit = m._hitAnimStart;
     m._paintedWeapon = o.weapon;
@@ -946,9 +949,13 @@ export function spawnHitDebris(S, m, angle, opts) {
   /* v2.3.3985: your own swing or shot at its contact (`mine`) writes the
      blow down for the monster's death: the swing's or the shot's direction,
      and big for a special (game/deathBlow.js) -- before the queue's cap */
-  if (o.mine) noteBlow(m, { ang: angle, big: !!o.big, by: S.myId || null, mine: true, aim: true });
+  if (o.mine) noteBlow(m, { ang: angle, weapon: o.weapon, big: !!(o.big || o.perfect || o.heavy), by: S.myId || null, mine: true, aim: true });
   var arch = o.arch || m.archetype || m.type;
-  var mat = hitMaterialOf(arch);
+  // The frog and starter also appear on native sheets. Their final
+  // contact must not lay down a goo decal under the breaking body.
+  const painted = MONSTER_MATTER[m._paintedLook] ||
+    (arch === 'fishman' ? MONSTER_MATTER.M026 : arch === 'blueSlime' ? MONSTER_MATTER.M000 : null);
+  var mat = painted || hitMaterialOf(arch);
   if (!S._debrisBursts) S._debrisBursts = [];
   if (S._debrisBursts.length >= 24) return;
   var gy = (typeof m.renderY === 'number') ? m.renderY : m.y;
@@ -956,11 +963,11 @@ export function spawnHitDebris(S, m, angle, opts) {
   S._debrisBursts.push({
     /* v2.3.2844: the tint is the colour the monster is DRAWN in -- a blue
        slime's goo is its recolour's blue (hitFxTintOf, monsterVariants.js). */
-    monsterId: m.id, kind: mat.fx || mat.kind, tint: hitFxTintOf(arch),
+    monsterId: m.id, kind: mat.fx || mat.kind, tint: painted?.tint ?? hitFxTintOf(arch),
     x: (typeof m.renderX === 'number') ? m.renderX : m.x,
     y: gy - h,
     gy: gy, h: h,
-    ang: o.contactAngle ?? (typeof angle === 'number' ? angle : -Math.PI / 2), side: o.side,
+    ang: (typeof angle === 'number' ? angle : -Math.PI / 2), side: o.side,
     t0: Date.now(),
     weapon: o.weapon || null, strike: o.strike, crit: !!(o.crit || o.perfect), big: !!o.big, heavy: !!o.heavy, elem: o.elem || null,
     hitX: (typeof o.hitX === 'number' && isFinite(o.hitX)) ? o.hitX : undefined,

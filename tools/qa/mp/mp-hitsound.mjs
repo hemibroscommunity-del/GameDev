@@ -52,10 +52,13 @@ const WHOLE = {
   goo: ['monster-hit', 'step-mud'], ember: ['monster-hit', 'cook-success'],
   stone: ['mine-strike', 'step-gravel'], snow: ['step-snow', 'step-ice'],
   mud: ['step-mud', 'monster-hit'], wet: ['monster-hit', 'fish-on-hook'],
+  wood: ['axe-chop', 'tree-fall'], leaf: ['bamboo-swing', 'step-grass'],
+  wind: ['sword-hit3', 'sword-swing'], storm: ['sword-hit3', 'magic-hit'],
 };
 const TODAY = {
   flesh: 'monster-hit', bone: 'sword-hit3', goo: 'monster-hit', ember: 'monster-hit',
   stone: 'sword-hit2', snow: 'snowman-hit', mud: 'monster-hit', wet: 'monster-hit',
+  wood: 'sword-hit3', leaf: 'sword-hit3', wind: 'sword-hit3', storm: 'sword-hit3',
 };
 
 try {
@@ -106,7 +109,7 @@ try {
   }, Object.keys(WHOLE));
 
   ok(JSON.stringify(routed.mats.slice().sort()) === JSON.stringify(Object.keys(WHOLE).sort()),
-    `the voices are the eight materials (${routed.mats.join(', ')})`);
+    `the voices cover all ${Object.keys(WHOLE).length} materials (${routed.mats.join(', ')})`);
   for (const [m, keys] of Object.entries(WHOLE)) {
     const got = routed.whole[m];
     ok(got && JSON.stringify(got.keys) === JSON.stringify(keys) && got.how === 'voice',

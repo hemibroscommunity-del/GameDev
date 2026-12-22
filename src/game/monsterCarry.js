@@ -22,6 +22,7 @@
  */
 export const CARRY_ALIVE = [
   '_fxWasAlive', '_spawnFxAt', 'renderX', 'renderY', '_hitByMeAt', '_bandEngagedAt',
+  '_paintedLook', '_deathBlow',
   '_stuckArrows', '_popFrom', '_burstFrom', '_burstUntil', '_burstScale',
   /* v2.3.6082 (TRAPS §245, card V7): the wind-ups.  A re-push in the middle
      of one cut it short: the telegraph's throb (`_tgFrom`/`_tgUntil`, the
@@ -93,7 +94,7 @@ export function carryMonsterState(local, prev) {
  */
 export const PHONE_NEW_LIFE = Object.freeze({
   _slimeDeathStart: null, _snowmanDeathStart: null, _burstPeakFrom: 0,
-  _paintedFinished: false, _quietDeath: false,
+  _paintedFinished: false, _quietDeath: false, _paintedLook: null, _deathBlow: null,
   _lootDropped: false, _localRemnantDropped: false,
   _deathSfxPlayed: false, _killMine: false,
 });

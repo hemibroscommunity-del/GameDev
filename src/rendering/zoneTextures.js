@@ -183,12 +183,15 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m) {
   const n = m.n;
   _recordStripStat({ bundle, url, fullBytes: (m.fileW || n * fw) * (m.fileH || fh) * 4, packedBytes: m.w * m.h * 4, numbers: true, read: true });
   const frames = [];
+  // v2.3.6227. Every trimmed pose on this strip has the same full cell.
+  // Share its read-only bounds just as the gear sheets do.
+  const orig = m.cells ? new Rectangle(0, 0, fw, fh) : null;
   for (let i = 0; i < n; i++) {
     let t;
     if (m.cells) {
       const c = m.cells[i];
       t = new Texture({ source: numSrc, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-        orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
+        orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
     } else {
       t = new Texture({ source: numSrc, frame: new Rectangle(i * fw, 0, fw, fh) });
     }
@@ -496,12 +499,13 @@ function _stripFrames(bundle, url, fw, fh, img, n, packed, read, wholeCv) {
     _recordStripStat({ bundle, url, fullBytes: W * H * 4,
       packedBytes, numbers: !!numSrc });
     const frames = [];
+    const orig = packed ? new Rectangle(0, 0, fw, fh) : null;
     for (let i = 0; i < n; i++) {
       let t;
       if (packed) {
         const c = packed.cells[i];
         t = new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h),
-          orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
+          orig, trim: new Rectangle(c.tx, c.ty, c.w, c.h) });
       } else {
         t = new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) });
       }

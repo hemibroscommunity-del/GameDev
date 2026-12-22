@@ -143,7 +143,7 @@ export const SYSTEMS = Object.freeze({
     what: 'the monsters\' lives, moves, status, spawns and the boss',
     files: [f('src/rendering/tables', 'monsters') /* v2.3.5345: its hand-tuned tables (card M) */,
       f('server/src', 'monsterlife|monstermoves|fieldcombos|monsterstatus|slimeboss|spawnscale|wheelspawns|wheelspawns1|aggrogrid'),
-      f('src/game', 'monsterCarry|monsterCodex|monsterCombat|monsterMoves|fieldFacing|fieldWarnings|monsterNoises|monsterStrips|slimeBlast|slimeSplatPose|crowdCap'),
+      f('src/game', 'monsterCarry|monsterCodex|monsterCombat|monsterMatter|monsterMoves|fieldFacing|fieldWarnings|monsterNoises|monsterStrips|slimeBlast|slimeSplatPose|crowdCap'),
     ],
     words: ['monster', 'slime', 'spawn', 'boss', 'aggro', 'mob'],
     traps: ['monsters'],

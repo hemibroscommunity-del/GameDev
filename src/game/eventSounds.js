@@ -23,8 +23,9 @@
  * (CUE_GAP_MS).  Sound only: nothing here may throw into the code that calls
  * it, so every entry point catches.  window.__btCues is the tests' probe. */
 import { BT_AUDIO } from '@/data/index.js';
-import { EVENT_SOUNDS, CUE_GAP_MS } from '@/data/eventSounds.js';
-import { earVol } from '@/game/hitSounds.js';
+import { EVENT_SOUNDS, CUE_GAP_MS, FALL_CUES } from '@/data/eventSounds.js';
+import { earVol, deathVol, bodyPitch } from '@/game/hitSounds.js';
+import { MONSTER_MATTER } from './monsterMatter.js';
 
 /* Another player's action, heard beside you: about half your own level. */
 export const PEER_K = 0.5;
@@ -84,6 +85,18 @@ export function cue(name, k, rate) {
     note(name, share, any);
     return any;
   } catch (e) { return false; /* sound only */ }
+}
+
+/* v2.3.6227. Called only on a living body's transition to dead, before the
+   renderer picks a death path. A charged burst already played blueBurst
+   at release. Native bodies keep their own sounds.
+   cue() schedules on the audio clock and caps pack kills. */
+export function fallSound(S, m, artId) {
+  if (m._quietDeath || !Object.hasOwn(MONSTER_MATTER, artId)) return false;
+  const matter = MONSTER_MATTER[artId];
+  const fired = m._burstPeakFrom || (m._burstUntil && (m._burstScale || 3.5) > 2);
+  if (fired && artId === 'M000') return false;
+  return cue(FALL_CUES[matter.kind], deathVol(S, m), bodyPitch(matter));
 }
 
 /** v2.3.3523: cue `name` with every layer `extra` seconds later than its own

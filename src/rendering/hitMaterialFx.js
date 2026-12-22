@@ -64,7 +64,7 @@ const PIX = 3 * 0.421875 * 2;
 const BURST_MS = 5400;
 const FADE_MS = 1200;
 const MIN_GAP_MS = 150;      /* per-monster dedup, the _impactSpawned posture */
-const MAX_P = 720;           /* particle records, preallocated */
+const MAX_P = 720;           /* maximum simultaneous particle records */
 const MAX_QUEUE = 24;
 /* Ground-plane depth is foreshortened in the 3/4 view: a spray that is round
    on the ground is an ellipse on screen. */
@@ -644,8 +644,8 @@ function wallAng(P) {
    destroyed, and a zone change (clear) lets go of them all.  A sprite is
    only ever made again when a bigger fight needs it, which is what the first
    fight did anyway. */
-const TRIM_MS = 6000;
-const TRIM_SPARE = 16;
+const TRIM_MS = 1600;
+const TRIM_SPARE = 4;
 
 /* Index-pooled sprites, refilled from zero every frame (staffCastFx's pool). */
 class Pool {
@@ -667,7 +667,10 @@ class Pool {
   end(now) {
     for (let i = this.n; i < this.list.length; i++) {
       const sp = this.list[i];
-      if (sp && !sp.destroyed && sp.visible) sp.visible = false;
+      if (sp && !sp.destroyed && sp.visible) {
+        sp.visible = false;
+        sp.texture = Texture.EMPTY;
+      }
     }
     /* v2.3.3152: the most drawn at once this window; past it, a trim */
     if (this.n > this.hw) this.hw = this.n;
@@ -721,8 +724,10 @@ export class HitMaterialFx {
     this._layer = frontLayer;
     this.front = new Side(frontLayer);
     this.back = new Side(backLayer);
-    this.P = new Array(MAX_P);
-    for (let i = 0; i < MAX_P; i++) this.P[i] = { on: false, b: null };
+    // v2.3.6227. Recycle spent debris before expanding the pool. The
+    // former fixed ring filled all 720 records across repeated fights,
+    // even when only a few dozen were ever on screen together.
+    this.P = [];
     this._si = 0;
     this._bursts = [];            /* recent bursts, for the probe */
     this._last = new Map();       /* monster id -> last burst ms (Map: ids are server strings) */
@@ -745,7 +750,7 @@ export class HitMaterialFx {
   }
 
   clear() {
-    for (const p of this.P) { p.on = false; p.b = null; }
+    this.P.length = this._si = 0;
     this._bursts.length = 0;
     this._last.clear();
     this.front.begin(); this.back.begin();
@@ -764,6 +769,12 @@ export class HitMaterialFx {
       const q = this.P[this._si];
       this._si = (this._si + 1) % n;
       if (!q.on) { p = q; break; }
+    }
+    if (!p && n < MAX_P) {
+      const end = Math.min(MAX_P, n + 32);
+      while (this.P.length < end) this.P.push({ on: false, b: null });
+      p = this.P[n];
+      this._si = (n + 1) % end;
     }
     if (!p) { p = this.P[this._si]; this._si = (this._si + 1) % n; }
     p.on = true; p.b = b; p.t0 = now;
@@ -1390,6 +1401,8 @@ export class HitMaterialFx {
 
   /* ════════════════ step + draw ════════════════ */
   update(S, now) {
+    // A probe's old record can pin an entire set of chip textures.
+    while (this._bursts.length && now - this._bursts[0].t0 >= BURST_MS) this._bursts.shift();
     const q = S && S._debrisBursts;
     if (q && q.length) {
       for (let i = 0; i < q.length && i < MAX_QUEUE; i++) {
@@ -1638,6 +1651,10 @@ export class HitMaterialFx {
       }
     }
     F.end(now); B.end(now);
+    if (!this._bursts.length && this.P.length > 64) {
+      this.P.length = 64;
+      this._si = 0;
+    }
   }
 
   _splatTex(p) {

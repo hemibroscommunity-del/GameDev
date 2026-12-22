@@ -40,6 +40,7 @@ import { jogWaistRow } from '../jogWaist.js'; /* v2.3.1341: stable waist band */
 import { fullsetSplitY } from '../lightfx/gradeSplit.js'; /* v2.3.3953: a full set's waist, for its two grades' glow */
 import { getFrame as getSlimeBaseFrame, hasState as hasSlimeState, frameCount as slimeFrameCount, SLIME_BASE_ROW, SLIME_FRAME_PX } from '../slimeSprites.js';
 import { getRecoloredFrame, hasRecoloredState } from '../monsterRecolor.js'; /* v2.3.1534; v2.3.1573 generalised */
+import { breakProbe } from '../monsterBreak.js';
 import { ElementFalls } from '../elementFalls.js';
 import { drawSlimePressure, drawSlimeRupture } from '../slimeRupture.js';
 
@@ -132,7 +133,7 @@ import { wornSigOf, pickEvictKey, maskedCap, trimMasked, onCachesTrim } from '..
 import { storeFishTop, holdFishTop, releaseFishTop } from '../fishTopEvict.js';   /* v2.3.4157: a fishing overlay pushed out is let go of for good */
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.4157: ...its Cache entry and canvas too (TRAPS §139) */
 import { footstepSurface, groundStepAt } from '@/game/worldTrial.js';   /* v2.3.2967: each ground its own footstep (the Wheel); v2.3.3343: + under another player's boots */
-import { peerStepShare, peerShare } from '@/game/eventSounds.js';   /* v2.3.3343: another player's footsteps and pick, heard */
+import { fallSound, peerStepShare, peerShare } from '@/game/eventSounds.js';   /* v2.3.3343: another player's footsteps and pick, heard */
 import { sprintMult, isSprinting, sprintDust, SPRINT_MULT } from '@/game/sprint.js';   /* v2.3.3006: a sprint's stride is quicker; v2.3.3015: + its dust, and a peer's pace */
 import { deathVol } from '@/game/hitSounds.js';   /* v2.3.3248: a far slime's splat heard by distance */
 import { flipHeadAt } from '../flipHead.js';   /* v2.3.3738: the head pieces ride the tumble's head */
@@ -7840,7 +7841,7 @@ export class EntityRenderer {
        without -- the renderer's own stage timings), for nothing on screen.
        So past the view's half-diagonal plus FAR_MARGIN from its middle, a
        live monster's display -- body and above-head UI -- is hidden and
-       skipped.  It keeps its display (activeIds), so walking back costs no
+       skipped.  Near that boundary it keeps its display, so walking back costs no
        re-create, and the lines below show it again the frame it is in range
        (`display.visible !== m.alive`, `_ui.visible`).  (v2.3.2989: its
        look loads as you walk toward it and goes once you are well away,
@@ -7865,7 +7866,11 @@ export class EntityRenderer {
 
     for (const m of monsters) {
       // One live-to-dead edge, before the painted, slime and legacy paths split.
-      if (m._fxWasAlive && !m.alive) this._falls.start(m, this.monsterDisplays.get(m.id), now, S);
+      if (m._fxWasAlive && !m.alive) {
+        const d = this.monsterDisplays.get(m.id);
+        fallSound(S, m, d?._wildArt?.id);
+        this._falls.start(m, d, now, S);
+      }
       if (m._fxWasAlive === undefined) {
         m._fxWasAlive = !!m.alive;
         if (m.alive && !m._burstUntil) m._spawnFxAt = now;   /* don't spawn over a resumed fuse */
@@ -7901,9 +7906,12 @@ export class EntityRenderer {
          how long they wait says whether the loads keep ahead of you. */
       /* v2.3.7463: the living fuse already played the swell. Consume its
          blast before either the painted death pose or the legacy strip. */
+      // v2.3.6227. A charged plant breaks into its own wood or petals.
+      // Keep the swollen pose through contact on the execute tick.
+      if (this._falls.drawBody(m, this.monsterDisplays.get(m.id), now, activeIds)) continue;
       if (!m.alive) {
         const dying = this.monsterDisplays.get(m.id);
-        if (drawSlimeRupture(m, dying, now, activeIds, getSlimeBaseFrame)) continue;
+        if (drawSlimeRupture(m, dying, now, activeIds)) continue;
         if (field && field.fieldDefeat(m, dying, now, activeIds)) continue;
       } else if (m._paintedFinished) m._paintedFinished = false;
       if (_artOn && !wheelArtReady(arch) && !field?.fieldReady(S, m, this.monsterDisplays.get(m.id), now)) {
@@ -7988,6 +7996,7 @@ export class EntityRenderer {
           return {
             sx: +d._spriteBody.scale.x.toFixed(3),
             visible: !!d._spriteBody.visible,
+            breakup: breakProbe(d._breakup),
             drewDeathAt: d._deathDrewAt || 0,
             texW: _t ? (_t.orig ? _t.orig.width : (_t.frame ? _t.frame.width : _t.width)) : 0,   /* v2.3.2870: the cell, cropped or not */
             /* v2.3.4355: which frame of how many (zoneTextures' __btIx / __btN),
@@ -8297,6 +8306,13 @@ export class EntityRenderer {
             if (field && _fd._wildPage) field.dropField(_fd);
             if (_fd.visible) _fd.visible = false;
             if (_fd._hpUi && _fd._hpUi.visible) _fd._hpUi.visible = false;
+            // v2.3.6227. Beyond the turn-back margin, release the old body
+            // and its detached plate in the normal cleanup pass. Returning
+            // reuses the loaded art and never repeats the life/death edge.
+            if (_fox * _fox + _foy * _foy > (_farR + 180) ** 2) {
+              activeIds.delete(m.id);
+              m._paintedLook = null;
+            }
           }
           _farHidden++;
           continue;
@@ -9072,7 +9088,10 @@ export class EntityRenderer {
         const _bsT = Math.max(0, Math.min(1, (now - (m._burstFrom || now)) / _bsSpan));
         /* Eased so it lurches at the end rather than creeping linearly --
            the last moment is the one you have to react to. */
-        const _bsK = 1 + ((m._burstScale || 3.5) - 1) * (_bsT * _bsT);
+        // The field kit shares a slime fuse. Keep the plants in their
+        // own silhouette. The server's ground ring still marks full reach.
+        const growth = paintedBody && display._wildArt?.id !== 'M000' ? 1.38 : m._burstScale || 3.5;
+        const _bsK = 1 + (growth - 1) * (_bsT * _bsT);
         display._spriteBody.scale.x *= _bsK;
         display._spriteBody.scale.y *= _bsK;
       }

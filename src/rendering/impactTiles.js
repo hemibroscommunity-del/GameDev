@@ -24,6 +24,27 @@ function paint(g, name) {
   }
   g.lineJoin='round';g.lineCap='round';
   switch (name) {
+    // v2.3.6227. A torn, fast-moving edge. Its narrow end trails the piece.
+    case 'streak':
+      path(shapes.streak,'#ffffffad');
+      path(shapes.streakEdge,'#fff');
+      break;
+    case 'cobalt':
+      path(shapes.cobalt,
+        gradient('#072eec00','#067dffde','#03cffa','#e9ffff'));
+      path(shapes.cobaltHeart,gradient('#64c9ff00','#9afaff','#ffffff'));
+      break;
+    case 'fault':
+      path(shapes.fault,'#141015ba');
+      path(shapes.faultEdge,null,'#e4dae375',1.6);
+      break;
+    case 'cut':
+      path(shapes.cut,'#ffffffcc');
+      path(shapes.cutEdge,'#fff');
+      break;
+    case 'embers':
+      path(shapes.embers,'#fff');
+      break;
     case 'fire':
       path(shapes.fire,gradient('#ff360078','#fa390b','#ffba12','#fff8a0'));
       path(shapes.fireHeart,gradient('#ff7d00','#ffdc3f','#ffffdc'));break;
@@ -68,7 +89,7 @@ function paint(g, name) {
   }
 }
 const cols = 5;
-const names = 'fire ice rock bubble petal leaf bolt wisp void chip ring orbit core star cloud'.split(' ');
+const names = 'fire ice rock bubble petal leaf bolt wisp void chip ring orbit core star cloud streak cobalt fault cut embers'.split(' ');
 const cells = Object.create(null);
 function warm() {
   if (cells.core || typeof document === 'undefined') return;
@@ -101,15 +122,16 @@ export class ImpactTiles {
   }
   begin() { this.count=0; }
   draw(name,x,y,w,h,a,angle=0,tint=0xffffff) {
-    if (!(a>.015 && w>0 && h>0) || !cells[name] || this.count>=this.cap) return;
+    const tex=typeof name==='string' ? cells[name] : name;
+    if (!(a>.015 && w>0 && h>0) || !tex || this.count>=this.cap) return;
     let sp=this.box.children[this.count++];
     if (!sp) {
-      sp=new Sprite(cells[name]);
+      sp=new Sprite(tex);
       sp.anchor.set(.5);
       this.box.addChild(sp);
     }
-    sp.visible=true; sp.texture=cells[name]; sp.position.set(x,y);
-    sp.scale.set(w/C,h/C);sp.rotation=angle;sp.alpha=Math.min(1,a);sp.tint=tint;
+    sp.visible=true; sp.texture=tex; sp.position.set(x,y);
+    sp.scale.set(w/tex.width,h/tex.height);sp.rotation=angle;sp.alpha=Math.min(1,a);sp.tint=tint;
   }
   end() {
     for (let i=this.count;i<this.peak;i++) this.box.children[i].visible=false;

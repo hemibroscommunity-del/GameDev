@@ -64,7 +64,7 @@ function check(name, cond, detail) {
 
 const root = new URL('../../', import.meta.url);
 const src = (p) => readFileSync(new URL(p, root), 'utf8');
-const { EVENT_SOUNDS, CUE_GAP_MS, MOVE_SOUNDS } = await import('../../src/data/eventSounds.js');
+const { EVENT_SOUNDS, CUE_GAP_MS, MOVE_SOUNDS, FALL_CUES } = await import('../../src/data/eventSounds.js');
 const { MONSTER_VARIANTS } = await import('../../src/data/monsterVariants.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const NAMES = Object.keys(EVENT_SOUNDS);
@@ -288,6 +288,26 @@ for (const p of files) {
   for (const m of GD.matchAll(/EVENT_SOUNDS\.([A-Za-z0-9_]+)/g)) used.add(m[1]);
   const dc = GD.match(/BT_AUDIO\.DEATH_CUES = \{([^}]*)\}/);
   for (const n of namesIn(dc ? dc[1] : '')) used.add(n);
+  /* v2.3.6227. fallSound lives in PLAYER, which the call scanner skips.
+     Count only cues reachable from an actual painted creature. */
+  const { MONSTER_MATTER } = await import('../../src/game/monsterMatter.js');
+  const { BESTIARY } = await import('../../src/data/fieldArt.js');
+  const { BT_AUDIO } = await import('../../src/data/gameDisplay.js');
+  const painted = BESTIARY.filter(a => !a.native);
+  const missing = painted.filter(a => {
+    const body = MONSTER_MATTER[a.id];
+    const name = FALL_CUES[body?.kind];
+    if (name) used.add(name);
+    return !body || !has(BT_AUDIO.HIT_VOICES, body.sound) || !has(EVENT_SOUNDS, name)
+      || !(CUE_GAP_MS[name] > 0) || EVENT_SOUNDS[name].some(L => !(L[5] > 0 && L[5] < 0.5));
+  });
+  check('5e every painted creature has a hit voice and a delayed, rate-limited death cue',
+    painted.length >= 29 && !missing.length && /FALL_CUES\[matter\.kind\]/.test(src(PLAYER)), missing.map(a => a.id));
+  const water = painted.filter(a => a.land === 'tidal' || a.id === 'M000');
+  const bursts = ['dieFish', 'blueBurst', ...water.map(a => FALL_CUES[MONSTER_MATTER[a.id].kind])];
+  check('5f water deaths break immediately, without a trailing splash or drip',
+    water.length >= 5 && bursts.every(name => EVENT_SOUNDS[name]?.length <= 2
+      && EVENT_SOUNDS[name].every(L => !/splash|lure-drop|fish-on-hook/.test(L[0]) && (L[5] || 0) < 0.2)), bursts);
   /* v2.3.3887: cues kept on purpose while nothing plays them -- the owner
      took the sound off and may want it back, so the table entry and its
      Sound Studio row stay (docs/specs/no-mans-land.md, "nothing is said or
