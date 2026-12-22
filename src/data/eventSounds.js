@@ -587,7 +587,9 @@ export const FALL_CUES = {
 /* The least time between two plays of one cue, for those a crowd or a pack
    can fire many times in a moment.  Absent = no gap. */
 export const CUE_GAP_MS = {
-  ...Object.fromEntries(Object.values(FALL_CUES).map(name => [name, 90])),
+  fallSlime: 90, fallShell: 90, fallPressure: 90, fallGoo: 90,
+  fallWood: 90, fallLeaf: 90, fallIce: 90, fallGlass: 90,
+  fallStone: 90, fallArc: 90, fallBlast: 90, fallWind: 90,
   lootDrop: 120,
   respawnSlime: 250,
   respawnOther: 250,
