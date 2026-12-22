@@ -22,6 +22,15 @@ const offset = { idle: 0, move: 4, attack: 12, hit: 19, death: 23, sword: 31,
 // Each heading is 648 KiB of indices. Six occupied headings plus a turn
 // fit in 4.43 MiB even before the next collection. Never evict a live pose.
 const MAX = 7;
+
+// v2.3.6656. One small, shared, first-pose atlas covers cold or occupied
+// heading slots. Each of the four Frost Ridge species has the same native
+// AI, so falling through to the native sprite would show a false Snowman.
+const guide = { url: '/sprites/bestiary/portraits.png', frames: [] };
+function loadFieldGuide() {
+  if (guide.loader) guide.loader.ensure();
+  else requestPage(guide);
+}
 const pages = new Map();
 let requests = 0, lastSweep = 0;
 const metrics = { failures: 0, made: 0, retired: 0 };
@@ -87,14 +96,19 @@ function requestPage(page) {
       }
     },
     load: async url => {
-      page.loading = true;
-      page.url = url;
-      requests++;
-      const previous = retiring.get(url);
-      if (previous) await previous;
-      if (!page.loading || page.url !== url) return null;
+      // v2.3.6656. Use the same timeout and retry path for the shared
+      // portraits. Only streamed headings occupy an eviction slot.
+      if (page !== guide) {
+        page.loading = true;
+        page.url = url;
+        requests++;
+        const previous = retiring.get(url);
+        if (previous) await previous;
+        if (!page.loading || page.url !== url) return null;
+      }
       try {
         const tex = await Assets.load(url);
+        if (page === guide) return tex?.width === 576 && tex.height === 576 ? tex : null;
         // A timed-out attempt may finish after a retry or a zone change.
         // Pixi may also reuse a still-pending URL for a newer page.
         const current = pages.get(page.file);
@@ -105,12 +119,14 @@ function requestPage(page) {
         }
         return tex;
       } catch (error) {
+        if (page === guide) throw error;
         const current = pages.get(page.file);
         if (current === page || current?.url !== url) Assets.resolver?.removeAlias(url);
         throw error;
       }
     },
     took() {
+      if (page === guide) return;
       releaseSlot(page);
       page.loader = null;
       // clearField can run between the load resolving and this callback.
@@ -214,7 +230,7 @@ export function fieldReady(S, m, d, now) {
   const dx = S.player.x - (m.renderX ?? m.x), dy = S.player.y - (m.renderY ?? m.y);
   const radius = Math.max(1000, Math.hypot(S._viewW || 0, S._viewH || 0) / 2 + 400);
   if (dx * dx + dy * dy > radius * radius) return false;
-  return !!approachPage(a, m, dx, dy, now);
+  return !!approachPage(a, m, dx, dy, now) || !!guide.tex;
 }
 
 export function fieldTick(S, monsters, now, displays) {
@@ -222,6 +238,8 @@ export function fieldTick(S, monsters, now, displays) {
   lastSweep = now;
   for (const p of pages.values()) if (now - p.last > 3200) forget(p);
   if (S.currentZone !== 'wheel' || !S.player) return;
+  // Begin with the Wheel's own loader, before it asks for individual headings.
+  if (!guide.tex) loadFieldGuide();
   // Ask for just the facing toward the approach. Visible actors have priority.
   if (pages.size >= MAX - 2) return;
   for (const m of monsters) {
@@ -251,9 +269,11 @@ export function fieldFrame(a, pose, elapsed, span) {
 
 function draw(d, a, pose, elapsed, span, flash) {
   const page = d._wildPage, body = d._spriteBody;
-  const cell = fieldFrame(a, pose, elapsed, span);
-  const tex = page.frames[cell] ||= new Texture({ source: page.tex.source,
-    frame: new Rectangle((cell % 9) * 96, Math.floor(cell / 9) * 96, 96, 96) });
+  const sheet = page || guide;
+  const cell = page ? fieldFrame(a, pose, elapsed, span) : Number(a.id.slice(1));
+  const cols = page ? 9 : 6;
+  const tex = sheet.frames[cell] ||= new Texture({ source: sheet.tex.source,
+    frame: new Rectangle((cell % cols) * 96, Math.floor(cell / cols) * 96, 96, 96) });
   if (body.texture !== tex) body.texture = tex;
   body.anchor.set(0.5, 1);
   // Leave space for the Bro, reticle and the neighbouring plate. The
@@ -275,7 +295,7 @@ export function fieldDraw(S, m, d, now) {
   const a = d._spriteBody && S.currentZone === 'wheel' && S.player && fieldProfile(m, S.rpg?._quests);
   // A changed profile may not yet have a replacement picture. Remove the
   // stale sprite's reference before this page becomes eligible for eviction.
-  if (d._wildPage && d._wildArt !== a) dropField(d);
+  if (d._wildArt && d._wildArt !== a) dropField(d);
   if (!a) {
     if (m._paintedLook) m._paintedLook = null;
     return false;
@@ -301,11 +321,18 @@ export function fieldDraw(S, m, d, now) {
     d._wildNext = face;
     d._wildSince = now;
   }
+  // The name and kill identity belong to the spawn, never to the sheet
+  // that happened to finish downloading first. Keep a visible fallback
+  // with the right name even if both images fail to load.
   if (!d._wildPage) {
-    m._paintedLook = null;
-    return false;
-  }
-  d._wildPage.last = now;
+    d._wildArt = a;
+    if (!guide.tex) {
+      loadFieldGuide();
+      d._wildCrown = d._size - 69;
+      m._paintedLook = null;
+      return false;
+    }
+  } else d._wildPage.last = now;
   releaseElement(S, m, shot, face, x, y, now);
   if (d._wildDeath != null) d.alpha = 1;
   d._wildDeath = null;
@@ -327,7 +354,7 @@ export function fieldDraw(S, m, d, now) {
   // Two attacks can request their turns on the same tick. Until the
   // correct sheet arrives, aim the current windup toward the player.
   // draw resets both scale axes every tick, including after a hit.
-  if (pose === 'attack' && face !== d._wildFace &&
+  if (pose === 'attack' && d._wildFace && face !== d._wildFace &&
       ((face.includes('W') && d._wildFace.includes('E')) ||
        (face.includes('E') && d._wildFace.includes('W')))) {
     d._spriteBody.scale.x *= -1;
@@ -338,7 +365,7 @@ export function fieldDraw(S, m, d, now) {
 // Return true for the entire death, including its last frame. Never show
 // the former enemy's burst or second body behind the painted one.
 export function fieldDefeat(m, d, now, active) {
-  if (!d || !d._wildArt || !d._wildPage) return false;
+  if (!d || !d._wildArt || (!d._wildPage && !guide.tex)) return false;
   const a = d._wildArt;
   if (d._wildDeath == null) d._wildDeath = now;
   const ms = now - d._wildDeath;
@@ -351,7 +378,8 @@ export function fieldDefeat(m, d, now, active) {
   // release and painted pool play here. A live fuse uses slimeRupture.
   const times = CLOCKS[a.times.death];
   const skip = a.id === 'M000' ? times[3] : 0;
-  const end = times.at(-1) - skip + 120;
+  // A placeholder has no death frames. Fade it straight into the real pile.
+  const end = d._wildPage ? times.at(-1) - skip + 120 : 0;
   if (ms < end + 220 && !m._quietDeath) {
     d.visible = true;
     d.alpha = Math.max(0, Math.min(1, (end + 220 - ms) / 220));

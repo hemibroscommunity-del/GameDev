@@ -19,6 +19,13 @@ import { engageGap } from './thumbGlue.js';
 // positions (swordswing.js), even when a large boss overlaps the blade.
 const SWORD_LIMIT = 150;
 
+// v2.3.6656. A ranged combo still needs a touch trigger in manual combat.
+// Keep it by Attack. Only a melee special follows the target.
+export function rangedSpecial(R) {
+  const type = R && getActiveWeapon(R)?.type;
+  return type === 'bow' || type === 'staff';
+}
+
 // Cheap outer bound for mounting the weapon button. An ordinary swing's
 // shorter reach would hide the spin before its own hit test has a say.
 export function specialPerimeter(R) {

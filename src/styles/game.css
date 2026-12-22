@@ -8579,7 +8579,10 @@ html.bt-padskin :is(.bt-rjoy-base,.bt-jump-btn,[data-shield],[data-pad-inactive]
 [data-column][data-pressed="1"]>.bt-pad::before,[data-column]>.bt-pad[data-held="1"]::before{
   box-shadow:inset 0 0 0 2px var(--key-edge),inset 0 7px 9px #28040899,0 0 0 2px #ffe598;
 }
-[data-column]>.bt-pad>.bt-pad-glow{inset:3px;width:auto;height:auto;margin:0;transform:none;border-radius:calc(var(--key-radius) - 3px)}
+/* v2.3.6656. Keep the full hit area and thumb centre. Only the painted
+   key gets smaller. Press feedback lives inside the bevel. */
+[data-column="attack"]>.bt-pad{scale:.92}
+[data-column]>.bt-pad>.bt-pad-glow{display:none!important}
 /* the sideways band's nudges were for the old places (bandSideways.js): in the
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}

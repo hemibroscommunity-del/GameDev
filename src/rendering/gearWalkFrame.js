@@ -74,6 +74,16 @@ function sheetOf(slot, item, pose, dir) {
  *  the RGBA sheet's (getGearFrame). */
 export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
   if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- nothing worn over the new bro's run or standing (today's armour fits today's frames) */
+  return classicFrame(slot, item, pose, dir, frameIdx);
+}
+
+// v2.3.6656. Guard, bow and swing composites cut the classic stance at its
+// waist even on the painted Bro. Match their stride, cut and tint exactly.
+export function combatGreaves(item, dir, frameIdx) {
+  return classicFrame('legs', item, 'jog', dir, frameIdx);
+}
+
+function classicFrame(slot, item, pose, dir, frameIdx) {
   const sheet = sheetOf(slot, item, pose, dir);
   if (sheet === 'wait') return null;
   if (sheet) {

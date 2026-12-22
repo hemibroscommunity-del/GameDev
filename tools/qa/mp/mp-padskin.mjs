@@ -65,7 +65,7 @@ const LOOK = (P, extra = {}) => P.page.evaluate(([sel, face]) => {
     const el = document.querySelector(sel[k]);
     if (!el || !vis(el)) { out.c[k] = null; continue; }
     const f = face[k] ? el.querySelector(face[k]) : el;
-    out.c[k] = { contextual: !!el.dataset.targetSkill, box: rect(el), face: rect(f), pic: el.querySelector('img[data-pic]') ? el.querySelector('img[data-pic]').getAttribute('data-pic') : null };
+    out.c[k] = { contextual: !!el.dataset.targetSkill, docked: !!el.dataset.dockedSkill, box: rect(el), face: rect(f), pic: el.querySelector('img[data-pic]') ? el.querySelector('img[data-pic]').getAttribute('data-pic') : null };
   }
   out.faces = document.querySelectorAll('.bt-pad').length;
   return out;
@@ -80,7 +80,7 @@ const placed = (v, k) => near(v.c[k]?.face, WELL(v, k === 'jump' ? 'big' : k), 1
 const moved = (a, b) => Object.keys(SEL).filter(k => a.c[k] && b.c[k] && !a.c[k].contextual && !b.c[k].contextual && !near(a.c[k].box, b.c[k].box, 0.5));
 const plateFits = v => {
   const lip = v.pad?.tray?.ledge, rise = lip?.rise || 0;
-  const needsLip = v.shell?.w < 710 && !!(v.c.sprint || v.c.skate || v.pad?.wells?.whirl || v.pad?.wells?.bash || v.pad?.wells?.special || (v.shell.w >= 375 && v.c.charge));
+  const needsLip = v.shell?.w < 710 && !!(v.c.sprint || v.pad?.wells?.whirl || v.pad?.wells?.bash || v.pad?.wells?.special);
   return !!v.plate && !!v.shell && v.closed && v.ledge === needsLip && !!lip === needsLip
     && v.rise === rise && Math.abs(v.plate.t - v.shell.t + rise) <= 0.5
     && Math.abs(v.plate.b - v.bandTop) <= 0.5 && Math.abs(v.plate.l - v.shell.l) <= 0.5
@@ -172,9 +172,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`2a. ${label}: each control sits in its own well`, !miss.length, miss);
       const outside = Object.keys(L.c).filter(k => {
         const face = L.c[k]?.face;
+        if (face && (k === 'skate' || (k === 'charge' && L.shell.w >= 375 && L.shell.w < 710))) {
+          const b = L.c[k].box;
+          return Math.abs(L.shell.t - b.b - 8) > 1 || b.l < L.shell.l || b.r > L.shell.r
+            || (k === 'skate' && Math.abs(b.x - L.c.attack.box.x) > 1);
+        }
         return face && (!L.plate || face.l < L.plate.l - 0.5 || face.r > L.plate.r + 0.5 || face.t < L.plate.t - 0.5 || face.b > L.plate.b + 0.5);
       });
-      rec.ok(`2b. ${label}: every face inside the closed plate`, plateFits(L) && !outside.length, { outside, plate: L.plate });
+      rec.ok(`2b. ${label}: fixed keys inside the plate and floating mobility keys 8 px above`, plateFits(L) && !outside.length, { outside, plate: L.plate });
       rec.ok(`2c. ${label}: Skate and Charge have no shared socket`, !L.pad.wells.mobility && !(L.c.skate && L.c.charge));
       rec.ok(`2d. ${label}: the weapon in hand's well lit, its icon in it`, !!L.c.w1 && L.c.w1.pic === 'slot-on', [L.c.w1 && L.c.w1.pic, L.c.w2 && L.c.w2.pic]);
 
@@ -555,7 +560,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const over8 = [];
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i][1], boxes[j][1])) over8.push([boxes[i][0], boxes[j][0]]);
       rec.ok(`8b. ${label}: every touch box shown 44 px at least, none over another (${boxes.map((b) => b[0]).join(' ')})`, small8.length === 0 && over8.length === 0, { small8, over8 });
-      const offWells = v => Object.keys(SEL).filter(k => v.c[k] && !v.c[k].contextual && !placed(v, k));
+      const offWells = v => Object.keys(SEL).filter(k => {
+        const c = v.c[k];
+        if (c?.docked) return k !== 'special' || Math.abs(c.box.x - v.c.attack.box.x) > 1 || Math.abs(v.shell.t - c.box.b - 8) > 1;
+        return c && !c.contextual && !placed(v, k);
+      });
       const off8 = offWells(G), shifted = moved(D, G);
       rec.ok(`8c. ${label}: mounting Bash keeps every other action in its own well`,
         !off8.length && !shifted.length && !!G.c.attack && !!G.c.block && !!G.c.jump, { off8, shifted });
@@ -604,7 +613,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* A bow can guard without a lock. Jump and Block keep their wells. */
       const offW = offWells(W), movedW = moved(G, W);
       rec.ok(`8f. ${label}: switching to bow with guard down removes both abilities and preserves the other controls`,
-        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !!W.c.attack && !W.c.whirl && !W.c.bash
+        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !!W.c.attack && !W.c.whirl && !W.c.bash && (!W.c.special || W.c.special.docked)
         && !W.abilities && !W.pad?.wells.whirl && !W.pad?.wells.bash && plateFits(W) && !offW.length && !movedW.length,
         { bow, bowUp, whirl: !!W.c.whirl, bash: !!W.c.bash, abilities: W.abilities, offW, movedW });
       await P.ctx.close().catch(() => {});
