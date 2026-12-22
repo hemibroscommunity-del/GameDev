@@ -591,7 +591,7 @@ export async function initPixiRenderer(canvas) {
     try { silhouettes.clear(); } catch (e) { /* ignore */ }   /* v2.3.3707: each rides on a thing of the zone left */
     try { weaponFeelFx.clear(); } catch (e) { /* ignore */ }   /* v2.3.4800: a cut's trail does not follow you into the next zone */
     if (wheelObjects && !isWheelTrialZone(zoneId)) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
-    if (!wheelObjects && isWheelTrialZone(zoneId) && wheelObjectsOn()) wheelObjects = new WheelObjects(layers.entities, app.renderer);
+    if (!wheelObjects && isWheelTrialZone(zoneId) && wheelObjectsOn()) wheelObjects = new WheelObjects(layers.entities, app.renderer, layers.groundDetails);
     if (townPlots && zoneId !== 'wheel') { try { townPlots.destroy(); } catch (e) { /* ignore */ } townPlots = null; }   /* v2.3.7004 */
     if (!townPlots && zoneId === 'wheel') townPlots = new TownPlots(layers);
     /* v2.3.3136: made on the way onto your farm, after the Wheel's has gone
@@ -875,7 +875,10 @@ export async function initPixiRenderer(canvas) {
       catch (e) { if (!update._picErr) { update._picErr = true; console.error('[pixi-render] peerPics.place threw', e && e.message, e && e.stack); } }
       applyDepthBuckets(layers.entities, layers.gatherNodesFront, _pgy, _pgx);
       /* v2.3.4989: each plate drawn by the layer its figure ended up in */
-      try { plates.update(entityRenderer.otherPlayerDisplays, _isPeerPic, entityRenderer.npcDisplays); }
+      try {
+        const pill = wheelObjects?.crossings.nearRail(_pgx, _pgy) ? _pd?._namePill : null;
+        plates.update(entityRenderer.otherPlayerDisplays, _isPeerPic, entityRenderer.npcDisplays, pill);
+      }
       catch (e) { if (!update._plateErr) { update._plateErr = true; console.error('[pixi-render] plates.update threw', e && e.message, e && e.stack); } }
     }
     catch (e) { if (!update._depthErr) { update._depthErr = true; console.error('[pixi-render] depth sort threw', e && e.message); } }

@@ -99,6 +99,8 @@ function world(opts = {}) {
   const info = { chunk: { gamePx: CS, cols: 400, rows: 400, apronPx: 3, px: 384 }, worldW: 400 * CS, worldH: 400 * CS };
   const STAND_INS = {
     Container, Sprite, Texture, Rectangle, BufferImageSource: Source, CanvasSource: Source, ImageSource: Source,
+    /* v2.3.7177: these dummy pieces have no grass or material data. */
+    MeshSimple: Sprite, grassRoots: () => null, grassGeometry: () => ({}), bendGrass() {},
     wheelInfo: () => info, wheelStart: () => Promise.resolve(), wheelOverview: () => null, watchOverviewCanvas: () => {}, wheelStats: W.stats,
     wheelIsWarm: (i, j) => !!W.warm(i, j), wheelDropWarm() {}, wheelWarmGen: () => 0,
     /* the ground worker: a piece asked for (`again`: laid again) comes when the test settles it */

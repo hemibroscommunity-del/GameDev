@@ -65,6 +65,9 @@ import { propsForZone, foregroundForZone } from '@/data/worldProps.js';
 import { PROP_LIGHTS } from './worldFx.js';
 import { cueStats } from '@/game/eventSounds.js';
 import { updateMarket } from './stallArt.js';
+import { stillWeather } from './landAir.js';
+import { GRASS_W, GRASS_H, paintGrass, turnWind } from './grassWind.js';
+import { updateWheelGrass } from './wheelGround.js';
 import { SHADE, formShadeOn } from './formShade.js';
 import { readArtBottoms } from './propGround.js';
 import { npcArtUrl } from './npcSprites.js';
@@ -106,7 +109,7 @@ let _ready = null;
 
 function mintFxSheet() {
   if (typeof document === 'undefined') return;
-  const W = 96, H = 32;
+  const W = GRASS_W, H = 32 + GRASS_H;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -178,6 +181,7 @@ function mintFxSheet() {
     put(82, 16 + y, 255, a * 0.35);
   }
   g.putImageData(img, 0, 0);
+  paintGrass(g, 32);
   const base = Texture.from(c);
   try { base.source.scaleMode = 'linear'; } catch (e) { /* older pixi */ }
   const cut = (x, y, w, h) => new Texture({ source: base.source, frame: new Rectangle(x, y, w, h) });
@@ -188,6 +192,7 @@ function mintFxSheet() {
   FX.dot = cut(88, 0, 4, 4);
   FX.needle = cut(92, 0, 3, 1);
   FX.streak = cut(80, 16, 3, 16);
+  FX.grass = cut(0, 32, GRASS_W, GRASS_H);
 }
 
 /** Mint the effect textures, and load the cut building pieces where the
@@ -473,8 +478,12 @@ export class WorldLife {
       ? { calm, t: +t.toFixed(2), wind: +wind.speed.toFixed(1), sway: [], parts: [], riders: [], smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: [], lootGlints: 0, oreGlints: 0 }
       : (this._noProbe || (this._noProbe = { calm: false, t: 0, wind: 0, sway: null, parts: null, riders: null, smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: null, lootGlints: 0, oreGlints: 0 }));
     this._cam = cam || null;
-    try { this._updateTrees(S, t, dt, wind, fx, calm, now, probe); } catch (e) { this._err('trees', e); }
-    try { this._updateWheelSway(t, dt, wind, calm, probe); } catch (e) { this._err('wheelsway', e); }
+    /* v2.3.7177: one front leans the grass, reeds and trees in turn. */
+    const still = calm || stillWeather();
+    if (cam) this._lastWind = turnWind(wind, this._lastWind, cam.cx + cam.viewW / 2, cam.cy + cam.viewH / 2);
+    try { updateWheelGrass(FX.grass, cam, t, wind, still, _probing ? probe : null); } catch (e) { this._err('grass', e); }
+    try { this._updateTrees(S, t, dt, wind, fx, still, now, probe); } catch (e) { this._err('trees', e); }
+    try { this._updateWheelSway(t, dt, wind, still, probe); } catch (e) { this._err('wheelsway', e); }
     try { this._updateWheelFlags(t, dt, wind, calm, probe); } catch (e) { this._err('wheelflags', e); }
     try { this._updateGrottoSway(t, dt, wind, calm, probe); } catch (e) { this._err('grottosway', e); }
     try { this._updatePropSway(S, t, dt, wind, er, calm, probe); } catch (e) { this._err('props', e); }

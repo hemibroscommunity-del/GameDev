@@ -106,8 +106,9 @@ for (const files of zips) {
 }
 const objects = new Map();
 let kept = 0;
-if (!FRESH && fs.existsSync(path.join(OUT, 'manifest.json'))) {
-  const { objects: old } = piecesOf(await readInput(OUT));
+const existing = !FRESH && fs.existsSync(path.join(OUT, 'manifest.json')) ? await readInput(OUT) : null;
+if (existing) {
+  const { objects: old } = piecesOf(existing);
   for (const [id, o] of old) if (!incoming.has(id)) { objects.set(id, o); kept++; }
 }
 for (const [id, o] of incoming) objects.set(id, o);
@@ -174,6 +175,24 @@ for (const pg of pagesOut) {
   atlases.push({ name: pg.name, group: pg.group, w: pg.w, h: pg.h, image: `${pg.name}.png`, sheet: `${pg.name}.json`,
     objects: pg.items.length, kinds: pg.objects, palette: !!pal });
   total += png.length;
+}
+
+/* v2.3.7177: Decks are placed by the river plan, not by the prop
+   catalogue. Carry their whole sheet through a prop repack. */
+const scenery = new Map();
+function keepScenery(input) {
+  const meta = input.get('manifest.json');
+  if (!meta) return;
+  for (const page of JSON.parse(Buffer.from(meta).toString('utf8')).atlases) {
+    if (page.scenery && input.has(page.image) && input.has(page.sheet)) scenery.set(page.name, { page, input });
+  }
+}
+if (existing) keepScenery(existing);
+for (const input of zips) keepScenery(input);
+for (const { page, input } of scenery.values()) {
+  atlases.push(page);
+  files.push([page.image, input.get(page.image)], [page.sheet, input.get(page.sheet)]);
+  total += input.get(page.image).length;
 }
 
 const manifest = {

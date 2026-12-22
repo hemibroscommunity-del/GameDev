@@ -186,8 +186,10 @@ function front(p) {
  *  weaker or stronger than the last -- so a gust visibly travels across a
  *  stand of trees, and no two are the same. */
 export function gustAt(x, y, t, wind) {
-  const ux = Math.cos(wind.ang), uy = Math.sin(wind.ang);
-  const s = x * ux + y * uy;
+  /* v2.3.7177: worldLife turns a travelling front around the viewer
+     (grassWind.turnWind), rather than the far corner of the map. */
+  const ux = wind.ux ?? Math.cos(wind.ang), uy = wind.uy ?? Math.sin(wind.ang);
+  const s = x * ux + y * uy + (wind.shift || 0);
   const g1 = front((t * 70 - s) / 560);
   const g2 = front((t * 70 - s) / 910 + 0.37);
   const k = 0.6 + 0.4 * Math.sin(t / 13 + s / 1500);

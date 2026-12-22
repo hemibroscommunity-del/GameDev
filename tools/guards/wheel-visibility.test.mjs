@@ -5,12 +5,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildObjectGrid, each } from '../../src/rendering/wheelObjectGrid.js';
+import { pageDropDue } from '../../src/rendering/artHolds.js';
 
-const source = readFileSync(new URL('../../src/rendering/wheelObjects.js', import.meta.url), 'utf8')
+const moduleBody = name => readFileSync(new URL('../../src/rendering/' + name, import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '')
   .replaceAll('import.meta.url', 'null');
+/* v2.3.7177: run the real crossings with the same GPU-free sprite as the
+   rest of the objects. The check runs without a client install in CI.
+   Break proof, 2026-12-21: omitting crossings.clear() on page drop
+   leaves one visible site and fails the unloading check. */
+const source = moduleBody('commonsCrossings.js') + '\n' + moduleBody('wheelObjects.js');
+const creek = JSON.parse(readFileSync(new URL('../../public/world/objects/creek-1.json', import.meta.url)));
+const creekTextures = Object.fromEntries(Object.entries(creek.frames).map(([key, { frame }]) =>
+  [key, { width: frame.w / +creek.meta.scale, height: frame.h / +creek.meta.scale }]));
 
-function scene(points) {
+function scene(points, info = {}, now = 100) {
   const n = points.length;
   const kinds = ['oak', 'rock'];
   const objects = {
@@ -24,6 +33,7 @@ function scene(points) {
       objects: kinds.map(id => ({ id, pieces: [{ atlas: id, frame: id, gameW: 80, gameH: 100 }] })),
     },
   };
+  if (info.bridges) objects.manifest.atlases.push({ name: 'creek-1', sheet: 'creek-1.json', ...creek.meta.size });
   const stats = { loads: 0, lateDraws: 0 };
   const noop = () => {};
   const broken = new Set(), events = [];
@@ -32,20 +42,23 @@ function scene(points) {
     events.push({ type, oi });
   };
   const deps = {
-    buildObjectGrid, each,
-    wheelInfo: () => ({ objects }), wheelObjectStats: stats, wheelOnStop: noop,
+    buildObjectGrid, each, pageDropDue,
+    wheelInfo: () => ({ objects, worldW: objects.worldW, walk: { cols: 256 }, ...info }), wheelObjectStats: stats, wheelOnStop: noop,
     pageAddress: () => '', wheelLifeOn: () => false, buildingFireOn: () => false,
     setZoneBlockerHook: noop, onWheelBreak: noop, playerGroundDy: () => 0,
     tickWheelBreak: noop, drainWheelEvents: () => events.length ? events.splice(0) : null,
     isWheelBroken: i => broken.has(i), wheelObjectKind: noop, materialInfo: () => ({ tint: 0 }),
     wheelMouthBlockVer: () => 0, wheelMouthBlockers: () => [],
     WheelShatter: class { update() {} add() {} remove() {} }, wheelMaterialOf: noop, SHADE: {},
-    WHEEL_SUN: { lx: 0.5, ly: 0.34 }, performance: { now: () => 100 },
+    WHEEL_SUN: { lx: 0.5, ly: 0.34 }, performance: { now: () => now },
     paletteOn: () => false, paletteStats: () => ({}), assetUrl: path => path,
     loadSheetPage: async () => ({}), forgetSheet: noop, releaseShadowTextures: noop,
-    Assets: { load: async () => ({ textures: { oak: {}, rock: {} } }), unload: async () => {} },
+    Assets: { load: async ({ src }) => ({ textures: src.endsWith('creek-1.json') ? creekTextures : { oak: {}, rock: {} } }), unload: async () => {} },
     Sprite: class {
-      constructor() { this.anchor = this.scale = { set: noop }; }
+      constructor() {
+        this.anchor = this.scale = { set: noop };
+        this.position = { set: (x, y) => { this.x = x; this.y = y; } };
+      }
       destroy() { this.destroyed = true; }
     },
   };
@@ -53,7 +66,8 @@ function scene(points) {
     return { WheelObjects, index, setWheelUnderPlots, wheelObjectsResetCounts,
       load: k => loadPage(index(), k) };`);
   const api = factory(...Object.values(deps));
-  const view = new api.WheelObjects({ addChild: noop });
+  const layer = name => ({ addChild: sprite => { sprite.layer = name; } });
+  const view = new api.WheelObjects(layer('entities'), null, layer('ground'));
   const state = { currentZone: 'wheel', player: { x: 600, y: 600 } };
   const update = (x, y, w = 600, h = 800) => view.update(x, y, w, h, state);
   return { ...api, view, update, stats, state, change };
@@ -144,6 +158,42 @@ function scene(points) {
   await s.load(1);
   s.update(2001, 1000);
   assert.ok(s.view.sprites.has(1), 'late page becomes visible at rest');
+}
+
+{
+  /* A page with no ordinary props of its own. It has to stream, draw
+     both sides of the crossing around the player and release both layers. */
+  const s = scene([[7200, 7200, 0]], {
+    worldW: 6144,
+    bridges: [{ road: 'bog-trail', along: 'x', x0: 20, x1: 30, y0: 19, y1: 23 }],
+    fenceRuns: [{ left: 1100, right: 1500, y: 990 }],
+  }, 300);   /* first streaming pass after 250 ms */
+  const ix = s.index(), visible = s.view.crossings.visible;
+  const [bridge, pasture] = ix.sites;
+  assert.equal(ix.sites.length, 2);
+  s.update(400, 400, 390, 380);
+  await new Promise(resolve => setImmediate(resolve));
+  s.update(400, 400, 390, 380);
+  const group = visible.get(bridge);
+  assert.equal(visible.size, 1);
+  const deck = group.find(p => p.label === 'creek-deck');
+  assert.equal(deck.layer, 'ground');
+  const rails = group.filter(p => p.layer === 'entities' && ['creek-far', 'creek-near'].includes(p.label));
+  assert.equal(rails.length, 2);
+  assert.ok(rails.some(p => p.y < bridge.y) && rails.some(p => p.y > bridge.y));
+  assert.equal(s.view.blockers().length, 0);
+  s.update(404, 402, 390, 380);
+  assert.equal(visible.get(bridge), group, 'camera movement reuses the sprites');
+  s.update(1100, 810, 390, 380);
+  assert.ok(group.every(p => p.destroyed), 'both layers release on leaving');
+  const details = visible.get(pasture);
+  assert.ok(details.some(p => p.label === 'creek-hay'));
+  s.view._dropPage(ix, ix.creekPage);
+  assert.equal(visible.size, 0, 'a dropped sheet releases its visible sites');
+  assert.ok(details.every(p => p.destroyed), 'a dropped sheet leaves no detail behind');
+  await s.load(ix.creekPage);
+  s.update(1100, 810, 390, 380);
+  assert.ok(visible.has(pasture), 'reload restores scenery at rest');
 }
 
 console.log('Wheel visibility, page swaps, footprints and boundary crossings passed');
