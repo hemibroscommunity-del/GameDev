@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "766e4ade0f80e9c973f33d03831a50de337a9268",
+  "tree": "d80fd5f845153ba5fe7fbb4c396d6b9105eedb36",
+  "committedAt": "2026-12-22T06:38:11-08:00",
+  "subject": "Give BroTown three fixed touch keys and show skills beside reachable monsters (v2.3.6654) (#2728)",
+  "files": 12162,
+  "bytes": 1367519182,
+  "listingSha256": "76a6cc744f02e34be0e3a2b2b1825904d2eba5c72f682b60bee533c10bac04f7",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
