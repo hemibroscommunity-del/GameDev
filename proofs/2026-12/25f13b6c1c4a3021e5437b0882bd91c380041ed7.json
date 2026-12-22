@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "25f13b6c1c4a3021e5437b0882bd91c380041ed7",
+  "tree": "849bdb1cc5a117814105d7761262fc0dbadee6a9",
+  "committedAt": "2026-12-22T04:28:23-08:00",
+  "subject": "Restore splash controls, cover the running hip and refine lighting across BroTown (v2.3.7485) (#2725)",
+  "files": 12154,
+  "bytes": 1367440627,
+  "listingSha256": "c82606148d0035b7c6e7e98e96244bb737521167716708c3fa134355a639af7e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
