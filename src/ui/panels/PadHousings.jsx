@@ -6,10 +6,10 @@ import { padTierBus } from './padTier.js';
 
 /* v2.3.7467. One closed strip at the dashboard edge. The owner's plate
    supplies its leather and bevel, without the old painted sockets. Only
-   the section behind the extra actions grows. No part takes a touch. */
+   the section behind the extra actions grows. */
 export function PadHousings(props) {
   const L = props.layout;
-  React.useEffect(function () {
+  React.useLayoutEffect(function () {
     const el = typeof document !== 'undefined' ? document.documentElement : null;
     if (!el || !L) return;
     el.classList.add('bt-padskin');
@@ -40,38 +40,35 @@ export function PadHousings(props) {
       position: 'fixed', left: 0, bottom: 'var(--sheet-h, var(--dash-h))', width: sh.w, height: sh.h, zIndex: 7, pointerEvents: 'none',
     },
   }, React.createElement(Plate, { w: sh.w, h: sh.h, lip, art2 }),
-  <WeaponTray wells={W} />,
+  <WeaponTray wells={W} height={sh.h} />,
+  // An unavailable shield keeps its own position and consumes stray taps.
+  L.tray.inactive.block && <EmptyShield w={L.tray.inactive.block} />,
   wells(pic, W, art2 ? WELL : null),
   pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb'));
 }
 
-/* v2.3.6652. The inset follows the weapon wells, including the raised
-   staff on narrow screens. Its outline belongs to the plate, behind the
-   buttons. A notch over the middle leaves the neighbouring actions free. */
-function WeaponTray({ wells }) {
+function EmptyShield({ w }) {
+  const height = w.box.height || w.box.size;
+  return (
+    <div data-pad-inactive="block" data-column="block" style={{ position: 'absolute', width: w.box.size, height,
+      left: w.x - w.box.size / 2, bottom: w.y - height / 2 }}>
+      <div className="bt-pad"><img src={padArtUrl('shield')} alt="" draggable={false} width={w.d} height={w.d} /></div>
+    </div>
+  );
+}
+
+/* v2.3.6654. The blue inset owns the full height between the two
+   bevels. Its centre never depends on a combat skill or on Skate. */
+function WeaponTray({ wells, height }) {
   const { w1, w2, w3 } = wells;
   if (!w1 || !w2 || !w3) return null;
   const compact = w3.y > w1.y;
-  const r = w1.d / 2 + 3;
-  const width = (compact ? w2.x : w3.x) - w1.x + 2 * r;
-  const height = w3.y - w1.y + 2 * r;
-  const corner = height - 2 * r;
-  const tight = compact || wells.charge?.y > w1.y;
-  const titleY = tight ? corner + r - ((compact ? w3 : wells.charge).y - w1.y) / 2 : -7;
-  const path = compact
-    ? `M0 ${r} a${r} ${r} 0 0 1 ${2*r} 0 V${corner-6} q0 6 6 6 H${width-r}
-       a${r} ${r} 0 0 1 0 ${2*r} H${r} a${r} ${r} 0 0 1 -${r} -${r} Z`
-    : `M${r} 0 H${width-r} a${r} ${r} 0 0 1 0 ${2*r} H${r} a${r} ${r} 0 0 1 0 -${2*r} Z`;
+  const left = w1.x - w1.box.size / 2 - 1;
+  const right = (compact ? w2 : w3).x + w1.box.size / 2 + 1;
+  const title = compact ? { left: w2.x - left, top: height - 7 - w3.y } : undefined;
   return (
-    <div data-weapon-tray="" style={{ position: 'absolute', width, height, left: w1.x-r, bottom: w1.y-r, pointerEvents: 'none' }}>
-      <svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
-        <path d={path} fill="#101923" stroke="#070b10" strokeWidth="3" />
-        <path d={path} fill="none" stroke="#928570" strokeWidth="1" />
-      </svg>
-      <span style={{ position: 'absolute', left: '50%', top: titleY, transform: 'translate(-50%, -50%)',
-        color: '#f8dd9c', font: tight ? 'bold 11px/12px sans-serif' : "bold 12px/16px 'Source Sans 3', sans-serif", letterSpacing: '.08em',
-        textTransform: 'uppercase', padding: tight ? '0 3px' : '0 8px', border: tight ? 0 : '1px solid #928570',
-        borderBottom: 0, borderRadius: '8px 8px 0 0', background: '#101923' }}>Equip</span>
+    <div data-weapon-tray="" className={compact ? 'bt-equip-compact' : height === 96 ? 'bt-equip-wide' : ''} style={{ left, width: right - left }}>
+      <span style={title} hidden={compact && !!wells.charge}>Equip</span>
     </div>
   );
 }
@@ -85,6 +82,7 @@ function wells(pic, W, well) {
   if (!well) return RIGHT_WELLS.map(function (n) { return pic('socket', W[n], n); });
   return RAIL_WELLS.concat(RIGHT_WELLS).map(function (n) {
     const w = W[n];
+    if (w.box.height) return null;
     return pic('well', { x: w.x, y: w.y, d: w.d * well.k }, n);
   });
 }
@@ -96,8 +94,11 @@ function Plate({ w, h, lip, art2 }) {
   const rise = lip?.rise || 0;
   const height = h + rise;
   const x = lip?.left || 0;
+  const end = lip?.right || w;
+  const notch = lip && end < w - 34;
   const top = lip
     ? 'H' + (x - 10) + ' q10 0 12 -11 L' + (x + 6) + ' 16 Q' + (x + 8) + ' 5 ' + (x + 19) + ' 5'
+      + (notch ? ' H' + (end - 19) + ' Q' + (end - 8) + ' 5 ' + (end - 6) + ' 16 L' + (end - 2) + ' ' + (rise - 6) + ' q2 11 12 11' : '')
     : '';
   const rim = 'M5 ' + (height - 5) + ' V' + (rise + 23) + ' q0 -18 18 -18 ' + top
     + ' H' + (w - 23) + ' q18 0 18 18 V' + (height - 5) + ' Z';

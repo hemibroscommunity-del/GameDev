@@ -17,7 +17,7 @@
  *      guard, a second tap or Attack lowers it. Block, Jump and Attack
  *      keep the same positions approaching a monster and returning home.
  *   7. no page errors;
- *   8. (part 6) Whirlwind and Shield Bash in the tier; 8g (part 11) the
+ *   8. (part 6) Whirlwind and Shield Bash beside a monster; 8g (part 11) the
  *      steel in a fight at 390 x 844, 375 x 667 and 844 x 390;
  *   9. (v2.3.6646, part 11) `&padgold=1`: the gold for one phone.
  *  10. (v2.3.6941, card OG part 21) the owner's art of 2026-12-02: the plate and
@@ -32,7 +32,6 @@
  *   node tools/qa/mp/run.mjs padskin
  */
 import * as H from './harness.mjs';
-import { padTray } from '../../../src/game/padTray.js';
 export const lane = 'full';
 
 const UPRIGHT = { width: 430, height: 775 };
@@ -66,7 +65,7 @@ const LOOK = (P, extra = {}) => P.page.evaluate(([sel, face]) => {
     const el = document.querySelector(sel[k]);
     if (!el || !vis(el)) { out.c[k] = null; continue; }
     const f = face[k] ? el.querySelector(face[k]) : el;
-    out.c[k] = { box: rect(el), face: rect(f), pic: el.querySelector('img[data-pic]') ? el.querySelector('img[data-pic]').getAttribute('data-pic') : null };
+    out.c[k] = { contextual: !!el.dataset.targetSkill, box: rect(el), face: rect(f), pic: el.querySelector('img[data-pic]') ? el.querySelector('img[data-pic]').getAttribute('data-pic') : null };
   }
   out.faces = document.querySelectorAll('.bt-pad').length;
   return out;
@@ -78,10 +77,10 @@ const WELL = (L, k) => {
   return w && L.shell ? { x: L.shell.l + w.x, y: L.bandTop - w.y, d: w.d } : null;
 };
 const placed = (v, k) => near(v.c[k]?.face, WELL(v, k === 'jump' ? 'big' : k), 1.5);
-const moved = (a, b) => Object.keys(SEL).filter(k => a.c[k] && b.c[k] && !near(a.c[k].box, b.c[k].box, 0.5));
+const moved = (a, b) => Object.keys(SEL).filter(k => a.c[k] && b.c[k] && !a.c[k].contextual && !b.c[k].contextual && !near(a.c[k].box, b.c[k].box, 0.5));
 const plateFits = v => {
   const lip = v.pad?.tray?.ledge, rise = lip?.rise || 0;
-  const needsLip = v.shell?.w < 360 && !!(v.c.bash || v.c.sprint);
+  const needsLip = v.shell?.w < 710 && !!(v.c.sprint || v.c.skate || v.pad?.wells?.whirl || v.pad?.wells?.bash || v.pad?.wells?.special || (v.shell.w >= 375 && v.c.charge));
   return !!v.plate && !!v.shell && v.closed && v.ledge === needsLip && !!lip === needsLip
     && v.rise === rise && Math.abs(v.plate.t - v.shell.t + rise) <= 0.5
     && Math.abs(v.plate.b - v.bandTop) <= 0.5 && Math.abs(v.plate.l - v.shell.l) <= 0.5
@@ -186,15 +185,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) if (overlap(L.c[shown[i]].box, L.c[shown[j]].box)) over.push([shown[i], shown[j]]);
       rec.ok(`3. ${label}: every touch box 44 px or more, none over another`, small.length === 0 && over.length === 0, { small, over });
 
-      /* The tray is sparse. Ask for the positions these controls would
-         occupy, then hit-test the real page with neither mounted. */
-      const reserved = { ...L, pad: padTray(L.pad, { special: true }, { whirl: true }) };
-      const empty = await P.page.evaluate(pts => pts.map(([k, { x, y }]) => ({
-        k, joyzone: document.elementFromPoint(x, y)?.getAttribute('data-joyzone'),
-        painted: !!document.querySelector('[data-well-pic="' + k + '"]'),
-      })), ['whirl', 'special'].map(k => [k, WELL(reserved, k)]));
-      rec.ok(`4. ${label}: unused Whirlwind and Special positions pass through to the world`,
-        empty.every(e => !L.c[e.k] && !L.pad.wells[e.k] && !e.painted && e.joyzone === 'R'), empty);
+      /* v2.3.6654. No target means no skill buttons or dead spots on
+         the controller. The inactive shield still consumes its own tap. */
+      const shield = await P.page.evaluate(() => {
+        const el = document.querySelector('[data-pad-inactive="block"]');
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return [[.5,.5],[.5,.08],[.5,.92],[.1,.5],[.9,.5]].every(([x,y]) =>
+          el.contains(document.elementFromPoint(r.left+x*r.width, r.top+y*r.height)));
+      });
+      rec.ok(`4. ${label}: no combat specials in town, Block keeps its target`,
+        ['special','whirl','bash'].every(k => !L.c[k] && !L.pad.wells[k]) && (equipped ? !!L.c.block : shield), {shield, equipped});
 
       /* 10 (v2.3.6941, card OG part 21): the owner's art of 2026-12-02 by default: the leather
          plate, every face off the owner's sheet, and a thumb held on Jump shows its PRESSED twin
@@ -216,6 +217,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: L.c.jump.box.x, y: L.c.jump.box.y, id: 9 }] });
         await P.page.waitForTimeout(250);
         const held = await downSeen();
+        const pressed = await LOOK(P);
+        rec.ok(`10c. ${label}: pressing Jump leaves the face and hit area in place`,
+          !moved(L, pressed).length && placed(pressed, 'jump') && Math.abs(pressed.c.jump.face.w - L.c.jump.face.w) < .5, pressed.c.jump);
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await P.page.waitForFunction(() => {
           const d = document.querySelector('[data-jump] img[data-down]');
@@ -281,7 +285,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await P.page.waitForTimeout(1200);   /* no finger on it */
         u1 = await up();
         const guarding = await LOOK(P);
-        rec.ok(`6. ${label}: raising Block offers Bash without moving other actions`, placed(guarding, 'bash') && fixed(guarding) && !moved(T, guarding).length, guarding.c.bash);
+        rec.ok(`6. ${label}: raising Block without a target keeps Bash hidden`, !guarding.c.bash && fixed(guarding) && !moved(T, guarding).length, guarding.c.bash);
         if (shots && label === 'upright') await P.page.screenshot({ path: shots + '/pad3-town-shield-up.png' });
         await tap(T.c.block.box, 6);
         await P.page.waitForTimeout(600);
@@ -400,7 +404,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }
 
     /* 8. Test live ability visibility, alignment, touch targets, steel art
-       and worker responses. Only the compact tray needs a raised shoulder.
+       and worker responses. Extra actions have a raised shoulder.
        PAD_ONLY=specials runs just these fights. */
     const SPEC_VIEWS = [['upright', { width: 390, height: 844 }], ['small', { width: 375, height: 667 }], ['compact', { width: 350, height: 690 }], ['sideways', SIDEWAYS]];
     const SPEC_NAME = { upright: 'Padspec', small: 'Padspecm', compact: 'Padspecc', sideways: 'Padspecs' };
@@ -460,7 +464,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       });
       if (!mon) { rec.ok(`8. ${label}: a live monster known (guard)`, false); continue; }
       await H.hopTo(P, Math.round(mon.x - 130), Math.round(mon.y), { tries: 260 }).catch(() => null);
-      const fight = await P.page.waitForFunction(() => !!document.querySelector('[data-shield]') && !!document.querySelector('[data-ability="whirl"]'), null, { timeout: 20000 }).then(() => true).catch(() => false);
+      const fight = await P.page.waitForFunction(() => !!document.querySelector('[data-shield]') && !!document.querySelector('[data-ability="whirl"]')?.getClientRects().length, null, { timeout: 20000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(600);
       const LOOK8 = () => LOOK(P, { eat: '[data-quickeat]', burst: '.bt-burst-btn', trap: '[data-trap-round]' });
       const D = await LOOK8();   /* the guard down: Whirlwind alone */
@@ -510,7 +514,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* Check both actions before casting. Whirlwind can kill the target
          and remove its own button, even while the shield remains raised. */
       if (D.c.block) await tapAt(P, D.c.block.box, 21);
-      const raised = await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
+      const raised = await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]')?.getClientRects().length, null, { timeout: 8000 }).then(() => true).catch(() => false);
       await P.page.waitForTimeout(600);
       /* v2.3.6643 (card PAD part 8): the read waits for Attack's socket first.
          8c was red one run in three upright (part 22's runs on e1467159: its
@@ -535,23 +539,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const G = await LOOK8();
       if (shots) await P.page.screenshot({ path: shots + '/pad6-specials-' + label + '.png' });
       const guarded = await up();
-      const inTray = k => {
-        const f = G.c[k]?.face, well = G.pad?.wells?.[k];
-        return !!f && placed(G, k) && near(G.abilities?.wells?.[k], well, 0.5)
-          && f.l >= G.plate.l - 0.5 && f.r <= G.plate.r + 0.5 && f.t >= G.plate.t - 0.5 && f.b <= G.plate.b + 0.5;
+      const byEnemy = (v,k) => {
+        const c = v.c[k];
+        return c?.contextual && !v.pad?.wells[k] && c.box.b < v.shell.t
+          && c.box.l >= v.shell.l && c.box.r <= v.shell.r;
       };
-      rec.ok(`8. ${label}: one closed plate meets the band, raised only for compact overflow`,
-        plateFits(D) && plateFits(G) && G.abilities?.rise === G.rise, { plate: G.plate, shell: G.shell, rise: G.rise, ledge: G.pad?.tray?.ledge });
-      rec.ok(`8a. ${label}: sword lock offers Whirlwind and raising Block adds Bash`,
-        fight && raised && guarded && placed(D, 'whirl') && !D.c.bash && !D.pad?.wells.bash
-        && !!G.plate && inTray('whirl') && inTray('bash'),
+      rec.ok(`8. ${label}: the controller stays fixed during a guard`,
+        plateFits(D) && plateFits(G) && near(G.shell, D.shell, .5), {plate:G.plate, shell:G.shell});
+      rec.ok(`8a. ${label}: sword lock offers Whirlwind and guard adds Bash beside the monster`,
+        fight && raised && guarded && byEnemy(D,'whirl') && !D.c.bash
+        && byEnemy(G,'whirl') && byEnemy(G,'bash') && !G.c.special,
         { fight, raised, guarded, whirl: G.c.whirl, bash: G.c.bash, abilities: G.abilities });
       const boxes = Object.keys(G.c).filter((k) => G.c[k] && G.c[k].box && k !== 'stick').map((k) => [k, G.c[k].box]);
       const small8 = boxes.filter(([k, b]) => b.w < 44 - 0.5 || b.h < 44 - 0.5).map(([k, b]) => [k, b.w, b.h]);
       const over8 = [];
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i][1], boxes[j][1])) over8.push([boxes[i][0], boxes[j][0]]);
       rec.ok(`8b. ${label}: every touch box shown 44 px at least, none over another (${boxes.map((b) => b[0]).join(' ')})`, small8.length === 0 && over8.length === 0, { small8, over8 });
-      const offWells = v => Object.keys(SEL).filter(k => v.c[k] && !placed(v, k));
+      const offWells = v => Object.keys(SEL).filter(k => v.c[k] && !v.c[k].contextual && !placed(v, k));
       const off8 = offWells(G), shifted = moved(D, G);
       rec.ok(`8c. ${label}: mounting Bash keeps every other action in its own well`,
         !off8.length && !shifted.length && !!G.c.attack && !!G.c.block && !!G.c.jump, { off8, shifted });
@@ -585,7 +589,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`8e. ${label}: tapping Whirlwind sends a request and the worker answers`,
         pw.shown && pw.sent.includes('whirl') && !!pw.heard, pw);
       if (!await up() && G.c.block) await tapAt(P, G.c.block.box, 27);
-      await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]'), null, { timeout: 8000 }).catch(() => null);
+      await P.page.waitForFunction(() => !!document.querySelector('[data-ability="bash"]')?.getClientRects().length, null, { timeout: 8000 }).catch(() => null);
       const pb = await press('bash', 22);
       rec.ok(`8d. ${label}: a tap on Shield Bash sends the old button's request (${pb.sent.join(',')}) and the worker answers it (${pb.heard}; stamina ${pb.s0} -> ${pb.s1})`,
         pb.shown && pb.sent.includes('bash') && !!pb.heard, pb);

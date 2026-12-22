@@ -2420,6 +2420,14 @@ Sources: docs/specs/gathering-hits.md, docs/specs/gesture-cue.md, docs/specs/des
 ## The controller (the touch controls' look, `?padskin=0` the old)
 Screens: pad-controller
 
+**Current touch layout (v2.3.6654)**
+
+In portrait at 430 CSS pixels the right thumb has three rounded keys. Shield and Jump are 54 × 96, and Attack is 72 × 108. A press lights the rim without moving the touch area. The weapons sit vertically centred on their own blue panel. The dashboard keeps its height. Below 375 pixels, Staff sits above Sword so that each tap still has at least 44 pixels. Optional mobility controls rise above the controller without moving the keys beneath them.
+
+In a monster fight Special, Whirlwind and Shield Bash follow the current enemy. They use the attack's own reach, disappear off screen or out of range and check the target again on contact. Shield stays under the right thumb for independent aiming. Player fights keep a controller fallback. The client sends the existing actions and the server still decides each result.
+
+**Earlier design decisions**
+
 **What it is for:** The owner, 2026-11-25, first with a mockup and four sheets ("Also want a redesign of the controls area to be more like a controller": part 1, v2.3.6640), then, after trying it on their iPhone, a redesign: *"The controller is too large and doesn't connect in a seamless way to the dashboard. The shape also doesn't make much sense. Here's a redesign showing how it should attach to the dashboard. Make the jump button turn into the shield button while in combat. Tapping attack button or shield button again lowers it"* (part 3, v2.3.6641; `docs/plan/cards/PAD-part3.md`). The touch controls read as ONE object that belongs to the dashboard.
 
 **Decisions, and why:**

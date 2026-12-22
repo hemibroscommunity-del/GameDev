@@ -10751,6 +10751,8 @@ export var BroTown = function BroTown(_ref0) {
          is world-intent AND the sheet stays put. */
       var nowMs = Date.now();
       var lts = lTapState.current;
+      /* v2.3.6654. A stray second touch cannot steal the walking thumb. */
+      if (!t || (lTouchId.current !== null && findT(e.touches || [], lTouchId.current))) return;
       lTouchId.current = t.identifier;
       joystickActive.current = true;
       /* v2.3.949: docked joystick -- the base stays in its corner (50% opacity);
@@ -10789,6 +10791,7 @@ export var BroTown = function BroTown(_ref0) {
         var wasTap = !lts.moved && (endT - lts.startAt) < TAP_MAX_DURATION_MS;
         lTouchId.current = null;
         handleJoystickEnd();
+        if (e.type === 'touchcancel') { lts.lastEndAt = 0; return; }
         /* v2.3.1287: a tap ON the character opens chat and consumes —
            BEFORE the double-tap weapon-cycle classifier, so a self-tap
            never counts as tap #1 or #2 of a cycle, and no synthetic
