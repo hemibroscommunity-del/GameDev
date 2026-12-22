@@ -250,7 +250,7 @@ import { backShieldPlacement, placeAttackShield, placePeerAttackShield } from '.
 import { registerLookSheets, lookPaletteOn, lookHas, preloadLookSheets, whenLookKnown } from '../lookPalette.js';   /* v2.3.3757: the stand-ins from the numbers */
 import { litDeskTagKit, litDeskTagGear, litDeskTagSkill } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit; v2.3.6975: + the armour */
 import { gearStripFrames, gearLookDecided } from '../gearLookFrame.js';   /* v2.3.4998: the combat poses' armour from the numbers */
-import { gearDrawFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the jogging greaves from the numbers */
+import { combatGreaves } from '../gearWalkFrame.js';   /* v2.3.4999: the jogging greaves from the numbers */
 import { weaponStripFrames, weaponLookDecided, weaponLookWanted } from '../weaponLookFrame.js';   /* v2.3.5002: the swing's blade and the bow's draw from the numbers */
 import { registerBowBodyFrames, BLOCK_STANDIN_HAND, BLOCK_OFFHAND, BLOCK_OFFHAND_PX, BLOCK_OFFHAND_ENABLED, BLOCK_OFFHAND_ART_ANG, BLOCK_ARM_FACING, blockArmTextureFrom } from '../blockArm.js'; /* v2.3.1785; v2.3.1833 the away-facing hand; v2.3.1864 the off-hand weapon; v2.3.2920 a peer's arm */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js'; /* v2.3.1864; weaponFitH v2.3.2910 */
@@ -14634,7 +14634,8 @@ export class EffectsRenderer {
     const _legNudgeX = _NUDGE[jdir] || 0;                                  // per-facing x line-up
     const _legDX = mir * _legNudgeX * _legScale;
     const _waist = jogWaistRow(jdir, jfr);
-    if (legTex && jl && !hasLegArmour) {
+    // v2.3.6656. Never cut both layers away while a worn piece is loading.
+    if (legTex && jl && (!hasLegArmour || !gearFrame || !jg)) {
       /* ═══ v2.3.2355: the waist table stays in 256-space; the TEXTURE speaks for
          itself (P7 item 5, TRAPS §51) ═══
          jogWaist.js is authored in 256-space rows and its header says so, so the
@@ -14988,7 +14989,7 @@ export class EffectsRenderer {
         const _jfr = _d < 0 ? ((_fc - 1) - _raw) : _raw;
         const legTex = _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length];
         this._placeJogLegs(set.jogLegs, set.jogLegsGear, {
-          legTex, gearFrame: gearDrawFrame('legs', eq.legs, 'jog', _jdir, _jfr),
+          legTex, gearFrame: combatGreaves(eq.legs, _jdir, _jfr),
           /* v2.3.2500: the legs take the build too, or a tall peer swings with
              an average pair of legs under him.  _placeJogLegs takes ONE scalar
              for both axes, so it gets the height term -- the frame axis is
@@ -15219,7 +15220,7 @@ export class EffectsRenderer {
         const _jfr = _d < 0 ? ((_fc - 1) - _raw) : _raw;
         const legTex = _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length];
         this._placeJogLegs(set.jogLegs, set.jogLegsGear, {
-          legTex, gearFrame: gearDrawFrame('legs', eq.legs, 'jog', _jdir, _jfr),
+          legTex, gearFrame: combatGreaves(eq.legs, _jdir, _jfr),
           cutRow: bowTorsoCutRow(cfgKey, fi), jdir: _jdir, jfr: _jfr, mir: _rmir, s: sY, x: sp.x, footY: sp.y,
           feetY: cfg.feetY, hasLegArmour: !!(eq.legs && eq.legs !== 'none'), legsItem: eq.legs,
         });
@@ -15588,7 +15589,10 @@ export class EffectsRenderer {
          torso strip and draw animated jog legs under it (same _placeJogLegs helper
          + sheets as the bow).  Restricted to facings that have a torso strip. */
       const _torsoFrames = this._standInStrip(this._swordTorsoFrames, fmap[0], fmap[1]);   /* v2.3.2429 */
-      const _jog = !!S._swordJogLegs && _torsoFrames && _torsoFrames[fi];
+      // v2.3.6656. Keep the whole pose until the matching stride is available.
+      const _rd = S._swordJogLegs && resolveDirection(S._swordSwingDir);
+      const _legArr = _rd && this._standInStrip(this._bowJogLegFrames, _rd.dir, _rd.mirror);
+      const _jog = _legArr?.length && _torsoFrames && _torsoFrames[fi];
       sp.texture = _jog ? _torsoFrames[fi] : bodyFrames[fi];
       const gp = cfg.gearPose || 'swing';
       const chestTex = this._gearStripFrame('chest', getEquip('chest'), gp, fmap[0], cfg.fw, fi);
@@ -15659,7 +15663,6 @@ export class EffectsRenderer {
            aligned per facing.  Jog dir+mirror come from the swing's real facing
            via resolveDirection (which also maps the torso's north-diagonal
            convention onto the jog sheets'). */
-        const _rd = resolveDirection(S._swordSwingDir);
         const _jdir = _rd.dir;
         const _fc = jogFrameCount('jog', _jdir) || 24;
         const _armoredCad = getEquip('chest') !== 'none' && getEquip('legs') !== 'none';
@@ -15671,10 +15674,9 @@ export class EffectsRenderer {
         const _mir = _rd.mirror ? -1 : 1;
         /* v2.3.2431: through the picker, so a mirrored facing takes the
            pre-flipped twin rather than the plain bake drawn through scale.x -1. */
-        const _legArr = this._standInStrip(this._bowJogLegFrames, _jdir, _rd.mirror);
-        const legTex = (_legArr && _legArr.length) ? _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length] : null;
+        const legTex = _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length];
         this._placeJogLegs(this.swordJogLegsSprite, this.swordJogLegsGearSprite, {
-          legTex, gearFrame: gearDrawFrame('legs', getEquip('legs'), 'jog', _jdir, _jfr),
+          legTex, gearFrame: combatGreaves(getEquip('legs'), _jdir, _jfr),
           cutRow: swordTorsoCutRow(fmap[0], fi), jdir: _jdir, jfr: _jfr, mir: _mir, s, x: sp.x, footY: _baseFootY,
           feetY: cfg.feetY, hasLegArmour: getEquip('legs') !== 'none', legsItem: getEquip('legs'), weapon: 'sword', seamLift: _seamLift, torsoScale: _torsoOnlyAdj, legSizeAdj: _legSizeAdj, legShiftX: _legShiftX, legShiftY: _legShiftY,
         });
@@ -16099,14 +16101,16 @@ export class EffectsRenderer {
          sliding.  Same foot-plant + scale as the stand-in => aligns by
          construction; the legs sprite anchors at the 256-frame's feet row (221). */
       const _torsoFrames = this._standInStrip(this._bowTorsoFrames, fmap[0], fmap[1]);   /* v2.3.2429 */
-      const _jogLegs = !!S._bowJogLegs && _torsoFrames && _torsoFrames[fi];
+      // v2.3.6656. Keep the whole pose until the matching stride is available.
+      const _rd = S._bowJogLegs && resolveDirection(S._bowDir);
+      const _legArr = _rd && this._standInStrip(this._bowJogLegFrames, _rd.dir, _rd.mirror);
+      const _jogLegs = _legArr?.length && _torsoFrames && _torsoFrames[fi];
       if (_jogLegs) {
         /* v2.3.1093: the legs face the SAME direction as the torso (the aim
            facing), not the movement direction -- upper and lower body stay in
            alignment per facing.  Derive the jog leg dir+mirror from the bow's
            real aim via resolveDirection (which also maps the torso's
            north-diagonal convention to the jog sheets' convention). */
-        const _rd = resolveDirection(S._bowDir);
         const _jdir = _rd.dir;
         /* v2.3.1073: compute the jog frame from `now` here -- the published
            S._bodyAnimFrame can stall during the shot (legs freeze).  Match the
@@ -16132,10 +16136,9 @@ export class EffectsRenderer {
            players use, so they look identical). */
         /* v2.3.2431: through the picker, so a mirrored facing takes the
            pre-flipped twin rather than the plain bake drawn through scale.x -1. */
-        const _legArr = this._standInStrip(this._bowJogLegFrames, _jdir, _rd.mirror);
-        const legTex = (_legArr && _legArr.length) ? _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length] : null;
+        const legTex = _legArr[((_jfr % _legArr.length) + _legArr.length) % _legArr.length];
         this._placeJogLegs(this.bowJogLegsSprite, this.bowJogLegsGearSprite, {
-          legTex, gearFrame: gearDrawFrame('legs', getEquip('legs'), 'jog', _jdir, _jfr),
+          legTex, gearFrame: combatGreaves(getEquip('legs'), _jdir, _jfr),
           cutRow: bowTorsoCutRow(fmap[0], fi), jdir: _jdir, jfr: _jfr, mir: _mir, s, x: sp.x, footY: sp.y,
           feetY: cfg.feetY, hasLegArmour: getEquip('legs') !== 'none', legsItem: getEquip('legs'),
         });

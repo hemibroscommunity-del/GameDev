@@ -41,10 +41,17 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
     // v2.3.6654. The right thumb has a whole column. Hidden actions cannot
     // push it down. Only situational actions rise above the strip.
     const W = fullyEquipped.wells;
+    // v2.3.6656. A safe-zone crossing cannot change the plate or the combat keys.
+    const riding = padTray(L, { ...core, skate: true }, null);
+    assert.deepEqual(riding.shell, normal.shell);
+    assert.equal(riding.tray.ledge, null);
+    assert.equal(padTray(L, { ...core, charge: true }, null).tray.ledge, null);
+    assert.ok(Math.abs(W.skate.x - W.attack.x) <= 0.5);
+    assert.equal(W.skate.y - W.skate.box.size / 2, normal.shell.h + 8);
     assert.ok(W.attack.box.size >= (width >= 420 ? 72 : width >= 390 ? 62 : 56));
     assert.ok(W.attack.box.size > W.big.box.size && W.attack.box.size > W.special.box.size);
     if (width < 710) {
-      assert.ok(W.skate.x < W.big.x && W.big.x < W.attack.x);
+      assert.ok(W.block.x < W.big.x && W.big.x < W.attack.x);
       assert.ok(W.block.x < W.big.x && Math.abs(W.block.y - W.big.y) <= .5);
       assert.ok(Math.abs(W.big.y - W.attack.y) <= .5 && W.special.y > W.attack.y);
       assert.ok(Math.abs(W.attack.y - normal.shell.h / 2) <= .5);
@@ -69,13 +76,14 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
       assert.equal(tray.shell.h, normal.shell.h);
       assert.deepEqual(tray.tray.inactive.block, active.block ? undefined : W.block);
       assert.equal(tray.tray.inactive.special, undefined);
-      assert.equal(!!tray.tray.ledge, width < 710 && (active.special || active.sprint || active.skate || active.bash || active.whirl || (width >= 375 && active.charge)));
+      assert.equal(!!tray.tray.ledge, width < 710 && (active.special || active.sprint || active.bash || active.whirl));
       const rects = [];
       const keep = housingBoxes(tray);
       for (const k of Object.keys(tray.wells)) {
         assert.deepEqual(tray.wells[k], fullyEquipped.wells[k], k + ' stays in its own place at ' + width);
         const r = bounds(tray, k, active);
         assert.ok(r.y >= 0 && r.x >= 0 && r.end <= width);
+        assert.ok(r.top <= tray.tray.clearance, k + ' clear of monster actions');
         assert.ok(keep.some(b => b.l <= r.x && b.r >= r.end && b.hi >= r.top), k + ' under the rim');
         for (const q of rects) {
           assert.ok(r.end + 2 <= q.x || r.x >= q.end + 2 || r.top + 2 <= q.y || r.y >= q.top + 2, k + ' covers ' + q.name + ' at ' + width);

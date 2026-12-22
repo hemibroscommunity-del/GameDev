@@ -52,12 +52,17 @@ export function padTray(base, visible, shown) {
   put('stick', edge + stick / 2, h / 2, stick, stick);
   put('attack', ax, h / 2, attack, attack - 4);
 
+  // v2.3.6656. Skate floats above Attack and has no connection to the rim.
+  const above = h + 8 + PAD.BOX / 2;
+  put('skate', ax, above, PAD.BOX);
+
   if (wide) {
     // Sideways there is room for a single low row. Keep the thumb
     // groups at their edges instead of spreading them down the strip.
     const order = ['w1', 'w2', 'w3', 'sprint', 'charge', 'bash', 'whirl', 'skate', 'special', 'block', 'jump'];
     const step = Math.min(62, (width - edge - attack - left - 8) / order.length);
     order.forEach((k, i) => {
+      if (k === 'skate') return; // keep the neighbours fixed
       const big = k === 'block' || k === 'jump' || k === 'special';
       const x = i < 4 ? left + 4 + step * (i + .5) : width - edge - attack - 4 - step * (order.length - i - .5);
       put(k, x, h / 2, big ? Math.min(56, Math.floor(step) - 2) : Math.min(48, Math.floor(step) - 2));
@@ -83,17 +88,21 @@ export function padTray(base, visible, shown) {
       put('charge', weapon(1), h - belt, slot);
       extra('whirl', weapon(0));
       extra('special', weapon(1));
-      extra('skate', block);
+      extra('sprint', block);
       extra('bash', jump);
     } else {
       extra('whirl', weapon(0), true);
-      extra('charge', weapon(1), true);
-      extra('skate', weapon(2), true);
+      // The sword's Charge used the same raised edge as Skate.
+      put('charge', weapon(1), above, PAD.BOX);
+      extra('sprint', weapon(2), true);
       extra('special', block);
       extra('bash', jump);
     }
-    extra('sprint', ax);
   }
   const shell = { ...base.shell, w: width, h, cutL: left, cutR: width - (ledge?.left ?? right) };
-  return { ...base, shell, wells, tray: { ledge, abilities, inactive } };
+  // v2.3.6656. The painted plate stays flat, but a low monster's skill
+  // pair must clear the entire floating target, including its hit area.
+  const floating = wells.skate || wells.charge?.y > h;
+  const clearance = Math.max(h + (ledge?.rise || 0), floating ? above + PAD.BOX / 2 : 0);
+  return { ...base, shell, wells, tray: { ledge, abilities, inactive, clearance } };
 }

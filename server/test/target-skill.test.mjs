@@ -4,10 +4,12 @@ import { skillPosition } from '../../src/game/skillPosition.js';
 import { loadSrc } from '../../tools/guards/lib/loadSrc.mjs';
 
 globalThis.location = { search: '?manual=5' };
-const { skillTarget, skillInReach, specialPerimeter } = await loadSrc('src/game/targetSkill.js');
+const { skillTarget, skillInReach, specialPerimeter, rangedSpecial } = await loadSrc('src/game/targetSkill.js');
 const mon = (id, x, y = 0) => ({ id, x, y, alive: true, curHp: 10, archetype: 'fodder' });
 const lock = ref => ({ type: 'monster', id: ref.id, ref });
 const S = { player: { x: 0, y: 0 }, rpg: { activeSlot: 'melee', weapon: { type: 'sword' } } };
+assert.equal(rangedSpecial(S.rpg), false, 'sword follows the monster');
+assert.equal(rangedSpecial({ weapon: { type: 'greatsword' } }), false);
 const near = mon(1, -60), far = mon(2, 240);
 S.monsters = [near, far];
 S.lockedTarget = lock(far);
@@ -59,6 +61,7 @@ S._facingAngle = 0;
 for (const type of ['bow', 'staff']) {
   const slot = type === 'bow' ? 'ranged' : 'staff';
   S.rpg = { activeSlot: slot, [slot + 'Weapon']: { type } };
+  assert.equal(rangedSpecial(S.rpg), true, type + ' stays above Attack');
   assert.ok(specialPerimeter(S.rpg) > 220);
   S._aiming = false;
   S._bowSight = null;

@@ -39,7 +39,7 @@ export function PadHousings(props) {
     style: {
       position: 'fixed', left: 0, bottom: 'var(--sheet-h, var(--dash-h))', width: sh.w, height: sh.h, zIndex: 7, pointerEvents: 'none',
     },
-  }, React.createElement(Plate, { w: sh.w, h: sh.h, lip, art2 }),
+  }, React.createElement(Plate, { w: sh.w, h: sh.h, lip, art2, clearance: L.tray.clearance }),
   <WeaponTray wells={W} height={sh.h} />,
   // An unavailable shield keeps its own position and consumes stray taps.
   L.tray.inactive.block && <EmptyShield w={L.tray.inactive.block} />,
@@ -90,7 +90,7 @@ function wells(pic, W, well) {
 /* A single closed outline follows the optional shoulder. Drawing the rim
    once avoids the seam and square join of two stacked, stretched plates.
    The texture tile is the empty leather inside the original painted tray. */
-function Plate({ w, h, lip, art2 }) {
+function Plate({ w, h, lip, art2, clearance }) {
   const rise = lip?.rise || 0;
   const height = h + rise;
   const x = lip?.left || 0;
@@ -104,7 +104,7 @@ function Plate({ w, h, lip, art2 }) {
     + ' H' + (w - 23) + ' q18 0 18 18 V' + (height - 5) + ' Z';
   return (
     <svg className="bt-pad-plate" width={w} height={height} style={{ top: -rise }}
-      data-padhousing={lip ? 'tier' : undefined} data-rise={rise} aria-hidden="true">
+      data-padhousing={lip ? 'tier' : undefined} data-rise={rise} data-clearance={clearance} aria-hidden="true">
       <defs>
         <pattern id="btPadGrain" width="100%" height="100%" preserveAspectRatio="none" patternUnits="userSpaceOnUse" viewBox="585 66 184 147">
           <image href={padArtUrl('housing')} width="860" height="262" preserveAspectRatio="none" />

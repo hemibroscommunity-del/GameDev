@@ -2,7 +2,7 @@
    The skill keeps its existing touch handlers and cast rules. Recheck the
    target at contact so an old frame cannot spend a cast on a new enemy. */
 import React from 'react';
-import { skillTarget, skillInReach } from '@/game/targetSkill.js';
+import { skillTarget, skillInReach, rangedSpecial } from '@/game/targetSkill.js';
 import { onAfterFrame, onDevicePx } from '@/ui/afterFrame.js';
 import { canvasPlace } from '@/ui/mayorScreen.js';
 import { sheetPx } from '@/ui/mobile/sheetStamp.js';
@@ -17,12 +17,13 @@ export function besideMonster(S) {
   return padLive() && !playerFightHoldsLock(S) && !(fightOn(S) && !S.lockedTarget?.ref);
 }
 
-export function TargetAction({ stateRef, kind, style, ...button }) {
+export function TargetAction({ stateRef, kind, style, docked = false, ...button }) {
   const node = React.useRef(null);
   const target = React.useRef(null);
   React.useLayoutEffect(() => {
     const el = node.current;
-    const plate = document.querySelector('.bt-pad-shell .bt-pad-plate');
+    if (docked) el.style.removeProperty('transform');
+    const plate = !docked && document.querySelector('.bt-pad-shell .bt-pad-plate');
     let next = 0, side = 0, last = '';
     function place(S) {
       if (el.dataset.pressed === '1' && target.current && skillInReach(S, kind, target.current)) return;
@@ -36,9 +37,17 @@ export function TargetAction({ stateRef, kind, style, ...button }) {
         next = now + 90;
       }
       const m = target.current;
-      const box = m && skillInReach(S, kind, m) && canvasPlace();
-      // The SVG's declared height includes a raised ledge for Charge or Skate.
-      const gap = Number(plate?.getAttribute('height')) || 124;
+      // v2.3.6656. Drop the old placement immediately on weapon swap,
+      // including the frames before React mounts the new weapon control.
+      const valid = m && skillInReach(S, kind, m) && (kind !== 'special' || docked === rangedSpecial(S.rpg));
+      if (docked) {
+        const display = valid ? 'block' : 'none';
+        if (el.style.display !== display) el.style.display = display;
+        return;
+      }
+      const box = valid && canvasPlace();
+      // v2.3.6656. Include Skate or Charge even without a raised rim.
+      const gap = Number(plate?.dataset.clearance) || 124;
       const spot = box && skillPosition(S, m, box, sheetPx() + gap, kind, side);
       if (!spot) {
         if (el.style.display !== 'none') el.style.display = 'none';
@@ -51,17 +60,18 @@ export function TargetAction({ stateRef, kind, style, ...button }) {
     }
     place(stateRef.current);
     return onAfterFrame(place);
-  }, [stateRef, kind]);
+  }, [stateRef, kind, docked]);
   function checked(handler) {
     if (!handler) return undefined;
     return e => {
       const S = stateRef.current;
-      if (S && target.current && skillTarget(S, kind) === target.current) return handler(e);
+      if (S && target.current && (kind !== 'special' || docked === rangedSpecial(S.rpg))
+          && skillTarget(S, kind) === target.current) return handler(e);
       e.preventDefault();
       e.stopPropagation();
     };
   }
-  return <div {...button} ref={node} data-target-skill={kind}
-    style={{ ...style, left: 0, top: 0, bottom: undefined, right: undefined }}
+  return <div {...button} ref={node} data-target-skill={docked ? undefined : kind} data-docked-skill={docked ? kind : undefined}
+    style={docked ? style : { ...style, left: 0, top: 0, bottom: undefined, right: undefined }}
     onTouchStart={checked(button.onTouchStart)} onMouseDown={checked(button.onMouseDown)} onClick={checked(button.onClick)} />;
 }

@@ -1,5 +1,5 @@
 import { besideMonster, TargetAction, SKILL_SIZE } from './TargetAction.jsx';   /* v2.3.6654 */
-import { specialPerimeter, skillTarget } from '@/game/targetSkill.js';
+import { specialPerimeter, skillTarget, rangedSpecial } from '@/game/targetSkill.js';
 import React from 'react';
 import { TARGET_PERIMETER_PX, getActiveWeapon, specialManaCost } from '@/data/index.js';
 import { specialAttack } from '@/game/playerActions.js';
@@ -9,7 +9,7 @@ import { fightOn } from '@/game/sparTargets.js'; /* v2.3.3267: a spar is a fight
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { specialsShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: in reach, not at the sighting (card CT part 16) */   /* v2.3.6543: in the two buttons, the specials come with the sight (card CT PR 4) */
 import { BOW_SPECIAL_QUEUE_MS } from '@/game/combatHelpers.js'; /* v2.3.2543: the queued special's own expiry, so the button and the fire site cannot disagree about how long a request stands */
-import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD) */
+import { padAnchor, padNow, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD) */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { ctlBottom, rightCluster, RCTL_SLOT } from '@/ui/panels/ShieldButton.jsx'; /* v2.3.2574: back to the RIGHT disc, in the shared diagonal cluster above it */
 import { Skin, AbilityFace, SpecialFace, specialArtKind, SkinTag, pressOn, pressOff, readyFlash } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3336: the owner's special for each weapon */
@@ -256,7 +256,15 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   var arc = thumbAnchor('special', isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons */
   /* v2.3.6640: in the controller, its socket (padSpot.js; today's box kept when bigger) */
   arc = padAnchor('special', isLandscape, arc || { size: col.size, right: col.rightPx(RCTL_SLOT.special), bottomPx: col.bottomPx(RCTL_SLOT.special) });
-  if (nearby) arc = { size: SKILL_SIZE, right: 0, bottomPx: 0 };
+  // v2.3.6656. The safe-zone ride and the ranged shortcut share the space
+  // above Attack without changing the keys below or growing the plate.
+  const docked = nearby && rangedSpecial(S.rpg);
+  if (docked) {
+    const layout = padNow(isLandscape);
+    if (layout.wells.skate) return null;
+    arc = { size: SKILL_SIZE, right: Math.round(layout.shell.w - layout.wells.attack.x - SKILL_SIZE / 2),
+      bottomPx: layout.shell.h + 8 };
+  } else if (nearby) arc = { size: SKILL_SIZE, right: 0, bottomPx: 0 };
   var size = arc.size;
 
   var cdLeft = Math.max(0, SPECIAL_CD_MS - (Date.now() - (S._lastSwipe || 0)));
@@ -319,7 +327,7 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   var specKind = specialArtKind(getActiveWeapon(S.rpg));
 
   return React.createElement(nearby ? TargetAction : 'div', {
-    ...(nearby ? { stateRef, kind: 'special', 'aria-label': 'Special attack' } : {}),
+    ...(nearby ? { stateRef, kind: 'special', docked, 'aria-label': 'Special attack' } : {}),
     className: 'bt-desktop-hide',
     'data-special': armed ? 'armed' : queued ? 'queued' : (ready ? 'ready' : 'wait'),
     onTouchStart: press,

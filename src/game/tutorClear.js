@@ -60,6 +60,12 @@ export function housingBoxes(layout, rise, x0, tops) {
     const lip = layout.tray.ledge;
     const keep = [{ n: 'rail', l: x, r: x + sh.w, lo: 0, hi: sh.h }];
     if (lip) keep.push({ n: 'right', l: x + lip.left, r: x + sh.w, lo: sh.h, hi: sh.h + lip.rise });
+    // v2.3.6656. The coach must still clear the floating ride button.
+    for (const n of ['skate', 'charge']) {
+      const b = layout.wells?.[n]?.box;
+      if (b && b.y > sh.h) keep.push({ n, l: x + b.x - b.size / 2, r: x + b.x + b.size / 2,
+        lo: b.y - b.size / 2, hi: b.y + b.size / 2 });
+    }
     return keep;
   }
   const up = (ref) => (REF_H - ref) * k;

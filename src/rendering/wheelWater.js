@@ -151,21 +151,35 @@ vec2 vn2(vec2 p)
    The largest glint fits inside its cell at every angle. */
 vec2 riverGlint(vec2 p, vec2 dir)
 {
-    const float span = 31.0;
+    const float span = 24.0;
     vec2 cell = floor(p / span);
     vec2 seed = h22(cell);
-    vec2 local = p - (cell + 0.5) * span - (seed - 0.5) * 12.0;
+    vec2 local = p - (cell + 0.5) * span - (seed - 0.5) * 7.0;
     vec2 across = vec2(-dir.y, dir.x);
-    float x = dot(local, across) / (2.4 + 5.6 * seed.y);
+    float x = dot(local, across) / (3.8 + 4.1 * seed.y);
     float y = dot(local, dir) - (seed.x - 0.5) * 3.6 * x + (0.82 + seed.y) * x * x;
     float taper = max(0.0, 1.0 - x * x);
-    float rim = 1.0 - smoothstep(0.0, 0.52 + 1.15 * taper, abs(y));
+    float rim = 1.0 - smoothstep(0.0, 0.36 + 0.82 * taper, abs(y));
     float dip = 1.0 - smoothstep(0.0, 2.4, abs(y - 1.65));
     float echo = 1.0 - smoothstep(0.0, 1.3, abs(y + 3.2 + 1.5 * x));
     // The trailing ripple sits farther from the centre. Keep its tips
     // within the middle two thirds, even on a diagonal bend.
     float echoTaper = max(0.0, 1.0 - 2.25 * x * x);
     return vec2(rim + 0.56 * echo * echoTaper * seed.y, dip) * taper * smoothstep(0.17, 0.84, fract(seed.x * 5.7));
+}
+/* v2.3.6656. Fixed, irregular facets in the gravel under the current.
+   Warp the sampling point before choosing a stone, so the pattern stays
+   attached to the bed and the upstream face catches the light. */
+float riverGravel(vec2 p)
+{
+    vec2 q = vec2(0.135 * p.x + 0.073 * p.y, 0.214 * p.y - 0.064 * p.x);
+    q.x += 0.5 * floor(q.y);
+    vec2 seed = h22(floor(q));
+    vec2 uv = (fract(q) - 0.5) * 2.0 - (seed - 0.5) * 0.42;
+    float r = max(dot(abs(uv), vec2(0.73, 0.77)), max(abs(uv.x), abs(uv.y)));
+    float face = 1.0 - smoothstep(-0.08, 0.29, uv.y + uv.x * 0.39);
+    float stone = 1.0 - smoothstep(0.28 + seed.x * 0.29, 0.72, r);
+    return (face * 0.62 + seed.y * 0.55 - 0.44) * stone;
 }
 void main(void)
 {
@@ -206,7 +220,7 @@ void main(void)
             vec2 run = flow * (26.0 * Tr);
             vec2 q1 = vWorld - run * (r1 - 0.5);
             vec2 q2 = vWorld - run * (r2 - 0.5) + vec2(47.3, 71.7);
-            off = mix(vn2(q2 * 0.06), vn2(q1 * 0.06), wr) * 0.71;
+            off = mix(vn2(q2 * 0.103), vn2(q1 * 0.103), wr) * 0.53;
             riverShine = mix(riverGlint(q2, dir), riverGlint(q1, dir), wr);
         } else {
             float pn = vn(vWorld * 0.011) * 6.2832;
@@ -244,6 +258,17 @@ void main(void)
         bed += vec3(0.022, 0.069, 0.103) * (1.0 - smoothstep(0.16, 0.37, luma));
         bed += vec3(0.054, 0.030, -0.016) * bank;
         bed *= 0.69 + 0.31 * smoothstep(0.55, 4.2, dq);
+        if (river) {
+            // Speed peaks in the channel. The slower, shallow margins
+            // reveal warm gravel beneath the blue-green water.
+            float shelf = max(bank, 1.0 - smoothstep(0.47, 0.87, sp));
+            vec2 gravel = Pa + off * 0.64;
+            float grain = riverGravel(gravel) + 0.45 * riverGravel(gravel.yx * 1.72);
+            bed = mix(bed, vec3(0.035, 0.24, 0.29), 0.32);
+            bed += vec3(0.128, 0.113, 0.044) * shelf;
+            bed += vec3(0.98, 1.0, 0.87) * grain * (0.055 + 0.27 * shelf);
+            bed *= 0.58 + 0.42 * smoothstep(0.5, 3.5, dq);
+        }
         col = mix(col, bed, fresh * strength);
     }
     // Between the authored turquoise shallows and the blue sea, let the
@@ -308,13 +333,16 @@ void main(void)
         foam += back * 0.6 * mix(seg, 1.0, 0.4) * mix(0.4, 1.0, surf);
     }
 
-    /* v2.3.7129: the flow loses its shine at the bank and the mouth.
-       Broad sky reflections follow the same surface that bends the bed. */
+    /* v2.3.6656. A broken ridge and the darker trough just behind it.
+       Avoid lighting entire noise cells, which left soft cloudy spots. */
     if (river) {
         float current = smoothstep(0.04, 0.72, sp) * smoothstep(0.9, 5.5, dq);
-        float sky = smoothstep(-0.095, 0.55, dot(off, vec2(0.55, -0.45)) / max(amp, 0.25));
-        col *= 1.0 - 0.24 * riverShine.y * current * strength;
-        light += (0.165 * sky + riverShine.x * (0.24 + 0.55 * sky)) * current;
+        vec2 slope = off / max(amp, 0.25);
+        float phase = slope.y + 0.32 * slope.x;
+        float band = 1.0 - smoothstep(0.012, 0.104, abs(phase - 0.19));
+        float crest = band * smoothstep(-0.18, 0.32, slope.x);
+        col *= 1.0 - (0.32 * riverShine.y + 0.10 * smoothstep(0.21, 0.36, phase)) * current * strength;
+        light += (0.082 * crest + riverShine.x * (0.34 + 0.46 * crest)) * current;
     }
 
     /* v2.3.7466: a passing ripple on a pond or a short wind-driven wave.
