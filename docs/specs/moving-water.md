@@ -132,12 +132,34 @@ on average.
 | All water | **Sparkles**: here and there a star of light flashes and goes. |
 | Sea, shallows, still fresh water | **Crests**: short bowed lines of light come up, stretch, drift a few px downwind and go, in staggered rows, each in its own time. |
 | The sea's coasts | **Surf**: a line of foam rides in from about 9 game px out, quicker as it comes, with a wash of thin foam behind it. It lands; the shore's foam flares and lets go; a thinner line draws back out as the next comes in. Each stretch of coast gets its wave in its own turn, never all at once, and each wave's line is broken into different lengths. |
-| River and pond banks | The same lapping, smaller and softer. |
-| The Sweetwater River | **Flow**: streaks of light and flecks of foam run down the river the way it flows (source to sea), quicker mid-channel and upstream, dying away at its mouth. Its swell rides downstream too. v2.3.3024 (the owner: *"The water streaks are too harsh in the river over the bridge"*): fewer streaks (the noise's top fifth, was its top third), each a line and a faint edge, at about half the light (0.2, was 0.38); the flecks half as many and fainter. |
+| River and pond banks | A shaded waterline and a smaller, broken lap against the bank. |
+| The Sweetwater River | Short glints and broad reflections travel downstream with the refraction. They fade at the banks and the river mouth. |
 | Ponds, lakes, oases | **Rings**: now and then a ring opens where something rose, with a second after it. |
 | The open sea | **Whitecaps**: a short dash of white now and then, carried a few px downwind. |
 
 ## How it works
+
+### Freshwater and the Sweetwater current (v2.3.7129)
+
+The moving-water ground worker draws the freshwater tile all the way to
+the bank. This removes the continuous white outline under the animated
+foam. Sea coasts and pictures made without a water field keep their old
+rim. No material IDs, walk cells or field channels change.
+
+In the existing water program, reduce the bed's colour saturation by 18%
+at full strength, warm the shelf slightly and shade the last four game px.
+Surface reflections and foam are added afterwards. The shader uses the
+same two overlapping 2.4-second phases for refraction and glints. Only the
+offset from a glint's cell centre turns with the river. Turning an absolute
+world position made even a one-byte change of direction break the glint
+into speckles. Each phase recentres while fully faded out. No new texture
+reads, layers or per-frame objects are needed.
+
+Check the Mill Bridge comparison in `tools/world/test-world-core.mjs` and
+the river and caustics cases in `tools/guards/render-hotpaths.test.mjs`.
+At both Commons crossings, hold a frame with `__btWaves.hold(41.5)`,
+advance by 0.35 s and return to the same time. The water should change
+within its existing mask and reproduce the first frame exactly.
 
 ### The water field (the ground worker)
 
@@ -193,8 +215,8 @@ the shader's cap.
 - The light is added and the foam is laid over, in one colour.
 - One clock and one strength (`uTime`, `uStrength`) for every piece, in a
   shared uniform group. The clock wraps every two hours.
-- `highp` throughout: world positions run to 43,008 game px, which an
-  iPhone's mediump holds only to the nearest 32.
+- `highp` throughout: world positions run to 174,336 game px,
+  beyond the range of a half float.
 - **WebGL2 only.** The game asks for WebGL, and every iPhone since iOS 15
   gives version 2. On anything else the water stays still, as before.
 - The program is built **behind the Wheel's loading screen**
@@ -229,16 +251,17 @@ the shader's cap.
 
 ## Tests
 
-- **test-world-core** "the water moves (v2.3.3019)", 13 checks:
+- **test-world-core** "the water moves (v2.3.3019)", 14 checks:
   - the river lines;
   - `?nowaves`;
-  - only when asked, with the picture identical to the last px;
+  - only when asked, with the sea coast identical to the last px;
   - the field's shape and range;
   - the distance exact against a brute-force search (4,360 texels, 0 wrong);
   - the kind matching the picture laid (5,617, 0 wrong) and carried onto
     the land beside it;
   - no seams between pieces laid apart (every shared texel of the 3 art px
     apron);
+  - the freshwater tile replaces only the baked foam at Mill Bridge;
   - the Sweetwater flowing down its own line (5,659 texels, all of them);
   - a pool far from the river lying still;
   - no field without water, and the open sea as four numbers;
@@ -253,8 +276,9 @@ the shader's cap.
   - every px changed takes a colour the picture uses outside its web;
   - seamless: the calm of a shifted picture is the calm shifted, 0 px differ;
   - quick enough (under 600 ms a picture in Node);
-  - the worker calms only when told `moving`, and the shader draws round cells.
-- **mp-wheelwaves** (phone viewport, real worker):
+  - the worker calms only when told `moving`;
+  - the two moving bands respond to the caustics control outside rivers.
+- **Historical mp-wheelwaves measurements** (phone viewport, real worker):
   - the program built behind the loading screen, and linked (WebGL2);
   - at a coast, 24 quads: 15 with a field of their own, 9 of open sea
     sharing one (1.0 MB of fields), and the readout saying "water moving";

@@ -27,15 +27,15 @@
  *            thinner line drawn back out as the next comes in -- each stretch
  *            of coast in its turn, never all at once; the banks of rivers and
  *            ponds lap too, smaller and softer
- *   flow     streaks of light and flecks of foam running down the Sweetwater
+ *   flow     short wave fronts and reflections travelling down the Sweetwater
  *            River the way it flows, quicker mid-channel and upstream, dying
  *            away at its mouth
  *   rings    on still fresh water (ponds, lakes, oases), now and then a ring
  *            opening where something rose, a second after it
  *   caps     out on the open sea, a short whitecap now and then
  *   caustics v2.3.3021: the web of light the surface throws on the bottom,
- *            MOVING -- round cells swelling, shrinking and re-forming, their
- *            lines bending and breaking -- in place of the web ChatGPT drew
+ *            MOVING -- two bands bending and breaking with the surface
+ *            in place of the web ChatGPT drew
  *            into all three pictures, which held still read as a honeycomb
  *            (the owner: "The water has a honeycomb pattern that needs to
  *            change to mimic water movement").  The ground worker takes that
@@ -49,7 +49,7 @@
  * not look moved.  So the swell moves the picture up to 3 game px, about
  * 2 game px a second, every line is 2-3 picture px thick and the surf's
  * nearly 4, the sparkles have a 3 x 3 px heart and arms to 4 game px.
- * Everything but the swell is worked out a PICTURE px at a time (half a game
+ * Except for swell and current, work a PICTURE px at a time (half a game
  * px), so it is pixel art at the pictures' own grain -- about one device px a
  * px on the owner's phone, which keeps its edges from crawling as the view
  * slides; the swell moves the picture smoothly, as the ground's own pieces
@@ -103,9 +103,8 @@ void main(void)
 }
 `;
 
-/* highp throughout (preferredFragmentPrecision): vWorld runs to 43,008 game
-   px, which mediump -- a half float on an iPhone -- holds only to the
-   nearest 32. */
+/* highp throughout (preferredFragmentPrecision): vWorld runs to 174,336 game
+   px, beyond the range of a half float. */
 const FRAG = `
 in vec2 vUV;
 in vec2 vWorld;
@@ -146,6 +145,28 @@ vec2 vn2(vec2 p)
 {
     return vec2(vn(p), vn(p + vec2(19.19, 7.73))) * 2.0 - 1.0;
 }
+/* v2.3.7129: a short, tapered glint with a softer dark side. Turn only
+   the offset inside the cell. At Mill Bridge, turning the world position
+   by even one flow byte scattered adjacent pixels hundreds of px apart.
+   The largest glint fits inside its cell at every angle. */
+vec2 riverGlint(vec2 p, vec2 dir)
+{
+    const float span = 31.0;
+    vec2 cell = floor(p / span);
+    vec2 seed = h22(cell);
+    vec2 local = p - (cell + 0.5) * span - (seed - 0.5) * 12.0;
+    vec2 across = vec2(-dir.y, dir.x);
+    float x = dot(local, across) / (2.4 + 5.6 * seed.y);
+    float y = dot(local, dir) - (seed.x - 0.5) * 3.6 * x + (0.82 + seed.y) * x * x;
+    float taper = max(0.0, 1.0 - x * x);
+    float rim = 1.0 - smoothstep(0.0, 0.52 + 1.15 * taper, abs(y));
+    float dip = 1.0 - smoothstep(0.0, 2.4, abs(y - 1.65));
+    float echo = 1.0 - smoothstep(0.0, 1.3, abs(y + 3.2 + 1.5 * x));
+    // The trailing ripple sits farther from the centre. Keep its tips
+    // within the middle two thirds, even on a diagonal bend.
+    float echoTaper = max(0.0, 1.0 - 2.25 * x * x);
+    return vec2(rim + 0.56 * echo * echoTaper * seed.y, dip) * taper * smoothstep(0.17, 0.84, fract(seed.x * 5.7));
+}
 void main(void)
 {
     vec4 f = texture(uField, vUV);
@@ -173,15 +194,20 @@ void main(void)
     float amp = k * (3.0 * sea + 2.6 * shallow + 2.1 * fresh);
     amp = min(min(amp, 0.9 * max(d - 0.6, 0.0)), 4.0);
     vec2 off = vec2(0.0);
+    vec2 riverShine = vec2(0.0);
     if (amp > 0.0) {
         if (river) {
+            // Refraction and glints ride the same current. Crossfade the
+            // two paths with zero weight and slope at each phase reset.
             float Tr = 2.4;
             float r1 = fract(t / Tr);
-            float r2 = fract(t / Tr + 0.5);
-            float wr = 1.0 - abs(2.0 * r1 - 1.0);
-            vec2 q = vWorld * 0.06;
-            float run = 0.06 * 26.0 * sp * Tr;
-            off = (vn2(q - dir * run * r1) * wr + vn2(q - dir * run * r2 + 5.7) * (1.0 - wr)) * 0.71;
+            float r2 = fract(r1 + 0.5);
+            float wr = smoothstep(0.0, 1.0, 1.0 - abs(2.0 * r1 - 1.0));
+            vec2 run = flow * (26.0 * Tr);
+            vec2 q1 = vWorld - run * (r1 - 0.5);
+            vec2 q2 = vWorld - run * (r2 - 0.5) + vec2(47.3, 71.7);
+            off = mix(vn2(q2 * 0.06), vn2(q1 * 0.06), wr) * 0.71;
+            riverShine = mix(riverGlint(q2, dir), riverGlint(q1, dir), wr);
         } else {
             float pn = vn(vWorld * 0.011) * 6.2832;
             vec2 d1 = vec2(0.80, 0.60);
@@ -208,6 +234,18 @@ void main(void)
     // Shorter optical path over the shelf. Retain the painted bottom.
     col = mix(col, col * vec3(1.10, 1.16, 1.07) + vec3(0.037, 0.053, 0.028),
               bank * strength * (1.0 - 0.34 * fresh));
+    // v2.3.7129: keep the painted bed visible through a quieter green-blue.
+    // A little reflected bank colour at the shelf, shade at the waterline.
+    // Leave the sky glints and broken foam above this colour adjustment.
+    if (fresh > 0.0) {
+        float luma = dot(col, vec3(0.213, 0.715, 0.072));
+        vec3 bed = mix(col, vec3(luma), 0.18);
+        // A little sky remains visible even over dark beds.
+        bed += vec3(0.022, 0.069, 0.103) * (1.0 - smoothstep(0.16, 0.37, luma));
+        bed += vec3(0.054, 0.030, -0.016) * bank;
+        bed *= 0.69 + 0.31 * smoothstep(0.55, 4.2, dq);
+        col = mix(col, bed, fresh * strength);
+    }
     // Between the authored turquoise shallows and the blue sea, let the
     // bottom fall out of sight. The field's G channel already arrives here.
     if (f.g > 0.667 && f.g < 0.999 && !river) {
@@ -263,46 +301,20 @@ void main(void)
         foam += step(dc + wC, dq) * step(dq, dc + wC + 2.5 * ui) * rise * ui * 0.3 * surf;
         float landed = smoothstep(0.52, 0.62, u) * (1.0 - smoothstep(0.62, 1.0, u));
         foam += (1.0 - smoothstep(0.38, mix(1.8, 3.9, surf), dq)) * landed * mix(0.40, 1.0, surf) * (0.41 + 0.59 * seg);
-        foam += step(dq, 1.0) * mix(0.25, 0.45, surf);
+        foam += step(dq, 1.0) * 0.45 * surf;
+        foam *= mix(0.36 + 0.48 * seg, 1.0, surf);
         float ub = clamp((u - 0.64) / 0.32, 0.0, 1.0);
         float back = (1.0 - smoothstep(0.05, 0.94, abs(dq - (1.2 + 4.5 * ub)))) * (1.0 - ub) * smoothstep(0.59, 0.68, u);
         foam += back * 0.6 * mix(seg, 1.0, 0.4) * mix(0.4, 1.0, surf);
     }
 
-    /* FLOW: streaks of light and flecks of foam carried down a river, the
-       classic two-phase flow map -- each phase slides the pattern along for
-       Tf seconds and starts again, faded out as it does while the other is at
-       its fullest, so the pattern never stretches and never visibly jumps */
+    /* v2.3.7129: the flow loses its shine at the bank and the mouth.
+       Broad sky reflections follow the same surface that bends the bed. */
     if (river) {
-        vec2 nrm = vec2(-dir.y, dir.x);
-        float Tf = 1.8;
-        float run = 30.0 * sp * Tf;
-        float t1 = fract(t / Tf);
-        float t2 = fract(t / Tf + 0.5);
-        vec2 p1 = Pa - dir * run * t1;
-        vec2 p2 = Pa - dir * run * t2 + vec2(31.7, 17.3);
-        vec2 a1 = vec2(dot(p1, dir), dot(p1, nrm));
-        vec2 a2 = vec2(dot(p2, dir), dot(p2, nrm));
-        float w1 = 1.0 - abs(2.0 * t1 - 1.0);
-        /* v2.3.3024: softer -- the owner: "The water streaks are too harsh
-           in the river over the bridge".  Fewer streaks (the noise's top
-           fifth, was its top third), each a line and a faint edge, at about
-           half the light; the flecks half as many and fainter */
-        float n1 = vn(a1 * vec2(0.06, 0.38));
-        float n2 = vn(a2 * vec2(0.06, 0.38));
-        float s1 = step(0.80, n1) + 0.4 * step(0.73, n1) * step(n1, 0.80);
-        float s2 = step(0.80, n2) + 0.4 * step(0.73, n2) * step(n2, 0.80);
-        float st = s1 * w1 + s2 * (1.0 - w1);
-        vec2 fsz = vec2(11.0, 4.0);
-        vec2 fc1 = floor(a1 / fsz);
-        vec2 fc2 = floor(a2 / fsz);
-        vec2 fo1 = abs(a1 - (fc1 + 0.5) * fsz);
-        vec2 fo2 = abs(a2 - (fc2 + 0.5) * fsz);
-        float fl = step(h12(fc1 + 5.5), 0.11) * step(fo1.x, 0.75) * step(fo1.y, 0.3) * w1
-                 + step(h12(fc2 + 5.5), 0.11) * step(fo2.x, 0.75) * step(fo2.y, 0.3) * (1.0 - w1);
-        float g = min(1.0, sp * 1.5);
-        light += st * 0.2 * g;
-        foam += fl * 0.45 * g * step(1.5, dq);
+        float current = smoothstep(0.04, 0.72, sp) * smoothstep(0.9, 5.5, dq);
+        float sky = smoothstep(-0.095, 0.55, dot(off, vec2(0.55, -0.45)) / max(amp, 0.25));
+        col *= 1.0 - 0.24 * riverShine.y * current * strength;
+        light += (0.165 * sky + riverShine.x * (0.24 + 0.55 * sky)) * current;
     }
 
     /* v2.3.7466: a passing ripple on a pond or a short wind-driven wave.

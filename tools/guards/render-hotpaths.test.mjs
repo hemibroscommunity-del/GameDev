@@ -33,6 +33,20 @@ test('wheelWater reuses the flow slope for caustics and skips the calculation wh
   assert.doesNotMatch(src, /\bcellEdge\w*\s*\(/, 'no per-fragment neighbourhood search');
 });
 
+test('v2.3.7129: the river turns only cell-local offsets and shares its two paths with refraction', () => {
+  const src = stripComments(read('src/rendering/wheelWater.js'));
+  const glint = src.match(/vec2 riverGlint\([^)]*\)\s*\{([^}]+)\}/)?.[1];
+  assert.ok(glint);
+  assert.match(glint, /vec2 local = p - \(cell \+ 0\.5\)/);
+  assert.match(glint, /dot\(local, dir\)/);
+  assert.doesNotMatch(glint, /\b(?:texture|texelFetch|for|while)\s*\(|\bvWorld\b/);
+  assert.doesNotMatch(src, /dot\(\s*(?:vWorld|Pa|[pq][12]),\s*(?:dir|nrm)\)/);
+  for (const q of ['q1', 'q2']) {
+    assert.ok(src.includes('vec2 ' + q + ' = vWorld - run *'));
+    assert.ok(src.includes('vn2(' + q + ' *') && src.includes('riverGlint(' + q + ', dir)'));
+  }
+});
+
 test('formShade markStandIns handles Map containers via .values()', () => {
   const src = read('src/rendering/formShade.js');
   assert.match(src, /typeof m\.values === 'function'/, 'Map iteration supported in markStandIns');
