@@ -6,7 +6,7 @@ import { fineInput } from './deviceProfile.js';
 import { latchHolds, twoButtonsLive } from './latch.js';
 import { twoButtonPress, twoButtonRelease } from './freeAttack.js';
 import { requestTapAttack, tapAttackWaiting, tagSwordTap, tapSwingAim } from './tapJump.js';
-import { dragAimAngle } from './dragAim.js';
+import { dragAimAngle, startStroke, traceStroke, strokePending, readStroke, showAimPost } from './dragAim.js';
 
 const HOLD_MS = 110;
 export function swordTouchMode() {
@@ -19,16 +19,21 @@ function melee(S) {
 
 export function swordDown(S, now) {
   if (!melee(S) || !swordTouchMode()) return false;
-  S._swordPress = { at: now, zone: S.currentZone, angle: null, aimed: false, started: false, canceled: false };
+  const w = S.rpg.weapon;
+  const shortcuts = (w?.type === 'sword' || w?.type === 'greatsword') && S.lockedTarget?.type !== 'player';
+  S._swordPress = { at: now, zone: S.currentZone, angle: null, aimed: false, started: false, canceled: false,
+    weapon: w?.gid ?? w?.type, stroke: shortcuts ? startStroke(now) : null };
   return true;
 }
 
 function blocked(S, p) {
-  return p.canceled || p.interrupted || !melee(S) || S._zoneLoading || S._dying || S.rpg.hp <= 0 || S.currentZone !== p.zone;
+  return p.canceled || p.interrupted || !melee(S) || S._zoneLoading || S._dying || S.rpg.hp <= 0 || S.currentZone !== p.zone
+    || p.weapon !== (S.rpg.weapon?.gid ?? S.rpg.weapon?.type);
 }
 
 function reset(S, el) {
   if (el) el.removeAttribute('data-sword-aim');
+  showAimPost(el, null);
   if (twoButtonsLive()) twoButtonRelease(S, el);
   S.autoAttack = latchHolds(S);
   S._aiming = false;
@@ -38,6 +43,7 @@ function reset(S, el) {
 // An unlock or refused attack leaves the previous request untouched.
 function center(S, p, now, el, held) {
   p.started = true;
+  p.stroke = null;
   const at = held ? p.at : now;
   const previous = S._tapAtk;
   if (twoButtonsLive()) twoButtonPress(S, at, requestTapAttack, el);
@@ -49,12 +55,15 @@ function center(S, p, now, el, held) {
 export function swordFrame(S, now, dead, el) {
   const p = S._swordPress;
   if (!p || p.canceled) return;
+  if (p.stroke && !strokePending(p.stroke, now)) p.stroke = null;
   if (dead || blocked(S, p)) {
-    p.canceled = true; p.angle = null;
+    p.canceled = true; p.angle = null; p.stroke = null;
     reset(S, el);
   } else if (p.angle != null) {
-    S.autoAttack = true;
+    S.autoAttack = !p.stroke;
     steer(S, p.angle);
+  } else if (p.aimed && p.started && !p.stroke && !twoButtonsLive()) {
+    S.autoAttack = true;
   } else if (!p.aimed && !p.started && now - p.at >= HOLD_MS) {
     center(S, p, now, el, true);
   }
@@ -69,9 +78,10 @@ function steer(S, angle) {
 }
 
 // Returns whether the physical knob should track the drag.
-export function swordMove(S, dx, dy, el) {
+export function swordMove(S, dx, dy, el, now = Date.now()) {
   const p = S._swordPress;
   if (!p || blocked(S, p)) return false;
+  if (p.stroke) traceStroke(p.stroke, dx, dy, now);
   const angle = dragAimAngle(dx, dy);
   if (angle == null) {
     if (p.angle != null) {
@@ -79,7 +89,7 @@ export function swordMove(S, dx, dy, el) {
       reset(S, el);
       if (!twoButtonsLive()) {
         p.started = true;
-        S.autoAttack = true;
+        S.autoAttack = !p.stroke;
       }
     }
     return false;
@@ -91,18 +101,22 @@ export function swordMove(S, dx, dy, el) {
   p.angle = angle;
   p.aimed = true;
   steer(S, p.angle);
-  S.autoAttack = true;
+  S.autoAttack = !p.stroke;
   return true;
 }
 
-export function swordLift(S, now, cancel, el) {
+export function swordLift(S, now, cancel, el, shortcut) {
   const p = S && S._swordPress;
   if (!p) return;
   if (!cancel && !blocked(S, p)) {
-    if (!p.aimed && !p.started) center(S, p, now, el, false);
+    // v2.3.6655: The lift owns the decision. A shortcut and a buffered
+    // swing must never come from the same finger, even between frames.
+    const gesture = !p.swung && readStroke(p.stroke, now);
+    const used = gesture && shortcut && shortcut(S, gesture, p.angle);
+    if (!used && !p.aimed && !p.started) center(S, p, now, el, false);
     // Even a flick between two simulation ticks gets one attack. Never queue
     // an extra swing after the simulation has already seen this gesture.
-    if (p.angle != null && !p.swung && requestTapAttack(S, now)) {
+    if (!used && p.angle != null && !p.swung && requestTapAttack(S, now)) {
       tagSwordTap(S, now, p.zone, p.angle);
       steer(S, p.angle);
     }

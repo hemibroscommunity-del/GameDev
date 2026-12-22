@@ -2426,6 +2426,12 @@ In portrait at 430 CSS pixels the right thumb has three rounded keys. Shield and
 
 In a monster fight Special, Whirlwind and Shield Bash follow the current enemy. They use the attack's own reach, disappear off screen or out of range and check the target again on contact. Shield stays under the right thumb for independent aiming. Player fights keep a controller fallback. The client sends the existing actions and the server still decides each result.
 
+**Combat gestures (v2.3.6655)**
+
+With a sword or greatsword, flick Attack toward a monster. The sword uses Special inside its sweep and Sword Dash farther out. Trace a quick spiral in either direction for Whirlwind. Flick Shield toward a monster for Shield Bash. A tap still raises or lowers the shield. Holding it up and dragging lets you steer your guard. The nearby action buttons remain available.
+
+The weapon and shield icons rest at six o’clock. Dragging turns the post from the spot the thumb landed. Only the picture moves. A quick stroke commits once on lift, while a sustained drag keeps aiming. A sword swipe aimed into empty space gives an ordinary directed strike. The bow and staff retain their existing firing controls.
+
 **Earlier design decisions**
 
 **What it is for:** The owner, 2026-11-25, first with a mockup and four sheets ("Also want a redesign of the controls area to be more like a controller": part 1, v2.3.6640), then, after trying it on their iPhone, a redesign: *"The controller is too large and doesn't connect in a seamless way to the dashboard. The shape also doesn't make much sense. Here's a redesign showing how it should attach to the dashboard. Make the jump button turn into the shield button while in combat. Tapping attack button or shield button again lowers it"* (part 3, v2.3.6641; `docs/plan/cards/PAD-part3.md`). The touch controls read as ONE object that belongs to the dashboard.

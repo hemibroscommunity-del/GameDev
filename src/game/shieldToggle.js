@@ -19,7 +19,7 @@
  * what the server's block arc is measured against.  A toggle is a different
  * INPUT to the same contract, not a new contract.
  */
-import { dragAimAngle } from './dragAim.js';
+import { dragAimAngle, startStroke, traceStroke, readStroke } from './dragAim.js';
 import { tapAttackDone } from './tapJump.js';
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: the shield heard going up and down */
 import { blockRingBus } from '@/ui/mobile/blockRingBus.js';
@@ -205,21 +205,24 @@ export function toggleShield(S) {
 // v2.3.7432: raise on contact for the parry window. If already guarding,
 // leave the shield up until a lift distinguishes a tap from a new direction.
 // A re-aim never starts another block or renews a parry.
-export function shieldDown(S, finger) {
+export function shieldDown(S, finger, now = Date.now()) {
   if (!S || !finger || S._shieldPress) return false;
   const wasUp = !!S._shieldUp;
   if (!raiseShieldToggle(S)) return false;
   S._shieldPress = {
     id: finger.identifier, x: finger.clientX, y: finger.clientY, wasUp,
     before: S._shieldManualAngle, facing: S._shieldAngle, dragged: false,
+    zone: S.currentZone, shield: S.rpg.shield?.gid, stroke: startStroke(now),
   };
   return true;
 }
 
-export function shieldMove(S, finger) {
+export function shieldMove(S, finger, now = Date.now()) {
   const p = S && S._shieldPress;
   if (!p || !S._shieldUp || !finger || finger.identifier !== p.id) return false;
-  const angle = dragAimAngle(finger.clientX - p.x, finger.clientY - p.y);
+  const dx = finger.clientX - p.x, dy = finger.clientY - p.y;
+  traceStroke(p.stroke, dx, dy, now);
+  const angle = dragAimAngle(dx, dy);
   if (angle == null && !p.dragged) return false;
   p.dragged = true;
   S._shieldManualAngle = angle;
@@ -229,7 +232,7 @@ export function shieldMove(S, finger) {
   return true;
 }
 
-export function shieldLift(S, finger, cancel) {
+export function shieldLift(S, finger, cancel, shortcut, now = Date.now()) {
   const p = S && S._shieldPress;
   if (!p || (finger ? finger.identifier !== p.id : !cancel)) return false;
   if (cancel) {
@@ -238,7 +241,13 @@ export function shieldLift(S, finger, cancel) {
     S._shieldAngle = shieldAimAngle(S);
   } else {
     // A short flick can begin and end between touchmove events.
-    shieldMove(S, finger);
+    shieldMove(S, finger, now);
+    // v2.3.6655: the guard went up on contact. A quick stroke can spend
+    // its Bash on release without renewing the parry or toggling it off.
+    if (shortcut && p.dragged && p.zone === S.currentZone && S.rpg?.shield?.gid === p.shield
+        && S._shieldManualAngle != null && readStroke(p.stroke, now) === 'swipe') {
+      shortcut(S, 'bash', S._shieldManualAngle);
+    }
     if (p.wasUp && !p.dragged) dropShield(S, 'tap');
   }
   S._shieldPress = null;

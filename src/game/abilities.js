@@ -383,7 +383,7 @@ export function abilityStatus(S, kind) {
   };
 }
 
-export function castAbility(S, kind) {
+export function castAbility(S, kind, aimedMonster) {
   var R = S && S.rpg;
   var cfg = abilityCfg(kind);
   if (!R || !cfg) return false;
@@ -470,8 +470,9 @@ export function castAbility(S, kind) {
   /* v2.3.2258: sworddash is the same move with a sword's numbers, so it takes
      the same declared target and the same frame-by-frame dash. */
   var _dashKind = (kind === 'bash' || kind === 'sworddash');
-  var _bashLt = (_dashKind && S.lockedTarget && S.lockedTarget.type === 'monster')
-    ? S.lockedTarget.ref : null;
+  // v2.3.6655: a swipe names its live target for this strike alone. The
+  // next ordinary attack keeps the player's existing lock.
+  var _bashLt = _dashKind ? aimedMonster || monsterLock(S)?.ref : null;
   var _bashId = _bashLt && _bashLt.id != null ? _bashLt.id : null;
   /* ═══ v2.3.3262: ...OR THE PLAYER THE LUNGE MAY TAKE ═══
      The owner: "Yes make opening lunge work on players too".  The same dash
@@ -641,7 +642,7 @@ export function castAbility(S, kind) {
     return true;
   }
   /* v2.3.3264: a bash at a player names them as `pid`, the lunge's way */
-  applyAbilityStrike(S, kind, _bashId, _bashPid ? { pid: _bashPid } : undefined);
+  applyAbilityStrike(S, kind, _bashId, _bashPid ? { pid: _bashPid } : aimedMonster ? { angle: S._bashDash.angle } : undefined);
   return true;
 }
 
@@ -708,7 +709,7 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
      header.  Kept for BOTH kinds even though bash no longer raises
      isSwinging: a swing already in flight when the button lands would
      otherwise keep its sweep and bill the same press twice. */
-  var aim = resolveCastAngle(S);
+  var aim = opts?.angle ?? resolveCastAngle(S);
   S._abilitySwingUntil = now + 460;
   S._abilityFx = { kind: kind, at: now, ang: aim, radius: cfg.radius };
   S.swingTimer = now;
@@ -906,12 +907,12 @@ export function pvpExtrasTarget(S) {
  * thumb would spend 40% of the bar in a frame.  NOT FOR BOW OR STAFF: "For
  * ONLY melee (sword)", and their slot is the same field targeting reads.
  */
-export function maybeSwordDash(S) {
+export function maybeSwordDash(S, aimedMonster) {
   if (!S || !S.rpg || !S.player) return false;
   var slot = S.rpg.activeSlot;
   if (slot === 'ranged' || slot === 'staff') return false;
   if (S._shieldUp) return false;
-  var lt = S.lockedTarget;
+  var lt = aimedMonster ? { type: 'monster', ref: aimedMonster } : S.lockedTarget;
   if (!lt || !lt.ref) return false;
   if (lt.type === 'player') {
     /* v2.3.3262: a player the lunge may take (pvpLungeTarget, below) */
@@ -923,7 +924,7 @@ export function maybeSwordDash(S) {
   }
   var st = abilityStatus(S, 'sworddash');
   if (!st.visible || !st.equipped || st.cdLeft > 0 || !st.afford) return false;
-  return castAbility(S, 'sworddash') === true;
+  return castAbility(S, 'sworddash', aimedMonster) === true;
 }
 
 /* Dev probe, house style (__btAtkMark, __btPlayerDrawn): the lunge fires from

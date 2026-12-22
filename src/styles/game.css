@@ -8529,16 +8529,57 @@ html.bt-padskin :is(.bt-rjoy-base,.bt-jump-btn,[data-shield],[data-pad-inactive]
   -webkit-mask-image:radial-gradient(closest-side,#000 54%,#000b 65%,transparent 77%);
   mask-image:radial-gradient(closest-side,#000 54%,#000b 65%,transparent 77%);
 }
-[data-column="attack"]:not([data-rtool]) .bt-pad-face>img:is([data-pic="on"],[data-pic="bow"],[data-pic="staff"]){
-  width:74%;height:74%;left:13%;top:13%;-webkit-mask-image:none;mask-image:none;
+/* v2.3.6655: Attack and Block have a circular track inside their fixed
+   keys. The post rotates. Its painted head stays upright. The south rest
+   is visual only. Tools, contextual actions and empty wells have no post. */
+:is([data-column="attack"]:not([data-rtool]):is(:not([data-ricon]),[data-ricon=""],[data-ricon="none"],[data-ricon="melee"],[data-ricon="ranged"],[data-ricon="staff"],[data-ricon^="w-"]),[data-column="block"][data-shield]) .bt-pad-face{
+  --post-angle:var(--aim-turn,0rad);
+  --post-radius:calc(var(--pad-face)*.38);
+  --post-size:70%;
+  --post-center:calc(50% - var(--pad-face)*.10);
+  --post-track:"";
+  --post-z:1;
+  --post-move:rotate(var(--post-angle)) translateY(var(--post-radius)) rotate(calc(-1 * var(--post-angle)));
 }
-[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="on"]{content:url('/ui/padart/icon-sword.png')}
-[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="bow"]{content:url('/ui/padart/icon-bow.png')}
-[data-column="attack"]:not([data-rtool]) .bt-pad-face>img[data-pic="staff"]{content:url('/ui/padart/icon-staff.png')}
+[data-column="block"][data-shield] .bt-pad-face{--post-size:76%;--post-radius:calc(var(--pad-face)*.41)}
+/* Fit the full turn inside the key, even at the right screen edge. */
+[data-column][data-aim-post] .bt-pad .bt-pad-face{
+  --post-radius:calc(var(--pad-face)*.253);--post-size:58%;--post-center:50%;--post-ring:52%;
+}
+@media (min-width:710px){
+  [data-column="attack"] .bt-pad .bt-pad-face{--post-radius:calc(var(--pad-face)*.30);--post-size:60%;--post-center:45%;--post-ring:60%}
+}
+[data-column] .bt-pad-face::before{
+  content:var(--post-track,none);pointer-events:none;position:absolute;
+  width:var(--post-ring,70%);height:var(--post-ring,70%);left:50%;top:var(--post-center);transform:translate(-50%,-50%);border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,#211b27 76%,transparent 80%),
+    repeating-conic-gradient(from -2deg,#ffe6a2 0deg 4deg,transparent 4deg 45deg),
+    radial-gradient(circle closest-side,#111623 78%,#a3a7ad 85%,#424a59 90%,#090f19 99%);
+  box-shadow:inset 0 0 0 2px #1b10208c,0 0 0 1px #1b111b,0 1px 0 1px #ffefda91;
+}
+[data-column] .bt-pad-face::after{
+  content:var(--post-track,none);pointer-events:none;position:absolute;left:50%;top:var(--post-center);
+  width:12%;height:56%;border-radius:9px;transform-origin:50% 0;
+  transform:translateX(-50%) rotate(var(--post-angle)) translateY(-29%);
+  background:linear-gradient(90deg,#696f7a,#fff9d5 30%,#f5c663 58%,#805522);
+  box-shadow:0 0 0 1px #1a1520,0 1px 3px 1px #1206139c;
+}
+[data-column] .bt-pad-face>img:not([data-pic="socket"]){
+  position:absolute;z-index:var(--post-z,auto);transform:var(--post-move,none);
+  width:var(--post-size,100%);height:var(--post-size,100%);left:calc((100% - var(--post-size,100%))/2);
+  top:calc(var(--post-center,50%) - var(--post-size,100%)/2);
+}
+[data-column="block"][data-shield] .bt-pad-face>img,[data-column="attack"]:not([data-rtool]) .bt-pad-face>img{
+  -webkit-mask-image:none;mask-image:none;
+}
+[data-column="attack"]:not([data-rtool]):is(:not([data-ricon]),[data-ricon=""],[data-ricon="none"],[data-ricon="melee"],[data-ricon="ranged"],[data-ricon="staff"],[data-ricon^="w-"]) :is(.bt-rjoy-knob,[data-rod="R"]),
+[data-column="block"]>.bt-guard-arrow{display:none!important}
+[data-column="attack"][data-sword-aim="1"] .bt-pad-face{opacity:1}
 [data-column][data-pressed="1"]>.bt-pad::before,[data-column]>.bt-pad[data-held="1"]::before{
   box-shadow:inset 0 0 0 2px var(--key-edge),inset 0 7px 9px #28040899,0 0 0 2px #ffe598;
 }
-[data-column]>.bt-pad>.bt-pad-glow{inset:3px;width:auto;height:auto;margin:0;border-radius:calc(var(--key-radius) - 3px)}
+[data-column]>.bt-pad>.bt-pad-glow{inset:3px;width:auto;height:auto;margin:0;transform:none;border-radius:calc(var(--key-radius) - 3px)}
 /* the sideways band's nudges were for the old places (bandSideways.js): in the
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}

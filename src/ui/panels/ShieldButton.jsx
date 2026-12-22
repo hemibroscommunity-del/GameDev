@@ -1,6 +1,8 @@
 import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { toggleShield, shieldButtonLive, shieldEquipped, shieldDown, shieldMove, shieldLift } from '@/game/shieldToggle.js';
+import { combatShortcut } from '@/game/combatShortcut.js';
+import { showAimPost } from '@/game/dragAim.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
 import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
@@ -857,13 +859,17 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   const arrow = React.useRef(null);
   // Keep the pointer on the rim in sync without redrawing React on every move.
   const showAim = () => {
-    if (arrow.current) arrow.current.style.transform = aimTransform(stateRef.current);
+    const s = stateRef.current;
+    if (!arrow.current) return;
+    showAimPost(arrow.current.parentNode, s?._shieldPress ? s._shieldManualAngle : null);
+    arrow.current.style.transform = aimTransform(s);
   };
   React.useEffect(() => {
     const cancel = () => {
       const s = stateRef && stateRef.current;
-      if (shieldLift(s, null, true) && arrow.current) {
-        arrow.current.style.transform = aimTransform(s);
+      shieldLift(s, null, true);
+      if (arrow.current) {
+        showAim();
         arrow.current.parentNode?.removeAttribute('data-pressed');
       }
     };
@@ -965,6 +971,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
         shieldLift(s, null, true); // the OS lost a lift
       }
       if (!shieldDown(s, t)) return;
+      showAim();
     } else {
       e.preventDefault();
       if (s && s._shieldPress) return;
@@ -984,10 +991,10 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     const p = s && s._shieldPress;
     const t = ownTouch(e.changedTouches, p);
     if (!t && ownTouch(e.touches, p)) return; // another finger lifted
-    if (shieldLift(s, t, !t || e.type === 'touchcancel')) {
-      showAim();
+    if (shieldLift(s, t, !t || e.type === 'touchcancel', combatShortcut)) {
       setTick(v => v + 1);
     }
+    showAim();
     pressOff(e);
   };
 
@@ -1049,7 +1056,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      arc, the glow and the sparkles still say down / UP / cooling. */
   React.createElement(BlockFace, { size: size, grey: onCd })),
   React.createElement('svg', {
-    ref: arrow, 'aria-hidden': true, viewBox: '0 0 64 64',
+    ref: arrow, 'aria-hidden': true, viewBox: '0 0 64 64', className: 'bt-guard-arrow',
     style: { position: 'absolute', pointerEvents: 'none', zIndex: 4,
       width: anchor.face || size, height: anchor.face || size,
       left: (size - (anchor.face || size)) / 2, top: ((anchor.height || size) - (anchor.face || size)) / 2 + (anchor.dy || 0),

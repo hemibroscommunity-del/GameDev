@@ -1645,6 +1645,9 @@ export function updateMonsterCombat(S, deps) {
              worker's).  null: the held staff, exactly as before. */
           var _sfFire = staffFireWaiting(S, Date.now());
           if (_sfFire !== null) _wantAtk = _sfFire;
+          // v2.3.6655: An engagement can otherwise swing mid-spiral even
+          // with autoAttack off. Wait for the thumb to choose its action.
+          if (S._swordPress?.stroke && S._swordPress.aimed) _wantAtk = false;
           /* v2.3.6080 (TRAPS §293, card V7): and the tap's two the held start
              lacked, in the tap's order (playerActions swingAttack): not while
              a life skill's pose plays (S._extraction) and not on the vines
