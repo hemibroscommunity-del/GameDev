@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6b613da1504ef76f30024016b723d8beeb2a8491",
+  "tree": "79ff8f55e9baed42299bdd34d6d95bd7b935d6ff",
+  "committedAt": "2026-12-22T08:38:07-08:00",
+  "subject": "Refine mobile controls, restore guard legs, detail the river and fix Frost Ridge labels (v2.3.6656) (#2730)",
+  "files": 12166,
+  "bytes": 1367547464,
+  "listingSha256": "750596710058c70a9461eedea7bb9bcb581f7cc6a45818b1faab938df0fee2b7",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
