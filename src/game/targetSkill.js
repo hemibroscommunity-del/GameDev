@@ -10,7 +10,7 @@ import { bowSpecialMon } from './bowSpecialNow.js';
 import { bowGripPoint, isPlayerDead, lockShotPoint, rangedAimAngle, shotGroundDy } from './combatHelpers.js';
 import { comboMon } from './comboAim.js';
 import { arrowSureReachPast, firstSightHit } from './projectiles.js';
-import { angleOff, SIGHT } from './sight.js';
+import { angleOff, inSightView, SIGHT } from './sight.js';
 import { swordAngle } from './swordStick.js';
 import { monsterLock } from './targeting.js';
 import { engageGap } from './thumbGlue.js';
@@ -28,12 +28,20 @@ export function specialPerimeter(R) {
   return SWORD_LIMIT;
 }
 
+function currentMonster(S, m) {
+  return m?.alive && !(m.curHp <= 0) && !isIntangible(m) && m.id != null
+    && (m.zone == null || m.zone === S.currentZone) && monsterById(S.monsters, m.id) === m;
+}
+
+// v2.3.6655: Both the button and a swipe use the special's full sweep.
+function bladeReaches(S, m, d2) {
+  return d2 <= SWORD_LIMIT ** 2 && engageGap(m, S.player) <= GS_OUTER_RADIUS * 1.5 * meleeRangeMult(S.rpg);
+}
+
 /** Cheap between picks. No sight scan, lock hysteresis or button hold time. */
 export function skillInReach(S, kind, m) {
   const P = S?.player, R = S?.rpg;
-  if (!P || !R || isPlayerDead(S) || S._zoneLoading || !m?.alive || m.curHp <= 0 || isIntangible(m)
-      || m.id == null || monsterById(S.monsters, m.id) !== m
-      || (m.zone != null && m.zone !== S.currentZone)) return false;
+  if (!P || !R || isPlayerDead(S) || S._zoneLoading || !currentMonster(S, m)) return false;
   const lock = monsterLock(S)?.ref;
   if (S.lockedTarget && lock !== m) return false;
   const dx = m.x - P.x, dy = m.y - P.y;
@@ -49,7 +57,40 @@ export function skillInReach(S, kind, m) {
   if (kind !== 'special') return false;
   if (w.type === 'bow') return d2 <= bowReachPx(R) ** 2;
   if (w.type === 'staff') return d2 <= staffReachPx(R) ** 2;
-  return sword && d2 <= SWORD_LIMIT ** 2 && engageGap(m, P) <= GS_OUTER_RADIUS * 1.5 * meleeRangeMult(R);
+  return sword && bladeReaches(S, m, d2);
+}
+
+// v2.3.6655: The swipe itself names a monster. Use the player's bearing,
+// not the line from the button to the sprite. Don't pull an offscreen foe
+// into a fight, or turn a swipe away from the crowd back into the crowd.
+export function strokeTarget(S, gesture, angle, view) {
+  if (!S?.player || !S.rpg || !S.monsters?.length || isPlayerDead(S) || S._zoneLoading
+      || S._extraction || S._climb || S.lockedTarget?.type === 'player') return null;
+  const bash = gesture === 'bash', spin = gesture === 'spiral';
+  if (!bash) {
+    const w = S.rpg.weapon;
+    if (S._shieldUp || (S.rpg.activeSlot || 'melee') !== 'melee'
+        || (w?.type !== 'sword' && w?.type !== 'greatsword')) return null;
+  } else if (!S._shieldUp || !S.rpg.shield) return null;
+  if (!spin && !Number.isFinite(angle)) return null;
+  const kind = bash ? 'bash' : spin ? 'whirl' : 'sworddash';
+  const cfg = abilityCfg(kind);
+  const radius = spin ? cfg.radius : cfg.reach;
+  let target = null, best = radius ** 2;
+  let offset = Math.PI / 6;
+  for (const m of S.monsters) {
+    if (!m?.alive || !inSightView(view, m.renderX ?? m.x, m.renderY ?? m.y)) continue;
+    const dx = m.x - S.player.x, dy = m.y - S.player.y;
+    const d2 = dx * dx + dy * dy;
+    if (!(d2 <= radius ** 2) || !currentMonster(S, m)) continue;
+    const off = spin || d2 === 0 ? 0 : angleOff(Math.atan2(dy, dx), angle);
+    if (off > offset || (off === offset && d2 > best)) continue;
+    target = m;
+    best = d2;
+    offset = off;
+  }
+  if (!target) return null;
+  return { target, kind: kind === 'sworddash' && bladeReaches(S, target, best) ? 'special' : kind };
 }
 
 // Match playerActions.specialAttack. Without a combo pick the bow's empty

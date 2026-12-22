@@ -463,6 +463,8 @@ import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/ga
 import { tickJump, landJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping (X on a keyboard; v2.3.3105: a tap on the right stick -- v2.3.3712: no longer, so triggerJump is the button's alone) */
 import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack } from '@/game/tapJump.js';   /* v2.3.3105: a tap jumps only when nothing else wants it; v2.3.3145: and is not an attack until it is one; v2.3.3712: it attacks once now, never jumps */
 import { swordTouchMode, swordDown, swordMove, swordFrame, swordLift } from '../game/swordStick.js';
+import { combatShortcut } from './combatShortcut.js';
+import { showAimPost } from '../game/dragAim.js';
 import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mcSwipeStart, mcSwipeMove, mcSwipeEnd, mcWasQuick, mcAssist, mcAskShot, mcAbort, mcMeleeAsk, mcSwingWaiting, mcSwingDone, mcReadyIn, mcTakeArmed, mcArmToggle, mcArmed, mcShoots } from '@/game/manualCombat.js';   /* v2.3.4395: manual combat (`?manual=1`): every attack is a swipe, no chosen lock */
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
@@ -10020,6 +10022,14 @@ export var BroTown = function BroTown(_ref0) {
   var rKnobFollow = useCallback(function (clientX, clientY, originX, originY) {
     var base = rJoyRef.current;
     if (!base) return null;
+    // v2.3.6655: the icon rides a fixed-radius track. Use the same
+    // relative angle as combat and skip the layout read on every move.
+    if (originX != null && originY != null && base.hasAttribute('data-column') && !base.hasAttribute('data-rtool')) {
+      const x = clientX - originX, y = clientY - originY;
+      const dist = Math.hypot(x, y), angle = Math.atan2(y, x);
+      showAimPost(base, dist > 10 ? angle : null);
+      return { dist, angle };
+    }
     var rect = base.getBoundingClientRect();
     var bcx = (originX != null) ? originX : (rect.left + rect.width / 2);
     var bcy = (originY != null) ? originY : (rect.top + rect.height / 2);
@@ -10107,6 +10117,7 @@ export var BroTown = function BroTown(_ref0) {
       rStickRef.current.style.opacity = '0';
     }
     var base = rJoyRef.current;
+    showAimPost(base, null);
     /* v2.3.2251: no 0.5 write here -- the resolver owns the resting value
        and it is 1 while the button is live.  Knocking it to 0.5 on every
        release would have un-lit the button mid-fight for a frame. */
@@ -11413,8 +11424,9 @@ export var BroTown = function BroTown(_ref0) {
         var swordTouch = findT(e.changedTouches, bTouchId.current);
         if (!swordTouch && !_bGone) return;
         var press = stateRef.current._swordPress;
-        if (swordTouch && !press.aimed && !press.started && e.type !== 'touchcancel') swordMove(stateRef.current, swordTouch.clientX - bSwipe.sx, swordTouch.clientY - bSwipe.sy, rJoyRef.current);
-        swordLift(stateRef.current, Date.now(), !swordTouch || e.type === 'touchcancel', rJoyRef.current);
+        const now = Date.now();
+        if (swordTouch && (!press.started || press.stroke) && e.type !== 'touchcancel') swordMove(stateRef.current, swordTouch.clientX - bSwipe.sx, swordTouch.clientY - bSwipe.sy, rJoyRef.current, now);
+        swordLift(stateRef.current, now, !swordTouch || e.type === 'touchcancel', rJoyRef.current, combatShortcut);
         bTouchId.current = null;
         handleRBtnRelease('b');
         return;
