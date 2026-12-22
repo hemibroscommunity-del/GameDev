@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "16b466e6eaabbf0dee916375cec39d1d7d93a2dd",
+  "tree": "55a5005d13b0ea051b130b8d5ccdd31041ed8f8a",
+  "committedAt": "2026-12-21T19:48:46-08:00",
+  "subject": "Keep the painted body visible on left turns and preload mirrored details (v2.3.7090) (#2724)",
+  "files": 12151,
+  "bytes": 1368825993,
+  "listingSha256": "87b0a207ebd23dda3245aa1002bb3ad4935c01c51c7f8cad55e649ec2e7405ba",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
