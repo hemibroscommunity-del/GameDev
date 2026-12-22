@@ -6953,34 +6953,42 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   text-shadow:0 1px 3px #030811,0 0 10px #c5793559;
   margin:.16em auto 0;white-space:nowrap
 }
+/* v2.3.7479: keep the original 760 x 628 title's place above the
+   buttons while the shorter gold wordmark stays at the top. The spare
+   height below the buttons belongs to the footer. Short screens can
+   shrink the space under the wordmark before any control is clipped. */
+.bt-login-title:has(+ .bt-login-actions){
+  flex:0 1 calc(min(66.1053vw,314px,46dvh) + clamp(10px,4dvh,44px) - clamp(4px,2dvh,24px));
+  min-height:min-content
+}
 .bt-login-actions{
-  flex:none;display:flex;flex-direction:column;container-type:inline-size;
-  gap:clamp(5px,1.2dvh,12px);width:min(86vw,38dvh,370px);margin-top:auto
+  flex:none;display:flex;flex-direction:column;
+  gap:clamp(8px,1.6dvh,16px);width:min(100% - 32px,360px);margin-top:clamp(18px,6.5dvh,58px)
 }
 .bt-login-btn{
-  display:grid;place-items:center;width:100%;position:relative;
+  display:block;width:100%;position:relative;
   padding:0;border:0;background:transparent center/contain no-repeat;
-  aspect-ratio:850/190;min-height:44px;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;transition:filter .16s ease-out
+  aspect-ratio:799/212;min-height:44px;cursor:pointer;
+  filter:drop-shadow(0 3px 8px rgba(3,6,10,.5));
+  -webkit-tap-highlight-color:transparent;transition:filter .16s ease-out,transform .09s ease-out
 }
-.bt-login-btn--key{background-image:url('/ui/welcome/title/light.webp');color:#35180a}
-.bt-login-btn--new{background-image:url('/ui/welcome/title/dark.webp');color:#fff1cb}
+/* Original lettering and emblem are painted into the plates. Keep the
+   real names for assistive technology and keyboard navigation. */
+.bt-login-btn--key{background-image:url('/ui/welcome/title/light.webp?v=2.3.7479')}
+.bt-login-btn--new{background-image:url('/ui/welcome/title/dark.webp?v=2.3.7479')}
 .bt-login-btn span{
-  font:700 clamp(13px,5.35cqw,21px)/1.1 Georgia,"Times New Roman",serif;
-  white-space:nowrap;letter-spacing:.035em;text-transform:uppercase;
-  text-shadow:0 2px 3px #100526,0 0 8px #a571ff7a
+  position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap
 }
-.bt-login-btn--key span{font-size:clamp(16px,6.6cqw,26px);letter-spacing:.055em;text-shadow:0 1px 1px #fff9cf}
 .bt-login-btn:disabled{opacity:.55;cursor:default}
-.bt-login-btn:focus-visible{outline:2px solid #fff0b0;outline-offset:1px;border-radius:12px}
+.bt-login-btn:focus-visible{outline:2px solid #fff0b0;outline-offset:-8px;border-radius:10px}
 @media(hover:hover){.bt-login-btn:enabled:hover{filter:brightness(1.13)}}
-.bt-login-btn:enabled:active{filter:brightness(.83)}
-/* v2.3.7172: keep the key explanation attached to the plates. */
+.bt-login-btn:enabled:active{filter:brightness(.83);transform:translateY(1px) scale(.995)}
 .bt-login-note,.bt-login-tag,.bt-login-ver{
   text-wrap:balance;line-height:1.3;text-shadow:0 1px 4px #020814;
   font-size:clamp(12px,1.5dvh,14px);max-width:100%;flex:none
 }
-.bt-login-note{color:#fff1cf;padding:clamp(3px,.8dvh,10px) 0;max-width:min(100%,32em)}
+.bt-login-note{margin-top:auto;color:#fff1cf;padding:clamp(3px,.8dvh,10px) 0;max-width:min(100%,32em)}
 .bt-login-tag{font-size:clamp(11.5px,1.45dvh,14px);color:#d2deeb}
 .bt-login-ver{
   padding-top:3px;font-size:11px;letter-spacing:.05em;
@@ -6992,13 +7000,17 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 }
 @media (min-aspect-ratio:6/5){
   .bt-login-logo{width:min(36vw,49dvh,500px)}
-  .bt-login-actions{width:min(100%,44dvh,390px);gap:1dvh}
+  .bt-login-actions{width:min(100%,44dvh,360px);gap:1dvh}
+}
+@media (max-height:600px){
+  .bt-login-title:has(+ .bt-login-actions){flex-basis:33dvh}
+  .bt-login-actions{margin-top:6px;gap:6px;max-width:300px}
 }
 @media (min-aspect-ratio:6/5) and (max-height:500px){
   .bt-login-logo{width:min(34vw,54dvh)}
   .bt-login-actions{width:min(98%,60dvh);gap:3px}
   .bt-login-genre{font-size:clamp(10px,3dvh,14px)}
-  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;margin:0;line-height:1.2}
+  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;line-height:1.2}
   .bt-login-ver{padding-top:1px;font-size:10.5px}
 }
 @media (max-height:360px) and (min-aspect-ratio:6/5){
@@ -7006,7 +7018,6 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-login-actions{width:min(100%,59dvh)}
 }
 @media (max-height:650px) and (max-aspect-ratio:2/3){
-  .bt-login-actions{width:min(88vw,35dvh)}
   .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0}
 }
 /* v2.3.7172: the list alone scrolls. Keep the two ways into an

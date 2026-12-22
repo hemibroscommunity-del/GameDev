@@ -47,4 +47,17 @@ assert.notDeepEqual(swatch('M009', 191, 202, 212), swatch('M012', 191, 202, 212)
 const cloud = swatch('M016', 169, 112, 82);
 assert(Math.max(...cloud) < 135 && Math.max(...cloud) - Math.min(...cloud) < 50, 'storm grey');
 assert.notDeepEqual(swatch('M021', 255, 198, 18), swatch('M023', 255, 198, 18));
+// v2.3.7484. Use the previous live glow swatches as references. The kiln's
+// iron can change without tinting the fire underneath it or the strike cues.
+for (const [id, glow] of [
+  ['M005', [27, 234, 250]], ['M006', [254, 209, 33]], ['M007', [254, 140, 32]],
+]) assert.deepEqual(swatch(id, 248, 159, 17), glow, id);
+assert.deepEqual(swatch('M021', 255, 198, 18), [255, 242, 143], 'volt hare');
+assert.deepEqual(swatch('M023', 255, 198, 18), [173, 254, 241], 'arc eel');
+const shade = swatch('M005', 43, 38, 47);
+const glint = swatch('M005', 176, 162, 170);
+assert(glint.every((v, i) => v - shade[i] >= 95), 'separate shell reflections from crevices');
+const moss = swatch('M029', 168, 192, 44);
+const tip = swatch('M030', 227, 243, 41);
+assert(moss[1] > moss[0] && moss[1] - moss[2] < 140 && tip[1] > moss[1] + 45, 'muted moss, luminous toxin');
 console.log(pages, 'monster pages match in indexed and picture mode with unchanged alpha and pixel indices.');

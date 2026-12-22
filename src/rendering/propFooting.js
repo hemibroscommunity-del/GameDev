@@ -6,6 +6,7 @@ import { wheelGroundAt } from '@/game/wheelTrial.js';
 import { witnessCanvas } from './canvasWitness.js';
 import { keepOnGpuOnly } from './gpuOnly.js';
 import { destroyTextures } from './bulkTexDestroy.js';
+import { GRASS_COLOURS } from './grassWind.js';
 
 /* One small page made when the world opens. Nothing is painted as an
    object streams in. Every cell is transparent around its edges. */
@@ -20,12 +21,14 @@ function paintCell(g, cell) {
     g.fill();
   };
   if (cell === 0) {
+    /* v2.3.7485: cool contact under the weight, fading quickly enough
+       that the ground texture still shows at the edge of the shadow. */
     g.scale(74, 30);
     const dark = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    dark.addColorStop(0, '#190f1ad9');
-    dark.addColorStop(0.5, '#23121cb6');
-    dark.addColorStop(0.77, '#20131e58');
-    dark.addColorStop(1, '#24191b00');
+    dark.addColorStop(0, '#14191ed9');
+    dark.addColorStop(0.5, '#1b20229d');
+    dark.addColorStop(0.77, '#2025263d');
+    dark.addColorStop(1, '#20252600');
     dab(0, 0, 1, 1, dark);
   } else if (cell <= 2) {
     /* Broken edges, a few loose chips and their shaded sides. */
@@ -34,14 +37,14 @@ function paintCell(g, cell) {
       const x = Math.cos(a) * r * 69, y = Math.sin(a) * r * 26;
       const k = Math.max(0.2, 1.35 - r);
       g.globalAlpha = k * 0.52;
-      dab(x, y, k * 7 + 2, k * 4 + 0.6, i % 3 ? '#945926' : '#6c4d27', rand() - 0.5);
+      dab(x, y, k * 7 + 2, k * 4 + 0.6, i % 3 ? '#89643d' : '#634e31', rand() - 0.5);
     }
     g.globalAlpha = 0.72;
     for (let i = 0; i < 64; i++) {
       const a = rand() * 6.283, r = 0.44 + rand() * 0.56;
       const x = Math.cos(a) * r * 72, y = Math.sin(a) * r * 29, d = 0.7 + rand() * 2.1;
-      dab(x + 0.5, y + 0.9, d, d * 0.61, '#392022a0');
-      dab(x, y, d * 0.85, d * 0.48, i % 4 ? '#bb844e' : '#efc889', rand() - 0.5);
+      dab(x + 0.5, y + 0.9, d, d * 0.61, '#32291fa0');
+      dab(x, y, d * 0.85, d * 0.48, i % 4 ? '#a68358' : '#ceb083', rand() - 0.5);
     }
   } else if (cell === 3) {
     /* Loose straw around bales and haystacks. */
@@ -50,11 +53,12 @@ function paintCell(g, cell) {
       const x = Math.cos(a) * r * 74, y = Math.sin(a) * r * 24, d = rand() * 5 + 3;
       const tilt = rand() * 1.6 - 0.8;
       dab(x + 0.6, y + 1, d, 1.3, '#543217a0', tilt);
-      dab(x, y, d, 0.94, i % 3 ? '#e2a34b' : '#f8cd75', tilt);
+      dab(x, y, d, 0.94, i % 3 ? '#bf8e4c' : '#deb56e', tilt);
     }
   } else {
     /* The root line is just below the centre. Keep the middle open to
        show the foot. A few blades overlap one side or both. */
+    const meadow = GRASS_COLOURS[0];
     for (const [x, y, scale] of cell === 4 ? [[-49, 6, 1], [36, 4, 0.6]] : [[-35, 5, 0.7], [-53, 2, 0.48]]) {
       dab(x, y, 19 * scale, 5 * scale, '#28320d8a');
       for (let i = 0; i < 15; i++) {
@@ -62,10 +66,10 @@ function paintCell(g, cell) {
         const h = (14 + rand() * 18 - Math.abs(dx) * 0.6) * scale;
         const bx = x + dx * 0.4, by = y + rand() * 5;
         const tint = g.createLinearGradient(bx, by, bx + dx, by - h);
-        tint.addColorStop(0, '#37511a48');
-        tint.addColorStop(0.17, '#344c0e');
-        tint.addColorStop(0.68, '#7ca21d');
-        tint.addColorStop(1, i % 3 ? '#c3df45' : '#e6e275');
+        tint.addColorStop(0, '#263d0b48');
+        tint.addColorStop(0.17, meadow[0]);
+        tint.addColorStop(0.68, meadow[1]);
+        tint.addColorStop(1, i % 3 ? meadow[2] : meadow[3]);
         g.fillStyle = tint;
         g.beginPath();
         g.moveTo(bx - 3, by);

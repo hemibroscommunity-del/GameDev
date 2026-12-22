@@ -684,7 +684,7 @@ export const ASSET_FAMILIES = Object.freeze([
   fam('ui-journey', 'made', 'public/ui/welcome/journey.webp',
     { tool: 'unknown', sources: 'public/ui/welcome/realms-square.webp', draw: 'dom', loader: 'src/styles/game.css', note: 'Still world loading art with uninterrupted clouds over both castles' }),
   fam('ui-title', 'made', 'public/ui/welcome/title/{gold.webp,gold-mask.webp,light.webp,dark.webp,brotown-lockup.png,brotown-lockup-mask.webp}',
-    { tool: 'unknown', draw: 'dom', loader: 'src/ui/panels/LoginScreen.jsx', note: 'BroTown title, two unlettered login plates and character creator lockup' }),
+    { tool: 'unknown', draw: 'dom', loader: 'src/ui/panels/LoginScreen.jsx', note: 'BroTown title, original Continue and Create Character plates (53892049, 780 x 207 WebP), and character creator lockup' }),
   fam('ui-title-unwired', 'made', ['public/ui/welcome/title/{divider,divider-sm,key,note}.png', 'public/ui/welcome/title/{banner-plain,logo-plain}.png'],
     { tool: ['tools/gear/slice-splash-art.mjs', 'tools/ui/clean-title-marks.mjs'], sources: 'tools/gear/src-art/splash/title-sheet.png', draw: 'none' }),
 ]);

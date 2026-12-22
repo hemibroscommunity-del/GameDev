@@ -11,11 +11,18 @@ async function layout(page, rec, width, height) {
     const panel = document.querySelector('.bt-login-modal');
     const box = sel => panel.querySelector(sel).getBoundingClientRect();
     const logo = box('.bt-login-logo'), key = box('[data-tut=login-key]'), create = box('[data-tut=login-create]');
+    const note = box('.bt-login-note'), version = box('.bt-login-ver');
+    // v2.3.7479: a portrait with Safari's bars and one without. With the
+    // footer holding the buttons down both plates used to pass centring.
+    const phone = innerWidth === 430 && (innerHeight === 774 || innerHeight === 932);
     return {
       original: getComputedStyle(panel).backgroundImage.includes('/ui/welcome/bg.webp'),
       still: !panel.querySelector('video,canvas,.bt-title-switch'),
       centered: [logo, key, create].every(r => Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2),
-      accessible: logo.top >= 0 && logo.bottom <= key.top && key.bottom <= create.top && create.bottom <= innerHeight,
+      accessible: logo.top >= 0 && logo.bottom <= key.top && key.bottom <= create.top && create.bottom <= note.top && version.bottom <= innerHeight + 1,
+      originalPlates: !phone || (Math.abs(key.width - 360) < 1 && Math.abs(key.height - 95.5) < 1
+        && Math.abs(key.top + key.height / 2 - (innerHeight === 774 ? 423 : 437)) < 3
+        && Math.abs(create.top - key.bottom - innerHeight * 0.016) < 1),
     };
   });
   rec.ok(width + '×' + height + ' keeps the original painting and centered controls',
@@ -49,7 +56,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tut('login-create').waitFor();
     await H.uncoverDoor(page);
     const opened = Date.now();
-    for (const [width, height] of [[320,568], [568,320], [844,390], [820,1180], [1024,768]]) {
+    for (const [width, height] of [[430,774], [320,568], [568,320], [844,390], [820,1180], [1024,768]]) {
       await layout(page, rec, width, height);
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });

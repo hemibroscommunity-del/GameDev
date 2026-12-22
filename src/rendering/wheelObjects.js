@@ -65,7 +65,8 @@ import { PropFooting } from './propFooting.js';
 import { RailGuide, fitRailSprite } from './railGuide.js';
 import { buildObjectGrid, each } from './wheelObjectGrid.js';
 import { pageDropDue } from './artHolds.js';                    /* v2.3.4416: a failed page is asked for again */
-import { litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
+import { glowOf, hotArt, litOn, litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
+import { objectDaylight } from './objectDaylight.js';
 import { drawSourceRect } from './paletteDraw.js';              /* v2.3.3190: a page kept as colour numbers, read on the CPU */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: ...and drawn so */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
@@ -279,13 +280,9 @@ async function loadPalettePage(url, image) {
   const m = await readSheet(url, image);
   if (!m || !m.ok) return null;
   const rgba = new Uint8Array(1024);
-  for (let c = 0; c < m.n; c++) {
-    const a = m.alpha[c];
-    rgba[c * 4] = Math.round(m.rgb[c * 3] * a / 255);
-    rgba[c * 4 + 1] = Math.round(m.rgb[c * 3 + 1] * a / 255);
-    rgba[c * 4 + 2] = Math.round(m.rgb[c * 3 + 2] * a / 255);
-    rgba[c * 4 + 3] = a;
-  }
+  // v2.3.7483: only the lit renderer grades the props. Flat pages must
+  // still match the original pictures on devices without palette support.
+  objectDaylight(m.rgb, m.alpha, m.n, rgba, litOn() ? m.data.meta.image : '', hotArt(m.image) ? glowOf : null);
   let label = m.image;
   try { const u = new URL(m.image); label = u.pathname + u.search; } catch (e) { /* as it came */ }
   /* (a picture from a file is collected off the chip when idle, and comes

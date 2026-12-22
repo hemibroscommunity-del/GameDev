@@ -8,16 +8,18 @@ import { gustAt } from '../game/timeOfDay.js';
    along the lower edge let the grass in the ground painting show through.
    These share the world-life FX texture prepared on the loading screen. */
 export const GRASS_W = 152, GRASS_H = 132;
-const COLOURS = [
-  ['#234b1b', '#82ab21', '#c2df39', '#f1f584'],  /* pasture and wildflowers */
-  ['#36361b', '#85812d', '#bdba41', '#e4da6b'],  /* marsh sedges */
-  ['#5d301f', '#ad5c28', '#ed9b39', '#ffc95e'],  /* the dry flame fields */
+/* v2.3.7485: match the ground's shaded blades and midtones. Only a
+   few tips catch full sun, both in the wind and at the feet of props. */
+export const GRASS_COLOURS = [
+  ['#263d0b', '#566e20', '#90a545', '#b9bf6d'],  /* pasture and wildflowers */
+  ['#362e1d', '#645637', '#917e50', '#b9a373'],  /* marsh sedges */
+  ['#2b201b', '#61432d', '#946b45', '#bc935f'],  /* the dry flame fields */
 ];
 export function paintGrass(ctx, top) {
   ctx.save();
   for (let row = 0; row < 3; row++) for (let variant = 0; variant < 2; variant++) {
     const x = (variant + 0.5) * GRASS_W / 2, y = top + (row + 1) * GRASS_H / 3 - 3;
-    const colours = COLOURS[row];
+    const colours = GRASS_COLOURS[row];
     for (let k = 0; k < 7; k++) {
       const side = ((k * 5 + variant * 2) % 7 - 3) / 3;
       const base = x + side * 10, reach = 20 * side + (variant ? 3 : -1);
