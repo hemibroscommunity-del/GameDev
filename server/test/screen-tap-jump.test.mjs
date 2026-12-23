@@ -1,5 +1,5 @@
-/* v2.3.6657. Test Version 2 controller game-screen tap-to-jump rules,
-   3D joystick tilt CSS-variable stamping, and UI wiring. */
+/* v2.3.6658. Test Version 2 controller game-screen tap-to-jump rules,
+   mode-4 Active Weapon touch & screen-tap isolation, and 3D joystick hardware. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -81,13 +81,17 @@ showAimPost(plain, 0, 1);
 assert.equal(plain.attrs.has('data-aim-post'), false);
 assert.equal(plain.styles.size, 0);
 
-// 4. UI wiring invariants across controller components.
+// 4. UI wiring invariants across controller components and mode-4 touch handling.
 const jumpSrc = read('src/ui/panels/JumpButton.jsx');
 assert.match(jumpSrc, /screenTapJumpOn\(padLive\(\)\)/, 'JumpButton suppresses itself on Version 2 pad');
 
 assert.ok(findIn('ui', /screenTapJumpOn\(padLive\(\)\) && inGameScreenArea\(/).length >= 1, 'ui guards game screen area');
 assert.ok(findIn('ui', /tryScreenTapJump\(/).length >= 1, 'ui routes empty game screen taps to jump');
 assert.ok(findIn('ui', /lScreenTap\.id/).length >= 1, 'ui supports second-finger left-screen jump while walking');
+assert.ok(findIn('ui', /_rPressable = _tbOn \|\| padLive\(\)/).length >= 1, 'Active Weapon joystick stays touchable on pad in mode 4');
+assert.ok(findIn('ui', /if \(twoButtonsLive\(\) \|\| rts\.inScreen\) return;/).length >= 1, 'game-screen taps never activate the Active Weapon joystick in rS');
+assert.ok(findIn('ui', /if \(rTapState\.current\.inScreen\)/).length >= 1, 'right-half game-screen taps jump without releasing weapon joystick');
+assert.ok(findIn('ui', /rJoyAim\(t\.clientX, t\.clientY, bSwipe\.sx, bSwipe\.sy\)/).length >= 1, 'Bow drags on Active Weapon joystick aim via rJoyAim');
 
 const tcSrc = read('src/ui/panels/TouchControls.jsx');
 assert.match(tcSrc, /'data-joystick': stick \? 'move' : undefined/, 'TouchControls marks active move joystick');
@@ -101,4 +105,8 @@ assert.match(phSrc, /data-joystick="move"/, 'PadHousings draws resting 3D move j
 assert.match(phSrc, /data-joystick="shield"/, 'PadHousings draws inactive 3D shield joystick');
 assert.match(phSrc, /id="btPadMetal"/, 'PadHousings draws brushed silver-steel housing plate');
 
-console.log('screen-tap jump and 3D joystick checks passed.');
+const cssSrc = read('src/styles/game.css');
+assert.match(cssSrc, /--stalk-tilt:calc\(var\(--joy-x, 0\) \* 34deg\)/, 'raised 3D joystick stalk leans smoothly with horizontal tilt');
+assert.match(cssSrc, /pointer-events:inherit;/, 'raised protruding joystick caps pass touches to their joystick handler');
+
+console.log('screen-tap jump, mode-4 touch isolation, and raised 3D joystick checks passed.');

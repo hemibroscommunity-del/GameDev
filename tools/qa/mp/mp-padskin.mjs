@@ -202,48 +202,83 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`4. ${label}: no combat specials in town, Block keeps its target`,
         ['special','whirl','bash'].every(k => !L.c[k] && !L.pad.wells[k]) && (equipped ? !!L.c.block : shield), {shield, equipped});
 
-      /* 10 (v2.3.6657): Version 2 brushed silver-steel console plate with three
-         modular 3D joysticks (move, shield, weapon), generous Shield <-> Active
-         Weapon spacing, engraved EQUIP header, and no Jump button on the bar. */
+      /* 10 (v2.3.6658): Version 2 brushed silver-steel console plate with three
+         raised 3D joysticks (move, shield, weapon), matched Shield/Weapon sizes
+         and symmetric spacing around Shield, engraved EQUIP header, no Jump
+         button, working mode-4 Active Weapon touch+drag, and screen-tap jump
+         isolation (tapping the game screen jumps without activating Weapon). */
       const ART = await P.page.evaluate(() => {
         const sh = document.querySelector('[data-padhousing="shell"]');
         const w = document.querySelector('[data-pad-well="w1"] img.bt-pad-wellpic');
+        const w3 = document.querySelector('[data-pad-well="w3"]');
         const atk = document.querySelector('.bt-rjoy-base[data-joystick="weapon"]');
         const blk = document.querySelector('[data-joystick="shield"]');
         const mv = document.querySelector('[data-well-pic="stick"][data-joystick="move"]');
-        const gap = atk && blk ? Math.round(atk.getBoundingClientRect().left - blk.getBoundingClientRect().right) : null;
+        const ar = atk ? atk.getBoundingClientRect() : null;
+        const br = blk ? blk.getBoundingClientRect() : null;
+        const wr = w3 ? w3.getBoundingClientRect() : null;
+        const gap = ar && br ? Math.round(ar.left - br.right) : null;
+        const eqGap = br && wr ? Math.round(br.left - wr.right) : null;
         return {
           metal: !!sh?.querySelector('path[fill="url(#btPadMetal)"]'),
           brush: !!sh?.querySelector('path[fill="url(#btPadBrush)"]'),
           equip: !!sh?.querySelector('[data-weapon-tray] span'),
           jumpBtn: !!document.querySelector('[data-jump]'),
           probe: window.__btJumpBtn ? window.__btJumpBtn() : null,
-          move: !!mv, shield: !!blk, weapon: !!atk, gap,
+          move: !!mv, shield: !!blk, weapon: !!atk, gap, eqGap,
+          sameSize: !!(ar && br && Math.abs(ar.width - br.width) <= 1),
           well: w ? w.getAttribute('src') : null,
         };
       });
-      rec.ok(`10a. ${label}: Version 2 brushed-steel plate, 3D joysticks (gap ${ART.gap}px), no Jump button, weapon well ${String(ART.well).replace(/^.*\/ui\//, '')}`,
-        ART.metal && ART.brush && ART.equip && !ART.jumpBtn && ART.probe && ART.probe.screenTap === true && ART.move && ART.shield && ART.weapon && ART.gap >= 24 && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
+      const evenGap = label === 'sideways' || (ART.eqGap != null && Math.abs(ART.eqGap - ART.gap) <= 2);
+      rec.ok(`10a. ${label}: Version 2 brushed-steel plate, raised 3D joysticks (EQUIP<->Shield ${ART.eqGap}px, Shield<->Weapon ${ART.gap}px), no Jump button`,
+        ART.metal && ART.brush && ART.equip && !ART.jumpBtn && ART.probe && ART.probe.screenTap === true && ART.move && ART.shield && ART.weapon && ART.sameSize && evenGap && ART.gap >= 24 && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
       if (L.c.attack) {
         const pcdp = await P.ctx.newCDPSession(P.page);
         const downSeen = () => P.page.evaluate(() => {
           const b = document.querySelector('.bt-rjoy-base'), d = b && b.querySelector('img[data-pic="on"][data-down]');
-          return { pressed: !!(b && (b.getAttribute('data-pressed') === '1' || b.closest('[data-pressed="1"]'))), down: d ? getComputedStyle(d).visibility : null };
+          const S = window._gameState && window._gameState.current;
+          return {
+            pressed: !!(b && (b.getAttribute('data-pressed') === '1' || b.closest('[data-pressed="1"]'))),
+            aimPost: !!(b && b.hasAttribute('data-aim-post')),
+            down: d ? getComputedStyle(d).visibility : null,
+            autoAttack: !!(S && S.autoAttack),
+            aiming: !!(S && S._aiming),
+            jumps: (S && S._jumpCount) || 0,
+          };
         });
+        /* 10b/c/d: touch + drag Active Weapon joystick in town in default mode 4 */
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: L.c.attack.box.x, y: L.c.attack.box.y, id: 9 }] });
         await P.page.waitForTimeout(250);
         const held = await downSeen();
         const pressed = await LOOK(P);
         rec.ok(`10c. ${label}: pressing Active Weapon leaves the face and hit area in place`,
           !moved(L, pressed).length && placed(pressed, 'attack') && Math.abs(pressed.c.attack.face.w - L.c.attack.face.w) < .5, pressed.c.attack);
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: L.c.attack.box.x - 26, y: L.c.attack.box.y - 14, id: 9 }] });
+        await P.page.waitForTimeout(160);
+        const dragged = await downSeen();
+        if (shots && label === 'upright') await P.page.screenshot({ path: shots + '/pad3-weapon-tilt.png' });
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await P.page.waitForFunction(() => {
           const d = document.querySelector('.bt-rjoy-base img[data-pic="on"][data-down]');
           return d && getComputedStyle(d).visibility === 'hidden';
         }, null, { timeout: 5000 }).catch(() => null);
         const lifted = await downSeen();
-        rec.ok(`10b. ${label}: holding Active Weapon shows its pressed twin (${held.down}), lifted the up cap again (${lifted.down})`,
-          held.pressed && held.down === 'visible' && !lifted.pressed && lifted.down === 'hidden', { held, lifted });
+        rec.ok(`10b. ${label}: holding Active Weapon in mode 4 activates (${held.pressed}/${held.down}), drags 3D tilt (${dragged.aimPost}), and lifts cleanly (${lifted.down})`,
+          held.pressed && held.down === 'visible' && dragged.aimPost && !lifted.pressed && !lifted.aimPost && lifted.down === 'hidden', { held, dragged, lifted });
+
+        /* 10d: tapping the right game screen in mode 4 jumps AND NEVER activates Active Weapon */
+        const beforeTap = await downSeen();
+        const scrPt = { x: Math.round(L.vw * 0.62), y: Math.max(90, Math.round(L.shell.t - 38)) };
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: scrPt.x, y: scrPt.y, id: 10 }] });
+        await P.page.waitForTimeout(120);
+        const midScreenTap = await downSeen();
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await P.page.waitForTimeout(220);
+        const afterScreenTap = await downSeen();
+        rec.ok(`10d. ${label}: tapping the right game screen in mode 4 jumps (${beforeTap.jumps}->${afterScreenTap.jumps}) without ever activating the rightmost joystick`,
+          !midScreenTap.pressed && !midScreenTap.autoAttack && !afterScreenTap.pressed && !afterScreenTap.autoAttack && afterScreenTap.jumps > beforeTap.jumps,
+          { beforeTap, midScreenTap, afterScreenTap, scrPt });
         if (shots) await P.page.screenshot({ path: shots + '/padart-' + label + '.png' });
       }
 

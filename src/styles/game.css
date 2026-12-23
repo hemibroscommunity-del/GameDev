@@ -8495,150 +8495,180 @@ html.bt-padskin [data-pressed="1"] :is(.bt-skin,.bt-pad-face),
 .bt-pad-shell [data-weapon-tray].bt-equip-compact span{font-size:9px;letter-spacing:.08em}
 .bt-pad-shell [data-weapon-tray].bt-equip-wide span{font-size:10px}
 
-/* ═══ v2.3.6657: MODULAR 3D JOYSTICK HARDWARE (Move, Shield, Active Weapon) ═══
-   Four layers per the exploded view: recessed metallic collar ring, dark socket
-   pit + glossy spherical ball, brushed-chrome stalk, and raised 3D beveled cap
-   tilting in continuous 360° perspective without any CSS filter. */
+/* ═══ v2.3.6658: MODULAR RAISED 3D JOYSTICK HARDWARE (Move, Shield, Active Weapon) ═══
+   Four unmistakable physical layers matching the mockup: segmented metallic collar
+   ring (45°/135° seams), deep concave dark socket pit + glossy spherical ball joint,
+   gleaming brushed-chrome cylindrical stalk anchored at the ball, and a tall raised
+   3D cylindrical beveled cap protruding above the top collar rim (zero CSS filter). */
 .bt-joy-rest[data-joystick="move"],
 .bt-joystick-base[data-joystick="move"]{
-  border-radius:50%;
+  border-radius:50%;overflow:visible;
   background:
-    radial-gradient(circle at 8% 50%,#7f8a96 0,#252c35 2.6px,transparent 3.4px),
-    radial-gradient(circle at 92% 50%,#7f8a96 0,#252c35 2.6px,transparent 3.4px),
-    linear-gradient(155deg,#8d98a4 0%,#4f5965 38%,#242b33 78%,#5c6774 100%);
+    linear-gradient(45deg,transparent 48.2%,#0f141a 49.2%,#0f141a 50.8%,transparent 51.8%),
+    linear-gradient(135deg,transparent 48.2%,#0f141a 49.2%,#0f141a 50.8%,transparent 51.8%),
+    radial-gradient(circle at 30% 22%,#b8c3cf 0%,#6d7987 34%,#2c343e 72%,#191f27 90%,#6a7786 100%);
   box-shadow:
-    inset 0 2px 2px rgba(242,248,255,.5),
-    inset 0 -3px 4px rgba(6,10,16,.78),
-    0 1px 0 rgba(255,255,255,.48),
-    0 0 0 1.5px #151b22,
-    0 2px 5px rgba(8,12,18,.55);
+    inset 0 2.5px 3px rgba(246,251,255,.62),
+    inset 0 -3.5px 5px rgba(4,8,14,.86),
+    0 1.5px 0 rgba(255,255,255,.52),
+    0 0 0 2px #12171e,
+    0 3px 6px rgba(6,10,16,.62);
 }
 .bt-joy-pit{
-  position:absolute;inset:13%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle at 50% 44%,#232932 0%,#12161c 56%,#07090d 100%);
-  box-shadow:inset 0 3px 6px rgba(0,0,0,.9),inset 0 -1px 2px rgba(180,196,214,.2),0 0 0 1px rgba(8,12,18,.9);
+  position:absolute;inset:14%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 40%,#262e38 0%,#0f131a 56%,#040608 100%);
+  box-shadow:inset 0 5px 8px rgba(0,0,0,.96),inset 0 -1.5px 2px rgba(196,212,228,.28),0 0 0 1.5px #090d12;
 }
 .bt-joy-ball{
-  position:absolute;inset:14%;top:22%;bottom:10%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle at 38% 30%,#77828f 0%,#353d47 36%,#151a21 72%,#07090d 100%);
-  box-shadow:0 2px 4px rgba(0,0,0,.78),inset 0 -2px 3px rgba(0,0,0,.6);
+  position:absolute;width:62%;height:56%;left:19%;bottom:4%;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(ellipse 34% 26% at 38% 28%,rgba(220,232,244,.82) 0%,rgba(140,154,170,.3) 52%,transparent 100%),
+    radial-gradient(circle at 46% 36%,#5f6976 0%,#333b46 38%,#161b22 74%,#06090d 100%);
+  box-shadow:0 3px 5px rgba(0,0,0,.92),inset 0 -3px 5px rgba(0,0,0,.84),0 0 0 1px rgba(8,12,18,.95);
 }
-.bt-joy-rest .bt-joy-stalk{
-  position:absolute;left:50%;top:32%;width:16%;height:28%;transform:translateX(-50%);
+.bt-joy-rest .bt-joy-stalk,
+.bt-joystick-base[data-joystick="move"]::after{
+  content:"";position:absolute;left:50%;bottom:38%;width:21%;height:34%;transform:translateX(-50%);
   border-radius:5px;pointer-events:none;z-index:1;
-  background:linear-gradient(90deg,#252b33 0%,#b8c4d0 30%,#f4f8fc 52%,#65707d 78%,#1a2028 100%);
-  box-shadow:0 1px 3px rgba(0,0,0,.75),0 0 0 1px rgba(14,18,24,.7);
+  background:
+    linear-gradient(180deg,rgba(6,10,16,.78) 0%,rgba(6,10,16,.18) 26%,rgba(6,10,16,0) 52%,rgba(6,10,16,.12) 78%,rgba(6,10,16,.72) 100%),
+    linear-gradient(90deg,#151b22 0%,#83909e 18%,#eaf2fa 38%,#ffffff 48%,#c6d1dc 62%,#586472 82%,#13181f 100%);
+  box-shadow:0 2px 4px rgba(0,0,0,.86),0 0 0 1px #10151c;
 }
 .bt-joy-rest .bt-joy-cap,
 .bt-joystick-base[data-joystick="move"]>.bt-joystick-knob[data-pad]{
   position:absolute;border-radius:50%;pointer-events:none;z-index:2;
   display:flex;align-items:center;justify-content:center;
   background:
-    radial-gradient(circle at 36% 28%,#d2dae2 0%,#8d97a3 38%,#5a6470 76%,#3c444f 100%);
-  border:2.5px solid #cfd8e2;
+    radial-gradient(circle at 36% 26%,#e3eaf2 0%,#a1acb8 36%,#646f7c 74%,#3f4854 100%);
+  border:2.5px solid #eaf2fa;
   box-sizing:border-box;
   box-shadow:
-    inset 0 2px 3px rgba(255,255,255,.55),
-    inset 0 -3px 5px rgba(12,16,22,.65),
-    0 3px 0 #39424d,
-    0 4.5px 0 #181d24,
-    0 7px 9px rgba(0,0,0,.62),
+    inset 0 2px 3px rgba(255,255,255,.68),
+    inset 0 -3px 5px rgba(10,15,22,.68),
+    0 1.5px 0 #d5dfe9,
+    0 3px 0 #a3b0be,
+    0 4.5px 0 #6e7b89,
+    0 6px 0 #3f4854,
+    0 7.5px 0 #141920,
+    0 11px 9px rgba(0,0,0,.72),
     0 0 0 1px #141920;
 }
 .bt-joy-rest .bt-joy-cap{
-  width:62%;height:62%;left:19%;top:3%;
+  width:58%;height:58%;left:21%;top:-19%;
+  transform:perspective(160px) rotateX(14deg);
 }
 .bt-joystick-base[data-joystick="move"]>[data-rod="L"]{
-  height:11px!important;margin-top:-5.5px!important;border-radius:6px;z-index:1!important;
-  background:linear-gradient(180deg,#252b33 0%,#bcc7d3 28%,#f4f8fc 50%,#606b78 78%,#191f27 100%);
-  box-shadow:0 2px 4px rgba(0,0,0,.72),inset 0 0 0 1px rgba(214,224,229,.28);
+  height:13px!important;margin-top:-6.5px!important;border-radius:6px;z-index:1!important;
+  background:linear-gradient(180deg,#181e25 0%,#9eabb8 24%,#f7fbff 48%,#5a6674 80%,#13181f 100%);
+  box-shadow:0 2px 5px rgba(0,0,0,.84),inset 0 0 0 1px rgba(214,224,229,.35);
 }
 .bt-joystick-base[data-joystick="move"]>.bt-joystick-knob[data-pad]{
+  top:10%;
   z-index:2!important;
 }
-.bt-joy-arrows{display:block;width:86%;height:86%;pointer-events:none}
+.bt-joy-arrows{display:block;width:88%;height:88%;pointer-events:none}
 
-/* Shield (Blue Collar) & Active Weapon (Red Collar) 3D Modular Joysticks */
+/* Shield (Blue Collar) & Active Weapon (Red Collar) Raised 3D Modular Joysticks */
 [data-joystick="shield"]{
-  --col-hi:#74c6ff;--col-mid:#1e68cc;--col-low:#0d3074;--col-edge:#07173b;--col-dot:#9ad8ff;
+  --col-hi:#8cd8ff;--col-mid:#1e6fd9;--col-low:#0b2f73;--col-edge:#061436;
 }
 [data-joystick="weapon"]{
-  --col-hi:#ff7870;--col-mid:#cc2128;--col-low:#700b10;--col-edge:#320507;--col-dot:#ffaba6;
+  --col-hi:#ff9086;--col-mid:#d9242a;--col-low:#700a0f;--col-edge:#2e0406;
 }
 [data-joystick="shield"]>.bt-pad,
 [data-joystick="weapon"]>.bt-pad{
   position:absolute;inset:0;border-radius:50%;overflow:visible;
   background:
-    radial-gradient(circle at 8% 50%,var(--col-dot) 0,var(--col-edge) 2.5px,transparent 3.2px),
-    radial-gradient(circle at 92% 50%,var(--col-dot) 0,var(--col-edge) 2.5px,transparent 3.2px),
-    linear-gradient(155deg,var(--col-hi) 0%,var(--col-mid) 40%,var(--col-low) 82%,var(--col-mid) 100%);
+    linear-gradient(45deg,transparent 48.2%,var(--col-edge) 49.2%,var(--col-edge) 50.8%,transparent 51.8%),
+    linear-gradient(135deg,transparent 48.2%,var(--col-edge) 49.2%,var(--col-edge) 50.8%,transparent 51.8%),
+    radial-gradient(circle at 30% 22%,var(--col-hi) 0%,var(--col-mid) 38%,var(--col-low) 76%,var(--col-mid) 100%);
   box-shadow:
-    inset 0 2px 2px rgba(255,255,255,.52),
-    inset 0 -3px 4px rgba(6,10,18,.78),
-    0 1px 0 rgba(255,255,255,.46),
-    0 0 0 1.5px var(--col-edge),
-    0 2px 5px rgba(8,12,18,.55);
+    inset 0 2.5px 3px rgba(255,255,255,.62),
+    inset 0 -3.5px 5px rgba(4,8,16,.86),
+    0 1.5px 0 rgba(255,255,255,.48),
+    0 0 0 2px var(--col-edge),
+    0 3px 6px rgba(6,10,16,.62);
 }
 [data-joystick="shield"]>.bt-pad::before,
 [data-joystick="weapon"]>.bt-pad::before{
-  content:"";position:absolute;inset:13%;border-radius:50%;pointer-events:none;
+  content:"";position:absolute;inset:14%;border-radius:50%;pointer-events:none;
   background:
-    radial-gradient(circle at 46% 58%,#75808d 0%,#333b46 24%,#13181f 48%,transparent 54%),
-    radial-gradient(circle at 50% 48%,#1e242d 0%,#0f1319 60%,#05070a 100%);
-  box-shadow:inset 0 3px 6px rgba(0,0,0,.92),inset 0 -1px 2px rgba(180,196,214,.2),0 0 0 1px rgba(8,12,18,.88);
+    radial-gradient(ellipse 13% 10% at 43% 58%,rgba(220,232,244,.82) 0%,rgba(140,154,170,.32) 52%,transparent 100%),
+    radial-gradient(ellipse 31% 28% at 50% 68%,#5d6774 0%,#313944 42%,#151a21 78%,#06090d 96%,transparent 100%),
+    radial-gradient(ellipse 35% 30% at 50% 73%,rgba(0,0,0,.94) 0%,rgba(0,0,0,.82) 78%,transparent 100%),
+    radial-gradient(circle at 50% 40%,#262e38 0%,#0f131a 56%,#040608 100%);
+  box-shadow:inset 0 5px 8px rgba(0,0,0,.96),inset 0 -1.5px 2px rgba(196,212,228,.28),0 0 0 1.5px #090d12;
 }
 [data-joystick]>.bt-pad>[data-well-pic="attack"]{display:none}
 [data-joystick]>.bt-pad>.bt-pad-face{
-  position:absolute;inset:0;width:100%;height:100%;margin:0;left:0;top:0;border-radius:50%;
-  --cap-size:62%;
-  --joy-travel:19%;
+  position:absolute;inset:0;width:100%;height:100%;margin:0;left:0;top:0;border-radius:50%;overflow:visible;
+  --cap-size:58%;
   --cap-dx:0px;
-  --cap-dy:calc(var(--pad-face) * -0.16);
-  --cap-tilt:none;
-  --stalk-rot:180deg;
-  --stalk-len:24%;
+  --cap-dy:calc(var(--pad-face) * -0.40);
+  --cap-press:0px;
+  --cap-tilt:perspective(160px) rotateX(14deg);
+  --stalk-tilt:0deg;
+  --stalk-len:34%;
+}
+[data-joystick][data-pressed="1"]>.bt-pad>.bt-pad-face{
+  --cap-press:2px;
 }
 [data-joystick][data-aim-post]>.bt-pad>.bt-pad-face{
-  --cap-dx:calc(var(--joy-x, 0) * var(--pad-face) * 0.21);
-  --cap-dy:calc(var(--joy-y, 0) * var(--pad-face) * 0.21);
-  --cap-tilt:perspective(140px) rotateX(calc(var(--joy-y, 0) * -22deg)) rotateY(calc(var(--joy-x, 0) * 22deg));
-  --stalk-rot:var(--aim-turn, 0rad);
-  --stalk-len:calc(18% + var(--joy-pull, 1) * 16%);
+  --cap-dx:calc(var(--joy-x, 0) * var(--pad-face) * 0.24);
+  --cap-dy:calc(var(--pad-face) * -0.36 + var(--joy-y, 0) * var(--pad-face) * 0.18);
+  --cap-tilt:perspective(150px) rotateX(calc(14deg + var(--joy-y, 0) * 18deg)) rotateY(calc(var(--joy-x, 0) * 24deg));
+  --stalk-tilt:calc(var(--joy-x, 0) * 34deg);
+  --stalk-len:calc(34% - var(--joy-y, 0) * 14%);
 }
-/* Chrome metallic stalk connecting the spherical socket ball to the raised cap */
+/* Thick brushed-chrome cylindrical stalk anchored at the socket ball rising into the raised cap */
 [data-joystick]>.bt-pad>.bt-pad-face::after{
-  content:"";position:absolute;left:50%;top:54%;z-index:1;pointer-events:none;
-  width:16%;height:var(--stalk-len);border-radius:6px;transform-origin:50% 0;
-  transform:translateX(-50%) rotate(var(--stalk-rot));
-  background:linear-gradient(90deg,#252b33 0%,#b8c4d0 30%,#f4f8fc 52%,#65707d 78%,#1a2028 100%);
-  box-shadow:0 1px 3px rgba(0,0,0,.78),0 0 0 1px rgba(14,18,24,.7);
+  content:"";position:absolute;left:50%;bottom:38%;z-index:1;pointer-events:none;
+  width:21%;height:var(--stalk-len);border-radius:5px;transform-origin:50% 100%;
+  transform:translateX(-50%) rotate(var(--stalk-tilt));
+  background:
+    linear-gradient(180deg,rgba(6,10,16,.78) 0%,rgba(6,10,16,.18) 26%,rgba(6,10,16,0) 52%,rgba(6,10,16,.12) 78%,rgba(6,10,16,.72) 100%),
+    linear-gradient(90deg,#151b22 0%,#83909e 18%,#eaf2fa 38%,#ffffff 48%,#c6d1dc 62%,#586472 82%,#13181f 100%);
+  box-shadow:0 2px 4px rgba(0,0,0,.86),0 0 0 1px #10151c;
 }
-/* Raised 3D beveled joystick cap (interchangeable Sword / Bow / Staff / Shield) */
+/* Raised 3D cylindrical beveled joystick cap (interchangeable Sword / Bow / Staff / Shield) */
 [data-joystick]>.bt-pad>.bt-pad-face>img:not([data-pic="socket"]){
   position:absolute;z-index:2;border-radius:50%;
   width:var(--cap-size);height:var(--cap-size);
   left:calc((100% - var(--cap-size)) / 2);
   top:calc((100% - var(--cap-size)) / 2);
-  transform:translate(var(--cap-dx), var(--cap-dy)) var(--cap-tilt);
-  border:2px solid #cfd8e2;
+  transform:translate(var(--cap-dx), calc(var(--cap-dy) + var(--cap-press))) var(--cap-tilt);
+  border:2.5px solid #eaf2fa;
   box-sizing:border-box;
   box-shadow:
-    0 3px 0 #37404b,
-    0 4.5px 0 #161b22,
-    0 7px 9px rgba(0,0,0,.62),
+    0 1.5px 0 #d5dfe9,
+    0 3px 0 #a3b0be,
+    0 4.5px 0 #6e7b89,
+    0 6px 0 #3f4854,
+    0 7.5px 0 #141920,
+    0 11px 9px rgba(0,0,0,.72),
     0 0 0 1px #141920;
+}
+/* Let touches landing anywhere on the raised protruding cap bubble to its joystick handler */
+[data-joystick="shield"]:not([data-pad-inactive])>.bt-pad,
+[data-joystick="shield"]:not([data-pad-inactive])>.bt-pad>.bt-pad-face,
+[data-joystick="shield"]:not([data-pad-inactive])>.bt-pad>.bt-pad-face>img:not([data-pic="socket"]),
+[data-joystick="weapon"]>.bt-pad,
+[data-joystick="weapon"]>.bt-pad>.bt-pad-face,
+[data-joystick="weapon"]>.bt-pad>.bt-pad-face>img:not([data-pic="socket"]){
+  pointer-events:inherit;
 }
 [data-joystick]>.bt-pad>.bt-pad-face>.bt-pad-cap{
   z-index:3;
-  left:calc((100% - var(--cap-size)) / 2 + 7%);
-  top:calc((100% - var(--cap-size)) / 2 + 7%);
-  width:calc(var(--cap-size) - 14%);
-  height:calc(var(--cap-size) - 14%);
-  transform:translate(var(--cap-dx), var(--cap-dy));
+  left:calc((100% - var(--cap-size)) / 2 + 5%);
+  top:calc((100% - var(--cap-size)) / 2 + 5%);
+  width:calc(var(--cap-size) - 10%);
+  height:calc(var(--cap-size) - 10%);
+  transform:translate(var(--cap-dx), calc(var(--cap-dy) + var(--cap-press))) var(--cap-tilt);
 }
 [data-joystick="weapon"][data-rtool]>.bt-rjoy-knob{
   z-index:4!important;
-  top:40%!important;
+  top:10%!important;
   width:42%!important;height:42%!important;
 }
 [data-joystick="weapon"]:not([data-rtool]):is(:not([data-ricon]),[data-ricon=""],[data-ricon="none"],[data-ricon="melee"],[data-ricon="ranged"],[data-ricon="staff"],[data-ricon^="w-"]) :is(.bt-rjoy-knob,[data-rod="R"]),
@@ -8647,25 +8677,27 @@ html.bt-padskin [data-pressed="1"] :is(.bt-skin,.bt-pad-face),
 /* Active / engaged feedback on the 3D joystick collars */
 [data-joystick="shield"][data-shield="up"]>.bt-pad{
   box-shadow:
-    inset 0 2px 3px rgba(215,244,255,.78),
-    inset 0 -3px 4px rgba(6,16,42,.78),
+    inset 0 2.5px 3px rgba(215,244,255,.8),
+    inset 0 -3.5px 5px rgba(6,16,42,.82),
     0 0 0 2px #84d6ff,
     0 0 11px 2px rgba(78,194,255,.72);
 }
 [data-joystick="weapon"][data-pressed="1"]>.bt-pad,
 [data-joystick="weapon"][data-latch="auto"]>.bt-pad{
   box-shadow:
-    inset 0 2px 3px rgba(255,222,208,.72),
-    inset 0 -3px 4px rgba(38,6,8,.82),
+    inset 0 2.5px 3px rgba(255,222,208,.75),
+    inset 0 -3.5px 5px rgba(38,6,8,.84),
     0 0 0 2px #ffdf84,
     0 0 10px 1px rgba(255,104,76,.65);
 }
 [data-joystick="shield"][data-pressed="1"]>.bt-pad>.bt-pad-face>img,
 [data-joystick="weapon"][data-pressed="1"]>.bt-pad>.bt-pad-face>img{
   box-shadow:
-    0 1.5px 0 #2b333c,
-    0 2.5px 0 #141920,
-    0 4px 6px rgba(0,0,0,.68),
+    0 1.5px 0 #b8c4d0,
+    0 3px 0 #6e7b89,
+    0 4.5px 0 #3a434e,
+    0 5.5px 0 #141920,
+    0 8px 8px rgba(0,0,0,.72),
     0 0 0 1px #141920;
 }
 [data-joystick]>.bt-pad>.bt-pad-glow{opacity:0!important}

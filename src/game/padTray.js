@@ -1,8 +1,8 @@
-/* v2.3.6657. Version 2 modular controller: brushed-metal bar with no Jump
-   button (tapping the game screen jumps), three 3D joysticks (Move, Shield,
-   Active Weapon) with generous spacing between Shield and Weapon, and the
-   EQUIP tray between Move and Shield. Distance from the dashboard is measured
-   upwards in CSS px. */
+/* v2.3.6658. Version 2 modular controller: brushed-metal bar with no Jump
+   button (tapping the game screen jumps), three raised 3D joysticks (Move,
+   Shield, Active Weapon) with matched sizes and even spacing around Shield,
+   and the EQUIP tray between Move and Shield. Distance from the dashboard is
+   measured upwards in CSS px. */
 import { PAD } from './padSkin.js';
 
 export function padTray(base, visible, shown) {
@@ -29,14 +29,16 @@ export function padTray(base, visible, shown) {
   const wide = width >= 710;
   const compact = width < 360;
   const columns = compact ? 2 : 3;
-  // v2.3.6657. Sleek console bar height matching the Version 2 mockup.
-  const h = wide ? 88 : compact ? 104 : 90;
-  const stick = Math.min(78, Math.max(62, Math.round(base.wells.stick.d * 0.94)));
+  // v2.3.6658. Sleek 90px console bar height across normal portrait and landscape (104px compact <360px).
+  const h = compact ? 104 : 90;
+  // Even diameters keep left/right and top/bottom margins symmetrical with zero half-pixel drift.
+  const stick = wide ? 74 : 2 * Math.round(Math.min(72, Math.max(60, base.wells.stick.d * 0.88)) / 2);
   const edge = wide ? 14 : width >= 410 ? 8 : width >= 375 ? 7 : 6;
   const wGap = width >= 410 ? 4 : width >= 375 ? 3 : 2;
-  const slot = width >= 420 ? 45 : PAD.BOX;
-  const attack = wide ? 68 : Math.min(66, Math.max(54, Math.round(54 + (width - 320) * 0.11)));
-  const block = wide ? 64 : Math.min(62, Math.max(52, attack - 4));
+  const slot = PAD.BOX;
+  const joy = wide ? 66 : 2 * Math.round(Math.min(64, Math.max(54, 54 + (width - 320) * 0.095)) / 2);
+  const attack = joy;
+  const block = joy;
   const joyY = h / 2;
   const stickX = edge + stick / 2;
   const ax = width - edge - attack / 2;
@@ -46,18 +48,17 @@ export function padTray(base, visible, shown) {
   if (wide) {
     // Sideways: Move + Equip anchored left, Shield and Weapon anchored right
     // with generous separation between Shield and Weapon joysticks.
-    const joyGap = 32;
+    const joyGap = 30;
     blockX = ax - attack / 2 - joyGap - block / 2;
-    equipLeft = edge + stick + 12;
+    equipLeft = edge + stick + 14;
   } else {
     const free = width - 2 * edge - stick - equipW - block - attack;
-    // Prioritize clear breathing room between Shield and Active Weapon joysticks.
-    const joyGap = Math.min(36, Math.max(16, Math.round(free * 0.48)));
-    const rem = free - joyGap;
-    const stickGap = Math.min(18, Math.max(5, Math.round(rem * 0.30)));
+    // Keep EQUIP tucked beside Move, then center Shield evenly between EQUIP and Active Weapon.
+    const stickGap = Math.min(16, Math.max(6, Math.round(free * 0.24)));
+    const rem = free - stickGap;
+    const joyGap = Math.min(44, Math.max(12, Math.round(rem / 2)));
     blockX = ax - attack / 2 - joyGap - block / 2;
-    const midSpan = (blockX - block / 2) - (edge + stick + stickGap);
-    equipLeft = edge + stick + Math.min(20, stickGap + Math.max(0, Math.floor((midSpan - equipW) * 0.22)));
+    equipLeft = edge + stick + stickGap;
   }
 
   const pitch = slot + wGap;
@@ -65,8 +66,8 @@ export function padTray(base, visible, shown) {
   const equipY = compact ? 28 : 35;
 
   put('stick', stickX, joyY, stick, stick, true);
-  put('block', blockX, joyY, block, block - 2, true);
-  put('attack', ax, joyY, attack, attack - 2, true);
+  put('block', blockX, joyY, block, block, true);
+  put('attack', ax, joyY, attack, attack, true);
 
   // Skate floats 8 px above Active Weapon with no connection to the plate.
   const above = h + 8 + PAD.BOX / 2;

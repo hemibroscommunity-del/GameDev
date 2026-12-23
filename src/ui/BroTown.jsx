@@ -6133,8 +6133,8 @@ export var BroTown = function BroTown(_ref0) {
           var _rCtx = (S._rBtnLiveUntil || 0) > _now2;
           var _rPressCtx = (S._rBtnPressUntil || 0) > _now2;
           var _rRecent = (S._rJoyLiveUntil || 0) > _now2;
-          var _rOn = _tbOn || _rCtx || _rHeld || _rRecent || discHeld('R') || _tapFree;   /* v2.3.3105: the tap's picture (JUMP, talk, a door) at rest; v2.3.3712: the weapon for the JUMP */
-          var _rPressable = _tbOn || _rPressCtx || discHeld('R');
+          var _rOn = _tbOn || padLive() || _rCtx || _rHeld || _rRecent || discHeld('R') || _tapFree;   /* v2.3.3105; v2.3.6658: Active Weapon joystick always shown on pad */
+          var _rPressable = _tbOn || padLive() || _rPressCtx || discHeld('R');   /* v2.3.6658: Active Weapon joystick always takes touches on pad */
           var _rLitCtx = _rCtx || discHeld('R');
           /* Two facts, ANDed, because either one alone can get stuck: the
              flag is cleared by handleJoystickEnd (bound to touchend AND
@@ -10788,6 +10788,13 @@ export var BroTown = function BroTown(_ref0) {
       }
       return false;
     };
+    var handleScreenTap = function (clientX, clientY) {
+      if (tapResourceAtClient(clientX, clientY)) return true;
+      if (tapNpcAtClient(clientX, clientY)) return true;
+      if (nmlPlayerAtClient(clientX, clientY)) { forwardTapToWorld(clientX, clientY); return true; }
+      if (isSelfTouch(clientX, clientY)) { openSelfChat(); return true; }
+      return tryScreenTapJump(clientX, clientY, null);
+    };
     var lScreenTap = { id: null, startAt: 0, startX: 0, startY: 0, moved: false };
     var lS = function lS(e) {
       /* Steering stays live during the skill gesture, so walking away cancels. */
@@ -10859,11 +10866,7 @@ export var BroTown = function BroTown(_ref0) {
           var stMoved = lScreenTap.moved, stDur = Date.now() - lScreenTap.startAt;
           lScreenTap.id = null;
           if (e.type !== 'touchcancel' && !stMoved && stDur < tapFreeMaxMs()) {
-            if (tapResourceAtClient(stEnd.clientX, stEnd.clientY)) return;
-            if (tapNpcAtClient(stEnd.clientX, stEnd.clientY)) return;
-            if (nmlPlayerAtClient(stEnd.clientX, stEnd.clientY)) { forwardTapToWorld(stEnd.clientX, stEnd.clientY); return; }
-            if (isSelfTouch(stEnd.clientX, stEnd.clientY)) { openSelfChat(); return; }
-            tryScreenTapJump(stEnd.clientX, stEnd.clientY, null);
+            handleScreenTap(stEnd.clientX, stEnd.clientY);
           }
           if (lTouchId.current === null || !findT(e.changedTouches, lTouchId.current)) return;
         }
@@ -11068,7 +11071,7 @@ export var BroTown = function BroTown(_ref0) {
       /* v2.3.3105: a tap that BEGAN with a job on this side (a monster in the
          perimeter, a resource in reach, a lock) is never a jump, even if the
          job is gone by the release (game/tapJump.js). */
-      rts.busy = rightTapBusy(stateRef.current, rts.startAt); if (twoButtonsLive()) return;   /* v2.3.6542: in the two buttons this half is the world's taps only (a door, a townsperson): no held attack, no aim, no flick (card CT PR 3) */
+      rts.busy = rightTapBusy(stateRef.current, rts.startAt); if (twoButtonsLive() || rts.inScreen) return;   /* v2.3.6542: in the two buttons this half is the world's taps only; v2.3.6658: game-screen taps never activate the rightmost joystick */
       /* ═══ v2.3.3105: ...AND WITH NO JOB, A PRESS WAITS TO SEE IF IT IS A TAP ═══
          The owner: "it needs priority near props instead of attack. If players
          want to attack props they can still hold the right joystick towards it
@@ -11077,7 +11080,7 @@ export var BroTown = function BroTown(_ref0) {
          swung and chopped it.  With no job on this side the first swing waits
          TAP_JUMP_MAX_MS: a release inside it is a tap (a jump), a hold past it
          or a drag (rM lets go of the wait) attacks as before. */
-      if ((!rts.busy || rts.inScreen) && stateRef.current) stateRef.current._atkHoldUntil = rts.startAt + tapFreeMaxMs();   /* v2.3.3712; v2.3.6657: screen tap always waits */
+      if (!rts.busy && stateRef.current) stateRef.current._atkHoldUntil = rts.startAt + tapFreeMaxMs();   /* v2.3.3712: a tap is one attack now, the window the same */
       /* Same press the disc makes -- auto-attack on, and the automatic target
          promoted to a deliberate one (v2.3.2252's "first tap commits").  For a
          bow or staff the promotion is a no-op by construction: autoAcquires is
@@ -11111,7 +11114,7 @@ export var BroTown = function BroTown(_ref0) {
         if (dxs * dxs + dys * dys > TAP_MAX_MOVE_SQ_PX) {
           rts2.moved = true;
           /* v2.3.3105: a drag aims and attacks now -- not a tap, so no wait */
-          if (stateRef.current) stateRef.current._atkHoldUntil = 0;
+          if (!rts2.inScreen && stateRef.current) stateRef.current._atkHoldUntil = 0;
           /* v2.3.2542: v2.3.2271's "a DRAG is not half of a double tap" reset
              (`_rTapAt = 0`) stood here.  It has nothing left to protect -- this
              surface no longer classifies a pair of taps at all -- and the flag
@@ -11119,6 +11122,7 @@ export var BroTown = function BroTown(_ref0) {
              because rE's flick test and its forward-to-canvas gate both read
              it. */
         }
+        if (rts2.inScreen) return;
         /* v2.3.2260: the last leg of the drag, for rE's flick test.  Same three
            fields bE keeps (bSwipe.lx/ly/lt) so the two surfaces classify the
            same gesture the same way. */
@@ -11148,6 +11152,16 @@ export var BroTown = function BroTown(_ref0) {
       var t = findT(e.changedTouches, rTouchId.current);
       if (!t) return;
       rTouchId.current = null;
+      /* v2.3.6658: game-screen taps above the Version 2 controller jump (or
+         interact first) without ever activating or releasing the rightmost
+         Active Weapon joystick. */
+      if (rTapState.current.inScreen) {
+        var rtsSc = rTapState.current;
+        if (e.type !== 'touchcancel' && !rtsSc.moved && (Date.now() - rtsSc.startAt) < tapFreeMaxMs()) {
+          handleScreenTap(t.clientX, t.clientY);
+        }
+        return;
+      }
       /* v2.3.4799: a touchcancel (a call, the notification shade, a palm) is
          not a lift: a staff's gather is let go (no blast) and a drawn bow's
          string let down (no shot).  Before, it ran the lift's path and fired
@@ -11238,15 +11252,6 @@ export var BroTown = function BroTown(_ref0) {
           && isSelfTouch(t.clientX, t.clientY)) {
         if (_sfEnd) staffFireCancel(stateRef.current);   /* v2.3.4803: the tap was the chat's */
         openSelfChat();
-        return;
-      }
-      /* v2.3.6657: tapping empty game screen above the Version 2 controller
-         jumps (or double-jump flips mid-air), after resources / NPCs / players /
-         self-chat / monsters / farm beds / doors have had first claim. */
-      if (rts3.inScreen) {
-        if (!_rCancel && !rts3.moved && (endT - rts3.startAt) < tapFreeMaxMs()) {
-          tryScreenTapJump(t.clientX, t.clientY, _sfEnd ? staffFireCancel : null);
-        }
         return;
       }
       /* v2.3.2542: v2.3.2271's `_rDblConsumedAt` gate stood here -- it withheld
@@ -11458,7 +11463,7 @@ export var BroTown = function BroTown(_ref0) {
            over the boundary and toggle the guard on and off several times in
            one drag -- and, worse, the release would still be measured as a
            flick and spend the special. */
-        if (!bSwipe.toShield && !bSwipe.harvest) {
+        if (!bSwipe.toShield && !bSwipe.harvest && !padLive()) {
           var _shEl = document.querySelector('[data-shield]');
           if (_shEl) {
             var _shB = _shEl.getBoundingClientRect();
@@ -11485,8 +11490,16 @@ export var BroTown = function BroTown(_ref0) {
            drag on the stick slid it to the rim.  The picture and the rod now
            follow this press too, from where it started -- the look only: no
            aim and no autoAttack, so the flick (the special) is judged exactly
-           as before.  handleRBtnRelease puts them back on the release. */
-        if (!bSwipe.toShield && !bSwipe.harvest) rKnobFollow(t.clientX, t.clientY, bSwipe.sx, bSwipe.sy);
+           as before.  handleRBtnRelease puts them back on the release.
+           v2.3.6658: on the Version 2 controller pad the rightmost Active Weapon
+           joystick owns Bow / non-gather ranged aiming directly via rJoyAim. */
+        if (!bSwipe.toShield && !bSwipe.harvest) {
+          if (padLive() && !staffFeelOn(stateRef.current) && !mcSwipes(stateRef.current)) {
+            rJoyAim(t.clientX, t.clientY, bSwipe.sx, bSwipe.sy);
+          } else {
+            rKnobFollow(t.clientX, t.clientY, bSwipe.sx, bSwipe.sy);
+          }
+        }
         /* ═══ v2.3.2258: AND IT IS A JOYSTICK AGAIN ═══
            Owner: "I want both joysticks back and restore the previous behavior
            right joystick for auto attack and rotation.  BUT I also want the
@@ -11625,7 +11638,11 @@ export var BroTown = function BroTown(_ref0) {
       var held = [];
       lScreenTap.id = null;
       if (lTouchId.current !== null) { held.push('stick'); lTouchId.current = null; handleJoystickEnd(); }
-      if (rTouchId.current !== null) { held.push('right'); rTouchId.current = null; handleRBtnRelease(); }
+      if (rTouchId.current !== null) {
+        held.push('right');
+        rTouchId.current = null;
+        if (!rTapState.current.inScreen) handleRBtnRelease();
+      }
       if (bTouchId.current !== null) { held.push('button'); _releaseButton(); }
       try { window.__btTouchRelease = { why: why, at: Date.now(), held: held }; } catch (err) { /* probe only */ }
       if (held.length) _staleTouch(held.join('+') + ' on ' + why);

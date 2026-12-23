@@ -1,6 +1,6 @@
-/* v2.3.6657. Test Version 2 controller layouts (brushed-steel console bar,
-   no Jump button, three modular 3D joysticks with generous Shield <-> Active
-   Weapon spacing, left-anchored EQUIP sockets, and optional action ledge). */
+/* v2.3.6658. Test Version 2 controller layouts (brushed-steel console bar,
+   no Jump button, three raised 3D joysticks with matched Shield & Active
+   Weapon sizes and even spacing, left-anchored EQUIP sockets, and optional ledge). */
 import assert from 'node:assert/strict';
 import { bigAttack, padFitOf } from '../../src/game/bigHud.js';
 import { padLayout, padArtSet, padSpot, specialSpot } from '../../src/game/padSkin.js';
@@ -28,7 +28,7 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
     const core = { w1: true, block: true };
     const normal = padTray(L, core, null);
     assert.equal(normal.tray.ledge, null);
-    assert.ok(normal.shell.h <= (width >= 710 ? 88 : width < 360 ? 104 : 90));
+    assert.ok(normal.shell.h <= (width < 360 ? 104 : 90));
     assert.deepEqual(Object.keys(normal.wells).sort(), ['attack', 'block', 'stick', 'w1']);
     assert.equal(normal.wells.big, undefined, 'no Jump well in Version 2 controller');
     const full = { ...core, special: true, w2: true, w3: true, skate: true };
@@ -51,16 +51,23 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
     assert.ok(Math.abs(W.skate.x - W.attack.x) <= 0.5);
     assert.equal(W.skate.y - W.skate.box.size / 2, normal.shell.h + 8);
 
-    // v2.3.6657: three modular round 3D joysticks with generous Shield <-> Weapon spacing.
+    // v2.3.6657: three modular round 3D joysticks with matched Shield & Active
+    // Weapon sizes and even spacing on both sides of the Shield joystick.
     for (const j of ['stick', 'block', 'attack']) {
       assert.equal(W[j].joystick, true, j + ' marked as 3D joystick');
       assert.equal(W[j].box.height, undefined, j + ' stays circular');
     }
+    assert.equal(W.block.box.size, W.attack.box.size, 'Shield and Active Weapon joysticks share the same size at ' + width);
     const joyGap = (W.attack.x - W.attack.box.size / 2) - (W.block.x + W.block.box.size / 2);
-    assert.ok(joyGap >= 16, 'Shield and Active Weapon joysticks stay spaced apart at ' + width + ' (got ' + joyGap + ')');
+    assert.ok(joyGap >= 12, 'Shield and Active Weapon joysticks stay spaced apart at ' + width + ' (got ' + joyGap + ')');
+    if (width >= 390) assert.ok(joyGap >= 20, 'generous Shield <-> Weapon gap at ' + width + ' (got ' + joyGap + ')');
     if (width >= 430) assert.ok(joyGap >= 28, 'generous Shield <-> Weapon gap at ' + width + ' (got ' + joyGap + ')');
-    assert.ok(W.attack.box.size >= (width >= 420 ? 64 : width >= 360 ? 58 : 54));
-    assert.ok(W.block.box.size >= (width >= 420 ? 60 : width >= 360 ? 54 : 52));
+    if (width <= 450) {
+      const equipRight = (width < 360 ? W.w2 : W.w3).x + W.w1.box.size / 2;
+      const equipGap = (W.block.x - W.block.box.size / 2) - equipRight;
+      assert.ok(Math.abs(equipGap - joyGap) <= 1, 'Shield sits evenly between EQUIP (' + equipGap + ') and Weapon (' + joyGap + ') at ' + width);
+    }
+    assert.ok(W.attack.box.size >= (width >= 420 ? 62 : width >= 360 ? 58 : 54));
     assert.ok(W.stick.x < W.w1.x && W.w1.x < W.block.x && W.block.x < W.attack.x);
     assert.ok(Math.abs(W.block.y - W.attack.y) <= 0.5);
     if (width >= 360) {

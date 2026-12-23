@@ -189,7 +189,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
      base the well's size, the thumb the owner's (the shell draws both at
      rest; this draws them over it while a thumb walks) */
   var clean = !!padL && stickCleanLive();   /* v2.3.6927 (card OG part 39): the clean stick (game/stickShow.js) */
-  var stick = padL && { x: padL.wells.stick.x, y: padL.wells.stick.y, d: Math.round(padL.wells.stick.d), disc: Math.round(padL.wells.stick.d), knob: Math.round(padL.wells.stick.d * 0.64) };
+  var stick = padL && { x: padL.wells.stick.x, y: padL.wells.stick.y, d: Math.round(padL.wells.stick.d), disc: Math.round(padL.wells.stick.d), knob: Math.round(padL.wells.stick.d * 0.58) };
   /* v2.3.3018: the picture on the attack disc -- about two thirds of the face
      inside the ring, the mockup's sword.  v2.3.6640: of the socket's face in
      the controller (a harvest's tool on the empty socket) */

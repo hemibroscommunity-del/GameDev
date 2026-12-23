@@ -76,7 +76,7 @@ function MoveStickRest({ w }) {
         left: Math.round(w.x - d / 2), bottom: Math.round(w.y - d / 2), pointerEvents: 'none' }}>
       <span className="bt-joy-pit"><span className="bt-joy-ball" /></span>
       <span className="bt-joy-stalk" />
-      <span className="bt-joy-cap"><MoveCapArrows size={Math.round(d * 0.64)} /></span>
+      <span className="bt-joy-cap"><MoveCapArrows size={Math.round(d * 0.58)} /></span>
     </div>
   );
 }
