@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "cf22528e0b48040b5b67938b97d7bdbb8d8f5685",
+  "tree": "179b8816af663b0c6e588294c3c54ece455ed3d2",
+  "committedAt": "2026-12-23T19:27:31Z",
+  "subject": "v2.3.6659: Controllerless mobile touch controls + near-character shield button",
+  "files": 12167,
+  "bytes": 1367594183,
+  "listingSha256": "cb5b256259bdf31042b7ed0191e8030c03ad80709efacf373575e548aa4ce5ce",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
