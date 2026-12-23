@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "48b538f3a0dca10243ef77024208706a4bd6f5af",
+  "tree": "489f6fdb5fe368f45c0f068b8580d52fa4ef1a62",
+  "committedAt": "2026-12-23T00:13:13Z",
+  "subject": "Version 2 brushed-steel controller, spaced 3D joysticks, and screen-tap jump (v2.3.6657)",
+  "files": 12167,
+  "bytes": 1367568831,
+  "listingSha256": "471aef78ec874ca62a0bbc33536fb818922e07aad1e4472d904fda06f3697fb9",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
