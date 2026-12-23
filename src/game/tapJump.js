@@ -225,6 +225,12 @@ export const FREE_TOUCH = Object.freeze({
   leftTapMaxMs: 280,
   leftDblMs: 380,
   leftDblDistPx: 75,
+  rightDblMs: 380,
+  rightDblDistPx: 80,
+  downUpDownPx: 18,
+  downUpRisePx: 22,
+  downUpMaxMs: 520,
+  dragOverrideMs: 190,
 });
 
 export function touchFreeOn(pad, fine, twoBtn) {
@@ -241,6 +247,32 @@ export function inGameScreenArea(clientY, vh, sheetH, padH) {
   var bottom = (typeof sheetH === 'number' && sheetH > 0 ? sheetH : 0)
     + (typeof padH === 'number' && padH > 0 ? padH : 0);
   return clientY >= 0 && clientY < vh - bottom;
+}
+
+/** Create a zero-alloc tracker for a quick down-then-up vertical jump swipe. */
+export function createDownUp(at) {
+  return { at: at || 0, maxDownY: 0, downReached: false, maxAbsX: 0, fired: false };
+}
+
+/** Advance a down-then-up jump swipe tracker; returns true the moment the
+ *  upward reversal completes within the allowed time and lateral corridor. */
+export function stepDownUp(tr, dx, dy, now, maxMs) {
+  if (!tr || tr.fired) return false;
+  var limit = maxMs > 0 ? maxMs : FREE_TOUCH.downUpMaxMs;
+  if (now - tr.at > limit) return false;
+  var ax = Math.abs(dx);
+  if (ax > tr.maxAbsX) tr.maxAbsX = ax;
+  if (dy > tr.maxDownY) {
+    tr.maxDownY = dy;
+    if (tr.maxDownY >= FREE_TOUCH.downUpDownPx) tr.downReached = true;
+    return false;
+  }
+  if (!tr.downReached) return false;
+  var rise = tr.maxDownY - dy;
+  if (rise < FREE_TOUCH.downUpRisePx) return false;
+  if (tr.maxAbsX > Math.max(28, (tr.maxDownY + rise) * 0.48)) return false;
+  tr.fired = true;
+  return true;
 }
 
 /** Queue one directed base attack (never a special) on a right-side swipe,

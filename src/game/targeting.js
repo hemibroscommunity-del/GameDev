@@ -37,7 +37,11 @@ import { swordNearest } from './swordStick.js';
  */
 import { TARGET_PERIMETER_PX, TARGET_HYST, GS_OUTER_RADIUS, meleeRangeMult, monsterBodyOffsetY, monsterMeleeHitRadius, bossSizeK } from '@/data/index.js';   /* v2.3.6820: + the sword's reach (lockPick's near rule) */
 import { lockPick, reachHas } from '@/game/lockPick.js';   /* v2.3.6820: the pick (card LOCK) */
-import { sw } from '@/game/switches.js';   /* v2.3.6820: `?locknear=0` */
+import { sw, swHas } from '@/game/switches.js';   /* v2.3.6820: `?locknear=0` */
+import { padOn } from '@/game/padSkin.js';
+import { fineInput } from '@/game/deviceProfile.js';
+import { touchFreeOn } from '@/game/tapJump.js';
+import { bowReachPx, staffReachPx } from '@/data/rangedReach.js';
 import { walkNow } from '@/game/stickZones.js';   /* v2.3.6820: the push, without a reader of S.stickX (stick-zones §8) */
 import { isIntangible } from '@/data/monsterVariants.js';
 import { isPlayerDead, pushDmgPopup } from '@/game/combatHelpers.js'; /* v2.3.2251: a corpse acquires nothing; v2.3.4361: + the dropped duel's word */
@@ -733,6 +737,28 @@ export function updateTargeting(S) {
      longer applies, and leaving it would let a player keep a free lock simply
      by drawing the bow after walking up. */
   if (!autoAcquires(S)) {
+    const hlt = S.lockedTarget;
+    if (hlt && hlt.type === 'monster' && hlt.hitLock) {
+      const slotNow = (S.rpg && S.rpg.activeSlot) || 'melee';
+      if (hlt.slot === slotNow && !isPlayerDead(S)) {
+        let live = monsterById(S.monsters, hlt.id) || monsterById(S.monsters, String(hlt.id));
+        if (!live && Array.isArray(S.monsters)) {
+          for (let i = 0; i < S.monsters.length; i++) {
+            const c = S.monsters[i];
+            if (c && c.id != null && String(c.id) === String(hlt.id)) { live = c; break; }
+          }
+        }
+        if (live && monHoldable(live)) {
+          const lp = monPos(live);
+          const reach = (slotNow === 'staff' ? staffReachPx(S.rpg) : bowReachPx(S.rpg)) * 1.35;
+          const maxR = Math.max(reach, 540);
+          if (lp && (lp.x - S.player.x) ** 2 + (lp.y - S.player.y) ** 2 <= maxR * maxR) {
+            if (hlt.ref !== live) hlt.ref = live;
+            return;
+          }
+        }
+      }
+    }
     if (autoLock(S)) {   /* v2.3.3267: a clone's auto lock too */
       S.lockedTarget = null;
       S._lockDroppedAt = Date.now();
@@ -787,12 +813,25 @@ export function updateTargeting(S) {
   _PICK_IN.cands = cands; _PICK_IN.held = held; _PICK_IN.push = _PUSH;
   _PICK_IN.px = P.x; _PICK_IN.py = P.y; _PICK_IN.now = Date.now();
   _PICK_IN.mem = S._lockPickMem; _PICK_IN.near = near;
-  let pick;
-  if (swordNearest(S, _PICK_IN.now)) {
-    pick = _PICK_OUT;
-    pick.take = cands[0];
-    pick.rule = 'sword';
-  } else pick = lockPick(_PICK_IN, _PICK_OUT);
+  let pick = null;
+  if (S._engaged && S._engagedId && freeTouchActive()) {
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (c && !c.spar && !c.foe && c.m && String(c.m.id) === S._engagedId) {
+        pick = _PICK_OUT;
+        pick.take = c;
+        pick.rule = 'engaged';
+        break;
+      }
+    }
+  }
+  if (!pick) {
+    if (swordNearest(S, _PICK_IN.now)) {
+      pick = _PICK_OUT;
+      pick.take = cands[0];
+      pick.rule = 'sword';
+    } else pick = lockPick(_PICK_IN, _PICK_OUT);
+  }
   _PICK_IN.cands = null; _PICK_IN.held = null;   /* hold no frame's monsters past the frame */
   S._lockPickRule = pick.rule;   /* the QA probe (mp-locknear) and the census's word */
   if (!pick.take) return;
@@ -812,8 +851,44 @@ export function updateTargeting(S) {
       : best.foe
         /* v2.3.3268: a foe, as No man's land's lock (the window's shape) */
         ? { type: 'player', id: best.id, ref: best.m, nml: true, src: 'auto', at: Date.now() }
-        : { type: 'monster', id: best.m.id, ref: best.m, src: 'auto', at: Date.now() };
+        : pick.rule === 'engaged'
+          ? { type: 'monster', id: best.m.id, ref: best.m, src: 'auto', hitLock: true, slot: 'melee', at: Date.now() }
+          : { type: 'monster', id: best.m.id, ref: best.m, src: 'auto', at: Date.now() };
   }
+}
+
+export function freeTouchActive() {
+  return touchFreeOn(swHas('padskin') && padOn(sw('padskin'), fineInput()), fineInput(), twoButtonsLive());
+}
+
+/** Controllerless mobile touch: first hit with bow, staff, or sword locks
+ *  that monster (and engages auto-attack for sword) until dead, out of range,
+ *  or overridden by right-side directional aim. */
+export function lockHitMonster(S, m, slot, force) {
+  if (!S || !m || !monHoldable(m)) return false;
+  if (!force && !freeTouchActive()) return false;
+  if (S.lockedTarget && S.lockedTarget.type === 'player') return false;
+  const useSlot = slot || (S.rpg && S.rpg.activeSlot) || 'melee';
+  S.lockedTarget = { type: 'monster', id: m.id, ref: m, src: 'auto', hitLock: true, slot: useSlot, at: Date.now() };
+  if (useSlot === 'melee') {
+    S._engaged = true;
+    S._engagedId = String(m.id);
+    S._engagedGapAt = 0;
+  }
+  return true;
+}
+
+/** Clear controllerless hit-lock and sword auto-engagement when the player
+ *  overrides aim direction on the right side of the screen. */
+export function clearHitLock(S) {
+  if (!S) return;
+  if (S.lockedTarget && S.lockedTarget.hitLock) {
+    S.lockedTarget = null;
+    S._lockDroppedAt = Date.now();
+    S._lockDroppedWhy = 'gone';
+    clearLockAim(S);
+  }
+  if (S._engaged || S._engagedId) endEngagement(S);
 }
 
 /* ═══ v2.3.2251: WHAT WENT, AND WHY ═══
@@ -856,7 +931,7 @@ export function engagedStance(S) {
   if (!S) return false;
   if (S.autoAttack) return true;
   const lt = monsterLock(S);
-  return !!lt && lt.src === 'tap';
+  return !!lt && (lt.src === 'tap' || lt.hitLock === true);
 }
 
 /** v2.3.6551 (card CT part 18): does the body face its lock?  engagedStance

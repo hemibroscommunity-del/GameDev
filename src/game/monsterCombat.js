@@ -71,7 +71,7 @@ import { staffFeelCycle, staffFireWaiting, staffFireTake, staffShotLife, STAFF_F
 import { bowFeelGapMs, bowFeelWire, bowFeelLoosed } from '@/game/bowFeel.js'; /* v2.3.4802: the bow's draw -- a drawn bow looses at once for its share, its relay carries the draw (`dr`), its arrow leaves on the loose */
 import { isDazed, elemLook } from '@/game/elemHits.js'; /* v2.3.3014: nor while a rock monster has you dazed */
 import { dropShield } from '@/game/shieldToggle.js'; /* v2.3.2248: attacking breaks the shield hold */
-import { bodyFacesLock } from '@/game/targeting.js'; /* v2.3.2251: engagedStance; v2.3.6551: bodyFacesLock, which asks it, and mode 5's latched lock faces too */
+import { bodyFacesLock, lockHitMonster, freeTouchActive } from '@/game/targeting.js'; /* v2.3.2251: engagedStance; v2.3.6551: bodyFacesLock, which asks it, and mode 5's latched lock faces too */
 import { brewMulNow, pvpClaim } from '@/game/fightFood.js'; /* v2.3.3133: the brew, read once and claimed right in a duel */
 import { pvpBalanceOn, pvpSwingClaimOk, pvpLockInReach, PVP_SWING } from '@/game/pvpSwing.js'; /* v2.3.3260: one sword claim a swing */
 import { fightersInSwing, isLiveFighter } from '@/game/sparTargets.js'; /* v2.3.3267: every swing lands on the sparring clones in its arc, locked or not; v2.3.3268: and on the players you chose to attack */
@@ -1494,7 +1494,8 @@ export function updateMonsterCombat(S, deps) {
               && !S._bashDash
               && !(S._abilitySwingUntil && Date.now() < S._abilitySwingUntil)) {
             var _eLt = S.lockedTarget && S.lockedTarget.type === 'monster' ? S.lockedTarget.ref : null;
-            if (_eLt && _eLt.alive !== false && !(typeof _eLt.curHp === 'number' && _eLt.curHp <= 0)) {
+            if (_eLt && _eLt.alive !== false && !(typeof _eLt.curHp === 'number' && _eLt.curHp <= 0)
+                && (!freeTouchActive() || !S._engagedId || String(_eLt.id) === S._engagedId)) {
               var _eArch = hitShapeOf(_eLt.archetype || _eLt.type);
               var _eX = (typeof _eLt.renderX === 'number') ? _eLt.renderX : _eLt.x;
               /* v2.3.2790: the body's centre offset and radius shrink with the
@@ -1635,7 +1636,13 @@ export function updateMonsterCombat(S, deps) {
                a staff            as without the switch: it fires while held.
              Without the switch the line is exactly what it was. */
           var _mcFire = _mcDraws && mcFireWaiting(S, Date.now());
-          var _wantAtk = _mcOn ? _mcFire : (S.autoAttack || _engSwing || _tapAtkNow);
+          var _rangedHitAuto = !S.autoAttack && !S._aiming && !S._shieldUp
+            && (_aSlot === 'ranged' || _aSlot === 'staff')
+            && !!(S.lockedTarget && S.lockedTarget.type === 'monster' && S.lockedTarget.hitLock
+              && S.lockedTarget.slot === _aSlot && S.lockedTarget.ref
+              && S.lockedTarget.ref.alive !== false
+              && !(typeof S.lockedTarget.ref.curHp === 'number' && S.lockedTarget.ref.curHp <= 0));
+          var _wantAtk = _mcOn ? _mcFire : (S.autoAttack || _engSwing || _rangedHitAuto || _tapAtkNow);
           /* ═══ v2.3.4803: THE STAFF'S FEEL -- A BOLT FOR EACH LIFT ═══
              With it (game/staffFeel.js: the game's own combat, a staff, the
              worker's caps.staffGather, `?stafffeel` not 0) a held thumb
@@ -1645,6 +1652,7 @@ export function updateMonsterCombat(S, deps) {
              worker's).  null: the held staff, exactly as before. */
           var _sfFire = staffFireWaiting(S, Date.now());
           if (_sfFire !== null) _wantAtk = _sfFire;
+          if (_rangedHitAuto && !_sfFire && Date.now() - S.swingTimer >= effectiveSwingCd + _staffCdExtra) _wantAtk = true;
           // v2.3.6655: An engagement can otherwise swing mid-spiral even
           // with autoAttack off. Wait for the thumb to choose its action.
           if (S._swordPress?.stroke && S._swordPress.aimed) _wantAtk = false;
@@ -2494,6 +2502,7 @@ export function updateMonsterCombat(S, deps) {
                    send a damage number; the local popup is prediction
                    only.  Collision/combo damage is intentionally not sent
                    (server has no status model yet -- follow-up slice). */
+                lockHitMonster(S, m, 'melee');
                 if (S._serverMonsters && S.channel) {
                   /* v2.3.5187: through the action door (actions.js) */
                   act('monster_damage', {

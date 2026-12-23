@@ -4,6 +4,7 @@ import { TRAP_ICON_URL } from '@/rendering/controlsPreload.js';   /* warmed on t
 import { ctlColumn, ctlBottom, CTL_SLOT, leftCluster, LCTL_SLOT } from '@/ui/panels/ShieldButton.jsx';   /* v2.3.3617: upright, a round button in the column */
 import { Skin } from '@/ui/panels/controlSkin.jsx';
 import { fineInput } from '../../game/deviceProfile.js';   /* v2.3.4804: the device profile */
+import { touchFreeLive } from './padSpot.js';
 
 /* ═══ v2.3.3120: THE TRAP POP-UP ═══
  * Plan: docs/PET-TRAPPING-PLAN.md, "Arming, and the kill".  When you have a
@@ -86,7 +87,7 @@ export function TrapButton({ stateRef, isLandscape }) {
   }
   const S = stateRef && stateRef.current;
   const v = S ? trapButtonView(S) : null;
-  if (!v) return null;
+  if (!v || touchFreeLive()) return null;
 
   /* the press itself: arm it, or (grey) say again what stops it */
   const act = () => {

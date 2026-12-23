@@ -1,7 +1,7 @@
 import React from 'react';
 import { sprintAnchor, ctlBottom } from './ShieldButton.jsx';
 import { usePadButtons } from './padTier.js';
-import { padAnchor, usePadWidth, padLive } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
+import { padAnchor, usePadWidth, padLive, touchFreeLive } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
 import { sprintSupported, sprintArmed, isSprinting, toggleSprint } from '@/game/sprint.js';
 import { sprintFuel } from '@/game/sprintArc.js';   /* v2.3.7022: the rim and the fade read the sprint's pool when the worker has one */
 import { isWheelSwimming } from '@/game/wheelSwim.js';
@@ -159,7 +159,7 @@ export function SprintButton(props) {
     };
   }
   usePadButtons(view && padLive() ? 'sprint' : null);
-  if (!view) return null;
+  if (!view || touchFreeLive()) return null;
   var anchor = padAnchor('sprint', isLandscape, sprintAnchor(isLandscape));
   var size = anchor.size;
 

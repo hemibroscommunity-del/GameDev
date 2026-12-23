@@ -59,7 +59,7 @@ import { swordFeelFrame } from '@/game/swordFeel.js'; /* v2.3.4800: the sword's 
 import { bowFeelOn, bowFeelFrame, bowFeelWalkMult, bowFeelDeskDown } from '@/game/bowFeel.js'; /* v2.3.4802: the bow's feel -- nock, draw back, settle, loose (docs/specs/bow-feel.md) */
 import { WeaponPill } from './panels/WeaponPill.jsx'; /* v2.3.4130: the weapon pill, centred at the foot of the world (it was v2.3.3921's triangle, v2.3.3005's chip) */
 import { GatherSurface, stampGatherSurface } from './GatherSurface.jsx';
-import { isTapLock, engagedStance, bodyFacesLock } from '@/game/targeting.js';   /* v2.3.6551: bodyFacesLock, the body faces mode 5's latched lock */ /* v2.3.2251: the target is acquired automatically; a tap is the only deliberate pick.  v2.3.2260: autoAcquires dropped with the forced-live line it gated -- visibility is input-driven now, not weapon-driven */
+import { isTapLock, engagedStance, bodyFacesLock, clearHitLock } from '@/game/targeting.js';   /* v2.3.6551: bodyFacesLock, the body faces mode 5's latched lock */ /* v2.3.2251: the target is acquired automatically; a tap is the only deliberate pick.  v2.3.2260: autoAcquires dropped with the forced-live line it gated -- visibility is input-driven now, not weapon-driven */
 import { discHeld, discHoldProbe } from '@/game/controlVisibility.js'; /* v2.3.2246: the discs hide themselves unless onboarding is pointing at one */
 import { statsUpdateSig, findClosestGatherNode } from '@/networking/rpgSync.js'; /* v2.3.7181: out-of-line stats sig & distance-first gather scan */
 import { monBlockScan, monPushOut, hasNearbyLiveMonster, hasMonsterUnderRect, compactGroundLoot } from '@/game/loopScratch.js'; /* v2.3.7198: zero-alloc 60 Hz collision, monster presence, and in-place loot compaction */
@@ -461,15 +461,15 @@ import { updateMonsterNoises } from '@/game/monsterNoises.js';   /* v2.3.3340: t
 import { renderDpr, noteCanvasCss } from '@/game/renderRes.js';   /* v2.3.3339: ?res= and the speed test; v2.3.5140: + the pixel budget */
 import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/game/climbActions.js';   /* v2.3.3994: the lagoon's climb and its faces (`?climb=1`) */
 import { tickJump, landJump, triggerJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping; v2.3.6657: game-screen tap jumps on Version 2 pad */
-import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack, screenTapJumpOn, inGameScreenArea, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor } from '@/game/tapJump.js';   /* v2.3.3105: tap priority; v2.3.6657: screen-tap jump area check; v2.3.6659: controllerless touch gestures */
+import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack, screenTapJumpOn, inGameScreenArea, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor, createDownUp, stepDownUp } from '@/game/tapJump.js';   /* v2.3.3105: tap priority; v2.3.6657: screen-tap jump area check; v2.3.6659: controllerless touch gestures */
 import { swordTouchMode, swordDown, swordMove, swordFrame, swordLift } from '../game/swordStick.js';
 import { combatShortcut } from './combatShortcut.js';
-import { showAimPost } from '../game/dragAim.js';
+import { showAimPost, startStroke, traceStroke, isOutwardSpiral } from '../game/dragAim.js';
 import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mcSwipeStart, mcSwipeMove, mcSwipeEnd, mcWasQuick, mcAssist, mcAskShot, mcAbort, mcMeleeAsk, mcSwingWaiting, mcSwingDone, mcReadyIn, mcTakeArmed, mcArmToggle, mcArmed, mcShoots } from '@/game/manualCombat.js';   /* v2.3.4395: manual combat (`?manual=1`): every attack is a swipe, no chosen lock */
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
 import { interactKind } from '@/game/desktopControls.js';   /* v2.3.3105: what E (and now a tap on the right stick) does here; v2.3.4105: talkBeforeDoor retired (E never talks) */
-import { jumpAirborne, flipBoost, flipRefusal } from '@/game/jump.js';
+import { jumpAirborne, flipBoost, FLIP_SWEET } from '@/game/jump.js';
 import { feetStepBlocked, moveAgainstRails } from '@/game/townRailStep.js';   /* v2.3.7177 */
 import NmlBadge from '@/ui/mobile/NmlBadge.jsx';   /* v2.3.3107: No man's land's badge (v2.3.3629: beside the minimap's name plate) */
 import DeathCard from '@/ui/mobile/DeathCard.jsx';   /* v2.3.3817: "You died", what killed you, back in BroTown in N */
@@ -5240,10 +5240,20 @@ export var BroTown = function BroTown(_ref0) {
            out again -- so a landing IN the water is decided below on the
            same frame, with the water's own splash. */
         var _jNow = Date.now();
+        if (autoFlipRef.current && S._jump && !S._jump.flip && !_playerDead
+            && jumpAirborne(S, _jNow) && S._jump.dur > 0 && (_jNow - S._jump.t0) / S._jump.dur >= FLIP_SWEET - 0.05) {
+          if (autoFlipTimerRef.current) { clearTimeout(autoFlipTimerRef.current); autoFlipTimerRef.current = null; }
+          triggerJump(S);
+          autoFlipRef.current = false;
+        }
         var _jLanded = tickJump(S, _jNow, _playerDead);
         if (jumpBufUntilRef.current > 0) {
           if (_jNow > jumpBufUntilRef.current) jumpBufUntilRef.current = 0;
           else if (triggerJump(S)) jumpBufUntilRef.current = 0;
+        }
+        if (autoFlipRef.current && (!S._jump || _playerDead || S._jump.flip) && !jumpBufUntilRef.current) {
+          if (autoFlipTimerRef.current) { clearTimeout(autoFlipTimerRef.current); autoFlipTimerRef.current = null; }
+          autoFlipRef.current = false;
         }
         if (_steps) _steps.to(0, 3); tickWaterAmbience(S, _jNow);   /* v2.3.5341: the step `sound`, to tickDanceMusic; v2.3.3343: the river heard on its banks (game/waterAmbience.js) */
         tickTownAmbience(S, _jNow);   /* v2.3.3434: the Blacksmith's anvil near the forge (game/townAmbience.js) */
@@ -9803,7 +9813,12 @@ export var BroTown = function BroTown(_ref0) {
   var rStickRef = useRef(null);
   var lPreviewTimer = useRef(null);
   var jumpBufUntilRef = useRef(0);
+  var autoFlipRef = useRef(false);
+  var autoFlipTimerRef = useRef(null);
   var rHoldTimerRef = useRef(null);
+  var rLastTapRef = useRef({ at: 0, x: 0, y: 0 });
+  var rStrokeRef = useRef(null);
+  var rDownUpRef = useRef(null);
   var handleJoystickMove = useCallback(function (clientX, clientY) {
     var base = joystickRef.current;
     if (!base) return;
@@ -11100,11 +11115,56 @@ export var BroTown = function BroTown(_ref0) {
       return Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))
         ? (Math.cos(angle) > 0 ? 'right' : 'left') : (Math.sin(angle) > 0 ? 'down' : 'up');
     };
+    var scheduleAutoFlip = function (S) {
+      if (autoFlipTimerRef.current) { clearTimeout(autoFlipTimerRef.current); autoFlipTimerRef.current = null; }
+      if (!S || !S._jump || S._jump.flip || !(S._jump.dur > 0)) return;
+      var delay = Math.max(15, Math.round(S._jump.t0 + S._jump.dur * (FLIP_SWEET - 0.05) - Date.now()));
+      autoFlipTimerRef.current = setTimeout(function () {
+        autoFlipTimerRef.current = null;
+        var Sj = stateRef.current;
+        var nowJ = Date.now();
+        if (!autoFlipRef.current || !Sj || !Sj._jump || Sj._jump.flip || !jumpAirborne(Sj, nowJ)) {
+          autoFlipRef.current = false;
+          return;
+        }
+        triggerJump(Sj);
+        autoFlipRef.current = false;
+      }, delay);
+    };
+    var triggerFreeJump = function (S, now) {
+      if (!S) return false;
+      var jumped = false;
+      try { jumped = !!triggerJump(S); } catch (err) {}
+      if (jumped) {
+        if (S._jump && !S._jump.flip) {
+          autoFlipRef.current = true;
+          scheduleAutoFlip(S);
+        }
+        return true;
+      }
+      var bufMs = jumpBufMsFor(S._jumpWhy);
+      if (bufMs > 0) {
+        jumpBufUntilRef.current = now + bufMs;
+        if (bufMs === FREE_TOUCH.jumpBufMs) autoFlipRef.current = true;
+        return true;
+      }
+      return false;
+    };
+    var triggerFreeWhirl = function (S, angle) {
+      if (!S) return false;
+      if (combatShortcut(S, 'spiral', angle)) return true;
+      if (S.lockedTarget && S.lockedTarget.type === 'monster') return !!castAbility(S, 'whirl');
+      return false;
+    };
     var handleFreeTouchEnd = function (t, isCancel) {
       var rtsF = rTapState.current;
       rtsF.freeTouch = false;
       clearRHold();
-      if (rtsF.instantJump) return;
+      var strokeF = rStrokeRef.current;
+      var duF = rDownUpRef.current;
+      rStrokeRef.current = null;
+      rDownUpRef.current = null;
+      if (rtsF.instantJump || rtsF.spiralFired) return;
       var Sf = stateRef.current;
       if (isCancel) {
         if (rtsF.attacked) handleRBtnRelease('r');
@@ -11114,43 +11174,70 @@ export var BroTown = function BroTown(_ref0) {
       var fdx = t.clientX - rtsF.startX, fdy = t.clientY - rtsF.startY;
       var fdist = Math.hypot(fdx, fdy);
       var fdur = endF - rtsF.startAt;
+      var slowScale = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
+      traceStroke(strokeF, fdx, fdy, endF);
+      /* Quick down-up swipe (final reversal point on lift): jump + optimal auto-flip */
+      if (Sf && stepDownUp(duF, fdx, fdy, endF, Math.max(FREE_TOUCH.downUpMaxMs, slowScale))) {
+        if (rtsF.attacked) { staffGatherAbort(Sf, 'r'); handleRBtnRelease('r'); }
+        rLastTapRef.current = { at: 0, x: 0, y: 0 };
+        triggerFreeJump(Sf, endF);
+        return;
+      }
+      var slotF = (Sf && Sf.rpg && Sf.rpg.activeSlot) || 'melee';
+      /* Sword inward-to-outward spiral (CW or CCW) -> Whirlwind */
+      if (Sf && !Sf._shieldUp && slotF === 'melee' && isOutwardSpiral(strokeF, endF, Math.max(1100, slowScale * 2))) {
+        if (rtsF.attacked) handleRBtnRelease('r');
+        rLastTapRef.current = { at: 0, x: 0, y: 0 };
+        triggerFreeWhirl(Sf, Math.atan2(fdy, fdx));
+        return;
+      }
       var alreadySwung = !!(Sf && Sf.swingTimer >= rtsF.startAt);
       if (!rtsF.moved && !rtsF.shieldSteered && (!rtsF.attacked || !alreadySwung) && fdist <= FREE_TOUCH.tapSlopPx && fdur < tapFreeMaxMs()) {
         if (rtsF.attacked) handleRBtnRelease('r');
+        var dblMs = Math.max(FREE_TOUCH.rightDblMs, slowScale);
+        var prevR = rLastTapRef.current;
+        var isRightDbl = prevR.at > 0 && (endF - prevR.at) <= dblMs
+          && Math.hypot(t.clientX - prevR.x, t.clientY - prevR.y) <= FREE_TOUCH.rightDblDistPx;
+        if (isRightDbl && Sf) {
+          rLastTapRef.current = { at: 0, x: 0, y: 0 };
+          if (Sf._shieldUp) dropShield(Sf, 'tap');
+          else raiseShieldToggle(Sf);
+          return;
+        }
+        rLastTapRef.current = { at: endF, x: t.clientX, y: t.clientY };
         if (tapResourceAtClient(t.clientX, t.clientY)) return;
         if (tapNpcAtClient(t.clientX, t.clientY)) return;
         if (nmlPlayerAtClient(t.clientX, t.clientY)) { forwardTapToWorld(t.clientX, t.clientY); return; }
         if (isSelfTouch(t.clientX, t.clientY)) { openSelfChat(); return; }
-        if (Sf) {
-          var fSeq0 = Sf._tapEmptySeq || 0;
-          try {
-            if (canvasRef.current) {
-              canvasRef.current.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
-            }
-          } catch (err) {}
-          if ((Sf._tapEmptySeq || 0) > fSeq0) {
-            var jumped = false;
-            try { jumped = !!triggerJump(Sf); } catch (err) {}
-            if (!jumped) {
-              var bufMs = jumpBufMsFor(Sf._jumpWhy);
-              if (bufMs > 0) jumpBufUntilRef.current = endF + bufMs;
-            }
-          }
-        }
         return;
       }
-      var isSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= FREE_TOUCH.swipeMaxMs;
+      rLastTapRef.current = { at: 0, x: 0, y: 0 };
+      var swipeMax = Math.max(FREE_TOUCH.swipeMaxMs, slowScale);
+      var isSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= swipeMax;
       var swipeAng = Math.atan2(fdy, fdx);
+      /* Shield UP: swipe toward enemy triggers Shield Bash; hold/slow drag steers shield */
+      if (Sf && Sf._shieldUp) {
+        if (isSwipe) combatShortcut(Sf, 'bash', swipeAng);
+        return;
+      }
       if (rtsF.attacked && Sf) {
         var sfFree = staffGatherEnd(Sf, endF, undefined, 'r');
         handleRBtnRelease('r');
-        if (isSwipe && !alreadySwung && !sfFree && swipeBaseAttack(Sf, endF, swipeAng, dropShield)) {
-          Sf._facing = faceFromAngle(swipeAng);
-        }
-        return;
+        if (!isSwipe || alreadySwung || sfFree) return;
       }
       if (isSwipe && Sf) {
-        if (Sf._shieldUp) dropShield(Sf, 'attack');
+        if (slotF === 'melee') {
+          /* Sword swipe: Special if target in range, else Sword Dash toward target */
+          if (combatShortcut(Sf, 'swipe', swipeAng)) return;
+          if (swipeBaseAttack(Sf, endF, swipeAng, dropShield)) Sf._facing = faceFromAngle(swipeAng);
+          return;
+        }
+        /* Bow or Staff swipe: Special attack on already locked-on target */
+        var lockedM = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
+        if (lockedM && lockedM.alive !== false && !(typeof lockedM.curHp === 'number' && lockedM.curHp <= 0)) {
+          specialAttack(Sf);
+          return;
+        }
         if (staffFeelOn(Sf)) {
           Sf._facing = faceFromAngle(swipeAng);
           staffGatherStart(Sf, rtsF.startAt, rtsF.startX, rtsF.startY, 'r');
@@ -11165,9 +11252,11 @@ export var BroTown = function BroTown(_ref0) {
       e.stopPropagation();
       var t = e.changedTouches[0];
       if (!t) return;
-      /* v2.3.6659: controllerless mobile touch — whole right half handles
-         instant tap-jump / mid-air flip, hold/drag attack & rotate (or shield
-         override while guarding), and swipe to lower shield + base attack. */
+      /* Controllerless mobile touch — whole right half handles:
+         double-tap shield toggle (auto-targets nearest enemy), down-up swipe
+         jump + optimal auto-flip, shield-up swipe Bash, sword swipe Dash/Special
+         & outward spiral Whirlwind, bow/staff swipe Special on locked target,
+         and hold/drag directional aim & attack override. */
       if (touchFreeLive()) {
         if (rTouchId.current !== null) {
           if (findT(e.touches || [], rTouchId.current)) return;
@@ -11175,7 +11264,6 @@ export var BroTown = function BroTown(_ref0) {
           rTouchId.current = null;
           handleRBtnRelease('r');
         }
-        var S0 = stateRef.current;
         var now0 = Date.now();
         var rts0 = rTapState.current;
         rTouchId.current = t.identifier;
@@ -11188,20 +11276,11 @@ export var BroTown = function BroTown(_ref0) {
         rts0.attacked = false;
         rts0.shieldSteered = false;
         rts0.instantJump = false;
+        rts0.spiralFired = false;
+        rts0.overrodeLock = false;
         rts0.busy = false;
-        if (S0 && jumpAirborne(S0, now0)) {
-          var fr = flipRefusal(S0._jump, now0);
-          if (fr === null) {
-            try { triggerJump(S0); } catch (err) {}
-            rts0.instantJump = true;
-            return;
-          }
-          if (fr === 'early' || fr === 'late') {
-            jumpBufUntilRef.current = now0 + FREE_TOUCH.jumpBufMs + 120;
-            rts0.instantJump = true;
-            return;
-          }
-        }
+        rStrokeRef.current = startStroke(now0);
+        rDownUpRef.current = createDownUp(now0);
         clearRHold();
         var holdDelay = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : FREE_TOUCH.holdAttackMs;
         var tid0 = t.identifier;
@@ -11209,13 +11288,15 @@ export var BroTown = function BroTown(_ref0) {
           rHoldTimerRef.current = null;
           if (rTouchId.current !== tid0) return;
           var S1 = stateRef.current;
-          if (!S1 || rts0.moved || rts0.instantJump) return;
+          if (!S1 || rts0.moved || rts0.instantJump || rts0.spiralFired) return;
           var ang1 = aimAngleFromPlayer(S1, rts0.startX, rts0.startY);
           if (S1._shieldUp) {
             if (ang1 != null) applyFreeShieldAim(S1, ang1);
             rts0.shieldSteered = true;
             return;
           }
+          clearHitLock(S1);
+          rts0.overrodeLock = true;
           rts0.attacked = true;
           rJoyActive.current = true;
           if (ang1 != null) {
@@ -11285,23 +11366,53 @@ export var BroTown = function BroTown(_ref0) {
         var dxs = t.clientX - rts2.startX;
         var dys = t.clientY - rts2.startY;
         if (rts2.freeTouch) {
-          if (rts2.instantJump) return;
+          if (rts2.instantJump || rts2.spiralFired) return;
+          var nowM = Date.now();
+          var Sm = stateRef.current;
+          var slowM = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
+          traceStroke(rStrokeRef.current, dxs, dys, nowM);
+          if (Sm && stepDownUp(rDownUpRef.current, dxs, dys, nowM, Math.max(FREE_TOUCH.downUpMaxMs, slowM))) {
+            clearRHold();
+            rts2.instantJump = true;
+            rLastTapRef.current = { at: 0, x: 0, y: 0 };
+            if (rts2.attacked) { staffGatherAbort(Sm, 'r'); handleRBtnRelease('r'); rts2.attacked = false; }
+            triggerFreeJump(Sm, nowM);
+            return;
+          }
+          var slotM = (Sm && Sm.rpg && Sm.rpg.activeSlot) || 'melee';
+          if (Sm && !Sm._shieldUp && slotM === 'melee' && isOutwardSpiral(rStrokeRef.current, nowM, Math.max(1100, slowM * 2))) {
+            clearRHold();
+            rts2.spiralFired = true;
+            rLastTapRef.current = { at: 0, x: 0, y: 0 };
+            if (rts2.attacked) { handleRBtnRelease('r'); rts2.attacked = false; }
+            triggerFreeWhirl(Sm, Math.atan2(dys, dxs));
+            return;
+          }
           if (!rts2.moved && (dxs * dxs + dys * dys) >= FREE_TOUCH.dragStartPx * FREE_TOUCH.dragStartPx) {
             clearRHold();
             rts2.moved = true;
           }
-          var Sm = stateRef.current;
           if (rts2.moved && Sm) {
             if (Sm._shieldUp) {
               rts2.shieldSteered = true;
               applyFreeShieldAim(Sm, Math.atan2(dys, dxs));
             } else {
-              if (!rts2.attacked) {
-                rts2.attacked = true;
-                rJoyActive.current = true;
-                staffGatherStart(Sm, rts2.startAt, rts2.startX, rts2.startY, 'r');
+              var gM = rStrokeRef.current;
+              var overrideDelay = slowM > 0 ? Math.max(FREE_TOUCH.dragOverrideMs, Math.min(slowM, 700)) : FREE_TOUCH.dragOverrideMs;
+              var inGestureWin = (nowM - rts2.startAt) < overrideDelay
+                || (slotM === 'melee' && gM && (nowM - gM.at) < Math.max(650, slowM) && Math.abs(gM.turn) >= 0.75);
+              if (!inGestureWin || rts2.attacked) {
+                if (!rts2.overrodeLock) {
+                  clearHitLock(Sm);
+                  rts2.overrodeLock = true;
+                }
+                if (!rts2.attacked) {
+                  rts2.attacked = true;
+                  rJoyActive.current = true;
+                  staffGatherStart(Sm, rts2.startAt, rts2.startX, rts2.startY, 'r');
+                }
+                rJoyAim(t.clientX, t.clientY, rts2.startX, rts2.startY);
               }
-              rJoyAim(t.clientX, t.clientY, rts2.startX, rts2.startY);
             }
           } else if (rts2.attacked && Sm && !Sm._shieldUp) {
             var angM = aimAngleFromPlayer(Sm, t.clientX, t.clientY);

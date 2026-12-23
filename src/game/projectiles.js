@@ -986,6 +986,7 @@ import { nmlHere } from '@/game/noMansLand.js'; /* v2.3.3253: ...only while you 
 import { shotPlayerTargets, isLiveFighter } from '@/game/sparTargets.js'; /* v2.3.3267: your sparring clones are hit like monsters, locked or not; v2.3.3268: and the players you chose to attack */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
 import { monsterById } from '@/networking/entityIndex.js';
+import { lockHitMonster } from '@/game/targeting.js';
 
 /* ═══ v2.3.5905 (card K4 PR 6): A BOW'S RELAY AT ITS RELEASE ═══
    A bow's arrow is fired nocked at the grip and leaves on the line the aim
@@ -1919,6 +1920,7 @@ export function updateArrows(S, deps) {
                     m._chaseUntil = Date.now() + 5000;
                   }
                 }
+                lockHitMonster(S, m, isStaffProj ? 'staff' : 'ranged');
                 /* Count-based weight: 1 per landed projectile.  Bow hits
                    feed Agility, staff hits feed Mind — so ranged kills
                    train Agility and magic kills train Mind via

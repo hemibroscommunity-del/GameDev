@@ -7,7 +7,7 @@ import { specialsShown } from '@/game/controlVisibility.js';   /* v2.3.6549: in 
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { blockRingBus } from '@/ui/mobile/blockRingBus.js'; /* v2.3.2252: the bash button follows the shield's edge, not a 200ms poll */
 import { ctlColumn, ctlBottom, CTL_SLOT, rightCluster, RCTL_SLOT } from '@/ui/panels/ShieldButton.jsx'; /* v2.3.2574: both buttons are on the RIGHT again -- Bash in the column (slot 0), Whirlwind in the cluster above the disc */
-import { padSpecialAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6642: Whirlwind and Shield Bash in the right lobe's tier (card PAD part 6) */
+import { padSpecialAnchor, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6642: Whirlwind and Shield Bash in the right lobe's tier (card PAD part 6) */
 import { padTierBus } from './padTier.js';   /* v2.3.6642: ...the shell told when the tier shows */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { Skin, TornadoIcon, BashIcon, pressOn, pressOff, readyFlash, tierMetal } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup */
@@ -220,7 +220,7 @@ function AbilityButtons(props) {
     padTierBus.set(tierKey ? { bash: tierKey.indexOf('bash') >= 0, whirl: tierKey.indexOf('whirl') >= 0 } : null);
   }, [tierKey]);
   React.useLayoutEffect(function () { return function () { padTierBus.set(null); }; }, []);
-  if (!live.length) return null;
+  if (!live.length || touchFreeLive()) return null;
   var shownPair = { bash: tierKey.indexOf('bash') >= 0, whirl: tierKey.indexOf('whirl') >= 0 };
 
   /* ═══ v2.3.2574: SAME SIDE AGAIN, DIFFERENT HEIGHTS ═══

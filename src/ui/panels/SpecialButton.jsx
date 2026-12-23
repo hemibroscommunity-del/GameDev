@@ -244,7 +244,7 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
      -- the glow swells once when the arc closes. */
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && SPECIAL_CD_MS - (_flNow - (S._lastSwipe || 0)) > 0), _flNow);   /* v2.3.7191: the look's own store (above) */
-  if (!S || !S.rpg) return null;
+  if (!S || !S.rpg || touchFreeLive()) return null;
   const nearby = besideMonster(S);
   if (nearby) {
     if (!specialButtonLive(S, specialPerimeter(S.rpg))) return null;

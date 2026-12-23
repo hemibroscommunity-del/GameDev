@@ -837,7 +837,8 @@ export function ctlBottom(px) {
    The legacy floating controls still share space with other actions. */
 export function blockLive(S) {
   if (!S || !S.rpg) return null;
-  if (padLive() || touchFreeLive()) return shieldEquipped(S);
+  if (touchFreeLive()) return null;
+  if (padLive()) return shieldEquipped(S);
   var live = shieldButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) && blockShown(S, twoButtonsLive(), fightOn);
   if (!live) return null;
   return true;

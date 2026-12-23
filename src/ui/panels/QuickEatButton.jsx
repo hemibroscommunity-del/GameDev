@@ -66,7 +66,7 @@ export function QuickEatButton(props) {
       return quickEatView(s2, calcDisplayHeal);
     };
   }
-  if (!view) return null;
+  if (!view || touchFreeLive()) return null;
 
   var clu = leftCluster(isLandscape);
   var size = clu.size;

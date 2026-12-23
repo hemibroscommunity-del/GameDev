@@ -14,7 +14,8 @@ const SPIN_MS = 720;
 
 export function startStroke(at) {
   return { at, last: at, x: 0, y: 0, length: 0, minX: 0, maxX: 0, minY: 0, maxY: 0,
-    heading: null, turn: 0, bend: 0, legs: 0 };
+    heading: null, turn: 0, bend: 0, legs: 0,
+    rFirst: null, rMax: 0, rEarly: 0, rEarlyN: 0, rLate: 0, rLateN: 0 };
 }
 
 // One running total, no touch history or per-move allocation. Signed turns
@@ -31,6 +32,11 @@ export function traceStroke(g, x, y, now) {
     g.turn += turn;
     g.bend += Math.abs(turn);
   }
+  const r = Math.hypot(x, y);
+  if (g.rFirst == null) g.rFirst = r;
+  if (r > g.rMax) g.rMax = r;
+  if (Math.abs(g.turn) < Math.PI * 0.85) { g.rEarly += r; g.rEarlyN++; }
+  else { g.rLate += r; g.rLateN++; }
   g.minX = Math.min(x, g.minX);
   g.maxX = Math.max(x, g.maxX);
   g.minY = Math.min(y, g.minY);
@@ -59,6 +65,19 @@ export function readStroke(g, now) {
   if (now - g.at <= FLICK_MS && reach >= 26 && reach >= .20 * (now - g.at)
       && reach >= g.length * .91) return 'swipe';
   return null;
+}
+
+/** Detect an inward-to-outward growing spiral (clockwise or counterclockwise)
+ *  for sword Whirlwind activation in controllerless touch mode. */
+export function isOutwardSpiral(g, now, maxMs = 1100) {
+  if (!g || now - g.at > maxMs) return false;
+  const turn = Math.abs(g.turn);
+  if (g.legs < 6 || g.length < 75 || g.maxX - g.minX < 24 || g.maxY - g.minY < 24) return false;
+  if (turn < Math.PI * 1.45 || turn < g.bend * 0.65) return false;
+  const earlyR = g.rEarlyN > 0 ? g.rEarly / g.rEarlyN : (g.rFirst || 0);
+  const lateR = g.rLateN > 0 ? g.rLate / g.rLateN : Math.hypot(g.x, g.y);
+  const endR = Math.hypot(g.x, g.y);
+  return lateR > earlyR + 4 && endR > earlyR + 4 && g.rMax >= earlyR + 8;
 }
 
 // Only the visual control has a resting angle. Never write south into aim.

@@ -8,6 +8,7 @@ import { Skin, NovaIcon, pressOn, pressOff, readyFlash } from '@/ui/panels/contr
 import { uiBusyBus } from './uiBusyBus.js'; /* v2.3.3513: stand aside while a window is open */
 import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.6720: drawn again only on a change (card PRT) */
 import { sw } from '@/game/switches.js';   /* v2.3.6720: `?burstidle=0` */
+import { touchFreeLive } from '@/ui/panels/padSpot.js';
 
 /* ═══ v2.3.1734: ELEMENT BURST BUTTON (COMBAT-OVERHAUL-PLAN PR 6) ═══
  *
@@ -169,7 +170,7 @@ export const ElementBurstButton = () => {
   const flash = readyFlash(flashRef.current, 'one', burstCooling(S, now), now);
   /* v2.3.6720: what to draw, read the way the look reads it (burstView) */
   const view = burstView(S, now);
-  if (!view.shown || busy) return null;
+  if (!view.shown || busy || touchFreeLive()) return null;
 
   const refusal = view.refusal;
   const color = (ELEMENTS[view.element] && ELEMENTS[view.element].color) || '#8E44AD';

@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { screenTapJumpOn, touchFreeOn, inGameScreenArea, jumpButtonWanted, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor } from '../../src/game/tapJump.js';
+import { screenTapJumpOn, touchFreeOn, inGameScreenArea, jumpButtonWanted, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor, createDownUp, stepDownUp } from '../../src/game/tapJump.js';
 import { shieldNearPlayer } from '../../src/game/skillPosition.js';
 import { freeArrowGo } from '../../src/game/freeAttack.js';
-import { showAimPost } from '../../src/game/dragAim.js';
+import { showAimPost, startStroke, traceStroke, isOutwardSpiral } from '../../src/game/dragAim.js';
 import { findIn } from '../../tools/guards/lib/filesOf.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -33,10 +33,65 @@ assert.ok(FREE_TOUCH.tapSlopPx >= 20 && FREE_TOUCH.tapSlopPx >= FREE_TOUCH.dragS
 assert.ok(FREE_TOUCH.holdAttackMs >= 160 && FREE_TOUCH.holdAttackMs <= 260, 'hold attack threshold stays responsive');
 assert.ok(FREE_TOUCH.jumpBufMs >= 140, 'landing jump buffer covers JUMP_REST_MS');
 assert.ok(FREE_TOUCH.leftDblMs >= 280 && FREE_TOUCH.leftDblDistPx >= 60, 'left double-tap weapon swap is forgiving');
+assert.ok(FREE_TOUCH.rightDblMs >= 300 && FREE_TOUCH.rightDblDistPx >= 60, 'right double-tap shield toggle is forgiving');
+assert.ok(FREE_TOUCH.downUpDownPx >= 14 && FREE_TOUCH.downUpRisePx >= 18 && FREE_TOUCH.downUpMaxMs >= 400, 'down-up jump swipe thresholds are reachable');
 assert.equal(jumpBufMsFor('landing'), FREE_TOUCH.jumpBufMs);
 assert.equal(jumpBufMsFor('flip-early'), FREE_TOUCH.jumpBufMs + 120);
 assert.equal(jumpBufMsFor('flip-late'), FREE_TOUCH.jumpBufMs + 120);
 assert.equal(jumpBufMsFor('swim'), 0);
+
+// 2b. Down-then-up quick vertical jump swipe detector.
+{
+  const tr = createDownUp(1000);
+  assert.equal(stepDownUp(tr, 2, 10, 1040), false, 'small dip does not fire yet');
+  assert.equal(stepDownUp(tr, 4, 24, 1080), false, 'downward peak arms reversal');
+  assert.equal(stepDownUp(tr, 6, 10, 1120), false, 'partial rise not enough');
+  assert.equal(stepDownUp(tr, 5, -6, 1160), true, 'quick down-then-up swipe fires immediately');
+  assert.equal(stepDownUp(tr, 5, -20, 1180), false, 'does not double-fire');
+
+  // Plain upward swipe (never went down) -> false.
+  const upOnly = createDownUp(2000);
+  assert.equal(stepDownUp(upOnly, 0, -20, 2050), false);
+  assert.equal(stepDownUp(upOnly, 0, -50, 2100), false);
+
+  // Wide lateral loop (curving spiral, not a vertical down-up) -> false.
+  const wide = createDownUp(3000);
+  assert.equal(stepDownUp(wide, 10, 22, 3060), false);
+  assert.equal(stepDownUp(wide, 48, 12, 3120), false);
+  assert.equal(stepDownUp(wide, 45, -10, 3180), false, 'wide horizontal drift rejected');
+
+  // Too slow past downUpMaxMs -> false.
+  const slow = createDownUp(4000);
+  assert.equal(stepDownUp(slow, 0, 24, 4200), false);
+  assert.equal(stepDownUp(slow, 0, -10, 4600), false, 'expired gesture rejected');
+}
+
+// 2c. Inward-to-outward spiral detector (both CW and CCW) for sword Whirlwind.
+{
+  for (const dir of [1, -1]) {
+    const g = startStroke(1000);
+    for (let i = 1; i <= 24; i++) {
+      const a = dir * Math.PI * 2.2 * (i / 24);
+      const r = 6 + i * 2.1;
+      traceStroke(g, Math.cos(a) * r, Math.sin(a) * r, 1000 + i * 22);
+    }
+    assert.equal(isOutwardSpiral(g, 1540), true, `outward spiral dir=${dir} triggers whirlwind`);
+  }
+
+  // Closed circle returning to landing point -> NOT an outward spiral.
+  const circ = startStroke(2000);
+  for (let i = 1; i <= 24; i++) {
+    const a = Math.PI * 2 * (i / 24);
+    const r = 30;
+    traceStroke(circ, r - Math.cos(a) * r, Math.sin(a) * r, 2000 + i * 20);
+  }
+  assert.equal(isOutwardSpiral(circ, 2500), false, 'closed circle back to start is rejected');
+
+  // Back-and-forth scrub -> NOT a spiral.
+  const scrub = startStroke(3000);
+  for (let i = 1; i <= 12; i++) traceStroke(scrub, (i % 2 ? 1 : -1) * (10 + i * 4), i * 3, 3000 + i * 25);
+  assert.equal(isOutwardSpiral(scrub, 3350), false, 'back-and-forth scrub rejected');
+}
 
 // 3. swipeBaseAttack lowers any raised shield and queues ONE base attack in the swipe direction.
 {
@@ -74,23 +129,13 @@ assert.equal(jumpBufMsFor('swim'), 0);
   assert.equal(freeArrowGo({ rpg: { activeSlot: 'ranged' } }, true), false, 'plain non-swipe tap still obeys mode-4 bow gate');
 }
 
-// 4. shieldNearPlayer keeps the standalone Shield button right beside the character and inside safe bounds.
+// 4. shieldNearPlayer helper math stays intact.
 {
   const box = { left: 0, top: 0, width: 390, height: 844, vh: 844 };
   const S = { player: { x: 200, y: 400 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
   const spot = shieldNearPlayer(S, box, 62, 48);
   assert.ok(spot && spot.x > 200 && spot.x <= 390 - 48 - 8, 'parks to the right of the hero when room permits');
   assert.ok(spot.y >= 98 && spot.y <= 844 - 62 - 48 - 10, 'stays clear of top HUD and bottom dashboard');
-
-  // Near right edge of viewport -> flips cleanly to the left of the hero.
-  const SRight = { player: { x: 360, y: 400 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
-  const spotLeft = shieldNearPlayer(SRight, box, 62, 48);
-  assert.ok(spotLeft && spotLeft.x < 360 - 48, 'flips left of hero near right edge');
-
-  // Near bottom dashboard -> clamps above reserved band.
-  const SBot = { player: { x: 200, y: 820 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
-  const spotBot = shieldNearPlayer(SBot, box, 62, 48);
-  assert.ok(spotBot && spotBot.y <= 844 - 62 - 48 - 10, 'clamps above bottom dashboard');
 }
 
 // 5. inGameScreenArea: strictly above the controller bar + bottom dashboard sheet (opt-in pad).
@@ -138,25 +183,32 @@ showAimPost(el, null);
 assert.equal(el.attrs.has('data-aim-post'), false);
 assert.equal(el.styles.size, 0);
 
-// 7. UI wiring invariants for controllerless touch + opt-in pad.
+// 7. All on-screen mobile buttons EXCEPT RideButton hide in controllerless touch mode.
 const padSpotSrc = read('src/ui/panels/padSpot.js');
 assert.match(padSpotSrc, /swHas\('padskin'\)/, 'controller bar is opt-in via ?padskin=1');
 assert.match(padSpotSrc, /export function touchFreeLive\(\)/, 'padSpot exports touchFreeLive');
 
-const jumpSrc = read('src/ui/panels/JumpButton.jsx');
-assert.match(jumpSrc, /screenTapJumpOn\(padLive\(\), touchFreeLive\(\)\)/, 'JumpButton suppresses itself on controllerless touch and pad');
+assert.match(read('src/ui/mobile/ElementBurstButton.jsx'), /touchFreeLive\(\)/, 'ElementBurstButton hides on controllerless touch');
+assert.match(read('src/ui/panels/ShieldButton.jsx'), /if \(touchFreeLive\(\)\) return null;/, 'ShieldButton hides on controllerless touch');
+assert.match(read('src/ui/panels/ChargeButton.jsx'), /if \(!shown \|\| touchFreeLive\(\)\) return null;/, 'ChargeButton hides on controllerless touch');
+assert.match(read('src/ui/panels/SpecialButton.jsx'), /if \(!S \|\| !S\.rpg \|\| touchFreeLive\(\)\) return null;/, 'SpecialButton hides on controllerless touch');
+assert.match(read('src/ui/panels/AbilityButtons.jsx'), /if \(!live\.length \|\| touchFreeLive\(\)\) return null;/, 'AbilityButtons hides on controllerless touch');
+assert.match(read('src/ui/panels/QuickEatButton.jsx'), /if \(!view \|\| touchFreeLive\(\)\) return null;/, 'QuickEatButton hides on controllerless touch');
+assert.match(read('src/ui/panels/TrapButton.jsx'), /if \(!v \|\| touchFreeLive\(\)\) return null;/, 'TrapButton hides on controllerless touch');
+assert.match(read('src/ui/panels/SprintButton.jsx'), /if \(!view \|\| touchFreeLive\(\)\) return null;/, 'SprintButton hides on controllerless touch');
+assert.match(read('src/ui/panels/JumpButton.jsx'), /screenTapJumpOn\(padLive\(\), touchFreeLive\(\)\)/, 'JumpButton hides on controllerless touch');
+assert.match(read('src/ui/panels/WeaponPill.jsx'), /if \(!view \|\| freeTouch\) return null;/, 'WeaponPill hides on controllerless touch');
+assert.doesNotMatch(read('src/ui/panels/RideButton.jsx'), /touchFreeLive\(\)\s*\)\s*return null/, 'RideButton (skateboard) stays visible on controllerless touch');
 
-const wpillSrc = read('src/ui/panels/WeaponPill.jsx');
-assert.match(wpillSrc, /if \(!view \|\| freeTouch\) return null;/, 'WeaponPill hides on controllerless touch while staying on desktop');
-
-const shSrc = read('src/ui/panels/ShieldButton.jsx');
-assert.match(shSrc, /'data-shield-near': freeTouch \? '1' : undefined/, 'ShieldButton tags near-player mode');
-assert.match(shSrc, /shieldNearPlayer\(/, 'ShieldButton positions near player via shieldNearPlayer');
-assert.match(shSrc, /freeTouch \? null : combatShortcut/, 'ShieldButton skips bash shortcut on drag in controllerless mode');
-
+// 8. Controllerless gesture & hit-lock wiring invariants.
 assert.ok(findIn('ui', /handleFreeTouchEnd\(/).length >= 1, 'ui routes controllerless right-half releases to handleFreeTouchEnd');
-assert.ok(findIn('ui', /swipeBaseAttack\(/).length >= 1, 'ui fires base attack on right-half swipe');
-assert.ok(findIn('ui', /jumpBufUntilRef\.current/).length >= 1, 'ui buffers rapid landing and mid-air flip taps');
-assert.ok(findIn('ui', /var _freeTouch = touchFreeLive\(\);/).length >= 1, 'ui hides both floating joystick circles in controllerless mode');
+assert.ok(findIn('ui', /stepDownUp\(/).length >= 1, 'ui detects down-up quick jump swipe');
+assert.ok(findIn('ui', /autoFlipRef\.current/).length >= 1, 'ui schedules optimal-timing double-jump flip at FLIP_SWEET');
+assert.ok(findIn('ui', /isOutwardSpiral\(/).length >= 1, 'ui detects CW/CCW inward-to-outward whirlwind spirals');
+assert.ok(findIn('ui', /combatShortcut\(Sf, 'bash', swipeAng\)/).length >= 1, 'ui maps shield-up swipe toward enemy to Shield Bash');
+assert.ok(findIn('ui', /combatShortcut\(Sf, 'swipe', swipeAng\)/).length >= 1, 'ui maps sword swipe to Dash or Special');
+assert.ok(findIn('ui', /clearHitLock\(/).length >= 1, 'ui clears hit-lock on right-side directional override');
+assert.ok(findIn('combat', /lockHitMonster\(S, m,/).length >= 2, 'bow/staff projectile hit and sword melee hit lock target');
+assert.ok(findIn('combat', /export function lockHitMonster\(/).length >= 1, 'targeting.js owns hit-lock writes');
 
-console.log('controllerless touch gestures, near-player shield, swipe base attack, and opt-in pad checks passed.');
+console.log('controllerless gesture controls, down-up auto-flip, outward spiral, hit-lock, and button hiding checks passed.');

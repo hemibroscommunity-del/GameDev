@@ -180,7 +180,11 @@ export function specialAttack(S) {
        lines up, at once and with no lock (game/comboAim.js; the owner: "Just
        make the combo auto-attack the last target"; `?comboaim=0` today's) */
     if (!_nowMon) _nowMon = comboMon(S, (R.activeSlot === 'staff' ? staffRangeMult : bowRangeMult)(R || {}), now);
-    if ((R.activeSlot === 'ranged') && !_nowMon && !(S._bowSight && S._bowSight.d != null)) {
+    var _hitMon = (S.lockedTarget && S.lockedTarget.type === 'monster' && S.lockedTarget.hitLock
+      && S.lockedTarget.ref && S.lockedTarget.ref.alive !== false
+      && !(typeof S.lockedTarget.ref.curHp === 'number' && S.lockedTarget.ref.curHp <= 0))
+      ? S.lockedTarget.ref : null;
+    if ((R.activeSlot === 'ranged') && !_nowMon && !_hitMon && !(S._bowSight && S._bowSight.d != null)) {
       S._bowSpecialQueued = now;
       /* ═══ v2.3.2543: THE QUEUE IS SHOWN ON THE BUTTON, NOT SAID IN A POPUP ═══
          Owner, after playing the merged rework: swiping the bow's special on a
@@ -356,7 +360,7 @@ export function specialAttack(S) {
     /* v2.3.2845: at the torso, as every locked shot is (combatHelpers lockShotPoint) */
     /* v2.3.6557: the bow's special taken at once flies at its monster (the
        latch's lock reaches S.lockedTarget only on the next frame: targeting.js) */
-    var _sRef = _nowMon || (S.lockedTarget && S.lockedTarget.ref);
+    var _sRef = _nowMon || _hitMon || (S.lockedTarget && S.lockedTarget.ref);
     var _sLock = lockShotPoint(_sRef, S.currentZone);
     if (_sLock) aimAng = Math.atan2(_sLock.y - S.player.y, _sLock.x - S.player.x);
     if (activeWpn.type === 'bow') {

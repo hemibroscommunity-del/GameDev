@@ -146,7 +146,7 @@ export function ChargeButton(props) {
         cdLeft: st2 ? st2.cdLeft : null, presses: _presses, dashes: _dashes };
     };
   }
-  if (!shown) return null;
+  if (!shown || touchFreeLive()) return null;
   const { at, ready, skinState } = view;
   const size = at.size;
   const right = at.right;
