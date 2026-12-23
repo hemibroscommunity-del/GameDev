@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c9908349cd80ae44be76ac726dac397e369dcf4d",
+  "tree": "c5099865f36c963ede8c4c37d8eb939d1464bf25",
+  "committedAt": "2026-12-23T07:28:38Z",
+  "subject": "Fix V2 joystick spacing, mode-4 touch/screen-tap isolation, and raised 3D joystick look (v2.3.6658)",
+  "files": 12167,
+  "bytes": 1367575414,
+  "listingSha256": "59677b39734cb1c387ee9069e52bd6c670bae146457817348c330ca2b71295ec",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
