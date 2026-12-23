@@ -451,7 +451,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
-import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js'; import { leftStickShown, leftStickOpacity } from '@/game/stickShow.js'; import { stickCleanLive } from './panels/padSpot.js';   /* v2.3.6927: the left stick leaves no ghost when the thumb stops (card OG part 39) */   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
+import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js'; import { leftStickShown, leftStickOpacity } from '@/game/stickShow.js'; import { stickCleanLive, padLive } from './panels/padSpot.js';   /* v2.3.6927: the left stick leaves no ghost when the thumb stops (card OG part 39) */   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
 import { accTrack } from '@/game/accuracy.js';   /* v2.3.4545: the shot counts that ride the track */
 import { noteMade } from '@/debug/madeLog.js';   /* v2.3.4400: a job between frames says its name and its time */
@@ -460,8 +460,8 @@ import { rideGround } from '@/game/rideGround.js';   /* v2.3.3776: where a board
 import { updateMonsterNoises } from '@/game/monsterNoises.js';   /* v2.3.3340: the monsters chasing you call now and then */
 import { renderDpr, noteCanvasCss } from '@/game/renderRes.js';   /* v2.3.3339: ?res= and the speed test; v2.3.5140: + the pixel budget */
 import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/game/climbActions.js';   /* v2.3.3994: the lagoon's climb and its faces (`?climb=1`) */
-import { tickJump, landJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping (X on a keyboard; v2.3.3105: a tap on the right stick -- v2.3.3712: no longer, so triggerJump is the button's alone) */
-import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack } from '@/game/tapJump.js';   /* v2.3.3105: a tap jumps only when nothing else wants it; v2.3.3145: and is not an attack until it is one; v2.3.3712: it attacks once now, never jumps */
+import { tickJump, landJump, triggerJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping; v2.3.6657: game-screen tap jumps on Version 2 pad */
+import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack, screenTapJumpOn, inGameScreenArea } from '@/game/tapJump.js';   /* v2.3.3105: tap priority; v2.3.6657: screen-tap jump area check */
 import { swordTouchMode, swordDown, swordMove, swordFrame, swordLift } from '../game/swordStick.js';
 import { combatShortcut } from './combatShortcut.js';
 import { showAimPost } from '../game/dragAim.js';
@@ -9827,17 +9827,23 @@ export var BroTown = function BroTown(_ref0) {
     var bcy = (_lts && _lts.startY != null) ? _lts.startY : (rect.top + rect.height / 2);
     var rawDx = clientX - bcx;
     var rawDy = clientY - bcy;
+    var is3dMove = base.hasAttribute('data-joystick');
     /* v2.3.6541: the two buttons (`?manual=5`, a trial): the stick's three zones, rest, turn and walk, by the thumb's share of the disc's DRAWN radius; the knob, the walk, the turn's facing and the phase are stickDrive's (game/stickZones.js; card CT PR 2) */
     if (twoButtonsLive()) { stickDrive(stateRef.current, rawDx, rawDy, rect.width / 2, knobRef.current, lStickRef.current, base.style.opacity, sprintTiredSay, _lts && _lts.from); return; }   /* v2.3.6545: + the thumb past the rim sprints (stickZones.js rimSprint; card CT item 6) */
     var dist = Math.sqrt(rawDx * rawDx + rawDy * rawDy);
-    var maxR = rect.width / 2 - 20;
+    var maxR = Math.max(18, rect.width / 2 - 20);
     var angle = Math.atan2(rawDy, rawDx);
     var S = stateRef.current;
     var clampDist = stickAnalog(S, dist, angle, maxR, rect.width / 2, sprintTiredSay, _lts && _lts.from);   /* v2.3.6542: the analog read, moved whole to game/stickZones.js (the stick's one writer); v2.3.6644: + the thumb past the drawn rim sprints on a touch screen, the Sprint button gone (stickZones.js rimSprintLive; card PAD part 9); v2.3.6647: + where it landed: a FULL push sprints, reachable from anywhere, and the knob's length is the read's (card PAD part 12) */
     var knobX = Math.cos(angle) * clampDist;
     var knobY = Math.sin(angle) * clampDist;
     if (knobRef.current) {
-      knobRef.current.style.transform = "translate(calc(-50% + ".concat(knobX, "px), calc(-50% + ").concat(knobY, "px))");
+      var kTf = "translate(calc(-50% + ".concat(knobX, "px), calc(-50% + ").concat(knobY, "px))");
+      if (is3dMove) {
+        var tiltShare = maxR > 0 ? clampDist / maxR : 0;
+        kTf = [kTf, 'perspective(140px)', 'rotateX(' + (-Math.sin(angle) * tiltShare * 22).toFixed(1) + 'deg)', 'rotateY(' + (Math.cos(angle) * tiltShare * 22).toFixed(1) + 'deg)'].join(' ');
+      }
+      knobRef.current.style.transform = kTf;
     }
     if (lStickRef.current) {
       lStickRef.current.style.width = clampDist + 'px';
@@ -10027,7 +10033,7 @@ export var BroTown = function BroTown(_ref0) {
     if (originX != null && originY != null && base.hasAttribute('data-column') && !base.hasAttribute('data-rtool')) {
       const x = clientX - originX, y = clientY - originY;
       const dist = Math.hypot(x, y), angle = Math.atan2(y, x);
-      showAimPost(base, dist > 10 ? angle : null);
+      showAimPost(base, dist > 10 ? angle : null, Math.min(1, dist / 28));
       return { dist, angle };
     }
     var rect = base.getBoundingClientRect();
@@ -10750,6 +10756,39 @@ export var BroTown = function BroTown(_ref0) {
       if (!S2 || !S2.rpg) return 'melee';
       return nextWeaponSlot(S2.rpg);
     };
+    /* v2.3.6657. Version 2 controller (no Jump button): tapping empty game
+       screen above the controller bar jumps (and mid-air taps flip), after
+       prioritising resources, NPCs, other players, self-chat, monsters,
+       farm beds, and doors. Zero layout reads (winVh / sheetPx / __btPad). */
+    var padHNow = function () {
+      var L = typeof window !== 'undefined' && window.__btPad && window.__btPad.layout;
+      return (L && L.shell && L.shell.h) || 0;
+    };
+    var isScreenTap = function (clientY) {
+      return screenTapJumpOn(padLive()) && inGameScreenArea(clientY, winVh(), sheetPx(), padHNow());
+    };
+    var tryScreenTapJump = function (clientX, clientY, cancelFire) {
+      var S = stateRef.current;
+      if (!S) return false;
+      if (cancelFire) cancelFire(S);
+      var seq0 = S._tapEmptySeq || 0;
+      try {
+        if (canvasRef.current) {
+          canvasRef.current.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: clientX, clientY: clientY }));
+        }
+      } catch (err) {}
+      if ((S._tapEmptySeq || 0) > seq0) {
+        var act = _tapActIcon(S);
+        if (act && typeof S._interactNow === 'function') {
+          try { if (S._interactNow()) S._tapActs = (S._tapActs || 0) + 1; } catch (err) {}
+          return true;
+        }
+        try { triggerJump(S); } catch (err) {}
+        return true;
+      }
+      return false;
+    };
+    var lScreenTap = { id: null, startAt: 0, startX: 0, startY: 0, moved: false };
     var lS = function lS(e) {
       /* Steering stays live during the skill gesture, so walking away cancels. */
       e.preventDefault();
@@ -10762,8 +10801,20 @@ export var BroTown = function BroTown(_ref0) {
          is world-intent AND the sheet stays put. */
       var nowMs = Date.now();
       var lts = lTapState.current;
-      /* v2.3.6654. A stray second touch cannot steal the walking thumb. */
-      if (!t || (lTouchId.current !== null && findT(e.touches || [], lTouchId.current))) return;
+      /* v2.3.6654. A stray second touch cannot steal the walking thumb.
+         v2.3.6657: if a second finger taps the left game screen while walking,
+         track it as a screen tap so the player can jump/flip mid-stride. */
+      if (!t) return;
+      if (lTouchId.current !== null && findT(e.touches || [], lTouchId.current)) {
+        if (lScreenTap.id === null && isScreenTap(t.clientY)) {
+          lScreenTap.id = t.identifier;
+          lScreenTap.startAt = nowMs;
+          lScreenTap.startX = t.clientX;
+          lScreenTap.startY = t.clientY;
+          lScreenTap.moved = false;
+        }
+        return;
+      }
       lTouchId.current = t.identifier;
       joystickActive.current = true;
       /* v2.3.949: docked joystick -- the base stays in its corner (50% opacity);
@@ -10774,6 +10825,7 @@ export var BroTown = function BroTown(_ref0) {
       lts.startY = t.clientY;
       lts.from = stickFrom(t.clientX, t.clientY, winVw(), winVh(), sheetPx());   /* v2.3.6647: where it landed on the glass (the window: sideways the play column is centred in it), the full push's reach (stickZones.js stickReach; card PAD part 12) */
       lts.moved = false;
+      lts.inScreen = isScreenTap(t.clientY);
       tapPushLand(stateRef.current, nowMs, t.clientX, t.clientY, lts.lastEndAt, lts.lastX, lts.lastY);   /* v2.3.7021: Settings' Sprint "Tap, then push": a touch landing soon after a tap is armed to sprint once it pushes (stickZones.js; card SPR part 2) */
       /* No cycle fire on touchstart -- v2.3.98 moved the trigger to
          touchend so a quick re-press to start moving after a single
@@ -10782,6 +10834,13 @@ export var BroTown = function BroTown(_ref0) {
       handleJoystickMove(t.clientX, t.clientY);
     };
     var lM = function lM(e) {
+      if (lScreenTap.id !== null) {
+        var st = findT(e.touches, lScreenTap.id);
+        if (st) {
+          var sdx = st.clientX - lScreenTap.startX, sdy = st.clientY - lScreenTap.startY;
+          if (sdx * sdx + sdy * sdy > TAP_MAX_MOVE_SQ_PX) lScreenTap.moved = true;
+        }
+      }
       if (lTouchId.current === null) return;
       var t = findT(e.touches, lTouchId.current);
       if (t) {
@@ -10794,6 +10853,21 @@ export var BroTown = function BroTown(_ref0) {
       }
     };
     var lE = function lE(e) {
+      if (lScreenTap.id !== null) {
+        var stEnd = findT(e.changedTouches, lScreenTap.id);
+        if (stEnd) {
+          var stMoved = lScreenTap.moved, stDur = Date.now() - lScreenTap.startAt;
+          lScreenTap.id = null;
+          if (e.type !== 'touchcancel' && !stMoved && stDur < tapFreeMaxMs()) {
+            if (tapResourceAtClient(stEnd.clientX, stEnd.clientY)) return;
+            if (tapNpcAtClient(stEnd.clientX, stEnd.clientY)) return;
+            if (nmlPlayerAtClient(stEnd.clientX, stEnd.clientY)) { forwardTapToWorld(stEnd.clientX, stEnd.clientY); return; }
+            if (isSelfTouch(stEnd.clientX, stEnd.clientY)) { openSelfChat(); return; }
+            tryScreenTapJump(stEnd.clientX, stEnd.clientY, null);
+          }
+          if (lTouchId.current === null || !findT(e.changedTouches, lTouchId.current)) return;
+        }
+      }
       if (lTouchId.current === null) return;
       var t = findT(e.changedTouches, lTouchId.current);
       if (t) {
@@ -10845,6 +10919,18 @@ export var BroTown = function BroTown(_ref0) {
             && isSelfTouch(t.clientX, t.clientY)) {
           lts.lastEndAt = 0;
           openSelfChat();
+          return;
+        }
+        /* v2.3.6657: tapping the left game screen above the Version 2 controller
+           jumps (and double-taps flip mid-air instead of cycling weapons, since
+           EQUIP sockets are permanently on the bar); swipes still dodge. */
+        if (lts.inScreen) {
+          lts.lastEndAt = 0;
+          if (!lts.moved && (endT - lts.startAt) < tapFreeMaxMs()) {
+            tryScreenTapJump(t.clientX, t.clientY, null);
+          } else {
+            try { handleCanvasSwipe(lts.startX, lts.startY, t.clientX, t.clientY, endT - lts.startAt); } catch (err) {}
+          }
           return;
         }
         if (wasTap) {
@@ -10967,12 +11053,18 @@ export var BroTown = function BroTown(_ref0) {
       e.preventDefault();
       e.stopPropagation();
       var t = e.changedTouches[0];
+      if (!t) return;
+      /* v2.3.6657: taps inside the right side of the brushed-metal controller bar
+         (e.g. the space between Shield and Active Weapon joysticks) do nothing —
+         never attack or jump. */
+      if (screenTapJumpOn(padLive()) && !inGameScreenArea(t.clientY, winVh(), sheetPx(), padHNow())) return;
       var rts = rTapState.current;
       rTouchId.current = t.identifier;
       rts.startAt = Date.now();
       rts.startX = t.clientX;
       rts.startY = t.clientY;
       rts.moved = false;
+      rts.inScreen = isScreenTap(t.clientY);
       /* v2.3.3105: a tap that BEGAN with a job on this side (a monster in the
          perimeter, a resource in reach, a lock) is never a jump, even if the
          job is gone by the release (game/tapJump.js). */
@@ -10985,7 +11077,7 @@ export var BroTown = function BroTown(_ref0) {
          swung and chopped it.  With no job on this side the first swing waits
          TAP_JUMP_MAX_MS: a release inside it is a tap (a jump), a hold past it
          or a drag (rM lets go of the wait) attacks as before. */
-      if (!rts.busy && stateRef.current) stateRef.current._atkHoldUntil = rts.startAt + tapFreeMaxMs();   /* v2.3.3712: a tap is one attack now, the window the same */
+      if ((!rts.busy || rts.inScreen) && stateRef.current) stateRef.current._atkHoldUntil = rts.startAt + tapFreeMaxMs();   /* v2.3.3712; v2.3.6657: screen tap always waits */
       /* Same press the disc makes -- auto-attack on, and the automatic target
          promoted to a deliberate one (v2.3.2252's "first tap commits").  For a
          bow or staff the promotion is a no-op by construction: autoAcquires is
@@ -11146,6 +11238,15 @@ export var BroTown = function BroTown(_ref0) {
           && isSelfTouch(t.clientX, t.clientY)) {
         if (_sfEnd) staffFireCancel(stateRef.current);   /* v2.3.4803: the tap was the chat's */
         openSelfChat();
+        return;
+      }
+      /* v2.3.6657: tapping empty game screen above the Version 2 controller
+         jumps (or double-jump flips mid-air), after resources / NPCs / players /
+         self-chat / monsters / farm beds / doors have had first claim. */
+      if (rts3.inScreen) {
+        if (!_rCancel && !rts3.moved && (endT - rts3.startAt) < tapFreeMaxMs()) {
+          tryScreenTapJump(t.clientX, t.clientY, _sfEnd ? staffFireCancel : null);
+        }
         return;
       }
       /* v2.3.2542: v2.3.2271's `_rDblConsumedAt` gate stood here -- it withheld
@@ -11522,6 +11623,7 @@ export var BroTown = function BroTown(_ref0) {
     };
     var releaseAllTouches = function (why) {
       var held = [];
+      lScreenTap.id = null;
       if (lTouchId.current !== null) { held.push('stick'); lTouchId.current = null; handleJoystickEnd(); }
       if (rTouchId.current !== null) { held.push('right'); rTouchId.current = null; handleRBtnRelease(); }
       if (bTouchId.current !== null) { held.push('button'); _releaseButton(); }

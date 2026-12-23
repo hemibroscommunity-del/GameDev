@@ -62,9 +62,23 @@ export function readStroke(g, now) {
 }
 
 // Only the visual control has a resting angle. Never write south into aim.
-export function showAimPost(el, angle) {
+// v2.3.6657: also stamp unit tilt vector (--joy-x, --joy-y, --joy-pull) for
+// the 3D modular joystick stalk and cap tilt without any layout reads.
+export function showAimPost(el, angle, pull = 1) {
   if (!el?.style || !el.hasAttribute('data-column')) return;
-  if (el.hasAttribute('data-aim-post') !== (angle != null)) el.toggleAttribute('data-aim-post', angle != null);
-  if (angle == null) el.style.removeProperty('--aim-turn');
-  else el.style.setProperty('--aim-turn', (angle - Math.PI / 2) + 'rad');
+  const active = angle != null && Number.isFinite(angle);
+  if (el.hasAttribute('data-aim-post') !== active) el.toggleAttribute('data-aim-post', active);
+  if (!active) {
+    el.style.removeProperty('--aim-turn');
+    el.style.removeProperty('--joy-x');
+    el.style.removeProperty('--joy-y');
+    el.style.removeProperty('--joy-pull');
+  } else {
+    const k = Math.max(0.25, Math.min(1, Number.isFinite(pull) ? pull : 1));
+    el.style.setProperty('--aim-turn', (angle - Math.PI / 2) + 'rad');
+    el.style.setProperty('--joy-x', (Math.cos(angle) * k).toFixed(3));
+    el.style.setProperty('--joy-y', (Math.sin(angle) * k).toFixed(3));
+    el.style.setProperty('--joy-pull', k.toFixed(3));
+  }
 }
+

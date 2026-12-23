@@ -9,8 +9,7 @@ import { ChargeButton } from './ChargeButton.jsx'; /* v2.3.6549: card CT part 16
 import { Skin, RDISC_ICONS, AimReticle, WPN_PILL_ICONS } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup -- one skin for every control; v2.3.6546: the plain sword, the two buttons' Attack */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { padAnchor, padNow, usePadWidth, stickCleanLive } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
-import { PadHousings } from './PadHousings.jsx';
-import { padArtUrl, padArtOn } from './controlSkin.jsx';
+import { PadHousings, MoveCapArrows } from './PadHousings.jsx';
 import { twoButtonsLive } from '@/game/latch.js'; /* v2.3.6541: the two buttons' turn ring (card CT PR 2); v2.3.6542: through the one gate */
 import { turnRingRadius, rimSprintOn, rimSprinting } from '@/game/stickZones.js'; /* v2.3.6541: the turn ring's radius, CSS px (the turn's share of the disc's drawn radius; stick-zones 7b reads this call); v2.3.6545: the rim's sprint lights it */
 
@@ -190,7 +189,7 @@ export const TouchControls = React.memo(function TouchControls(props) {
      base the well's size, the thumb the owner's (the shell draws both at
      rest; this draws them over it while a thumb walks) */
   var clean = !!padL && stickCleanLive();   /* v2.3.6927 (card OG part 39): the clean stick (game/stickShow.js) */
-  var stick = padL && { x: padL.wells.stick.x, y: padL.wells.stick.y, d: Math.round(padL.wells.stick.d), disc: Math.round(padL.wells.stick.d), knob: Math.round(padL.thumb) };
+  var stick = padL && { x: padL.wells.stick.x, y: padL.wells.stick.y, d: Math.round(padL.wells.stick.d), disc: Math.round(padL.wells.stick.d), knob: Math.round(padL.wells.stick.d * 0.64) };
   /* v2.3.3018: the picture on the attack disc -- about two thirds of the face
      inside the ring, the mockup's sword.  v2.3.6640: of the socket's face in
      the controller (a harvest's tool on the empty socket) */
@@ -257,14 +256,15 @@ export const TouchControls = React.memo(function TouchControls(props) {
     className: "bt-joystick-base",
     ref: joystickRef,
     /* v2.3.6640: in the controller the well is the owner's arrow disc (its
-       gold ring is the housing's: PadHousings) -- game.css [data-pad] */
+       gold ring is the housing's: PadHousings) -- game.css [data-pad]
+       v2.3.6657: modular 3D movement joystick (collar + pit + ball + stalk + arrow cap) */
     'data-pad': stick ? '1' : undefined,
+    'data-joystick': stick ? 'move' : undefined,
     style: {
       width: stick ? stick.disc : isLandscape ? 90 : 75,
       height: stick ? stick.disc : isLandscape ? 90 : 75,
-      backgroundImage: stick ? 'url(' + padArtUrl(padArtOn() ? 'stick-base-down' : 'stick-base') + ')' : undefined,
       /* v2.3.6941 (card OG part 21): this stick shows only while a thumb drives it (opacity above),
-         over the housing's resting one (PadHousings): so it wears the owner's PRESSED base and knob */
+         over the housing's resting one (PadHousings): v2.3.6657 renders the 3D collar/pit/ball via CSS */
       /* v2.3.949: DOCKED -- position:absolute centres the base inside its
          left-corner zone container (always visible at 50% opacity).  It no
          longer follows the finger; the knob deflects as a relative drag from
@@ -287,7 +287,9 @@ export const TouchControls = React.memo(function TouchControls(props) {
          next suspect in CLAUDE.md's charge-pie history, and the same fix
          SpecialChargePie itself got in v2.3.948. */
     }
-  }, /* v2.3.3018: the mockup's four arrows, one at each edge of the well. */
+  }, stick ? React.createElement("span", { className: "bt-joy-pit", 'aria-hidden': 'true' },
+    React.createElement("span", { className: "bt-joy-ball" })) : null,
+  /* v2.3.3018: the mockup's four arrows, one at each edge of the well. */
   React.createElement("svg", {
     className: 'bt-joystick-arrows', viewBox: '0 0 100 100', 'aria-hidden': 'true',
     style: { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' },
@@ -335,12 +337,11 @@ export const TouchControls = React.memo(function TouchControls(props) {
       /* v2.3.100: the knob much larger relative to the outer ring (user
          request).  v2.3.3018: the mockup's grey thumb, drawn in game.css
          (.bt-joystick-base > .bt-joystick-knob) instead of knob.webp.
-         v2.3.6640: in the controller, the owner's knob picture */
+         v2.3.6657: raised 3D silver cap with golden directional arrows */
       width: stick ? stick.knob : isLandscape ? 48 : 42,
       height: stick ? stick.knob : isLandscape ? 48 : 42,
-      backgroundImage: stick ? 'url(' + padArtUrl(padArtOn() ? 'stick-thumb-down' : 'stick-thumb') + ')' : undefined,
     }
-  }), /*#__PURE__*/React.createElement("div", {
+  }, stick ? React.createElement(MoveCapArrows, { size: stick.knob, gradId: 'btMoveArrAct' }) : null), /*#__PURE__*/React.createElement("div", {
     /* Left-joystick weapon-swap preview overlay (v2.3.97).  Hidden by
        default; shown for PREVIEW_HOLD_MS ms after a single tap so the
        player can confirm the NEXT slot before committing to the
@@ -399,7 +400,8 @@ export const TouchControls = React.memo(function TouchControls(props) {
   /*#__PURE__*/React.createElement("div", {
     ref: rJoyRef,
     className: "bt-rjoy-base",
-    'data-column': arcA.pad && arcA.height ? 'attack' : undefined,   /* v2.3.6654: extend the touch surface around the aim centre */
+    'data-column': arcA.pad ? 'attack' : undefined,   /* v2.3.6657: 3D Active Weapon joystick uses showAimPost on all drags */
+    'data-joystick': arcA.pad ? 'weapon' : undefined,
     'data-rbutton': '1',
     'data-pad': arcA.pad ? '1' : undefined,   /* v2.3.6640: in the controller (game.css: the sword is the face's) */
     style: {

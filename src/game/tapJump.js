@@ -206,6 +206,28 @@ export function jumpButtonWanted(search) {
   }
 }
 
+/* ═══ v2.3.6657: VERSION 2 CONTROLLER — TAP THE GAME SCREEN TO JUMP ═══
+ * The owner removed the dedicated Jump button from the brushed-metal
+ * controller bar to free space between the Shield and Active Weapon
+ * joysticks, and asked to try jumping by tapping the game screen area.
+ * Active whenever the mobile controller is live (`pad === true`).
+ * Only touches strictly ABOVE the controller housing (`clientY < vh - sheetH - padH`)
+ * belong to the game screen area; taps on the metal controller bar itself
+ * (such as the gap between Shield and Weapon or resting on the left stick)
+ * never jump. */
+export function screenTapJumpOn(pad) {
+  return pad === true;
+}
+
+export function inGameScreenArea(clientY, vh, sheetH, padH) {
+  if (typeof clientY !== 'number' || !Number.isFinite(clientY)) return false;
+  if (typeof vh !== 'number' || !(vh > 0)) return false;
+  var bottom = (typeof sheetH === 'number' && sheetH > 0 ? sheetH : 0)
+    + (typeof padH === 'number' && padH > 0 ? padH : 0);
+  return clientY >= 0 && clientY < vh - bottom;
+}
+
+
 /* ═══ v2.3.3712: THE TAP'S ONE ATTACK ═══
  * `requestTapAttack` asks for it on the tap's release (BroTown rE); the
  * auto-attack loop (monsterCombat) takes it as it takes a held thumb, once:

@@ -1,5 +1,6 @@
-/* v2.3.7467. Test the final rounded CSS targets, including the left-anchored
-   weapon slots, the right-anchored buttons and the temporary ability strip. */
+/* v2.3.6657. Test Version 2 controller layouts (brushed-steel console bar,
+   no Jump button, three modular 3D joysticks with generous Shield <-> Active
+   Weapon spacing, left-anchored EQUIP sockets, and optional action ledge). */
 import assert from 'node:assert/strict';
 import { bigAttack, padFitOf } from '../../src/game/bigHud.js';
 import { padLayout, padArtSet, padSpot, specialSpot } from '../../src/game/padSkin.js';
@@ -8,7 +9,7 @@ import { housingBoxes } from '../../src/game/tutorClear.js';
 
 function bounds(tray, name, shown) {
   const w = tray.wells[name], width = tray.shell.w;
-  const button = { block: 'block', big: 'jump', attack: 'attack', special: 'special', skate: 'skate', charge: 'charge', sprint: 'sprint' }[name];
+  const button = { block: 'block', attack: 'attack', special: 'special', skate: 'skate', charge: 'charge', sprint: 'sprint' }[name];
   const spot = button ? padSpot(button, tray) : specialSpot(name, tray, shown);
   const size = spot ? spot.size : w.box.size;
   const x = spot ? width - spot.edge - size : Math.round(w.x - size / 2);
@@ -19,16 +20,17 @@ function bounds(tray, name, shown) {
   return { name, x, y, end: x + size, top: y + height };
 }
 
-const ui = ['w1', 'w2', 'w3', 'block', 'jump', 'special', 'charge', 'bash', 'whirl', 'skate', 'sprint'];
+const ui = ['w1', 'w2', 'w3', 'block', 'special', 'charge', 'bash', 'whirl', 'skate', 'sprint'];
 let count = 0;
 for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430, 448, 450, 480, 667, 709, 710, 752, 844]) {
   const base = padLayout(width > 600, width);
   for (const L of [base, bigAttack(base, 2), ...[true, false].map(art => bigAttack(base, 2, padFitOf(padArtSet(art), true)))]) {
-    const core = { w1: true, block: true, jump: true };
+    const core = { w1: true, block: true };
     const normal = padTray(L, core, null);
     assert.equal(normal.tray.ledge, null);
-    assert.ok(normal.shell.h <= (width >= 710 ? 96 : width <= 393 ? 120 : 124));
-    assert.deepEqual(Object.keys(normal.wells).sort(), ['attack', 'big', 'block', 'stick', 'w1']);
+    assert.ok(normal.shell.h <= (width >= 710 ? 88 : width < 360 ? 104 : 90));
+    assert.deepEqual(Object.keys(normal.wells).sort(), ['attack', 'block', 'stick', 'w1']);
+    assert.equal(normal.wells.big, undefined, 'no Jump well in Version 2 controller');
     const full = { ...core, special: true, w2: true, w3: true, skate: true };
     const ready = padTray(L, full, { whirl: true });
     const guard = padTray(L, { ...full, special: false }, { bash: true, whirl: true });
@@ -36,35 +38,34 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
     const all = Object.fromEntries(ui.map(key => [key, true]));
     const fullyEquipped = padTray(L, all, all);
     assert.equal(Object.keys(fullyEquipped.wells).length, ui.length + 2);
+    assert.equal(fullyEquipped.wells.big, undefined);
     assert.notDeepEqual(ready.wells.special, guard.wells.bash);
     assert.notDeepEqual(fullyEquipped.wells.skate, fullyEquipped.wells.charge);
-    // v2.3.6654. The right thumb has a whole column. Hidden actions cannot
-    // push it down. Only situational actions rise above the strip.
+
     const W = fullyEquipped.wells;
-    // v2.3.6656. A safe-zone crossing cannot change the plate or the combat keys.
+    // v2.3.6656: safe-zone crossings never shift the plate or combat joysticks.
     const riding = padTray(L, { ...core, skate: true }, null);
     assert.deepEqual(riding.shell, normal.shell);
     assert.equal(riding.tray.ledge, null);
     assert.equal(padTray(L, { ...core, charge: true }, null).tray.ledge, null);
     assert.ok(Math.abs(W.skate.x - W.attack.x) <= 0.5);
     assert.equal(W.skate.y - W.skate.box.size / 2, normal.shell.h + 8);
-    assert.ok(W.attack.box.size >= (width >= 420 ? 72 : width >= 390 ? 62 : 56));
-    assert.ok(W.attack.box.size > W.big.box.size && W.attack.box.size > W.special.box.size);
-    if (width < 710) {
-      assert.ok(W.block.x < W.big.x && W.big.x < W.attack.x);
-      assert.ok(W.block.x < W.big.x && Math.abs(W.block.y - W.big.y) <= .5);
-      assert.ok(Math.abs(W.big.y - W.attack.y) <= .5 && W.special.y > W.attack.y);
-      assert.ok(Math.abs(W.attack.y - normal.shell.h / 2) <= .5);
-      if (width === 430) {
-        assert.equal(W.attack.d, 68);
-        assert.equal(W.attack.box.height, 108);
-        assert.equal(W.big.box.height, 96);
-        assert.equal(W.block.box.height, 96);
-        for (const k of ['big', 'block']) assert.ok(W[k].box.size >= 54 && W[k].d >= 52);
-      }
+
+    // v2.3.6657: three modular round 3D joysticks with generous Shield <-> Weapon spacing.
+    for (const j of ['stick', 'block', 'attack']) {
+      assert.equal(W[j].joystick, true, j + ' marked as 3D joystick');
+      assert.equal(W[j].box.height, undefined, j + ' stays circular');
     }
-    if (width >= 375) {
-      for (const k of ['w1', 'w2', 'w3']) assert.ok(Math.abs(W[k].y - normal.shell.h / 2) <= .5);
+    const joyGap = (W.attack.x - W.attack.box.size / 2) - (W.block.x + W.block.box.size / 2);
+    assert.ok(joyGap >= 16, 'Shield and Active Weapon joysticks stay spaced apart at ' + width + ' (got ' + joyGap + ')');
+    if (width >= 430) assert.ok(joyGap >= 28, 'generous Shield <-> Weapon gap at ' + width + ' (got ' + joyGap + ')');
+    assert.ok(W.attack.box.size >= (width >= 420 ? 64 : width >= 360 ? 58 : 54));
+    assert.ok(W.block.box.size >= (width >= 420 ? 60 : width >= 360 ? 54 : 52));
+    assert.ok(W.stick.x < W.w1.x && W.w1.x < W.block.x && W.block.x < W.attack.x);
+    assert.ok(Math.abs(W.block.y - W.attack.y) <= 0.5);
+    if (width >= 360) {
+      assert.ok(W.w1.x < W.w2.x && W.w2.x < W.w3.x && W.w3.x < W.block.x);
+      assert.ok(Math.abs(W.w1.y - W.w2.y) <= 0.5 && Math.abs(W.w2.y - W.w3.y) <= 0.5);
     }
     if (width >= 710) assert.equal(fullyEquipped.tray.ledge, null);
 
@@ -92,11 +93,11 @@ for (const width of [320, 321, 340, 354, 359, 360, 375, 389, 390, 393, 414, 430,
       }
       const lip = tray.tray.ledge;
       if (lip) {
-        assert.ok(lip.rise > 0 && lip.rise <= 50);
+        assert.ok(lip.rise > 0 && lip.rise <= 54);
         assert.ok(rects.some(r => r.top > tray.shell.h), 'only active controls may raise the rim');
       }
       count++;
     }
   }
 }
-console.log(count + ' controller layouts passed.');
+console.log(count + ' Version 2 controller layouts passed.');

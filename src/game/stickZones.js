@@ -384,7 +384,14 @@ export function stickDrive(S, dx, dy, radius, knob, rod, op, say, from) {
   const fullShare = Math.min(R, reach) / R;
   const r = stickRead(dx, dy, R, _turn, fullShare);
   const d = fullShare >= 1 ? Math.min(hyp, R) : Math.min(1, hyp / (fullShare * R)) * R;
-  if (knob) knob.style.transform = 'translate(calc(-50% + ' + Math.cos(a) * d + 'px), calc(-50% + ' + Math.sin(a) * d + 'px))';
+  if (knob) {
+    let tf = 'translate(calc(-50% + ' + Math.cos(a) * d + 'px), calc(-50% + ' + Math.sin(a) * d + 'px))';
+    if (knob.parentNode && knob.parentNode.hasAttribute && knob.parentNode.hasAttribute('data-joystick')) {
+      const sh = Math.min(1, r.share || 0);
+      tf = [tf, 'perspective(140px)', 'rotateX(' + (-Math.sin(a) * sh * 22).toFixed(1) + 'deg)', 'rotateY(' + (Math.cos(a) * sh * 22).toFixed(1) + 'deg)'].join(' ');
+    }
+    knob.style.transform = tf;
+  }
   if (rod) {
     rod.style.width = d + 'px';
     rod.style.transform = 'rotate(' + a + 'rad)';

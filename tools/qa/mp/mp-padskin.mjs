@@ -156,11 +156,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* upright the controls ride the band with the shell; sideways the open
          band is a page over the world and every control (the shell too) steps
          aside under it, as today (game.css html.bt-band-side-open) */
-      const KS = ['jump', 'attack', 'w1', 'w2', 'w3', 'stick'];
+      const KS = ['attack', 'w1', 'w2', 'w3', 'stick'];
       const near2 = label === 'upright'
         ? KS.filter((k) => !F.c[k] || !O1.c[k] || Math.abs((F.c[k].face.y - F.bandTop) - (O1.c[k].face.y - O1.bandTop)) > 1)
         : KS.filter((k) => !F.c[k] || O1.c[k] || O1.shellShown);
-      rec.ok(`1c. ${label}: ${label === 'upright' ? 'the controls ride the band with the shell' : 'the open band hides the shell and the controls, the folded one shows them'}`, near2.length === 0, near2);
+      rec.ok(`1c. ${label}: ${label === 'upright' ? 'the controls ride the band with the shell (no Jump button)' : 'the open band hides the shell and the controls, the folded one shows them (no Jump button)'}`, near2.length === 0 && !F.c.jump && !O1.c.jump && !O1.pad.wells.big, { near2, jump: [!!O1.c.jump, !!F.c.jump] });
       /* the rest on the band as a player plays: upright open, sideways folded */
       if (label === 'upright') { await H.unfoldBand(P).catch(() => null); await P.page.waitForTimeout(800); }
       const L = label === 'upright' ? await LOOK(P) : F;
@@ -172,7 +172,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`2a. ${label}: each control sits in its own well`, !miss.length, miss);
       const outside = Object.keys(L.c).filter(k => {
         const face = L.c[k]?.face;
-        if (face && (k === 'skate' || (k === 'charge' && L.shell.w >= 375 && L.shell.w < 710))) {
+        if (face && (k === 'skate' || (k === 'charge' && L.shell.w >= 360 && L.shell.w < 710))) {
           const b = L.c[k].box;
           return Math.abs(L.shell.t - b.b - 8) > 1 || b.l < L.shell.l || b.r > L.shell.r
             || (k === 'skate' && Math.abs(b.x - L.c.attack.box.x) > 1);
@@ -202,36 +202,47 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`4. ${label}: no combat specials in town, Block keeps its target`,
         ['special','whirl','bash'].every(k => !L.c[k] && !L.pad.wells[k]) && (equipped ? !!L.c.block : shield), {shield, equipped});
 
-      /* 10 (v2.3.6941, card OG part 21): the owner's art of 2026-12-02 by default: the leather
-         plate, every face off the owner's sheet, and a thumb held on Jump shows its PRESSED twin
-         (the same well, the same box); lifted, the UP face again */
+      /* 10 (v2.3.6657): Version 2 brushed silver-steel console plate with three
+         modular 3D joysticks (move, shield, weapon), generous Shield <-> Active
+         Weapon spacing, engraved EQUIP header, and no Jump button on the bar. */
       const ART = await P.page.evaluate(() => {
         const sh = document.querySelector('[data-padhousing="shell"]');
-        const j = document.querySelector('[data-jump] .bt-pad-face>img[data-pic="on"]:not([data-down])');
         const w = document.querySelector('[data-pad-well="w1"] img.bt-pad-wellpic');
-        return { shell: sh?.querySelector('#btPadGrain image')?.getAttribute('href'), leather: !!sh?.querySelector('path[fill="url(#btPadGrain)"]'), jump: j ? j.getAttribute('src') : null, well: w ? w.getAttribute('src') : null };
+        const atk = document.querySelector('.bt-rjoy-base[data-joystick="weapon"]');
+        const blk = document.querySelector('[data-joystick="shield"]');
+        const mv = document.querySelector('[data-well-pic="stick"][data-joystick="move"]');
+        const gap = atk && blk ? Math.round(atk.getBoundingClientRect().left - blk.getBoundingClientRect().right) : null;
+        return {
+          metal: !!sh?.querySelector('path[fill="url(#btPadMetal)"]'),
+          brush: !!sh?.querySelector('path[fill="url(#btPadBrush)"]'),
+          equip: !!sh?.querySelector('[data-weapon-tray] span'),
+          jumpBtn: !!document.querySelector('[data-jump]'),
+          probe: window.__btJumpBtn ? window.__btJumpBtn() : null,
+          move: !!mv, shield: !!blk, weapon: !!atk, gap,
+          well: w ? w.getAttribute('src') : null,
+        };
       });
-      rec.ok(`10a. ${label}: the owner's art: the plate ${String(ART.shell).replace(/^.*\/ui\//, '').slice(0, 30)}, Jump ${String(ART.jump).replace(/^.*\/ui\//, '')}, the weapon well ${String(ART.well).replace(/^.*\/ui\//, '')}`,
-        ART.leather && /\/ui\/padart\/housing\.png/.test(String(ART.shell)) && /\/ui\/padart\/jump\.png/.test(String(ART.jump)) && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
-      if (L.c.jump) {
+      rec.ok(`10a. ${label}: Version 2 brushed-steel plate, 3D joysticks (gap ${ART.gap}px), no Jump button, weapon well ${String(ART.well).replace(/^.*\/ui\//, '')}`,
+        ART.metal && ART.brush && ART.equip && !ART.jumpBtn && ART.probe && ART.probe.screenTap === true && ART.move && ART.shield && ART.weapon && ART.gap >= 24 && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
+      if (L.c.attack) {
         const pcdp = await P.ctx.newCDPSession(P.page);
         const downSeen = () => P.page.evaluate(() => {
-          const b = document.querySelector('[data-jump]'), d = b && b.querySelector('img[data-down]');
+          const b = document.querySelector('.bt-rjoy-base'), d = b && b.querySelector('img[data-pic="on"][data-down]');
           return { pressed: !!(b && (b.getAttribute('data-pressed') === '1' || b.closest('[data-pressed="1"]'))), down: d ? getComputedStyle(d).visibility : null };
         });
-        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: L.c.jump.box.x, y: L.c.jump.box.y, id: 9 }] });
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: L.c.attack.box.x, y: L.c.attack.box.y, id: 9 }] });
         await P.page.waitForTimeout(250);
         const held = await downSeen();
         const pressed = await LOOK(P);
-        rec.ok(`10c. ${label}: pressing Jump leaves the face and hit area in place`,
-          !moved(L, pressed).length && placed(pressed, 'jump') && Math.abs(pressed.c.jump.face.w - L.c.jump.face.w) < .5, pressed.c.jump);
+        rec.ok(`10c. ${label}: pressing Active Weapon leaves the face and hit area in place`,
+          !moved(L, pressed).length && placed(pressed, 'attack') && Math.abs(pressed.c.attack.face.w - L.c.attack.face.w) < .5, pressed.c.attack);
         await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await P.page.waitForFunction(() => {
-          const d = document.querySelector('[data-jump] img[data-down]');
+          const d = document.querySelector('.bt-rjoy-base img[data-pic="on"][data-down]');
           return d && getComputedStyle(d).visibility === 'hidden';
         }, null, { timeout: 5000 }).catch(() => null);
         const lifted = await downSeen();
-        rec.ok(`10b. ${label}: a thumb held on Jump shows its pressed twin (${held.down}), lifted the face again (${lifted.down})`,
+        rec.ok(`10b. ${label}: holding Active Weapon shows its pressed twin (${held.down}), lifted the up cap again (${lifted.down})`,
           held.pressed && held.down === 'visible' && !lifted.pressed && lifted.down === 'hidden', { held, lifted });
         if (shots) await P.page.screenshot({ path: shots + '/padart-' + label + '.png' });
       }
@@ -273,15 +284,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`6. ${label}: a shield in hand (guard)`, !!shieldOn);
       await P.page.waitForFunction(() => !!document.querySelector('[data-shield]'), null, { timeout: 8000 }).catch(() => null);
       const T = await LOOK(P);
-      const fixed = (view) => [['block', 'block'], ['jump', 'big'], ['attack', 'attack']].every(([key, name]) => {
+      const fixed = (view) => [['block', 'block'], ['attack', 'attack']].every(([key, name]) => {
         const c = view.c[key], initial = T.c[key];
         if (!c || !initial) return false;
         const well = WELL(view, name);
         return near(c.face, well, 1.5) && Math.abs(c.face.w - well.d) <= 1.5
           && near(c.box, initial.box, 1) && Math.abs(c.box.w - initial.box.w) <= 0.5;
       });
-      rec.ok(`6. ${label}: equipping the shield in town makes Block available immediately beside Jump and Attack`,
-        fixed(T) && T.c.block.box.x < T.c.jump.box.x && T.c.jump.box.x < T.c.attack.box.x, T.c);
+      rec.ok(`6. ${label}: equipping the shield in town makes Block available immediately with generous space before Attack`,
+        fixed(T) && !T.c.jump && T.c.block.box.r + 24 <= T.c.attack.box.l, T.c);
       /* On safe ground an incoming hit cannot lower the shield between taps. */
       const up = () => H.readState(P, (S) => !!S._shieldUp);
       let u1 = null, u2 = null, u3 = null, u4 = null, u5 = null;
@@ -324,15 +335,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
         v => v === true, { timeout: 20000, label: 'near the monster' }).catch(() => false);
       await P.page.waitForTimeout(600);
       const G = await LOOK(P);
-      rec.ok(`6a. ${label}: Block, Jump and Attack stay in their own wells during combat`,
-        !!fight && fixed(G), { fight, block: G.c.block, jump: G.c.jump, attack: G.c.attack });
+      rec.ok(`6a. ${label}: Block and Attack stay in their own wells during combat`,
+        !!fight && fixed(G) && !G.c.jump, { fight, block: G.c.block, attack: G.c.attack });
       await H.hopTo(P, home.x, home.y, { tries: 260 }).catch(() => null);
       const calm = await H.waitFor(P, S => !S.lockedTarget && (!S._thumbPhase || S._thumbPhase === 'calm') && !S._shieldUp,
         v => v === true, { timeout: 30000, label: 'out of combat' }).catch(() => false);
       await P.page.waitForTimeout(600);
       const C = await LOOK(P);
-      rec.ok(`6e. ${label}: back in town the equipped Block stays put beside Jump and Attack`,
-        !!calm && fixed(C), { calm, block: C.c.block, jump: C.c.jump, attack: C.c.attack });
+      rec.ok(`6e. ${label}: back in town the equipped Block stays put spaced from Attack`,
+        !!calm && fixed(C) && !C.c.jump, { calm, block: C.c.block, attack: C.c.attack });
       await P.ctx.close().catch(() => {});
     }
 
@@ -567,7 +578,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       });
       const off8 = offWells(G), shifted = moved(D, G);
       rec.ok(`8c. ${label}: mounting Bash keeps every other action in its own well`,
-        !off8.length && !shifted.length && !!G.c.attack && !!G.c.block && !!G.c.jump, { off8, shifted });
+        !off8.length && !shifted.length && !!G.c.attack && !!G.c.block && !G.c.jump, { off8, shifted });
       /* v2.3.6646 (card PAD part 11; the owner: "Turn steel"): in this fight
          the three places wear the steel sheet's colours, never the gold:
          8g. Whirlwind's and Shield Bash's ring the steel gradient (data-metal,
@@ -610,10 +621,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1200);
       const W = await LOOK8();
       const bowUp = await up();
-      /* A bow can guard without a lock. Jump and Block keep their wells. */
+      /* A bow can guard without a lock. Block and Attack keep their wells. */
       const offW = offWells(W), movedW = moved(G, W);
       rec.ok(`8f. ${label}: switching to bow with guard down removes both abilities and preserves the other controls`,
-        bow === 'ranged' && !bowUp && !!W.c.block && !!W.c.jump && !!W.c.attack && !W.c.whirl && !W.c.bash && (!W.c.special || W.c.special.docked)
+        bow === 'ranged' && !bowUp && !!W.c.block && !W.c.jump && !!W.c.attack && !W.c.whirl && !W.c.bash && (!W.c.special || W.c.special.docked)
         && !W.abilities && !W.pad?.wells.whirl && !W.pad?.wells.bash && plateFits(W) && !offW.length && !movedW.length,
         { bow, bowUp, whirl: !!W.c.whirl, bash: !!W.c.bash, abilities: W.abilities, offW, movedW });
       await P.ctx.close().catch(() => {});
@@ -697,35 +708,34 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (shots) await P.page.screenshot({ path: shots + '/padhold-rest.png' });
       { const L0 = await LOOK(P); if (L0.c.w1) await tap(L0.c.w1.box, 21); await P.page.waitForTimeout(500); }
 
-      /* 11b: Jump, tapped, read in the page every 50 ms with no thumb on it (this box answers an evaluate in
-         about a second: the sampler runs in the page and is read once) */
+      /* 11b (v2.3.6657): tapping the game screen above the Version 2 controller
+         jumps (and tapping again mid-air performs the double-jump flip), while
+         tapping the brushed-metal gap between Shield & Active Weapon does NOT jump. */
       const L1 = await LOOK(P);
-      let jumpSeen = [];
-      if (L1.c.jump) {
-        await P.page.evaluate(() => {
-          const out = window.__padJumpSeen = []; const t0 = Date.now();
-          const id = setInterval(() => {
-            const S = window._gameState.current, now = Date.now(), b = document.querySelector('[data-jump]');
-            const pad = b && b.querySelector('.bt-pad'), up = b && b.querySelector('.bt-pad-face>img[data-pic="on"][data-down]');
-            out.push({ t: now - t0, air: !!(S._jump && now - S._jump.t0 < S._jump.dur), rest: !!(S._jumpLandAt && now - S._jumpLandAt < 120),
-              down: up ? getComputedStyle(up).visibility : null, held: pad ? pad.getAttribute('data-held') : null, pressed: !!(b && b.closest('[data-pressed="1"]')) });
-            if (now - t0 > 6000) clearInterval(id);
-          }, 50);
-        });
-        await tap(L1.c.jump.box, 22);
-        await P.page.waitForTimeout(5500);
-        jumpSeen = await P.page.evaluate(() => window.__padJumpSeen || []);
-        /* from the first read in the air on */
-        const i0 = jumpSeen.findIndex((v) => v.air);
-        jumpSeen = i0 >= 0 ? jumpSeen.slice(i0) : [];
-        /* the reads once the cycle is over, 300 ms after it (the button's poll is 80 ms; a slow box draws late) */
-        const iEnd = jumpSeen.findIndex((v) => !v.air && !v.rest);
-        if (iEnd >= 0) jumpSeen = jumpSeen.slice(0, iEnd).concat(jumpSeen.slice(iEnd).filter((v, k, a) => v.t - a[0].t >= 300).slice(0, 1));
-      }
-      const inAir = jumpSeen.filter((v) => v.air && !v.pressed);
-      const after = jumpSeen[jumpSeen.length - 1];
-      rec.ok(`11b. ${label}: Jump stays pressed through its cycle with no thumb on it (${inAir.filter((v) => v.down === 'visible').length} of ${inAir.length} reads in the air), up again once it can jump again (${after && after.down})`,
-        inAir.length >= 2 && inAir.every((v) => v.down === 'visible') && !!after && !after.air && after.down === 'hidden', jumpSeen.slice(0, 40));
+      const screenY = Math.max(90, Math.round((L1.shell ? L1.shell.t : L1.bandTop - 90) - 120));
+      const j0 = await P.page.evaluate(() => ({ j: window.__btJumpBtn(), s: { c: window._gameState.current._jumpCount || 0, f: window._gameState.current._flipCount || 0 } }));
+      await tap({ x: Math.round(L1.vw * 0.78), y: screenY }, 22);
+      const jumped = await H.waitFor(P, (S) => ({ c: S._jumpCount || 0, air: !!(S._jump && Date.now() - S._jump.t0 < S._jump.dur) }),
+        (v) => v.c > j0.s.c && v.air, { timeout: 4000, label: 'screen tap jump' }).catch(() => null);
+      /* Wait until inside the flip window (FLIP_FROM..FLIP_TO of jumpms=3000 -> ~1000ms), then tap left game screen to flip. */
+      await P.page.waitForTimeout(950);
+      await tap({ x: Math.round(L1.vw * 0.22), y: screenY }, 23);
+      const flipped = await H.waitFor(P, (S) => S._flipCount || 0, (v) => v > j0.s.f, { timeout: 3000, label: 'screen tap flip' }).catch(() => null);
+      await H.waitFor(P, (S) => !(S._jump && Date.now() - S._jump.t0 < S._jump.dur), (v) => v === true, { timeout: 6000, label: 'landed' }).catch(() => null);
+      await P.page.waitForTimeout(250);
+      /* Tap the brushed-metal gap between Shield and Active Weapon inside the controller bar -> must NOT jump. */
+      const barGap = await P.page.evaluate(() => {
+        const blk = document.querySelector('[data-joystick="shield"]'), atk = document.querySelector('.bt-rjoy-base[data-joystick="weapon"]');
+        if (!blk || !atk) return null;
+        const br = blk.getBoundingClientRect(), ar = atk.getBoundingClientRect();
+        return { x: Math.round((br.right + ar.left) / 2), y: Math.round((br.top + br.bottom) / 2) };
+      });
+      const cBeforeGap = await H.readState(P, (S) => S._jumpCount || 0);
+      if (barGap) { await tap(barGap, 24); await P.page.waitForTimeout(450); }
+      const cAfterGap = await H.readState(P, (S) => S._jumpCount || 0);
+      rec.ok(`11b. ${label}: tapping game screen jumps (${j0.s.c} -> ${jumped && jumped.c}), mid-air tap flips (${j0.s.f} -> ${flipped}), metal bar gap does not jump (${cBeforeGap} -> ${cAfterGap})`,
+        !L1.c.jump && !!jumped && jumped.c > j0.s.c && flipped > j0.s.f && !!barGap && cAfterGap === cBeforeGap,
+        { j0, jumped, flipped, barGap, cBeforeGap, cAfterGap });
 
       /* 11c: Skate (a click: the button's mouse way, as 5b) */
       const L2 = await LOOK(P);

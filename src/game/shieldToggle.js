@@ -225,6 +225,7 @@ export function shieldMove(S, finger, now = Date.now()) {
   const angle = dragAimAngle(dx, dy);
   if (angle == null && !p.dragged) return false;
   p.dragged = true;
+  p.pull = angle == null ? 0 : Math.min(1, Math.hypot(dx, dy) / 28);
   S._shieldManualAngle = angle;
   // The next move packet can leave before the loop's next aiming pass.
   // Returning to the centre hands the arc back to normal tracking.

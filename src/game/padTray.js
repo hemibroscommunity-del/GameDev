@@ -1,6 +1,8 @@
-/* v2.3.6654. Centre the weapons between the stick and three tall action keys. Determine
-   every centre from the width alone, before checking which actions are
-   mounted. Distance from the dashboard is measured upwards in CSS px. */
+/* v2.3.6657. Version 2 modular controller: brushed-metal bar with no Jump
+   button (tapping the game screen jumps), three 3D joysticks (Move, Shield,
+   Active Weapon) with generous spacing between Shield and Weapon, and the
+   EQUIP tray between Move and Shield. Distance from the dashboard is measured
+   upwards in CSS px. */
 import { PAD } from './padSkin.js';
 
 export function padTray(base, visible, shown) {
@@ -9,7 +11,8 @@ export function padTray(base, visible, shown) {
   const abilities = Object.create(null);
   const inactive = Object.create(null);
   let ledge = null;
-  const put = (key, x, y, size, d = size - 2) => {
+  const put = (key, x, y, size, d = size - 2, joystick = false) => {
+    if (key === 'jump') return;
     const ability = key === 'bash' || key === 'whirl';
     const live = key === 'stick' || key === 'attack' || (ability ? shown?.[key] : visible[key]);
     if (!live && key !== 'block') return;
@@ -17,92 +20,109 @@ export function padTray(base, visible, shown) {
     x = Math.round(x - size / 2) + size / 2;
     y = Math.round(y - size / 2) + size / 2;
     const box = { x, y, size };
-    // The original square remains the centre for aiming and cooldowns.
-    if (key === 'attack' || key === 'jump' || key === 'block') box.height = h - (key === 'attack' ? 16 : wide ? 20 : 28);
-    const well = { x, y, d, box };
+    const well = joystick ? { x, y, d, box, joystick: true } : { x, y, d, box };
     if (!live) { inactive[key] = well; return; }
-    wells[key === 'jump' ? 'big' : key] = well;
+    wells[key] = well;
     if (ability) abilities[key] = well;
   };
 
   const wide = width >= 710;
-  const stick = Math.round(base.wells.stick.d);
-  const compact = width < 375;
+  const compact = width < 360;
   const columns = compact ? 2 : 3;
-  // Budget a real gap between adjacent touch boxes, even on a 320 px phone.
-  // The narrow layout puts the staff above the two other weapons.
-  const room = width - stick - 12 - 2 * (columns + 3) - (columns + 2) * PAD.BOX;
-  const bonus = Math.max(0, room - 54);
-  const attack = Math.min(compact ? 64 : 72, 54 + Math.ceil(bonus * .47));
-  const action = Math.min(compact ? 50 : 54, PAD.BOX + Math.floor((room - attack) / 2));
-  const slot = Math.min(48, PAD.BOX + Math.floor((room - attack - 2 * (action - PAD.BOX)) / columns));
-  const h = wide ? 96 : Math.max(120, 2 * action + 16);
-  const free = width - stick - columns * slot - 2 * action - attack;
-  const gap = Math.min(8, Math.floor((free - 12) / (columns + 3)));
-  const edge = Math.min(16, Math.floor((free - (columns + 3) * gap) / 2));
+  // v2.3.6657. Sleek console bar height matching the Version 2 mockup.
+  const h = wide ? 88 : compact ? 104 : 90;
+  const stick = Math.min(78, Math.max(62, Math.round(base.wells.stick.d * 0.94)));
+  const edge = wide ? 14 : width >= 410 ? 8 : width >= 375 ? 7 : 6;
+  const wGap = width >= 410 ? 4 : width >= 375 ? 3 : 2;
+  const slot = width >= 420 ? 45 : PAD.BOX;
+  const attack = wide ? 68 : Math.min(66, Math.max(54, Math.round(54 + (width - 320) * 0.11)));
+  const block = wide ? 64 : Math.min(62, Math.max(52, attack - 4));
+  const joyY = h / 2;
+  const stickX = edge + stick / 2;
   const ax = width - edge - attack / 2;
-  const jump = ax - (attack + action) / 2 - gap;
-  const block = jump - action - gap;
-  const left = edge + stick;
-  const right = block - action / 2;
-  const rail = (left + right) / 2;
-  const pitch = slot + gap;
-  const weapon = i => rail + (i - (columns - 1) / 2) * pitch;
+  const equipW = columns * slot + (columns - 1) * wGap;
 
-  put('stick', edge + stick / 2, h / 2, stick, stick);
-  put('attack', ax, h / 2, attack, attack - 4);
+  let blockX, equipLeft;
+  if (wide) {
+    // Sideways: Move + Equip anchored left, Shield and Weapon anchored right
+    // with generous separation between Shield and Weapon joysticks.
+    const joyGap = 32;
+    blockX = ax - attack / 2 - joyGap - block / 2;
+    equipLeft = edge + stick + 12;
+  } else {
+    const free = width - 2 * edge - stick - equipW - block - attack;
+    // Prioritize clear breathing room between Shield and Active Weapon joysticks.
+    const joyGap = Math.min(36, Math.max(16, Math.round(free * 0.48)));
+    const rem = free - joyGap;
+    const stickGap = Math.min(18, Math.max(5, Math.round(rem * 0.30)));
+    blockX = ax - attack / 2 - joyGap - block / 2;
+    const midSpan = (blockX - block / 2) - (edge + stick + stickGap);
+    equipLeft = edge + stick + Math.min(20, stickGap + Math.max(0, Math.floor((midSpan - equipW) * 0.22)));
+  }
 
-  // v2.3.6656. Skate floats above Attack and has no connection to the rim.
+  const pitch = slot + wGap;
+  const weapon = i => equipLeft + slot / 2 + i * pitch;
+  const equipY = compact ? 28 : 35;
+
+  put('stick', stickX, joyY, stick, stick, true);
+  put('block', blockX, joyY, block, block - 2, true);
+  put('attack', ax, joyY, attack, attack - 2, true);
+
+  // Skate floats 8 px above Active Weapon with no connection to the plate.
   const above = h + 8 + PAD.BOX / 2;
   put('skate', ax, above, PAD.BOX);
 
   if (wide) {
-    // Sideways there is room for a single low row. Keep the thumb
-    // groups at their edges instead of spreading them down the strip.
-    const order = ['w1', 'w2', 'w3', 'sprint', 'charge', 'bash', 'whirl', 'skate', 'special', 'block', 'jump'];
-    const step = Math.min(62, (width - edge - attack - left - 8) / order.length);
-    order.forEach((k, i) => {
-      if (k === 'skate') return; // keep the neighbours fixed
-      const big = k === 'block' || k === 'jump' || k === 'special';
-      const x = i < 4 ? left + 4 + step * (i + .5) : width - edge - attack - 4 - step * (order.length - i - .5);
-      put(k, x, h / 2, big ? Math.min(56, Math.floor(step) - 2) : Math.min(48, Math.floor(step) - 2));
+    put('w1', weapon(0), equipY, slot, slot - 2);
+    put('w2', weapon(1), equipY, slot, slot - 2);
+    put('w3', weapon(2), equipY, slot, slot - 2);
+    const leftEnd = equipLeft + equipW + 10;
+    const rightStart = blockX - block / 2 - 10;
+    const midOrder = ['sprint', 'charge', 'whirl', 'special', 'bash'];
+    const step = Math.min(54, (rightStart - leftEnd) / midOrder.length);
+    const span = step * midOrder.length;
+    const mid0 = (leftEnd + rightStart - span) / 2;
+    midOrder.forEach((k, i) => {
+      put(k, mid0 + step * (i + 0.5), h / 2, Math.min(48, Math.floor(step) - 2));
     });
   } else {
-    put('block', block, h / 2, action);
-    put('jump', jump, h / 2, action);
-    const belt = compact ? (h - pitch) / 2 : h / 2;
-    put('w1', weapon(0), belt, slot);
-    put('w2', weapon(1), belt, slot);
-    put('w3', compact ? weapon(0) : weapon(2), compact ? h - belt : belt, slot);
-    // Situational actions rise only as far as needed to clear the row
-    // below. The three short positions sit above the centred equipment.
-    const extra = (k, x, short = false) => {
-      const y = short ? h / 2 + Math.ceil(slot / 2) + 25 : h + 20;
+    put('w1', weapon(0), equipY, slot, slot - 2);
+    put('w2', weapon(1), equipY, slot, slot - 2);
+    put('w3', compact ? weapon(0) : weapon(2), compact ? h - equipY : equipY, slot, slot - 2);
+
+    // Optional ledge controls (PvP or button-sprint) sit cleanly above their
+    // matching columns so no two touch targets ever overlap at 320..709 px.
+    const extra = (k, x) => {
+      const y = h + 22;
       put(k, x, y, PAD.BOX);
       if (!wells[k]) return;
-      const lo = Math.floor(x - 31), hi = Math.ceil(x + 31);
-      ledge = { left: Math.min(lo, ledge?.left ?? width), right: Math.max(hi, ledge?.right ?? 0),
-        rise: Math.max(ledge?.rise || 24, Math.ceil(y + 30 - h)) };
+      const lo = Math.max(0, Math.floor(x - 30));
+      const hi = Math.min(width, Math.ceil(x + 30));
+      ledge = {
+        left: Math.min(lo, ledge?.left ?? width),
+        right: Math.max(hi, ledge?.right ?? 0),
+        rise: Math.max(ledge?.rise || 24, Math.ceil(y + 28 - h)),
+      };
     };
     if (compact) {
-      put('charge', weapon(1), h - belt, slot);
+      put('charge', weapon(1), h - equipY, slot, slot - 2);
+      extra('sprint', stickX);
       extra('whirl', weapon(0));
       extra('special', weapon(1));
-      extra('sprint', block);
-      extra('bash', jump);
+      extra('bash', blockX);
     } else {
-      extra('whirl', weapon(0), true);
-      // The sword's Charge used the same raised edge as Skate.
+      extra('sprint', stickX);
+      extra('whirl', weapon(0));
       put('charge', weapon(1), above, PAD.BOX);
-      extra('sprint', weapon(2), true);
-      extra('special', block);
-      extra('bash', jump);
+      extra('special', weapon(2));
+      extra('bash', blockX);
     }
   }
+  const left = edge + stick;
+  const right = blockX - block / 2;
   const shell = { ...base.shell, w: width, h, cutL: left, cutR: width - (ledge?.left ?? right) };
-  // v2.3.6656. The painted plate stays flat, but a low monster's skill
-  // pair must clear the entire floating target, including its hit area.
   const floating = wells.skate || wells.charge?.y > h;
   const clearance = Math.max(h + (ledge?.rise || 0), floating ? above + PAD.BOX / 2 : 0);
   return { ...base, shell, wells, tray: { ledge, abilities, inactive, clearance } };
 }
+

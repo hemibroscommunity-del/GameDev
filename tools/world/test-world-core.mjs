@@ -3444,11 +3444,11 @@ console.log('the tap on the right stick (v2.3.3105 jumped; v2.3.3712 attacks)');
     self = at(/openSelfChat\(\)/), fwd = at(/dispatchEvent\(new MouseEvent\('click'/), atk = at(/requestTapAttack\(_tjS, endT\)/);
   ok(`the right stick's release tries the flick, a resource, a character, yourself and the forwarded tap BEFORE its one attack (${[flick, res, npc, self, fwd, atk].join(' < ')})`,
     [flick, res, npc, self, fwd, atk].every((v, k, a) => v > 0 && (k === 0 || v > a[k - 1])));
-  /* v2.3.3712: the owner, "the contextual jump button gives the jumps only to
-     the jump button ... (maybe just an attack in its place if nothing else is
-     there?)" */
-  ok('v2.3.3712: a tap on the right stick NEVER jumps (no triggerJump in BroTown: the JUMP button and X are the jump)',
-    !/triggerJump\(/.test(bt) && !/_tapJumps/.test(bt));
+  /* v2.3.6657: Version 2 controller removes the Jump button and jumps on empty
+     game-screen taps (gated by screenTapJumpOn(padLive()) + inGameScreenArea);
+     ?padskin=0 keeps the dedicated Jump button and legacy rE tap-attack path. */
+  ok('v2.3.6657: screen-tap jump is gated to the Version 2 game screen area (no _tapJumps; ?padskin=0 keeps legacy path)',
+    /screenTapJumpOn\(padLive\(\)\) && inGameScreenArea\(/.test(bt) && /triggerJump\(S\)/.test(bt) && !/_tapJumps/.test(bt));
   ok('...the attack only when the forwarded tap reached "empty space", read before it could drop the lock',
     /rightTapBusy\(_tjS, endT\)[\s\S]*_tjSeq = [\s\S]*dispatchEvent[\s\S]*_tapEmptySeq \|\| 0\) > _tjSeq/.test(rE)
       && /S\._tapEmptySeq = \(S\._tapEmptySeq \|\| 0\) \+ 1;\s*\/\* Tap on empty space = unlock \*\/\s*S\.lockedTarget = null;/.test(bt)

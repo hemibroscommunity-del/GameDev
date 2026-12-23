@@ -861,7 +861,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   const showAim = () => {
     const s = stateRef.current;
     if (!arrow.current) return;
-    showAimPost(arrow.current.parentNode, s?._shieldPress ? s._shieldManualAngle : null);
+    showAimPost(arrow.current.parentNode, s?._shieldPress ? s._shieldManualAngle : null, s?._shieldPress?.pull);
     arrow.current.style.transform = aimTransform(s);
   };
   React.useEffect(() => {
@@ -1020,7 +1020,8 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
        `bt-blockflash` on it on a change (blockFlash.js); React never writes
        this className again, so the class it adds stays until it is taken off */
     ref: blockFlashEl,
-    'data-column': anchor.pad && anchor.height ? 'block' : undefined,
+    'data-column': anchor.pad ? 'block' : undefined,
+    'data-joystick': anchor.pad ? 'shield' : undefined,
     'data-shield': on ? 'up' : 'down',
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
