@@ -206,17 +206,33 @@ export function jumpButtonWanted(search) {
   }
 }
 
-/* ═══ v2.3.6657: VERSION 2 CONTROLLER — TAP THE GAME SCREEN TO JUMP ═══
- * The owner removed the dedicated Jump button from the brushed-metal
- * controller bar to free space between the Shield and Active Weapon
- * joysticks, and asked to try jumping by tapping the game screen area.
- * Active whenever the mobile controller is live (`pad === true`).
- * Only touches strictly ABOVE the controller housing (`clientY < vh - sheetH - padH`)
- * belong to the game screen area; taps on the metal controller bar itself
- * (such as the gap between Shield and Weapon or resting on the left stick)
- * never jump. */
-export function screenTapJumpOn(pad) {
-  return pad === true;
+/* ═══ v2.3.6659: CONTROLLERLESS MOBILE TOUCH MODE ═══
+ * The owner removed the on-screen controller altogether:
+ *   - Left half drag walks, left half double-tap swaps weapons, left half swipe dodges.
+ *   - Right half quick tap jumps (and mid-air tap flips immediately on touchstart).
+ *   - Right half hold / drag in a direction attacks and rotates continuously.
+ *   - Right half swipe lowers any raised shield and fires one base attack (never special).
+ *   - A single Shield button sits near the player character (tap raises toward nearest enemy,
+ *     drag overrides direction 360°). */
+export const FREE_TOUCH = Object.freeze({
+  tapSlopPx: 26,
+  dragStartPx: 22,
+  swipeMinPx: 24,
+  swipeMaxMs: 400,
+  holdAttackMs: 260,
+  jumpBufMs: 180,
+  leftTapSlopPx: 20,
+  leftTapMaxMs: 280,
+  leftDblMs: 380,
+  leftDblDistPx: 75,
+});
+
+export function touchFreeOn(pad, fine, twoBtn) {
+  return fine !== true && pad !== true && twoBtn !== true;
+}
+
+export function screenTapJumpOn(pad, freeTouch) {
+  return pad === true || freeTouch === true;
 }
 
 export function inGameScreenArea(clientY, vh, sheetH, padH) {
@@ -225,6 +241,32 @@ export function inGameScreenArea(clientY, vh, sheetH, padH) {
   var bottom = (typeof sheetH === 'number' && sheetH > 0 ? sheetH : 0)
     + (typeof padH === 'number' && padH > 0 ? padH : 0);
   return clientY >= 0 && clientY < vh - bottom;
+}
+
+/** Queue one directed base attack (never a special) on a right-side swipe,
+ *  after dropping any raised shield. Returns true when queued. */
+export function swipeBaseAttack(S, now, angle, dropShieldFn) {
+  if (!S || !S.rpg || typeof angle !== 'number' || !Number.isFinite(angle)) return false;
+  if (S._shieldUp && typeof dropShieldFn === 'function') dropShieldFn(S, 'attack');
+  if (!requestTapAttack(S, now)) return false;
+  var tap = S._tapAtk;
+  if (tap) {
+    tap.ang = angle;
+    tap.swipe = true;
+    if ((S.rpg.activeSlot || 'melee') === 'melee') tagSwordTap(S, now, S.currentZone, angle);
+  }
+  S._aimAngle = angle;
+  S._lastAimAngle = angle;
+  S._aimSrc = 'tap';
+  return true;
+}
+
+/** How long (ms) to buffer a refused jump/flip tap so landing or flip-window
+ *  opening fires it immediately, or 0 when the refusal is not bufferable. */
+export function jumpBufMsFor(why) {
+  if (why === 'landing') return FREE_TOUCH.jumpBufMs;
+  if (why === 'flip-early' || why === 'flip-late') return FREE_TOUCH.jumpBufMs + 120;
+  return 0;
 }
 
 

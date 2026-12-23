@@ -1,5 +1,6 @@
 import React from 'react';
 import { leftCluster, LCTL_SLOT, ctlBottom } from './ShieldButton.jsx';
+import { touchFreeLive } from './padSpot.js';
 import { Skin, PaintedIcon, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx';
 import { quickEatView } from '@/game/quickEat.js';
 import { calcDisplayHeal } from '@/data/gameSystems.js';
@@ -87,6 +88,7 @@ export function QuickEatButton(props) {
   var swallowEnd = function (e) { e.preventDefault(); e.stopPropagation(); pressOff(e); };
   var swallowMove = function (e) { e.stopPropagation(); };
 
+  var freeTouch = touchFreeLive();
   return React.createElement('div', {
     className: 'bt-desktop-hide bt-quickeat-btn',
     'data-quickeat': view.key,
@@ -103,8 +105,8 @@ export function QuickEatButton(props) {
     onContextMenu: function (e) { e.preventDefault(); },
     style: {
       position: 'fixed',
-      left: clu.leftPx(LCTL_SLOT.eat) + 'px',
-      bottom: ctlBottom(clu.bottomPx(LCTL_SLOT.eat)),
+      left: (freeTouch ? 16 : clu.leftPx(LCTL_SLOT.eat)) + 'px',
+      bottom: ctlBottom(freeTouch ? 14 : clu.bottomPx(LCTL_SLOT.eat)),
       width: size, height: size,
       zIndex: 31,
       touchAction: 'none',

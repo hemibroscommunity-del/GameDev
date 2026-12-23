@@ -11,7 +11,9 @@
 import { padOn, padLayout, padSpot, padWidthOf, specialSpot, clearOfTier, padArtSet } from '@/game/padSkin.js';
 import { padTray } from '@/game/padTray.js';
 import { padTierBus, padButtons } from './padTier.js';
-import { sw } from '@/game/switches.js';
+import { sw, swHas } from '@/game/switches.js';
+import { twoButtonsLive } from '@/game/latch.js';
+import { touchFreeOn } from '@/game/tapJump.js';
 import { stickCleanOn } from '@/game/stickShow.js';   /* v2.3.6927 */
 import { fineInput } from '@/game/deviceProfile.js';
 import { playVw } from '@/ui/mobile/playViewport.js';
@@ -19,8 +21,14 @@ import { canvasCssW, watchCanvasCssW } from '@/game/renderRes.js';
 import { useState, useEffect, startTransition, useSyncExternalStore } from 'react';
 import { bigHudOn, bigAttack, BIG_HUD, padFitOf } from '@/game/bigHud.js';   /* v2.3.6847: Attack about twice as big (card UI4); v2.3.6956 padFitOf: inside its plate */
 
+/* v2.3.6659: bottom controller bar removed by default on mobile (?padskin=1
+   opts back in for legacy QA); default touch uses direct gestures + near-hero Shield. */
 export function padLive() {
-  return padOn(sw('padskin'), fineInput());   /* v2.3.6641: never on a computer (padSkin.js padOn) */
+  return swHas('padskin') && padOn(sw('padskin'), fineInput());
+}
+
+export function touchFreeLive() {
+  return touchFreeOn(padLive(), fineInput(), twoButtonsLive());
 }
 
 /** v2.3.6927 (card OG part 39): the clean stick -- in the controller, the

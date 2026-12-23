@@ -233,6 +233,15 @@ export function shieldMove(S, finger, now = Date.now()) {
   return true;
 }
 
+/** v2.3.6659: override a raised shield's aim angle from a touch drag while keeping
+ *  shieldToggle.js as the single writer of S._shieldManualAngle. */
+export function steerShieldAngle(S, angle) {
+  if (!S || !S._shieldUp || typeof angle !== 'number' || !Number.isFinite(angle)) return false;
+  S._shieldManualAngle = angle;
+  S._shieldAngle = shieldAimAngle(S);
+  return true;
+}
+
 export function shieldLift(S, finger, cancel, shortcut, now = Date.now()) {
   const p = S && S._shieldPress;
   if (!p || (finger ? finger.identifier !== p.id : !cancel)) return false;

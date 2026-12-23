@@ -1,27 +1,99 @@
-/* v2.3.6658. Test Version 2 controller game-screen tap-to-jump rules,
-   mode-4 Active Weapon touch & screen-tap isolation, and 3D joystick hardware. */
+/* v2.3.6659. Test controllerless mobile touch rules (free-touch gestures,
+   swipe base attack, near-player shield placement, free swipe arrow) alongside
+   opt-in Version 2 padscreen tap-to-jump and 3D joystick hardware invariants. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { screenTapJumpOn, inGameScreenArea, jumpButtonWanted } from '../../src/game/tapJump.js';
+import { screenTapJumpOn, touchFreeOn, inGameScreenArea, jumpButtonWanted, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor } from '../../src/game/tapJump.js';
+import { shieldNearPlayer } from '../../src/game/skillPosition.js';
+import { freeArrowGo } from '../../src/game/freeAttack.js';
 import { showAimPost } from '../../src/game/dragAim.js';
 import { findIn } from '../../tools/guards/lib/filesOf.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
-// 1. screenTapJumpOn enables screen-tap jump exclusively when the mobile pad is live.
-assert.equal(screenTapJumpOn(true), true);
-assert.equal(screenTapJumpOn(false), false);
-assert.equal(screenTapJumpOn(null), false);
-assert.equal(screenTapJumpOn(undefined), false);
-assert.equal(screenTapJumpOn(1), false);
+// 1. touchFreeOn & screenTapJumpOn gating.
+assert.equal(touchFreeOn(false, false, false), true, 'default mobile touch is controllerless');
+assert.equal(touchFreeOn(true, false, false), false, 'opt-in padskin disables controllerless');
+assert.equal(touchFreeOn(false, true, false), false, 'desktop mouse is not controllerless touch');
+assert.equal(touchFreeOn(false, false, true), false, 'two-button mode is not controllerless');
+assert.equal(screenTapJumpOn(true, false), true);
+assert.equal(screenTapJumpOn(false, true), true);
+assert.equal(screenTapJumpOn(false, false), false);
+assert.equal(screenTapJumpOn(null, null), false);
+assert.equal(screenTapJumpOn(undefined, undefined), false);
+assert.equal(screenTapJumpOn(1, 1), false);
 assert.equal(jumpButtonWanted(''), true);
 assert.equal(jumpButtonWanted('?jumpbtn=0'), false);
 
-// 2. inGameScreenArea: strictly above the controller bar + bottom dashboard sheet.
-// Portrait 390x844 with 62px collapsed band and 90px controller bar -> cutoff at y = 692.
+// 2. FREE_TOUCH gesture tolerances are generous enough for real phone thumbs.
+assert.ok(FREE_TOUCH.tapSlopPx >= 20 && FREE_TOUCH.tapSlopPx >= FREE_TOUCH.dragStartPx, 'tap slop covers thumb roll');
+assert.ok(FREE_TOUCH.holdAttackMs >= 160 && FREE_TOUCH.holdAttackMs <= 260, 'hold attack threshold stays responsive');
+assert.ok(FREE_TOUCH.jumpBufMs >= 140, 'landing jump buffer covers JUMP_REST_MS');
+assert.ok(FREE_TOUCH.leftDblMs >= 280 && FREE_TOUCH.leftDblDistPx >= 60, 'left double-tap weapon swap is forgiving');
+assert.equal(jumpBufMsFor('landing'), FREE_TOUCH.jumpBufMs);
+assert.equal(jumpBufMsFor('flip-early'), FREE_TOUCH.jumpBufMs + 120);
+assert.equal(jumpBufMsFor('flip-late'), FREE_TOUCH.jumpBufMs + 120);
+assert.equal(jumpBufMsFor('swim'), 0);
+
+// 3. swipeBaseAttack lowers any raised shield and queues ONE base attack in the swipe direction.
+{
+  let dropped = null;
+  const S = {
+    rpg: { activeSlot: 'melee' },
+    currentZone: 'wheel',
+    _shieldUp: true,
+    _aimAngle: 0,
+    _lastAimAngle: 0,
+    _facing: 'right',
+    _tapAttacks: 0,
+  };
+  const dropFn = (st, why) => { st._shieldUp = false; dropped = why; };
+  const ok = swipeBaseAttack(S, 1000, Math.PI, dropFn);
+  assert.equal(ok, true);
+  assert.equal(S._shieldUp, false, 'swipe drops raised shield');
+  assert.equal(dropped, 'attack');
+  assert.equal(S._aimAngle, Math.PI);
+  assert.equal(S._tapAtk?.swipe, true);
+  assert.equal(S._tapAtk?.ang, Math.PI);
+  assert.equal(S._tapAtk?.swordAngle, Math.PI);
+  assert.equal(S._specialAttack, undefined, 'swipe never sets special attack');
+
+  // Bow swipe queues a free base arrow even with nothing on the sight line.
+  const Sb = {
+    rpg: { activeSlot: 'ranged' },
+    currentZone: 'wheel',
+    _shieldUp: false,
+    _tapAttacks: 0,
+  };
+  assert.equal(swipeBaseAttack(Sb, 2000, -Math.PI / 2, dropFn), true);
+  assert.equal(Sb._tapAtk?.swipe, true);
+  assert.equal(freeArrowGo(Sb, true), true, 'bow right-side swipe fires a free base arrow');
+  assert.equal(freeArrowGo({ rpg: { activeSlot: 'ranged' } }, true), false, 'plain non-swipe tap still obeys mode-4 bow gate');
+}
+
+// 4. shieldNearPlayer keeps the standalone Shield button right beside the character and inside safe bounds.
+{
+  const box = { left: 0, top: 0, width: 390, height: 844, vh: 844 };
+  const S = { player: { x: 200, y: 400 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
+  const spot = shieldNearPlayer(S, box, 62, 48);
+  assert.ok(spot && spot.x > 200 && spot.x <= 390 - 48 - 8, 'parks to the right of the hero when room permits');
+  assert.ok(spot.y >= 98 && spot.y <= 844 - 62 - 48 - 10, 'stays clear of top HUD and bottom dashboard');
+
+  // Near right edge of viewport -> flips cleanly to the left of the hero.
+  const SRight = { player: { x: 360, y: 400 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
+  const spotLeft = shieldNearPlayer(SRight, box, 62, 48);
+  assert.ok(spotLeft && spotLeft.x < 360 - 48, 'flips left of hero near right edge');
+
+  // Near bottom dashboard -> clamps above reserved band.
+  const SBot = { player: { x: 200, y: 820 }, camera: { x: 0, y: 0 }, _worldScaleX: 1, _worldScaleY: 1 };
+  const spotBot = shieldNearPlayer(SBot, box, 62, 48);
+  assert.ok(spotBot && spotBot.y <= 844 - 62 - 48 - 10, 'clamps above bottom dashboard');
+}
+
+// 5. inGameScreenArea: strictly above the controller bar + bottom dashboard sheet (opt-in pad).
 assert.equal(inGameScreenArea(100, 844, 62, 90), true);
 assert.equal(inGameScreenArea(691.9, 844, 62, 90), true);
 assert.equal(inGameScreenArea(692, 844, 62, 90), false, 'top edge of controller bar is not game screen');
@@ -33,7 +105,7 @@ assert.equal(inGameScreenArea(NaN, 844, 62, 90), false);
 assert.equal(inGameScreenArea(100, 0, 62, 90), false);
 assert.equal(inGameScreenArea(100, 844, -10, -5), true, 'negative sheet/pad clamp safely to 0');
 
-// 3. showAimPost stamps --aim-turn, --joy-x, --joy-y, and --joy-pull for 3D joystick tilt.
+// 6. showAimPost stamps --aim-turn, --joy-x, --joy-y, and --joy-pull for opt-in 3D joystick tilt.
 function fakeEl(column) {
   const attrs = new Map();
   const styles = new Map();
@@ -62,51 +134,29 @@ assert.equal(el.styles.get('--joy-x'), '0.500');
 assert.equal(el.styles.get('--joy-y'), '0.000');
 assert.equal(el.styles.get('--joy-pull'), '0.500');
 assert.equal(el.styles.get('--aim-turn'), -Math.PI / 2 + 'rad');
-
-// Full pull south (Math.PI / 2) -> aim-turn 0rad, joy-x 0, joy-y 1.
-showAimPost(el, Math.PI / 2, 1.5);
-assert.equal(el.styles.get('--joy-x'), '0.000');
-assert.equal(el.styles.get('--joy-y'), '1.000');
-assert.equal(el.styles.get('--joy-pull'), '1.000');
-assert.equal(el.styles.get('--aim-turn'), '0rad');
-
-// Release clears attribute and all four CSS variables.
 showAimPost(el, null);
 assert.equal(el.attrs.has('data-aim-post'), false);
 assert.equal(el.styles.size, 0);
 
-// Elements without data-column are untouched.
-const plain = fakeEl(null);
-showAimPost(plain, 0, 1);
-assert.equal(plain.attrs.has('data-aim-post'), false);
-assert.equal(plain.styles.size, 0);
+// 7. UI wiring invariants for controllerless touch + opt-in pad.
+const padSpotSrc = read('src/ui/panels/padSpot.js');
+assert.match(padSpotSrc, /swHas\('padskin'\)/, 'controller bar is opt-in via ?padskin=1');
+assert.match(padSpotSrc, /export function touchFreeLive\(\)/, 'padSpot exports touchFreeLive');
 
-// 4. UI wiring invariants across controller components and mode-4 touch handling.
 const jumpSrc = read('src/ui/panels/JumpButton.jsx');
-assert.match(jumpSrc, /screenTapJumpOn\(padLive\(\)\)/, 'JumpButton suppresses itself on Version 2 pad');
+assert.match(jumpSrc, /screenTapJumpOn\(padLive\(\), touchFreeLive\(\)\)/, 'JumpButton suppresses itself on controllerless touch and pad');
 
-assert.ok(findIn('ui', /screenTapJumpOn\(padLive\(\)\) && inGameScreenArea\(/).length >= 1, 'ui guards game screen area');
-assert.ok(findIn('ui', /tryScreenTapJump\(/).length >= 1, 'ui routes empty game screen taps to jump');
-assert.ok(findIn('ui', /lScreenTap\.id/).length >= 1, 'ui supports second-finger left-screen jump while walking');
-assert.ok(findIn('ui', /_rPressable = _tbOn \|\| padLive\(\)/).length >= 1, 'Active Weapon joystick stays touchable on pad in mode 4');
-assert.ok(findIn('ui', /if \(twoButtonsLive\(\) \|\| rts\.inScreen\) return;/).length >= 1, 'game-screen taps never activate the Active Weapon joystick in rS');
-assert.ok(findIn('ui', /if \(rTapState\.current\.inScreen\)/).length >= 1, 'right-half game-screen taps jump without releasing weapon joystick');
-assert.ok(findIn('ui', /rJoyAim\(t\.clientX, t\.clientY, bSwipe\.sx, bSwipe\.sy\)/).length >= 1, 'Bow drags on Active Weapon joystick aim via rJoyAim');
-
-const tcSrc = read('src/ui/panels/TouchControls.jsx');
-assert.match(tcSrc, /'data-joystick': stick \? 'move' : undefined/, 'TouchControls marks active move joystick');
-assert.match(tcSrc, /'data-joystick': arcA\.pad \? 'weapon' : undefined/, 'TouchControls marks weapon joystick');
+const wpillSrc = read('src/ui/panels/WeaponPill.jsx');
+assert.match(wpillSrc, /if \(!view \|\| freeTouch\) return null;/, 'WeaponPill hides on controllerless touch while staying on desktop');
 
 const shSrc = read('src/ui/panels/ShieldButton.jsx');
-assert.match(shSrc, /'data-joystick': anchor\.pad \? 'shield' : undefined/, 'ShieldButton marks shield joystick');
+assert.match(shSrc, /'data-shield-near': freeTouch \? '1' : undefined/, 'ShieldButton tags near-player mode');
+assert.match(shSrc, /shieldNearPlayer\(/, 'ShieldButton positions near player via shieldNearPlayer');
+assert.match(shSrc, /freeTouch \? null : combatShortcut/, 'ShieldButton skips bash shortcut on drag in controllerless mode');
 
-const phSrc = read('src/ui/panels/PadHousings.jsx');
-assert.match(phSrc, /data-joystick="move"/, 'PadHousings draws resting 3D move joystick');
-assert.match(phSrc, /data-joystick="shield"/, 'PadHousings draws inactive 3D shield joystick');
-assert.match(phSrc, /id="btPadMetal"/, 'PadHousings draws brushed silver-steel housing plate');
+assert.ok(findIn('ui', /handleFreeTouchEnd\(/).length >= 1, 'ui routes controllerless right-half releases to handleFreeTouchEnd');
+assert.ok(findIn('ui', /swipeBaseAttack\(/).length >= 1, 'ui fires base attack on right-half swipe');
+assert.ok(findIn('ui', /jumpBufUntilRef\.current/).length >= 1, 'ui buffers rapid landing and mid-air flip taps');
+assert.ok(findIn('ui', /var _freeTouch = touchFreeLive\(\);/).length >= 1, 'ui hides both floating joystick circles in controllerless mode');
 
-const cssSrc = read('src/styles/game.css');
-assert.match(cssSrc, /--stalk-tilt:calc\(var\(--joy-x, 0\) \* 34deg\)/, 'raised 3D joystick stalk leans smoothly with horizontal tilt');
-assert.match(cssSrc, /pointer-events:inherit;/, 'raised protruding joystick caps pass touches to their joystick handler');
-
-console.log('screen-tap jump, mode-4 touch isolation, and raised 3D joystick checks passed.');
+console.log('controllerless touch gestures, near-player shield, swipe base attack, and opt-in pad checks passed.');

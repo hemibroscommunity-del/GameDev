@@ -1410,7 +1410,7 @@ export function updateMonsterCombat(S, deps) {
              perimeter while you were walking past.  engagedStance is the
              intent test; the AIM POINT below still comes from the bare lock,
              because that is the target either way. */
-          if (_lkRef && swordAngle(S, Date.now()) == null && (S.autoAttack || swordNearest(S, Date.now()) || (_lkMon && bodyFacesLock(S)))) {
+          if (_lkRef && swordAngle(S, Date.now()) == null && !(S._aiming && S._aimSrc === 'stick') && (S.autoAttack || swordNearest(S, Date.now()) || (_lkMon && bodyFacesLock(S)))) {
             var _lkPt = lockAimPoint(_lkRef);
             if (_lkPt) {
               S._aimAngle = Math.atan2(_lkPt.y - P.y, _lkPt.x - P.x);
@@ -2035,6 +2035,8 @@ export function updateMonsterCombat(S, deps) {
             var baseAngle = swordSweep(S, Date.now());
             if (baseAngle != null) {
               S._aimAngle = baseAngle;
+            } else if (S._aiming && S._aimSrc === 'stick' && S._aimAngle != null) {
+              baseAngle = S._aimAngle;
             } else if (S.lockedTarget && S.lockedTarget.ref) {
               var _lt2 = S.lockedTarget.ref;
               var tx = _lt2.x || _lt2.renderX || P.x;

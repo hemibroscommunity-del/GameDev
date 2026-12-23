@@ -9,7 +9,7 @@ import { fightOn } from '@/game/sparTargets.js'; /* v2.3.3267: a spar is a fight
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { specialsShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: in reach, not at the sighting (card CT part 16) */   /* v2.3.6543: in the two buttons, the specials come with the sight (card CT PR 4) */
 import { BOW_SPECIAL_QUEUE_MS } from '@/game/combatHelpers.js'; /* v2.3.2543: the queued special's own expiry, so the button and the fire site cannot disagree about how long a request stands */
-import { padAnchor, padNow, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD) */
+import { padAnchor, padNow, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD); v2.3.6659: corner dock on controllerless touch */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { ctlBottom, rightCluster, RCTL_SLOT } from '@/ui/panels/ShieldButton.jsx'; /* v2.3.2574: back to the RIGHT disc, in the shared diagonal cluster above it */
 import { Skin, AbilityFace, SpecialFace, specialArtKind, SkinTag, pressOn, pressOff, readyFlash } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3336: the owner's special for each weapon */
@@ -260,10 +260,14 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   // above Attack without changing the keys below or growing the plate.
   const docked = nearby && rangedSpecial(S.rpg);
   if (docked) {
-    const layout = padNow(isLandscape);
-    if (layout.wells.skate) return null;
-    arc = { size: SKILL_SIZE, right: Math.round(layout.shell.w - layout.wells.attack.x - SKILL_SIZE / 2),
-      bottomPx: layout.shell.h + 8 };
+    if (touchFreeLive()) {
+      arc = { size: SKILL_SIZE, right: 16, bottomPx: 14 };
+    } else {
+      const layout = padNow(isLandscape);
+      if (layout.wells.skate) return null;
+      arc = { size: SKILL_SIZE, right: Math.round(layout.shell.w - layout.wells.attack.x - SKILL_SIZE / 2),
+        bottomPx: layout.shell.h + 8 };
+    }
   } else if (nearby) arc = { size: SKILL_SIZE, right: 0, bottomPx: 0 };
   var size = arc.size;
 

@@ -124,7 +124,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
          so the well's tap read as a hold and never swapped (5, qa.taps 0):
          the window stretched as mp-weaponswap and mp-swaphint stretch it.
          No player's tap is touched (WeaponPill tapMaxMs, tapJump.js). */
-      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padbro' : 'Padside', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=4&wheelwhole&tapms=4000' });
+      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padbro' : 'Padside', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'padskin=1&manual=4&wheelwhole&tapms=4000' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -392,7 +392,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
        sight takes the DRAWN facing, sight.js drawnFace), held while the well
        is read: a board's stick would roll the rider off the safe ground. ── */
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'rider' ? [] : [['upright', UPRIGHT], ['sideways', SIDEWAYS]])) {
-      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padride' : 'Padrides', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=5&wheelwhole&tapms=4000' });
+      const P = await H.newPlayer(browser, { name: label === 'upright' ? 'Padride' : 'Padrides', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'padskin=1&manual=5&wheelwhole&tapms=4000' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' rider: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -460,7 +460,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const SPEC_VIEWS = [['upright', { width: 390, height: 844 }], ['small', { width: 375, height: 667 }], ['compact', { width: 350, height: 690 }], ['sideways', SIDEWAYS]];
     const SPEC_NAME = { upright: 'Padspec', small: 'Padspecm', compact: 'Padspecc', sideways: 'Padspecs' };
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'specials' ? [] : SPEC_VIEWS)) {
-      const P = await H.newPlayer(browser, { name: SPEC_NAME[label], wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=4&wheelwhole&tapms=4000' });
+      const P = await H.newPlayer(browser, { name: SPEC_NAME[label], wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'padskin=1&manual=4&wheelwhole&tapms=4000' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' specials: ' + String((e && e.message) || e).slice(0, 200)));
       /* v2.3.6642: a real keystroke every 20 s.  The page hangs itself up after two minutes without
@@ -669,7 +669,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
        strip the owner's gold one, the controller otherwise as without it.
        PAD_ONLY=gold: this alone. ── */
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'gold' ? [] : [['upright', { width: 390, height: 844 }]])) {
-      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&padgold=1&padart=0' });   /* v2.3.6941: the gold is the steel set's; `padart=0` it */
+      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'padskin=1&wheelwhole&padgold=1&padart=0' });   /* v2.3.6941: the gold is the steel set's; `padart=0` it */
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' gold: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -699,7 +699,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
               colour on the turn ring, the groove's warm edge, the rod's gold) a moment after.
        PAD_ONLY=hold: this alone. ── */
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'hold' ? [] : [['upright', UPRIGHT]])) {
-      const P = await H.newPlayer(browser, { name: 'Padhold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=5&wheelwhole&tapms=4000&jumpms=3000' + (process.env.PAD_HOLD_Q ? '&' + process.env.PAD_HOLD_Q : '') });   /* PAD_HOLD_Q: more of the address (manual=5, the two buttons), by hand; jumpms: a 3 s jump, so this slow box reads it in the air */
+      const P = await H.newPlayer(browser, { name: 'Padhold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'padskin=1&manual=5&wheelwhole&tapms=4000&jumpms=3000' + (process.env.PAD_HOLD_Q ? '&' + process.env.PAD_HOLD_Q : '') });   /* PAD_HOLD_Q: more of the address (manual=5, the two buttons), by hand; jumpms: a 3 s jump, so this slow box reads it in the air */
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' hold: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);

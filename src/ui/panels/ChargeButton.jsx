@@ -10,7 +10,7 @@ import { meleeRangeMult } from '@/data/gameSystems.js';
 import { chargeShown, playerFightHoldsLock } from '@/game/controlVisibility.js';
 import { chargeLock, chargeBtnOn, reachRange } from '@/game/thumbSide.js';
 import { thumbAnchor } from './thumbSpot.js';
-import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
+import { padAnchor, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD); v2.3.6659: corner dock on controllerless touch */
 import { ctlBottom, rightCluster } from './ShieldButton.jsx';
 import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, readyFlash } from './controlSkin.jsx';
 import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
@@ -103,8 +103,10 @@ function readCharge(S, isLandscape, flashes) {
   if (!st || (!chargeShown(S, twoButtonsLive(), chargeMelee(S, st)) && !heldCharge(S, st))) return null;
   const arc = thumbAnchor('charge', isLandscape);
   const col = arc ? null : rightCluster(isLandscape);
-  /* v2.3.6640: in the controller, the context socket (padSpot.js) */
-  const at = padAnchor('charge', isLandscape, arc || { size: col.size, right: col.rightPx(1), bottomPx: col.bottomPx(1) });
+  /* v2.3.6640: in the controller, the context socket (padSpot.js); v2.3.6659: corner dock on controllerless touch */
+  const at = touchFreeLive()
+    ? { size: 48, right: 16, bottomPx: 14 }
+    : padAnchor('charge', isLandscape, arc || { size: col.size, right: col.rightPx(1), bottomPx: col.bottomPx(1) });
   return chargeLook(st, at, padHeld('charge', dashFacts(S, 'sworddash', now)), flash);
 }
 

@@ -8,13 +8,13 @@ import { canvasPlace } from '@/ui/mayorScreen.js';
 import { sheetPx } from '@/ui/mobile/sheetStamp.js';
 import { playerFightHoldsLock } from '@/game/controlVisibility.js';
 import { fightOn } from '@/game/sparTargets.js';
-import { padLive } from './padSpot.js';
+import { padLive, touchFreeLive } from './padSpot.js';
 import { skillPosition } from '@/game/skillPosition.js';
 
 export const SKILL_SIZE = 48;
 
 export function besideMonster(S) {
-  return padLive() && !playerFightHoldsLock(S) && !(fightOn(S) && !S.lockedTarget?.ref);
+  return (padLive() || touchFreeLive()) && !playerFightHoldsLock(S) && !(fightOn(S) && !S.lockedTarget?.ref);
 }
 
 export function TargetAction({ stateRef, kind, style, docked = false, ...button }) {
@@ -46,8 +46,8 @@ export function TargetAction({ stateRef, kind, style, docked = false, ...button 
         return;
       }
       const box = valid && canvasPlace();
-      // v2.3.6656. Include Skate or Charge even without a raised rim.
-      const gap = Number(plate?.dataset.clearance) || 124;
+      // v2.3.6659. Without a controller plate, keep only a thin margin over the dashboard sheet.
+      const gap = plate ? (Number(plate.dataset.clearance) || 124) : 12;
       const spot = box && skillPosition(S, m, box, sheetPx() + gap, kind, side);
       if (!spot) {
         if (el.style.display !== 'none') el.style.display = 'none';

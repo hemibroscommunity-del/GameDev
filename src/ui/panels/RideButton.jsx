@@ -7,7 +7,7 @@ import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { RIDE_KEY } from '@/game/deskKeys.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { Skin, pressOn, pressOff } from './controlSkin.jsx';
-import { padAnchor, padLive, usePadWidth } from './padSpot.js';
+import { padAnchor, padLive, usePadWidth, touchFreeLive } from './padSpot.js';
 import { ctxFor } from '@/game/padSkin.js';
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the face held down while riding (card OG part 25) */
 import { chargeShowing } from './ChargeButton.jsx';
@@ -118,7 +118,9 @@ export function RideButton(props) {
   /* The board and Charge have separate positions. Charge still takes
      priority when a fight starts (padSkin.js ctxFor). */
   if (padLive() && ctxFor(true, chargeShowing(S)) !== 'skate') return null;
-  var at = padAnchor('skate', isLandscape, { size: col.size, right: col.right, bottomPx: col.bottomPx(CTL_SLOT.bash) });
+  var at = touchFreeLive()
+    ? { size: 48, right: 16, bottomPx: 14 }
+    : padAnchor('skate', isLandscape, { size: col.size, right: col.right, bottomPx: col.bottomPx(CTL_SLOT.bash) });
   var size = at.size;
 
   var tap = function () {

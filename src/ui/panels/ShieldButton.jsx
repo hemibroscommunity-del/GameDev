@@ -10,7 +10,11 @@ import { fightOn } from '@/game/sparTargets.js';
 import { blockShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: Block at a threat (card CT part 16) */   /* v2.3.6543: in the two buttons, Block and the specials come with the sight (card CT PR 4) */
 import { twoButtonsLive } from '@/game/latch.js';   /* v2.3.6542: the two buttons' one gate (the gatekeeper's sitting 60) */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
-import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
+import { padAnchor, padLive, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6640: the controller (card PAD); v2.3.6659: standalone near-player shield on controllerless touch */
+import { shieldNearPlayer } from '@/game/skillPosition.js';   /* v2.3.6659: position Shield button right beside the character */
+import { onAfterFrame, onDevicePx } from '@/ui/afterFrame.js';
+import { canvasPlace } from '@/ui/mayorScreen.js';
+import { sheetPx } from '@/ui/mobile/sheetStamp.js';
 import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press (the gatekeeper's sitting 67) */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
@@ -833,7 +837,7 @@ export function ctlBottom(px) {
    The legacy floating controls still share space with other actions. */
 export function blockLive(S) {
   if (!S || !S.rpg) return null;
-  if (padLive()) return shieldEquipped(S);
+  if (padLive() || touchFreeLive()) return shieldEquipped(S);
   var live = shieldButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) && blockShown(S, twoButtonsLive(), fightOn);
   if (!live) return null;
   return true;
@@ -856,6 +860,9 @@ function aimTransform(S) {
 export const ShieldButton = React.memo(function ShieldButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef;
+  const freeTouch = touchFreeLive();
+  const btnRef = React.useRef(null);
+  const setRoot = React.useCallback((el) => { btnRef.current = el; blockFlashEl(el); }, []);
   const arrow = React.useRef(null);
   // Keep the pointer on the rim in sync without redrawing React on every move.
   const showAim = () => {
@@ -922,8 +929,9 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     var fn = function () {
       var s2 = stateRef && stateRef.current;
       /* "live" covers equipment and terrain. "shown" tracks the proximity
-         gate, which is always open for the controller's dedicated slot. */
-      var pad = padLive();
+         gate, which is always open for the controller's dedicated slot and
+         standalone near-player touch shield. */
+      var pad = padLive() || touchFreeLive();
       return { live: pad ? shieldEquipped(s2) : shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
         hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
         monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
@@ -938,11 +946,43 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      the shield's cooldown runs out. */
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && S._shieldCdUntil && _flNow < S._shieldCdUntil), _flNow);   /* v2.3.7191: the look's own store (above) */
-  if (!S || !S.rpg) return null;
-  var live = blockLive(S);
+  var live = S && S.rpg ? blockLive(S) : null;
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
-  if (!live && !S._shieldUp) return null;
+  var visible = !!(S && S.rpg && (live || S._shieldUp));
+  /* v2.3.6659: controllerless touch parks the standalone Shield button right
+     beside the player character at 60fps via transform (zero per-frame layout
+     reads, frozen while a finger is dragging on it so aiming stays steady). */
+  React.useLayoutEffect(function () {
+    var el = btnRef.current;
+    if (!el) return undefined;
+    if (!freeTouch || !visible) {
+      el.style.removeProperty('transform');
+      el.style.removeProperty('visibility');
+      return undefined;
+    }
+    var last = '', lastArrow = '';
+    var place = function (s) {
+      if (!el) return;
+      if (arrow.current) {
+        var atf = aimTransform(s);
+        if (atf !== lastArrow) { arrow.current.style.transform = atf; lastArrow = atf; }
+      }
+      if (s && s._shieldPress) return;
+      var box = canvasPlace();
+      var spot = box && shieldNearPlayer(s, box, sheetPx(), 48);
+      if (!spot) {
+        if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
+        return;
+      }
+      var move = 'translate(' + onDevicePx(spot.x) + 'px,' + onDevicePx(spot.y) + 'px)';
+      if (move !== last) { el.style.transform = move; last = move; }
+      if (el.style.visibility === 'hidden') el.style.visibility = '';
+    };
+    place(stateRef && stateRef.current);
+    return onAfterFrame(place);
+  }, [stateRef, freeTouch, visible]);
+  if (!visible) return null;
 
   var on = !!S._shieldUp;
   var onCd = !!(S._shieldCdUntil && Date.now() < S._shieldCdUntil);
@@ -950,8 +990,9 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
      with the disc's centre.  v2.3.2562 (owner, after playing it) moved it to
      the diagonal bottom-left of the disc, on its own, for "mental separation
      for combat purpose" -- see blockAnchor. */
-  var anchor = thumbAnchor('block', isLandscape) || blockAnchor(isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons, a spot of its own */
-  anchor = padAnchor('block', isLandscape, anchor);
+  var anchor = freeTouch
+    ? { size: 48, right: 0, bottomPx: 0 }
+    : padAnchor('block', isLandscape, thumbAnchor('block', isLandscape) || blockAnchor(isLandscape));
   var size = anchor.size;
   var right = anchor.right;
   const press = (e) => {
@@ -991,7 +1032,7 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     const p = s && s._shieldPress;
     const t = ownTouch(e.changedTouches, p);
     if (!t && ownTouch(e.touches, p)) return; // another finger lifted
-    if (shieldLift(s, t, !t || e.type === 'touchcancel', combatShortcut)) {
+    if (shieldLift(s, t, !t || e.type === 'touchcancel', freeTouch ? null : combatShortcut)) {
       setTick(v => v + 1);
     }
     showAim();
@@ -1019,9 +1060,10 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     /* v2.3.6947 (card OG part 27): handed to the flash's wiring, which sets
        `bt-blockflash` on it on a change (blockFlash.js); React never writes
        this className again, so the class it adds stays until it is taken off */
-    ref: blockFlashEl,
+    ref: setRoot,
     'data-column': anchor.pad ? 'block' : undefined,
     'data-joystick': anchor.pad ? 'shield' : undefined,
+    'data-shield-near': freeTouch ? '1' : undefined,
     'data-shield': on ? 'up' : 'down',
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
@@ -1032,7 +1074,15 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
     onMouseUp: pressOff,
     onMouseLeave: pressOff,
     onContextMenu: function (e) { e.preventDefault(); },
-    style: {
+    style: freeTouch ? {
+      position: 'fixed',
+      left: 0,
+      top: 0,
+      width: size, height: size, borderRadius: '50%',
+      zIndex: 31,
+      touchAction: 'none',
+      WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
+    } : {
       position: 'fixed',
       right: right,
       bottom: ctlBottom(anchor.bottomPx - (anchor.pad && anchor.height ? (anchor.height - size) / 2 : 0)),

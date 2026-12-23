@@ -8,7 +8,7 @@ import { padHeld, jumpFacts } from '@/game/padHeld.js';   /* v2.3.6945: held dow
 import { Skin, JumpGlyph, jumpGlyphKind, PaintedIcon, ICON_URL, pressOn, pressOff } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3721: a plain jump mark */
 import { fineInput } from '../../game/deviceProfile.js';   /* v2.3.4804: the device profile */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
-import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD) */
+import { padAnchor, padLive, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD); v2.3.6659: hidden on controllerless touch */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 
 /* ═══ v2.3.3017: THE JUMP BUTTON, BENEATH THE ATTACK DISC ═══
@@ -121,7 +121,7 @@ export function JumpButton(props) {
     var root = typeof document !== 'undefined' && document.documentElement;
     if (!root) return;
     var fine = fineInput();   /* v2.3.4804: the device profile */
-    var btnOn = !screenTapJumpOn(padLive()) && jumpButtonWanted();
+    var btnOn = !screenTapJumpOn(padLive(), touchFreeLive()) && jumpButtonWanted();
     var on = !isLandscape && !fine && !!jumpButtonView(stateRef && stateRef.current) && btnOn;
     if (!on) {
       if (jumpClearRef.current !== 'off') {
@@ -169,7 +169,7 @@ export function JumpButton(props) {
       var s2 = stateRef && stateRef.current;
       var v = jumpButtonView(s2);
       var j = s2 && s2._jump;
-      var screenTap = screenTapJumpOn(padLive());
+      var screenTap = screenTapJumpOn(padLive(), touchFreeLive());
       var btnWanted = !screenTap && jumpButtonWanted();
       return { shown: !!v && btnWanted, button: btnWanted, screenTap: screenTap, air: !!(v && v.air), count: (s2 && s2._jumpCount) || 0, tapAttacks: (s2 && s2._tapAttacks) || 0 /* v2.3.3712: was tapJumps (v2.3.3105), the stick's taps that jumped */, why: s2 ? s2._jumpWhy || null : null,
         jump: j ? { t0: j.t0, dur: j.dur, peak: j.peak, dx: j.dx, dy: j.dy } : null, landAt: (s2 && s2._jumpLandAt) || 0 };
@@ -177,7 +177,7 @@ export function JumpButton(props) {
   }
   var S = stateRef && stateRef.current;
   var view = jumpButtonView(S);
-  if (!view || screenTapJumpOn(padLive()) || !jumpButtonWanted()) return null;   /* v2.3.6657: screen-tap jump on Version 2 pad; ?padskin=0 keeps button unless ?jumpbtn=0 */
+  if (!view || screenTapJumpOn(padLive(), touchFreeLive()) || !jumpButtonWanted()) return null;   /* v2.3.6659: right-screen tap jumps on controllerless touch */
 
   var anchor = thumbAnchor('jump', isLandscape) || jumpAnchor(isLandscape);   /* v2.3.6549: beside Attack on the thumb's arc in the two buttons */
   anchor = padAnchor('jump', isLandscape, anchor);

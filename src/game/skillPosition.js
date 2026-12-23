@@ -18,3 +18,22 @@ export function skillPosition(S, m, box, reserved, kind, oldSide) {
   if (left < 6 || left + 48 > right) return null;
   return { x: left, y: row + (kind === 'whirl' ? 54 : 0), side };
 }
+
+/* v2.3.6659. Place the standalone touch Shield button right beside the player
+   character, never covering the hero, top HUD, or bottom dashboard sheet. */
+export function shieldNearPlayer(S, box, reserved, size = 48) {
+  if (!S?.player || !S.camera || !box) return null;
+  const sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
+  const px = (S.player.x - S.camera.x) * sx;
+  const py = box.top + (S.player.y - S.camera.y) * sy;
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
+  const minX = 8;
+  const maxX = box.width - size - 8;
+  const minY = Math.max(box.top + 8, box.width > box.vh ? 8 : 98);
+  const maxY = Math.min(box.top + box.height, box.vh - (reserved || 0)) - size - 10;
+  if (maxX < minX || maxY < minY) return null;
+  const prefRight = px + 36;
+  const left = prefRight <= maxX ? Math.max(minX, prefRight) : Math.max(minX, Math.min(maxX, px - 36 - size));
+  const top = Math.max(minY, Math.min(maxY, py - size * 0.42));
+  return { x: left, y: top };
+}

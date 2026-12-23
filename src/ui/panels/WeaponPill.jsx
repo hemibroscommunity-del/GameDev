@@ -5,7 +5,7 @@ import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { weaponPillAnchor, WPILL, ctlBottom, RBTN, LBTN, discRight, discBottom, sprintAnchor, jumpAnchor, blockAnchor,
   ctlColumn, CTL_SLOT, rightCluster, RCTL_SLOT, leftCluster, LCTL_SLOT } from './ShieldButton.jsx';
 import { WPN_PILL_ICONS, padArtUrl, padArtOn } from './controlSkin.jsx';
-import { padNow, usePadWidth } from './padSpot.js';   /* v2.3.6641: the controller's three weapon wells (card PAD part 3) */
+import { padNow, usePadWidth, touchFreeLive } from './padSpot.js';   /* v2.3.6641: the controller's three weapon wells; v2.3.6659: hidden on controllerless touch */
 import { weaponWell } from '@/game/padSkin.js';
 import { usePadButtons } from './padTier.js';
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
@@ -176,7 +176,8 @@ export function WeaponPill(props) {
 
   /* html[data-wpill-shown] while it is drawn: the doors' Enter prompt rises
      over it (game.css) */
-  var shown = !!view;
+  var freeTouch = touchFreeLive();
+  var shown = !!view && !freeTouch;
   React.useEffect(function () {
     if (!shown || typeof document === 'undefined') return undefined;
     var root = document.documentElement;
@@ -197,7 +198,7 @@ export function WeaponPill(props) {
     window.__btWeaponPill = qa;
   }
 
-  if (!view) return null;
+  if (!view || freeTouch) return null;
 
   var P = padNow(isLandscape);
   var act = function (slot) {

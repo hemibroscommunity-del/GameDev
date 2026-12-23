@@ -176,6 +176,8 @@ export function propHitHeight(box, flightH) {
 }
 
 export function rangedAimAngle(S, originX, originY) {
+  /* v2.3.6659: an active right-half thumb hold/drag always overrides lock-on aim. */
+  if (S && S._aiming && S._aimSrc === 'stick' && S._aimAngle != null) return { ang: S._aimAngle, src: 'aiming' };
   /* v2.3.2845: at the torso, not the hitbox centre -- see lockShotPoint */
   var lockPt = lockShotPoint(S && S.lockedTarget && S.lockedTarget.ref, S && S.currentZone);
   if (lockPt) {

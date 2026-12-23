@@ -89,6 +89,7 @@ export function heldAimLoose(S) {
 export function freeArrowGo(S, tapNow) {
   if (stickLoose(S)) { S._freeShots = (S._freeShots || 0) + 1; return true; }   /* v2.3.6648: a bow's held stick looses along the thumb, a monster on its line or not (game/rangedStick.js; card PAD part 13) */
   if (heldAimLoose(S) && freeFireOn()) { S._freeShots = (S._freeShots || 0) + 1; return true; }   /* v2.3.6651: the held combat's aimed bow, likewise (above) */
+  if (tapNow === true && S && S._tapAtk && S._tapAtk.swipe === true && freeFireOn()) { S._freeShots = (S._freeShots || 0) + 1; return true; }   /* v2.3.6659: a right-side swipe fires one base arrow along the swipe direction */
   if (!freeArrow(tapNow, twoButtonsLive(), freeFireOn())) return false;
   if (S && typeof S === 'object') S._freeShots = (S._freeShots || 0) + 1;
   return true;
