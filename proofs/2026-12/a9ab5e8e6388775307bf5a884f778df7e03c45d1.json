@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a9ab5e8e6388775307bf5a884f778df7e03c45d1",
+  "tree": "acd8b1556cf9922fbcf158a6f7d80b810750449a",
+  "committedAt": "2026-12-23T23:37:36Z",
+  "subject": "v2.3.7382: Gesture-only mobile combat, down-up auto-flip jump, hit-lock, and skateboard-only HUD",
+  "files": 12167,
+  "bytes": 1367610197,
+  "listingSha256": "c115486b61c420d77e3e927e3170a2d0d3481b8bd4dc62c52b56284c4c42ae97",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
