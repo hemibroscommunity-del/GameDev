@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "47f873a7331983779f9569cb5510157e4d99e698",
+  "tree": "e06355d1ff24006c71c5e83dccd45351a15cf664",
+  "committedAt": "2026-12-25T23:01:26Z",
+  "subject": "v2.3.7386: Batch C — 3 starter weapons from Mayor Bro, brief skippable gesture tutorial & 8-element starter pet choice",
+  "files": 12179,
+  "bytes": 1368101142,
+  "listingSha256": "f3d91fc1bcfde0eb3e977a5fdbb0ddda0a621abc4dfa00f0ed81b66404cad8c3",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
