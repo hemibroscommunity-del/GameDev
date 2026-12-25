@@ -31,7 +31,7 @@ import { useSoundSettings, useDebugSetting, useRestart, RestartScreen, DEV_MODE,
 import { AccountPanel } from '../mobile/dash/AccountPanel.jsx';
 import { notificationsMuted, setNotificationsMuted } from '../mobile/modalGuardBus.js';
 import { notifBus, notifUnread } from '../mobile/notifBus.js';
-import { controlsTutorialBus } from '../mobile/controlsTutorialBus.js';
+import { gestureTutorialBus } from '../mobile/gestureTutorialBus.js';
 import { installHintBus } from '../mobile/installHintBus.js';
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';
 import { TRAIL_STYLES, getTrailStyle, setTrailStyle, GROUND_PATH } from '@/game/questTrailStyle.js';
@@ -158,7 +158,7 @@ function Screen({ rows }) {
     /* the lesson teaches the fight controls, which an open panel hides upright: the panel shuts first */
     if (r === 'controls') return (
       <Row key={r} name={say(SAY, 'menus3Settings.controls')} sub={say(SAY, 'menus3Settings.controlsSub')} hook={r}>
-        <Go word={say(SAY, 'menus3Settings.replay')} hook={r} onTap={() => { menus3Close('row'); controlsTutorialBus.open(); }} />
+        <Go word={say(SAY, 'menus3Settings.replay')} hook={r} onTap={() => { menus3Close('row'); gestureTutorialBus.open(); }} />
       </Row>
     );
     if (r === 'questPath') return <Chips key={r} name={say(SAY, 'menus3Settings.questPath')} hook="trailstyle" options={TRAIL_STYLES} value={trail} onPick={(id) => setTrail(setTrailStyle(id))} />;

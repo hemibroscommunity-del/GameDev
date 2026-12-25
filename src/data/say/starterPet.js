@@ -1,0 +1,21 @@
+/* v2.3.7386: starter pet picker copy (src/ui/mobile/StarterPetModal.jsx) */
+export const SAY = Object.freeze({
+  'starterPet.kicker': 'Starter Companion',
+  'starterPet.title': 'Choose Your Starter Pet',
+  'starterPet.subtitle': 'Pick any Level 1 pet from the 8 starter elements. It runs around and picks up loot for you.',
+  'starterPet.close': 'Close starter pet picker',
+  'starterPet.later': 'Later',
+  'starterPet.pick': 'Choose {name}',
+  'starterPet.pickEmpty': 'Select a Pet',
+  'starterPet.claiming': 'Summoning...',
+  'starterPet.levelBadge': 'Lv 1',
+  'starterPet.fetchNote': 'Runs out and picks up monster loot automatically.',
+  'starterPet.elFlora': 'Flora',
+  'starterPet.elFlame': 'Flame',
+  'starterPet.elWater': 'Water',
+  'starterPet.elFrost': 'Frost',
+  'starterPet.elWind': 'Wind',
+  'starterPet.elStone': 'Stone',
+  'starterPet.elStorm': 'Storm',
+  'starterPet.elVenom': 'Venom',
+});

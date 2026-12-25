@@ -1,7 +1,7 @@
 import { keptQuery } from './keepSwitches.js';   /* v2.3.3888: the address's switches kept through the door */
 import React, { useMemo, useEffect } from 'react';
 import { BroTown } from './BroTown.jsx';
-import { DebugOverlay, ShopkeeperPanel, AceFlipPanel, ControlsTutorial, InfoPopup, DailyRewardsWindow } from './lazyPanels.js';   /* v2.3.3717; v2.3.7199: infrequent bus-driven modals lazy-loaded on first open */
+import { DebugOverlay, ShopkeeperPanel, AceFlipPanel, ControlsTutorial, GestureTutorial, StarterPetModal, InfoPopup, DailyRewardsWindow } from './lazyPanels.js';   /* v2.3.3717; v2.3.7199: infrequent bus-driven modals lazy-loaded on first open */
 import { wheelBus } from './mobile/wheelBus.js';
 import { BottomDashboard } from './mobile/BottomDashboard.jsx';
 import { ChatBubble } from './mobile/ChatBubble.jsx';
@@ -739,6 +739,8 @@ export const GameApp = () => {
           tracking itself (advanceMastery/earnCertification + localStorage)
           is untouched; only the popup UI is gone. */}
       <ControlsTutorial />
+      <GestureTutorial />
+      <StarterPetModal />
       <InfoPopup />
       <ChestReveal />{/* v2.3.2820: what came out of the daily chest */}
       <QuestStepNudge />{/* v2.3.2820: says a stepped quest's next step as a toast */}

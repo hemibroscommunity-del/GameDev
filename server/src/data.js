@@ -851,6 +851,12 @@ export const QUEST_REWARDS = {
                    and had no way to know what it was made of.  Existing saves
                    are renamed by migration v12, not left on the old name. */
                 {kind:'weapon', weaponType:'greatsword', tierKey:'copper', name:"Copper Great Sword"},
+                /* v2.3.7386 (owner: "Just give your character all 3 weapon types
+                   upon first talking to mayor"): bow and staff move up from
+                   turn-in to grantOnAccept so every player starts with all three
+                   combat styles right after talking to Mayor Bro. */
+                {kind:'weapon', weaponType:'bow',        tierKey:'pine',   name:"Pine Bow"},
+                {kind:'weapon', weaponType:'staff',      tierKey:'pine',   name:"Pine Staff"},
                 /* v2.3.1774 (owner: "change bro's shield to pine shield").  Only
                    the NAME moves.  `gearBase` stays 'wood' because it is a
                    BLACKSMITH_TIERS key that four client sites look up for the
@@ -859,22 +865,6 @@ export const QUEST_REWARDS = {
                    and is not in that table, so renaming the base would blank
                    the shield's stats rather than recolour it. */
                 {kind:'shield', gearBase:'wood', tierMult:1.0, name:"Pine Shield"},
-              ],
-              /* v2.3.1692 (owner: "the three primary weapon types as awards
-                 should come first.  Doesn't make much sense to gate the magic
-                 staff until later when it's one of the three primary ways of
-                 combat").  The staff moves UP from tut_2's turn-in to this
-                 one, so finishing the first quest leaves you holding all
-                 three combat styles and free to pick.  An ARRAY is granted
-                 item-by-item (see _handleQuestTurnIn). */
-              item:[
-                /* v2.3.1763: the first woodworking tier is 'pine' now — these
-                   named 'wood', which no longer exists, and _grantQuestItem
-                   silently grants NOTHING for an unknown tier key.  Caught by
-                   the tutorial suite ("a granted BOW also lands in the bag"),
-                   which is exactly the sort of thing a rename takes with it. */
-                {kind:'weapon', weaponType:'bow',   tierKey:'pine', name:"Pine Bow"},      /* v2.3.1772 */
-                {kind:'weapon', weaponType:'staff', tierKey:'pine', name:"Pine Staff"},    /* v2.3.1772 */
               ]},
       /* v2.3.1692: tut_2 pays gold + xp only — its staff moved to tut_1. */
       /* v2.3.3525: tut_2 is the TOUR'S FINALE, the snowmen (tut_1's old

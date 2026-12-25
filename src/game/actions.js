@@ -141,6 +141,7 @@ export const ACTIONS = Object.freeze({
   pet_name: A('alone'),
   pet_release: A('alone', { req: 1 }),
   pet_house_buy: A('alone', { req: 1 }),
+  pet_starter_claim: A('alone'),
   /* v2.3.3092: Forge armor from bars (SmithyPanel's Armor tab) ->
      armorforge.js.  TRAPS #18: without this the request never leaves. */
   forge_armor: A('alone', { req: 1 }),

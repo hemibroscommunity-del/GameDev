@@ -5,7 +5,8 @@ import { petDisplayName, petKindName, petEffectiveLevel, cleanPetName, PET_NAME,
 import { ELEM_ICON_SRC } from '@/game/elemHits.js';   /* v2.3.3123: the ward's element */
 import { storePetsEnabled, storeListPet } from '@/ui/storeApi.js';   /* v2.3.3122: sell a pet at the auction house */
 import { claimSell, releaseSell } from '@/game/storeAnswer.js';   /* v2.3.5882: a pet's listing, one tap at a time (TRAPS §265) */
-import { petbookOn, petList, activePet, sendPetActive, sendPetName, sendPetRelease, pethouseOn, sendPetHouseBuy } from '@/game/petBook.js';
+import { petbookOn, petList, activePet, sendPetActive, sendPetName, sendPetRelease, pethouseOn, sendPetHouseBuy, starterPetAvailable } from '@/game/petBook.js';
+import { starterPetBus } from '../starterPetBus.js';
 import { trapLevel, petlevelsOn, petwardsOn } from '@/game/trapping.js';
 import { landLook } from '@/data/wheelLands.js';
 import { OWNER_ICON } from '@/data/ownerIcons.js';   /* v2.3.3481: the Pet House row's picture */
@@ -152,6 +153,11 @@ const PetsWas = ({ getS }) => {
           before being told how to get one.  So with no pets (or the record
           not ready) they follow the count; with pets, More room still sits
           above the list, where a long list cannot push it down. */}
+      {starterPetAvailable(S) ? (
+        <div style={{ display: 'flex', marginBottom: 8 }}>
+          <Btn on primary data-pets-starter-btn="" onClick={() => starterPetBus.open()}>{say(SAY, 'pets.chooseStarter')}</Btn>
+        </div>
+      ) : null}
       {unavailable ? (
         <div style={{ fontSize: 13, color: COL.text2, padding: 12, background: COL.well, borderRadius: 10 }}>{say(SAY, 'pets.notReady')}</div>
       ) : list.length === 0 ? (

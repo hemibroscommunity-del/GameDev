@@ -8781,6 +8781,9 @@ html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
 .bt-qw-items{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 .bt-qw-item{display:flex;flex-direction:column;align-items:center;gap:3px;width:min(31%, 118px)}
 .bt-qw-items--3 .bt-qw-item{width:min(29%, 104px)}
+.bt-qw-items--4{gap:8px 12px}
+.bt-qw-items--4 .bt-qw-item{width:min(42%, 108px)}
+.bt-qw-items--4 .bt-qw-item-name{font-size:12px}
 .bt-qw-slot{position:relative;width:100%;aspect-ratio:268/257;background:url(/ui/quest/slot.webp) center/100% 100% no-repeat}
 .bt-qw-slot--glow{background-image:url(/ui/quest/slot-glow.webp)}
 /* the item inside the slot's frame (216x203 at 26,27 of the canvas) */

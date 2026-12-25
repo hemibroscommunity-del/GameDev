@@ -52,7 +52,8 @@ import { inspectItem, reqWords } from '@/game/itemInspect.js';
 import { compareSet } from '@/game/compare.js';   /* the equipped comparison, as Gear's quick look */
 import { projectEquip } from '@/game/equipProject.js';
 import { itemActIntent } from '@/game/v17Gear.js';
-import { petbookOn, petList, activePet } from '@/game/petBook.js';
+import { petbookOn, petList, activePet, starterPetAvailable } from '@/game/petBook.js';
+import { starterPetBus } from '@/ui/mobile/starterPetBus.js';
 import { petDisplayName, worldSafeText } from '@/data/trapping.js';
 import { WEAPON_STASH_MAX } from '@/data/gameSystems.js';
 import { beforeDraw } from '@/game/framePacer.js';
@@ -184,6 +185,11 @@ function PetsRail({ S, open }) {
   return (
     <div data-m3-pets={list.length}>
       {!live ? <p className="m3-line">{say(SAY, 'menus3.petsOff')}</p> : null}
+      {starterPetAvailable(S) ? (
+        <button type="button" className="u2-raised u2-ctl m3-door" data-m3-starter-pet=""
+          style={{ marginBottom: 8, background: 'linear-gradient(180deg,#E2B765,#D2A14D)', color: '#172126', borderColor: '#EAC675', fontWeight: 800 }}
+          onClick={() => { menus3Close('door'); starterPetBus.open(); }}>{say(SAY_P, 'pets.chooseStarter')}</button>
+      ) : null}
       {live && !list.length ? <p className="m3-line" data-m3-empty="">{say(SAY_P, 'pets.emptyHow', { trap: say(SAY_P, 'pets.trapButton') })}</p> : null}
       <div className="m3-grid" style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 3), minmax(0, 1fr))' }}>
         {list.map((p) => (

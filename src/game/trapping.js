@@ -313,6 +313,7 @@ export function onPetsState(S, p) {
   } else {
     S._petBook = {
       v: p.v, cap: p.cap, active: p.active || null,
+      starterClaimed: p.starterClaimed === true,
       list: Array.isArray(p.list) ? p.list : [],
       journal: (p.journal && typeof p.journal === 'object') ? p.journal : {},
       at: Date.now(),
@@ -321,6 +322,14 @@ export function onPetsState(S, p) {
   S._petBookRev = ((S._petBookRev || 0) + 1) % 1e9;
   if (p.error) {
     say(S, TRAP_WORDS[p.error] || 'Not done', '#E59A94');
+  } else if (p.op === 'starter') {
+    const pet = S._petBook.active ? S._petBook.list.find((q) => q.id === S._petBook.active) : null;
+    if (pet) {
+      if (S.player) { S._petX = S.player.x - 30; S._petY = S.player.y + 20; }
+      say(S, petDisplayName(pet) + ' joined you!', '#7EE0A8');
+      cue('petOut');
+      petVoice(pet.kind);
+    }
   } else if (p.op === 'release') {
     say(S, 'Released back to the wild', '#B6C1BE');
     cue('petFree');   /* v2.3.3434: a rush away and a fading sparkle (it was silent) */

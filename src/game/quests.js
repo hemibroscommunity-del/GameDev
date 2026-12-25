@@ -20,6 +20,10 @@ import { pushHudPopup } from '@/ui/XpFlyOverlay.jsx'; /* v2.3.1874: quest XP fli
 import { flyQuestRewards } from '@/game/questFly.js'; /* v2.3.3030: the coins and items fly home */
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: a quest taken, heard */
 import { questAction } from '@/game/tour.js'; /* v2.3.4166: a giver with something to do at once keeps his window on Accept */
+import { starterPetAvailable } from '@/game/petBook.js'; /* v2.3.7386: starter pet choice after talking to Mayor Bro */
+import { gestureTutorialBus } from '@/ui/mobile/gestureTutorialBus.js';
+import { starterPetBus } from '@/ui/mobile/starterPetBus.js';
+import { tutorialSkipped } from '@/ui/onboardingPace.js';
 export function acceptQuest(S, questPanel, deps) {
   var setRpgState = deps.setRpgState,
     setQuestPanel = deps.setQuestPanel;
@@ -82,6 +86,25 @@ export function acceptQuest(S, questPanel, deps) {
      moment you accept, the dialogue is still open and covering it, so the
      one piece of feedback the player could actually see was the sound. */
   showQuestBanner('accepted', questPanel.quest.title);
+  /* v2.3.7386: after accepting Mayor Bro's first quest (which grants all 3
+     weapons), show the brief skippable gesture combat tutorial once, then
+     offer the 8-element Lv 1 starter pet choice (if not yet claimed). */
+  if (questPanel.quest && questPanel.quest.id === 'tut_1') {
+    var _openStarter = function () {
+      try {
+        if (starterPetAvailable(S)) starterPetBus.open();
+      } catch (_e) {}
+    };
+    try {
+      setTimeout(function () {
+        if (!tutorialSkipped() && !gestureTutorialBus.hasSeen()) {
+          gestureTutorialBus.open({ onClose: _openStarter });
+        } else {
+          _openStarter();
+        }
+      }, 220);
+    } catch (_e) {}
+  }
 }
 
 /* v2.3.1745: the QUEST ACCEPTED! / QUEST COMPLETED! banner.

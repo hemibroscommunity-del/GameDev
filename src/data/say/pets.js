@@ -85,4 +85,5 @@ export const SAY = Object.freeze({
   'pets.localOffer': 'Local ward · {pct}%',
   'pets.wardBenefit': '−{pct}% {what}',
   'pets.fetchRoute': 'Fetches up to {n} nearby loot piles per run.',
+  'pets.chooseStarter': 'Choose Free Starter Pet',
 });

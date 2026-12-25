@@ -6,7 +6,7 @@
  * Against an OLD worker (no caps.petbook) there is no record: the pet out with
  * you is the old one, lifeSkills.pets[activePet], as before -- deploy-order
  * safety, rule 19. */
-import { cleanPetName } from '@/data/trapping.js';
+import { cleanPetName, STARTER_PET_KINDS } from '@/data/trapping.js';
 import { act } from '@/game/actions.js';   /* v2.3.5188: the page's requests leave through the action door (card K PR 7) */
 
 export function petbookOn(S) { return !!(S && S._serverCaps && S._serverCaps.petbook); }
@@ -51,6 +51,17 @@ export function sendPetName(S, id, name) {
 }
 /** Release a pet for good (the page asks first; the worker wants `confirm`). */
 export function sendPetRelease(S, id) { return ask(S, 'pet_release', { id, confirm: true }); }
+/** v2.3.7386: whether this character can still claim their free Lv 1 starter pet. */
+export function starterPetAvailable(S) {
+  if (!petbookOn(S)) return false;
+  const b = S && S._petBook;
+  return !!(b && !b.unavailable && b.starterClaimed !== true);
+}
+/** v2.3.7386: claim one Lv 1 starter pet from the 8 starter elements. */
+export function sendPetStarterClaim(S, kind) {
+  if (typeof kind !== 'string' || !STARTER_PET_KINDS.includes(kind)) return false;
+  return ask(S, 'pet_starter_claim', { kind });
+}
 /** v2.3.3123: 10 more places in the Pet House, at the price shown for the
  *  collection's size `cap` now (server petbook.js _handlePetHouseBuy refuses a
  *  stale size, so a double tap never buys twice).  Only against a worker that

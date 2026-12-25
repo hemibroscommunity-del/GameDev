@@ -143,23 +143,27 @@ const sess = { id: 'bp_t' };
      weapons and always were.  The rename of the first wood tier to 'pine' is
      what exposed it — the requirement being asserted (tierIndex 0, so
      _prog3EquipOk asks for 0 points) is still exactly the same claim. */
-  check('the granted weapon is tierIndex 0 (equippable at any trained level)',
-    QUEST_REWARDS.tut_1.item.every((i) => {
+  const tut1Weapons = (QUEST_REWARDS.tut_1.grantOnAccept || []).filter((i) => i && i.kind === 'weapon');
+  check('the granted weapons are equippable at any trained level (copper sword + tier-0 pine bow & staff)',
+    tut1Weapons.length === 3 && tut1Weapons.every((i) => {
       const ww = i.weaponType === 'bow' || i.weaponType === 'staff';
       const table = ww ? WOODWORKING_TIERS : BLACKSMITH_TIERS;
-      return Object.keys(table).indexOf(i.tierKey) === 0;
+      const idx = Object.keys(table).indexOf(i.tierKey);
+      return ww ? idx === 0 : idx >= 0 && idx <= 1;
     }),
-    QUEST_REWARDS.tut_1.item);
+    QUEST_REWARDS.tut_1.grantOnAccept);
   check('the granted armor estimates to tierIndex 0 (needs 0 defense points)',
     Math.round((QUEST_REWARDS.tut_4.item.tierMult - 1) * 6) === 0,
     QUEST_REWARDS.tut_4.item.tierMult);
-  /* v2.3.1692: tut_1 pays an ARRAY (bow + staff) so all three combat styles
-     are in hand after quest one. */
-  check('tut_1 hands over BOTH ranged weapons on turn-in',
-    Array.isArray(QUEST_REWARDS.tut_1.item)
-    && QUEST_REWARDS.tut_1.item.some((i) => i.weaponType === 'bow')
-    && QUEST_REWARDS.tut_1.item.some((i) => i.weaponType === 'staff'),
-    QUEST_REWARDS.tut_1.item);
+  /* v2.3.7386: tut_1 grants all three starter weapon types + shield on accept. */
+  check('tut_1 hands over all three weapon types (sword, bow, staff) + shield on accept',
+    Array.isArray(QUEST_REWARDS.tut_1.grantOnAccept)
+    && QUEST_REWARDS.tut_1.grantOnAccept.some((i) => i.weaponType === 'greatsword')
+    && QUEST_REWARDS.tut_1.grantOnAccept.some((i) => i.weaponType === 'bow')
+    && QUEST_REWARDS.tut_1.grantOnAccept.some((i) => i.weaponType === 'staff')
+    && QUEST_REWARDS.tut_1.grantOnAccept.some((i) => i.kind === 'shield')
+    && !QUEST_REWARDS.tut_1.item,
+    QUEST_REWARDS.tut_1.grantOnAccept);
 
   /* ═══ v2.3.1704: THE MINING QUEST PAYS THE TORSO, AND ONLY THE TORSO ═══
      Owner: "Prospectors vest and prospectors greaves are the wrong description

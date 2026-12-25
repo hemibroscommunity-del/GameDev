@@ -76,6 +76,8 @@
               it can be opened from (the Gambling Den), under InfoPopup
     9300      ControlsTutorial (v2.3.4671: MasteryNotification, unmounted
               v2.3.820, deleted)
+    9310      GestureTutorial (v2.3.7386) -- brief skippable gesture combat tutorial
+    9320      StarterPetModal (v2.3.7386) -- 8-element Lv 1 starter pet picker
     9400      InfoPopup (v2.3.2131) -- opened from panels inside
               MoreOverlay, so it has to clear 9200, and it is an aside
               rather than a flow, so it stays under the modals

@@ -49,12 +49,11 @@ export function gearFlashWants(rpg) {
   const stash = Array.isArray(rpg.weaponStash) ? rpg.weaponStash : [];
   const has = (pred) => stash.some((w) => w && pred(String(w.type || '')));
   const shields = Array.isArray(rpg.shieldStash) ? rpg.shieldStash : [];
-  const handedIn = t1 === 'turnedIn';
   return {
     melee: !rpg.weapon && has((t) => !!MELEE[t]),
     shield: !rpg.shield && shields.length > 0,
-    bow: handedIn && !rpg.rangedWeapon && has((t) => t === 'bow'),
-    staff: handedIn && !rpg.staffWeapon && has((t) => t === 'staff'),
+    bow: !rpg.rangedWeapon && has((t) => t === 'bow'),
+    staff: !rpg.staffWeapon && has((t) => t === 'staff'),
   };
 }
 

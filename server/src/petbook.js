@@ -190,6 +190,12 @@ const KIND_BY_HOME = Object.freeze({
   frost: 'snowling', ember: 'gobling', sky: 'mumling', hollows: 'pebbling',
   thunder: 'sparklet', tidal: 'finling', mist: 'wisplet', verdant: 'dewdrop',
 });
+/* v2.3.7386: one Lv 1 starter pet for each of the 8 starter elements
+   (flora, flame, water, frost, wind, stone, storm, venom).  Mirrored in
+   src/data/trapping.js STARTER_PET_KINDS. */
+export const STARTER_PET_KINDS = Object.freeze([
+  'dewdrop', 'gobling', 'finling', 'snowling', 'mumling', 'pebbling', 'sparklet', 'wisplet',
+]);
 
 /** The kind a Wheel monster becomes, from its land and the look it SPAWNED in
  *  (a mummy torn down to its skeleton is still a mummy).  null for a monster
@@ -274,10 +280,11 @@ export function cleanPet(p, now) {
  *  worker than this one, which must then leave it whole. */
 export function normalizePetbook(raw, now = Date.now()) {
   if (raw && typeof raw === 'object' && Number(raw.v) > PETBOOK.V) return { locked: true, rec: null };
-  const rec = { v: PETBOOK.V, cap: PETBOOK.CAP, active: null, moved: false, list: [], journal: Object.create(null) };
+  const rec = { v: PETBOOK.V, cap: PETBOOK.CAP, active: null, moved: false, starterClaimed: false, list: [], journal: Object.create(null) };
   if (raw && typeof raw === 'object') {
     rec.cap = int(raw.cap, PETBOOK.CAP, PETBOOK.CAP_MAX, PETBOOK.CAP);
     rec.moved = raw.moved === true;
+    rec.starterClaimed = raw.starterClaimed === true;
     const seen = new Set();
     if (Array.isArray(raw.list)) {
       for (const p of raw.list.slice(0, PETBOOK.CAP_MAX + 10)) {
@@ -447,7 +454,7 @@ export const petbookMethods = {
     const r = book.rec;
     const journal = {};
     for (const k of Object.keys(r.journal)) journal[k] = { ...r.journal[k] };
-    return { v: r.v, cap: r.cap, active: r.active, list: r.list.map((p) => ({ ...p })), journal };
+    return { v: r.v, cap: r.cap, active: r.active, starterClaimed: r.starterClaimed === true, list: r.list.map((p) => ({ ...p })), journal };
   },
   _petbookSend(pid, extra) {
     this._petWireRefresh(pid);   /* v2.3.3123: every change to the record passes here */
@@ -798,6 +805,44 @@ export const petbookMethods = {
       if (!payload || payload.confirm !== true) return 'confirm';
       rec.list = rec.list.filter((p) => p !== pet);
       if (rec.active === pet.id) rec.active = null;
+      return null;
+    });
+  },
+
+  /* v2.3.7386: pet_starter_claim {kind}: one-time choice of any Lv 1 pet of
+     the 8 starter elements, minted cleanly and set active immediately so it
+     follows the player and fetches loot. */
+  _handlePetStarterClaim(session, payload) {
+    const pid = session && session.id;
+    this._petbookAct(session, 'starter', payload, (rec) => {
+      const kind = payload && typeof payload.kind === 'string' ? payload.kind : '';
+      if (!STARTER_PET_KINDS.includes(kind)) return 'bad-kind';
+      if (rec.starterClaimed === true) return 'starter-claimed';
+      if (rec.list.length >= rec.cap) return 'pets-full';
+      const now = Date.now();
+      const pet = {
+        id: this._petbookMintId(),
+        kind,
+        look: PET_KINDS[kind].look,
+        home: PET_KINDS[kind].home,
+        stage: 1,
+        gold: false,
+        size: 1,
+        name: null,
+        lv: 1,
+        xp: 0,
+        at: now,
+        caughtBy: pid || '',
+        owners: 1,
+        tradeAfter: now + PETBOOK.TRADE_HOLD_MS,
+      };
+      rec.list.push(pet);
+      rec.active = pet.id;
+      rec.starterClaimed = true;
+      const key = journalKey(kind, 1);
+      const j = rec.journal[key] || (rec.journal[key] = { tries: 0, n: 0, gold: 0, big: 0 });
+      j.n++;
+      if (pet.size > j.big) j.big = pet.size;
       return null;
     });
   },

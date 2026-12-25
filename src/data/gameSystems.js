@@ -6749,11 +6749,11 @@ export const QUEST_CHAINS = {
          Copper — the per-metal icon has existed since v2.3.1760
          (tools/gear/make-metal-icons.mjs writes it by the same rule the
          renderer tints by), it was simply never pointed at here. */
-      { when: 'accept',   icon: '/icons/items/great-sword-copper.webp', label: "Copper Great Sword" },
-      { when: 'accept',   icon: '/icons/items/shield.webp', label: "Pine Shield" },
-      /* v2.3.1692 (owner): all three combat styles land on quest one. */
-      { when: 'complete', icon: '/icons/items/bow.webp',    label: "Pine Bow" },
-      { when: 'complete', icon: '/icons/items/staff.webp',  label: "Pine Staff" },
+      { when: 'accept', icon: '/icons/items/great-sword-copper.webp', label: "Copper Great Sword" },
+      /* v2.3.7386: all three combat styles + shield land on accepting Mayor Bro's first quest. */
+      { when: 'accept', icon: '/icons/items/bow.webp',    label: "Pine Bow" },
+      { when: 'accept', icon: '/icons/items/staff.webp',  label: "Pine Staff" },
+      { when: 'accept', icon: '/icons/items/shield.webp', label: "Pine Shield" },
     ],
     dialogue: {
       /* v2.3.3575: the owner's satire pass replaces v2.3.3570's script; the Life Skills lines stay reworded (docs/specs/npc-dialogue-v2.md) */
@@ -6830,7 +6830,7 @@ export const QUEST_CHAINS = {
          own, v2.3.2237): it is plain, and his first offer still never says
          it.  Diego's three lines and Farmer Bro's hand-in are PR G1's
          (v2.3.3924), word for word.  docs/specs/plain-words.md. */
-      start: "Welcome to BroTown! I'm Mayor Bro, and I take care of this town and everyone in it. Here's a sword and a shield to start you off. Go to the Earth Forest, defeat the blue slimes there, and bring me 4 Slime Remains.",
+      start: "Welcome to BroTown! I'm Mayor Bro, and I take care of this town and everyone in it. Take this sword, bow, staff, and shield to start you off. Go to the Earth Forest, defeat the blue slimes there, and bring me 4 Slime Remains.",
       /* v2.3.6621: this line can appear without a bag, in a speech
          bubble or the journal. Give the total, never a stale remainder. */
       progress: "Bring me 4 Slime Remains in total at the Town Hall. If you need more, defeat blue slimes in the Earth Forest.",
@@ -6856,7 +6856,7 @@ export const QUEST_CHAINS = {
          it's confusing. Just remove that sentence."  A plain line, whatever
          the worker plays; grottoPartyAside (below) is kept, unused, for the
          owner to bring back. */
-      complete: "You made it back! Sorry, I forgot to tell you that blue slimes explode. Here's a bow and a staff, so you can fight from far away too. Next, visit the forge and the General Store: Blacksmith Bro and Diego have work for you.",
+      complete: "You made it back! Sorry, I forgot to tell you that blue slimes explode. You handled yourself well out there. Next, visit the forge and the General Store: Blacksmith Bro and Diego have work for you.",
     },
   },
   tut_2: {

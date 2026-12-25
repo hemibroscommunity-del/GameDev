@@ -59,8 +59,9 @@ import { say } from '@/game/say.js';
 /* v2.3.3030: the items of one moment, each in its slot.  Three or more get a
    size down so they still sit on one row. */
 function Items({ list, glow }) {
+  const cls = list.length >= 4 ? ' bt-qw-items--4' : (list.length >= 3 ? ' bt-qw-items--3' : '');
   return (
-    <div className={'bt-qw-items' + (list.length >= 3 ? ' bt-qw-items--3' : '')}>
+    <div className={'bt-qw-items' + cls}>
       {list.map((it, n) => <QuestSlot key={n} item={it} glow={glow} />)}
     </div>
   );

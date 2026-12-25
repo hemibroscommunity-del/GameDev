@@ -6052,6 +6052,10 @@ export class GameRoom {
       case 'pet_house_buy':
         if (session.id) this._handlePetHouseBuy(session, msg.payload || msg);
         break;
+      /* v2.3.7386: one-time Lv 1 starter pet choice (petbook.js) */
+      case 'pet_starter_claim':
+        if (session.id) this._handlePetStarterClaim(session, msg.payload || msg);
+        break;
 
       case 'dungeon_start':
         // v2.3.1127: server-authoritative dungeon instances -- the

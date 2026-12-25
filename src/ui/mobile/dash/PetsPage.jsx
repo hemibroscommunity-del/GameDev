@@ -28,7 +28,8 @@ import {
 } from '@/ui/kit/index.js';
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { petsLanding, petsOwned, petsOne, petsJournal, PET_HOLDS, PET_STAGES } from '@/game/petPages.js';
-import { petbookOn, petList, activePet, sendPetActive, sendPetName, sendPetRelease, pethouseOn, sendPetHouseBuy } from '@/game/petBook.js';
+import { petbookOn, petList, activePet, sendPetActive, sendPetName, sendPetRelease, pethouseOn, sendPetHouseBuy, starterPetAvailable } from '@/game/petBook.js';
+import { starterPetBus } from '../starterPetBus.js';
 import { PET_FETCH } from '@/game/petFetch.js';
 import { trapLevel, petlevelsOn, petwardsOn } from '@/game/trapping.js';
 import { cleanPetName, PET_NAME, PET_HOUSE, TRAP_WORDS, petKindName } from '@/data/trapping.js';
@@ -166,14 +167,17 @@ export function PetsPage({ getS, who, wire }) {
   }
   /* sideways (about 63 px of page) the companion, its level and its two doors take the row: Put away is on the
      pet's own page, one tap on the pet (what cannot fit becomes a door, never smaller words) */
-  const actions = m.actions.length && !short ? (
+  const starterOpen = starterPetAvailable(S);
+  const actions = starterOpen ? (
+    <Ui2Actions actions={[{ id: 'starter', label: say(SAY, 'pets.chooseStarter'), c: 'gold', onPress: () => starterPetBus.open() }]} />
+  ) : (m.actions.length && !short ? (
     <Ui2Actions marks={{ away: marks[PET_HOLDS.active], ward: marks[PET_HOLDS.active] }}
       actions={m.actions.map((a) => a.id === 'ward'
         ? { ...a, label: <WardLabel v={m.local} />, c: 'gold',
           onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, a.target)) }
         : ({ ...a, label: say(SAY, 'pets.putAway'), c: 'silver',
         onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, null)) }))} />
-  ) : null;
+  ) : null);
   return (
     <div ref={ref} className={ui2RootClass('u2-pets')} data-pets-page="pets" data-pets-state={m.state} data-pets-side={short ? 1 : 0}>
       <Ui2Zones identity={identity} summary={summary} doors={doorZone} actions={actions} />

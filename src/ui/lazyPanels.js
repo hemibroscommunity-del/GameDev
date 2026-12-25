@@ -12,6 +12,8 @@ import { lazyPanel, lazyBusPanel } from './lazyPanel.js';
 import { shopBus } from './mobile/shopBus.js';
 import { aceFlipBus } from './mobile/aceFlipBus.js';
 import { controlsTutorialBus } from './mobile/controlsTutorialBus.js';
+import { gestureTutorialBus } from './mobile/gestureTutorialBus.js';
+import { starterPetBus } from './mobile/starterPetBus.js';
 import { infoPopupBus } from './mobile/infoPopupBus.js';
 import { dailyRewardsBus } from '../game/dailyRewards.js';
 
@@ -88,6 +90,8 @@ export const DebugOverlay = lazyPanel(() => import('../debug/DebugOverlay.jsx'),
 export const ShopkeeperPanel = lazyBusPanel(shopBus, (b) => b.open, () => import('./panels/ShopkeeperPanel.jsx'), 'ShopkeeperPanel');
 export const AceFlipPanel = lazyBusPanel(aceFlipBus, (b) => b.open, () => import('./panels/AceFlipPanel.jsx'), 'AceFlipPanel');
 export const ControlsTutorial = lazyBusPanel(controlsTutorialBus, (b) => b.isOpen(), () => import('./mobile/ControlsTutorial.jsx'), 'ControlsTutorial');
+export const GestureTutorial = lazyBusPanel(gestureTutorialBus, (b) => b.isOpen(), () => import('./mobile/GestureTutorial.jsx'), 'GestureTutorial');
+export const StarterPetModal = lazyBusPanel(starterPetBus, (b) => b.isOpen(), () => import('./mobile/StarterPetModal.jsx'), 'StarterPetModal');
 export const InfoPopup = lazyBusPanel(infoPopupBus, (b) => b.isOpen(), () => import('./mobile/InfoPopup.jsx'), 'InfoPopup');
 export const DailyRewardsWindow = lazyBusPanel(dailyRewardsBus, (b) => b.win().open, () => import('./mobile/DailyRewardsWindow.jsx'), 'DailyRewardsWindow');
 

@@ -107,6 +107,11 @@ export const PET_KINDS = Object.freeze({
   lurkling: Object.freeze({ home: 'mist', look: 'bogLurker', el: 'venom', name: 'Capling', name2: 'Shade Capling' }),
   dewdrop: Object.freeze({ home: 'verdant', look: 'blueSlime', el: 'flora', name: 'Dewdrop', name2: 'Jade Dewdrop' }),
 });
+/* v2.3.7386: one Lv 1 starter pet for each of the 8 starter elements
+   (mirrors server/src/petbook.js STARTER_PET_KINDS). */
+export const STARTER_PET_KINDS = Object.freeze([
+  'dewdrop', 'gobling', 'finling', 'snowling', 'mumling', 'pebbling', 'sparklet', 'wisplet',
+]);
 
 /** The kind a Wheel monster would become (the worker's petKindOf).  `m` is
  *  the phone's monster: `home`, and the look it spawned as (`variant`, else
@@ -385,4 +390,7 @@ export const TRAP_WORDS = Object.freeze({
   'house-full': 'Your Pet House is as big as it gets',
   stale: 'The price changed: look again',
   'no-gold': 'Not enough gold',
+  /* v2.3.7386: starter pet choice (petbook.js _handlePetStarterClaim) */
+  'bad-kind': 'Pick one of the starter pets',
+  'starter-claimed': 'You already chose a starter pet',
 });

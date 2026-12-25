@@ -6,7 +6,7 @@ import { say } from '@/game/say.js';   /* v2.3.6344: a plain row goes through de
 import { notificationsMuted, setNotificationsMuted } from '../modalGuardBus.js'; /* v2.3.2147 */
 import { COL, panelStyle } from './common.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
-import { controlsTutorialBus } from '../controlsTutorialBus.js';
+import { gestureTutorialBus } from '../gestureTutorialBus.js';
 import { installHintBus } from '../installHintBus.js'; /* v2.3.2159 */
 import { TRAIL_STYLES, getTrailStyle, setTrailStyle, GROUND_PATH } from '@/game/questTrailStyle.js'; /* v2.3.2992 GROUND_PATH */
 import { DASH_SIDES, getDashSidePref, setDashSidePref } from '@/game/dashSidePref.js'; /* v2.3.2177 */
@@ -221,7 +221,7 @@ export const SettingsPanel = () => {
       <LinkRow label={say(SAY, 'settingsPanel.loginKey')}
         onTap={() => dashboardPanelBus.push('account')} />
       <LinkRow label={say(SAY, 'settingsPanel.controls')}
-        onTap={() => controlsTutorialBus.open()} />
+        onTap={() => gestureTutorialBus.open()} />
       {/* v2.3.2159: the way back to a dismissed install hint — everything
           cut is one tap away.  iOS Safari in the browser only: launched
           from the home screen there is nothing to teach, and elsewhere the
