@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "fb233edac99efce2177d2a501dff073e259fc2e0",
+  "tree": "851540d8c206f4c33da39d69a48c4d465fabc4a2",
+  "committedAt": "2026-12-25T16:29:46Z",
+  "subject": "v2.3.7384: Elemental weapon attack visuals, lingering post-kill ground effects, and combat-level monster loot",
+  "files": 12172,
+  "bytes": 1367664836,
+  "listingSha256": "1d03ef4e56e2851fa2a4129b70bcb026043de7e141c02dd19e90cc0a7441e7be",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
