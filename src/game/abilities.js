@@ -810,7 +810,7 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
      effectsRenderer._updateWhirlVortex, which no-ops until the sheet is
      committed. */
   if (kind === 'whirl') {
-    S._whirlFx = { t0: now, x: S.player.x, y: S.player.y, radius: cfg.radius };   /* v2.3.2824: centred on the tested circle */
+    S._whirlFx = { t0: now, x: S.player.x, y: S.player.y, radius: cfg.radius, elem: (R && R.weapon && R.weapon.element1) || null };   /* v2.3.2824: centred on the tested circle */
   }
 
   if (kind === 'bash') {

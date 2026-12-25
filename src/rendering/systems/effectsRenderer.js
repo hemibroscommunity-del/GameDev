@@ -194,7 +194,7 @@ import { drawTelegraphShape } from './telegraphShapes.js';   /* v2.3.4011: the m
 export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
-import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
+import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, SWING_RANGE, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
 import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN, farmEarlyOn } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
 import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.2448: the sight stream ends where the arrow does (BOW_RANGE_PX x bowRangeMult); v2.3.6986: as this worker flies it (caps.shortRanged) */
 import { nodeShown } from '@/data/lifeSkills.js';   /* v2.3.7041: what is drawn, the tool's rule and the pines everyone sees (card TRE part 2) */
@@ -259,6 +259,8 @@ import { StaffCastFx } from '../staffCastFx.js';                  /* v2.3.2841: 
 import { STAFF_BIG_BOLT_SCALE } from '@/data/gameSystems.js';     /* v2.3.2842: the one-bolt special's drawn size */
 import { HotArrowFx, HOT_LEN, buildHotArrowArt, hotArrowReady, hotArrowArt, smoulderHeat, smoulderLook } from '../hotArrowFx.js';   /* v2.3.2847: the bow special, white-hot */
 import { ElementAttackFx } from '../elementAttackFx.js';
+import { attackElement, ELEMENT_HEX } from '../elementAttack.js';
+import { KillAftermathFx } from '../killAftermathFx.js';
 import { HitMaterialFx } from '../hitMaterialFx.js';              /* v2.3.2843: what a monster is made of, when it is hit */
 import { burnT0, burnLifeMs } from '@/game/bowVolley.js';           /* v2.3.2848: a volley's arrows smoulder on its clock; v2.3.2849: for its own length */
 
@@ -2781,6 +2783,7 @@ export class EffectsRenderer {
        it = the telegraphs layer, under the entities, so a piece thrown behind
        a monster goes behind its body. */
     this._weaponMatter = new ElementAttackFx(this.projectileLayer);
+    this._killAftermath = new KillAftermathFx(layers.telegraphs || this.particleLayer);
     this._hitFx = new HitMaterialFx(this.particleLayer, layers.telegraphs || this.particleLayer, { matter: this._weaponMatter, artOf: (id) => monsterBodySprite(id) });   /* v2.3.2929: + the monster's own art, for its remnants */
     /* v2.3.2847: the white-hot bow special -- its arrow, heat, aura and sparks
        in one container on top of the projectile layer. */
@@ -5242,6 +5245,7 @@ export class EffectsRenderer {
     this._updateAtmosphere(S, viewW, viewH, now);
     this._updateGroundLoot(S, now);
     this._updateGroundSplatter(S);
+    try { if (this._killAftermath) this._killAftermath.update(S, now); } catch (e) { /* cosmetic aftermath */ }
     this._updateFootprints(S, now);   /* v2.3.2654: prints in the snow */
     this._updateGatherNodes(S, now);
     this._updateMonsterImpacts(S, now);
@@ -6821,10 +6825,11 @@ export class EffectsRenderer {
     sprite.x = dx;
     sprite.y = dy;
     sprite.rotation = rot;
-    sprite.alpha = alpha;
-    // The arcane wake carries the movement. A second additive copy used
-    // to pulse over the white paint, washing out the special's inner shape.
-    if (fx) sprite.tint = p.big && !p._fxElem ? 0x99eaff : fx.ramp[1];
+    const hasElemArt = !!(fx && p._fxElem && this._weaponMatter && this._weaponMatter.hasElementArt(p._fxElem));
+    sprite.alpha = hasElemArt && !p.big ? alpha * 0.55 : alpha;
+    // The arcane wake carries the movement. Elemental bolts tint vibrantly so
+    // the painted elemental body (water ball, fireball, etc.) reads clearly.
+    if (fx) sprite.tint = p.big && !p._fxElem ? 0x99eaff : (p._fxElem ? fx.ramp[2] : fx.ramp[1]);
     liveSet.add(p);
   }
 
@@ -12219,6 +12224,7 @@ export class EffectsRenderer {
         spr.texture = WHIRL_VORTEX.frames[fi];
         spr.scale.set((fx.radius || 60) / WHIRL_ART_R);
         spr.x = fx.x; spr.y = fx.y;
+        spr.tint = (fx.elem && ELEMENT_HEX[fx.elem]) ? ELEMENT_HEX[fx.elem] : 0xffffff;
         spr.alpha = age > WHIRL_FX_MS - 160 ? 0.8 * ((WHIRL_FX_MS - age) / 160) : 0.8;
         spr.visible = true;
       }
@@ -14817,7 +14823,8 @@ export class EffectsRenderer {
          the sword crescent — the caster is seeing a shield shove, and a
          watcher seeing a greatsword flourish for it is the exact mismatch
          the owner reported locally. */
-      if (o._swingSpecial && !o._swingBash && SWORD_SLASH.frames.length) {
+      const _rSwElem = (o._swingElem && ELEMENT_HEX[o._swingElem]) ? o._swingElem : null;
+      if ((o._swingSpecial || _rSwElem) && !o._swingBash && SWORD_SLASH.frames.length) {
         let spx = this._remoteSlashSprites.get(id);
         if (!spx || spx.destroyed) {
           spx = new Sprite(SWORD_SLASH.frames[0]);
@@ -14830,11 +14837,13 @@ export class EffectsRenderer {
         if (spx.texture !== _sfr) spx.texture = _sfr;
         const _sox = (o.renderX != null) ? o.renderX : o.x;
         const _soy = (o.renderY != null) ? o.renderY : o.y;
-        spx.x = _sox + Math.cos(ang) * GS_OUTER_RADIUS * 0.85;
-        spx.y = _soy - 10 + Math.sin(ang) * GS_OUTER_RADIUS * 0.85;
+        const _reach = o._swingSpecial ? GS_OUTER_RADIUS : SWING_RANGE;
+        spx.x = _sox + Math.cos(ang) * _reach * 0.85;
+        spx.y = _soy - 10 + Math.sin(ang) * _reach * 0.85;
         spx.rotation = ang + Math.PI;
-        spx.scale.set((GS_OUTER_RADIUS * 2.2) / 128);
-        spx.alpha = 0.95;
+        spx.scale.set((_reach * (o._swingSpecial ? 2.2 : 1.75)) / 128);
+        spx.tint = _rSwElem ? ELEMENT_HEX[_rSwElem] : 0xffffff;
+        spx.alpha = o._swingSpecial ? 0.95 : 0.62 * Math.sin(_sp * Math.PI);
         spx.visible = true;
         activeSlash.add(id);
       }
@@ -15468,21 +15477,24 @@ export class EffectsRenderer {
        the facing gate below, so the slash shows on EVERY aim direction
        (the stand-in body only exists for its authored facings, but the
        special's damage is all-around and the tell should be too). */
-    if (S._specialAttack && SWORD_SLASH.frames.length) {
+    const _swElem = attackElement(S.rpg?.weapon, S._specialAttack);
+    if ((S._specialAttack || _swElem) && SWORD_SLASH.frames.length) {
       const aimA = (S._aimAngle != null) ? S._aimAngle
         : (S._facingAngle != null) ? S._facingAngle : 0;
       const p = Math.max(0, Math.min(1, elapsed / SWORD_SWING_MS));
       const spx = this.slashSprite;
       const frame = SWORD_SLASH.frames[Math.min(3, Math.floor(p * 4))];
       if (spx.texture !== frame) spx.texture = frame;
-      /* crescent centered at the special's mid-reach, leading edge (the
+      const reach = S._specialAttack ? GS_OUTER_RADIUS : SWING_RANGE;
+      /* crescent centered at the swing's mid-reach, leading edge (the
          art's LEFT-facing bulge) pointed down the aim */
-      spx.x = S.player.x + Math.cos(aimA) * GS_OUTER_RADIUS * 0.85;
-      spx.y = S.player.y - 10 + Math.sin(aimA) * GS_OUTER_RADIUS * 0.85;
+      spx.x = S.player.x + Math.cos(aimA) * reach * 0.85;
+      spx.y = S.player.y - 10 + Math.sin(aimA) * reach * 0.85;
       spx.rotation = aimA + Math.PI;
-      /* frame is 128px tall; span the special's widened reach */
-      spx.scale.set((GS_OUTER_RADIUS * 2.2) / 128);
-      spx.alpha = 0.95;
+      /* frame is 128px tall; span the swing's reach */
+      spx.scale.set((reach * (S._specialAttack ? 2.2 : 1.75)) / 128);
+      spx.tint = (_swElem && ELEMENT_HEX[_swElem]) ? ELEMENT_HEX[_swElem] : 0xffffff;
+      spx.alpha = S._specialAttack ? 0.95 : 0.65 * Math.sin(p * Math.PI);
       spx.visible = true;
     }
     if (this._newSwing) return drawNewBroSwing(this, S, elapsed / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
@@ -18025,6 +18037,7 @@ export class EffectsRenderer {
     /* v2.3.2843: the material hit reaction's pieces (pooled; since v2.3.3152
        the pools' sprites are destroyed here too, not only hidden) */
     this._weaponMatter.clear();
+    if (this._killAftermath) this._killAftermath.clear();
     if (this._hitFx) this._hitFx.clear();
     /* v2.3.2760: and the cook's smoke puffs. */
     if (this._cookSmoke) this._cookSmoke = destroySpritePool(this._cookSmoke, 'sp');

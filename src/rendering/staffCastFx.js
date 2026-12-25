@@ -93,11 +93,16 @@ const MAX_LAUNCH_OFFSET = 60;
 /* ── heat ramps, hottest first; stop 4 is the element's own colour ── */
 const RAMPS = {
   none:  [0xffffff, 0xe2d8ff, 0xc3b0fc, 0xa78bfa, 0x6a58b0],   /* #a78bfa is the orb's no-element colour */
-  flame: [0xfff7d6, 0xffd166, 0xff8c42, 0xc0392b, 0x7a2418],
-  frost: [0xffffff, 0xd6f0ff, 0x7cc4f5, 0x2980b9, 0x1f5f8c],
-  venom: [0xf4ffe0, 0xb8f28c, 0x5fd068, 0x27ae60, 0x1b7a43],
-  storm: [0xffffff, 0xe6d4ff, 0xb58af0, 0x8e44ad, 0x5e2d78],
-  light: [0xffffff, 0xfff6c2, 0xffe066, 0xf1c40f, 0xa8850a],
+  flame: [0xfff7d6, 0xffd166, 0xff7b29, 0xd9381e, 0x7a1e12],
+  frost: [0xffffff, 0xe0f5ff, 0x8cd4ff, 0x3b96db, 0x1f5587],
+  water: [0xe8fcff, 0x7ce4ff, 0x22b8f5, 0x0e7ec7, 0x084d85],
+  venom: [0xf2ffcf, 0xa8f05b, 0x45cc4e, 0x1d8f3a, 0x104d21],
+  stone: [0xfff0d4, 0xd9be93, 0xa8865c, 0x75593c, 0x423121],
+  wind:  [0xffffff, 0xe4faf4, 0x9ce3d4, 0x5bb8a7, 0x35756b],
+  flora: [0xf5ffd6, 0xb8f078, 0x5ec948, 0x2f8a36, 0x1b5222],
+  storm: [0xffffff, 0xfff5a8, 0xc78cff, 0x7b3fe4, 0x45208a],
+  dark:  [0xe3ccff, 0xa474e8, 0x6236a8, 0x381c6b, 0x180a30],
+  light: [0xffffff, 0xfff8c4, 0xffe054, 0xf2b705, 0x9e7100],
 };
 const _genRamps = new Map();
 function _mix(c, t, k) {
@@ -490,8 +495,8 @@ export class StaffCastFx {
          player_projectile as `el`, stored as _projElem), so it glows in it too
          -- it was always the no-element lavender. */
       p._fxElem = owner === 'self'
-        ? (p._projElem ?? p.element ?? S.rpg?.staffWeapon?.element1 ?? null)
-        : (p._projElem || null);
+        ? (p._projElem ?? p._releaseElem ?? p.element ?? S.rpg?.staffWeapon?.element1 ?? null)
+        : (p._projElem || p.element || null);
     }
     const k = p._fxSpan > 0 ? 1 - clamp(((p.dist || 0) - p._fxD0) / p._fxSpan, 0, 1) : 0;
     const dx = x + p._fxOx * k, dy = y + p._fxOy * k;
@@ -511,13 +516,13 @@ export class StaffCastFx {
       moved = Math.sqrt(mx * mx + my * my);
     }
     const ramp = rampFor(p._fxElem);
-    /* Trail: one spark per ~6 px of flight, laid along the segment, so the
-       spacing is the same at 30 fps as at 60.  v2.3.2842: the big bolt lays a
-       denser, wider trail of bigger sparks. */
+    /* Trail: one spark per ~6 px of flight (denser for elemental bolts), laid
+       along the segment, so the spacing is the same at 30 fps as at 60. */
     const big = !!p.big;
-    const jw = big ? 15 : 5;   /* v2.3.3043: the big bolt's spread x1.5, with the bolt (was 10) */
+    const hasElem = ramp !== RAMPS.none;
+    const jw = big ? 15 : (hasElem ? 7 : 5);
     if (!this.still && p._fxPx != null && moved > 0 && moved < 200) {
-      p._fxTrail = (p._fxTrail || 0) + moved / ((big ? BIG_TRAIL_PX : 6) * k1);
+      p._fxTrail = (p._fxTrail || 0) + moved / ((big ? BIG_TRAIL_PX : (hasElem ? 4.5 : 6)) * k1);
       const vx = Math.cos(rot), vy = Math.sin(rot);
       while (p._fxTrail >= 1) {
         p._fxTrail -= 1;
@@ -532,7 +537,7 @@ export class StaffCastFx {
         s.vx = (-vx * back + (Math.random() - 0.5) * 0.5) * k1;
         s.vy = (-vy * back + (Math.random() - 0.5) * 0.5 - 0.1) * k1;
         s.drag = 0.92; s.grav = -0.008 * k1; s.life = (180 + Math.random() * 220) * (big ? 1.35 : 1);
-        s.size = Math.random() < (big ? 0.5 : 0.25) ? 2 : 1;
+        s.size = Math.random() < (big ? 0.5 : (hasElem ? 0.38 : 0.25)) ? 2 : 1;
       }
     }
     p._fxPx = dx; p._fxPy = dy; p._fxRot = rot;
@@ -540,11 +545,17 @@ export class StaffCastFx {
        probe compares like with like (the sim may step again before it reads) */
     p._fxRx = x; p._fxRy = y;
     const grow = this.still ? 1 : 0.45 + 0.55 * easeOut(clamp((now - p._fxSeen) / 90, 0, 1));
+    const gk = p._gk > 0 ? p._gk : 1;
     if (big) {
       this.arcaneFrame.wake(dx, dy, rot, k1 * grow, sealHue(ramp), SEAL_TRIM, alpha);
-      this._glow(true, dx, dy, 15 * BIG_HALO * k1 * grow, ramp[2], 0.18 * alpha, true);
+      this._glow(true, dx, dy, 15 * BIG_HALO * k1 * grow, ramp[2], 0.28 * alpha, true);
+    } else if (hasElem) {
+      /* Vivid painted + additive elemental orb halo so water balls, fireballs,
+         frost orbs, etc. read clearly on bright and dark ground alike. */
+      this._glow(true, dx, dy, 17 * k1 * gk * grow, ramp[3], 0.42 * alpha, true);
+      this._glow(true, dx, dy, 16 * k1 * gk * grow, ramp[2], 0.34 * alpha);
     } else {
-      if (ramp === RAMPS.none) this.arcaneFrame.wake(dx, dy, rot, k1 * (p._gk || 1) * grow, 0, 0, alpha);
+      this.arcaneFrame.wake(dx, dy, rot, k1 * gk * grow, 0, 0, alpha);
       this._glow(true, dx, dy, 15 * k1, ramp[2], 0.21 * alpha);
     }
     _boltOut.x = dx; _boltOut.y = dy; _boltOut.rot = rot; _boltOut.ramp = ramp;

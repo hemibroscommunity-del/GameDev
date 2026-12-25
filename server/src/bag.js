@@ -182,6 +182,7 @@ export const BAG_ROADS = Object.freeze({
   loot_skull:         R('give', 'orZero', 'none', 'index.js _handleLootPickup: a skull', 'mint'),
   loot_shard:         R('give', 'orZero', 'none', 'index.js _handleLootPickup: a shard', 'mint'),
   loot_gem:           R('give', 'orZero', 'none', 'index.js _handleLootPickup: a gem', 'mint'),
+  loot_supply:        R('give', 'orZero', 'none', 'index.js _handleLootPickup: a combat-level supply drop', 'mint'),
 
   /* ── chance ── */
   ace_items_win:      R('give', 'whole', 'none', 'gamble.js _handleAceItemFlipRequest: won (doubled)', 'mint'),

@@ -55,7 +55,7 @@ import { onRestResult, restMapsBuffs } from '@/game/rest.js'; /* v2.3.3539: a re
 import { setWheelHallCaps } from '@/game/wheelTownDoors.js'; /* v2.3.3539: the Hotel opens against a worker that rests */
 import { cue, cueAt, cuePeer, peerOwn, cueLater } from '@/game/eventSounds.js'; /* v2.3.3343: the missing sounds, from recordings already in the game */
 import { onKillRoll } from '@/game/killRoll.js'; /* v2.3.3209: a kill's one roll, over the monster (server/src/killroll.js) */
-import { noteKillCredit } from '@/game/dropLines.js'; /* v2.3.3627: a kill's drops, a line of words each over the monster */
+import { noteKillCredit, supplyLineInfo } from '@/game/dropLines.js'; /* v2.3.3627: a kill's drops, a line of words each over the monster */
 import { noteProg3Xp } from '@/game/xpBar.js'; /* v2.3.3695: the XP bar, from the worker's skill XP */
 import { killXpOnGain } from '@/game/killXp.js'; /* v2.3.3893: a kill's XP flies to the bar */
 import { prog3XpRequired } from '@/data/prog3.js'; /* v2.3.3695: the XP to each next level, for the bar */
@@ -4234,6 +4234,7 @@ export function setupWebSocket(ctx) {
              someone else has already taken stops drawing. */
           armor: (!p.armorClaimed && Array.isArray(p.armor) && p.armor.length) ? p.armor : null,
           gem: (!p.inventoryClaimed && p.gem) ? p.gem : null,
+          supplies: (!p.inventoryClaimed && Array.isArray(p.supplies) && p.supplies.length) ? p.supplies : null,
           /* v2.3.1925: does this pile hold a grade nobody has seen yet?  The
              server computes it (it is the only side that can see what it is
              hiding) and the renderer draws a question mark instead of a name.
@@ -4460,6 +4461,16 @@ export function setupWebSocket(ctx) {
         if (Array.isArray(payload.reveals) && payload.reveals.length) {
           try { revealBus.push(payload.reveals); } catch (e) { /* never block a credit on a flourish */ }
         }
+        if (Array.isArray(payload.supplies) && payload.supplies.length > 0 && S.player) {
+          for (var _si = 0; _si < payload.supplies.length; _si++) {
+            var _sit = payload.supplies[_si];
+            if (!_sit || !_sit.key) continue;
+            var _sq = Math.max(1, Math.floor(Number(_sit.qty) || 1));
+            var _sInfo = supplyLineInfo(_sit.key);
+            var _sName = (_sInfo && _sInfo.name) || _sit.key;
+            pushDmgPopup(S, S.player.x + 10, S.player.y - 24 - _si * 14, '+' + _sq + ' ' + _sName, '#7EE0A8', { ts: Date.now() + 2 + _si });
+          }
+        }
         /* Death-drop pickup: server bundles the dead player's whole
            general inventory under payload.items.  Authoritative R.inventory
            write rides on the player_state that follows; we only render
@@ -4492,7 +4503,7 @@ export function setupWebSocket(ctx) {
              recovered) closes the bag, a beat after its own note so the two
              are heard one after the other.  A pile of gold alone is the
              coins'. */
-          if (_pickCue || payload.weapon || (Array.isArray(payload.items) && payload.items.length > 0)) cueLater('bagIn', 0.14);
+          if (_pickCue || payload.weapon || (Array.isArray(payload.items) && payload.items.length > 0) || (Array.isArray(payload.supplies) && payload.supplies.length > 0)) cueLater('bagIn', 0.14);
         }
         /* Despawn the picker's local copy of the pile -- they're done
            with it.  v2.3.189: delay the actual despawn by 0.75 s so

@@ -41,6 +41,7 @@ import { storeChatMethods } from './storechat.js';   /* v2.3.2621: talking about
 import { storeOfferMethods } from './storeoffer.js';   /* v2.3.2623: escrowed offers on one listing */
 import { storeGearMethods } from './storegear.js';   /* v2.3.2531: gear listings (store phase 3) */
 import { fieldRemains, fieldSkull } from '../../src/data/remains.js';
+import { rollLevelSuppliesForKill } from './levelLoot.js';
 import { shopMethods } from './shop.js';   /* v2.3.2047: Shopkeeper Bro's public pile */
 // v2.3.1119 (heavy-systems PR4): server-settled trades -- the relay
 // handshake stays, but the room intercepts it and moves the goods
@@ -3743,6 +3744,12 @@ export class GameRoom {
     return Math.random() < RARE_GEM_MONSTER_DROP * scale ? RARE_GEM_KEY : null;
   }
 
+  /* v2.3.7384: Useful combat-level-scaled supply drops (ores, bars, timber,
+     cooked healing food, meals, tonics) rolled after the rare killroll table. */
+  _rollLevelSuppliesForKill(monster, scale = 1) {
+    return rollLevelSuppliesForKill(monster, scale);
+  }
+
   /* ═══ v2.3.1925: THE MYSTERY GRADES ═══
      GDD §4.6b.ii: "Drops at Rare grade and above appear in the world as
      mystery icons ... Normal drops appear immediately as their normal
@@ -3928,6 +3935,7 @@ export class GameRoom {
     const armor = anyClaimant ? this._rollArmorDropsForKill(dropScale,
       hit === undefined ? undefined : (hit === 'irontorso' ? 'armor' : hit === 'irongreaves' ? 'legsArmor' : false)) : null;
     const gem = anyClaimant ? this._rollRareGemForKill(dropScale, hit === undefined ? undefined : hit === 'raregem') : null;
+    const supplies = (anyClaimant && (!kr || kr.hit !== false)) ? this._rollLevelSuppliesForKill(monster, dropScale) : null;
     /* v2.3.3209: the roll's drop is made -- told to whoever may pick the pile up (combat_credit `rh`) */
     if (kr && hit && ((hit === 'shard' && shard) || (hit === 'raregem' && gem) || (hit === 'irongreatsword' && weapon)
       || ((hit === 'irontorso' || hit === 'irongreaves') && armor))) kr.minted = true;
@@ -3937,7 +3945,7 @@ export class GameRoom {
        already failed the second term.  They are here so the condition stays
        correct if that gating is ever loosened; drops.test.mjs says so rather
        than pretending to cover it. */
-    if (!skull && (!recipients || recipients.length === 0) && monster.gold <= 0 && !shard && !weapon && !armor && !gem) {
+    if (!skull && (!recipients || recipients.length === 0) && monster.gold <= 0 && !shard && !weapon && !armor && !gem && !supplies) {
       // Nothing of value would drop -- skip the pile entirely.
       return null;
     }
@@ -3964,6 +3972,7 @@ export class GameRoom {
          flag for the same reason the weapon did at v2.3.1141: it must not
          consume, or be consumed by, that slot. */
       gem,
+      supplies,
       recipients: recipients.slice(),
       shares: { ...shares },
       killerName,
@@ -4030,6 +4039,7 @@ export class GameRoom {
          side that can see the grades it is hiding. */
       mystery: this._pileHasMystery(p),
       gem: p.gem || null,
+      supplies: (Array.isArray(p.supplies) && p.supplies.length) ? p.supplies : null,
       // Death-drop fields (null for normal monster-kill piles).
       isDeathDrop: p.isDeathDrop || false,
       deathItems: p.deathItems || null,
@@ -4518,12 +4528,15 @@ export class GameRoom {
     let skullForMe = null;
     let shardForMe = null;
     let gemForMe = null;      /* v2.3.1924 */
+    let suppliesForMe = null; /* v2.3.7384 */
     let inventoryClaimedNow = false;
     if (!pile.inventoryClaimed) {
-      if (pile.skull || pile.shard || pile.gem) inventoryClaimedNow = true;
+      const hasSupplies = Array.isArray(pile.supplies) && pile.supplies.length > 0;
+      if (pile.skull || pile.shard || pile.gem || hasSupplies) inventoryClaimedNow = true;
       skullForMe = pile.skull || null;
       shardForMe = pile.shard || null;
       gemForMe = pile.gem || null;
+      suppliesForMe = hasSupplies ? pile.supplies : null;
       pile.inventoryClaimed = true;
     }
     // v2.3.1141: weapon claim -- first eligible picker takes it (own
@@ -4612,6 +4625,14 @@ export class GameRoom {
       if (!ps.inventory) ps.inventory = {};
       bagGive(ps.inventory, gemForMe, 1, 'loot_gem'); /* v2.3.4810: the bag door */
     }
+    if (suppliesForMe) {
+      if (!ps.inventory) ps.inventory = {};
+      for (const it of suppliesForMe) {
+        const k = it && it.key;
+        const q = Math.floor(Number(it && it.qty) || 0);
+        if (k && q > 0) bagGive(ps.inventory, k, q, 'loot_supply');
+      }
+    }
     /* v2.3.2491: the SAME 500 ms client freeze fires for a kill pile's
        trophy, shard or gem, so the same shield applies -- the player did not
        choose to stand still, the pickup did. */
@@ -4620,6 +4641,11 @@ export class GameRoom {
       if (skullForMe) _justGot.push({ key: this._invKeyForSkull(skullForMe, pile.skullArch), qty: 1 });
       if (shardForMe) _justGot.push({ key: shardForMe, qty: 1 });
       if (gemForMe) _justGot.push({ key: gemForMe, qty: 1 });
+      if (suppliesForMe) {
+        for (const it of suppliesForMe) {
+          if (it && it.key && it.qty > 0) _justGot.push({ key: it.key, qty: Math.floor(it.qty) });
+        }
+      }
       if (_justGot.length) this._stampLootRecovered(ps, _justGot);
     }
     /* v2.3.3527: a piece off a kill is an achievement's fact -- the Iron Great
@@ -4655,6 +4681,7 @@ export class GameRoom {
                client routes into its own armourStash / legsStash -- see the
                claim block above for why that store is the client's). */
             gem: gemForMe,
+            supplies: suppliesForMe,
             /* v2.3.4012: an unrevealed piece goes without its grade, marked
                `unrevealed` (revealbag.js revealPublic) */
             armor: armorForMe ? armorForMe.map(revealPublic) : armorForMe,

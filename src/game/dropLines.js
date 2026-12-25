@@ -133,6 +133,9 @@ export function monsterIdOfLoot(lootId) {
   return m ? m[1] : null;
 }
 
+import { supplyLineInfo } from '../data/levelLootMeta.js';
+export { supplyLineInfo };
+
 /** The lines a kill's drops make, top to bottom: what every kill drops first,
  *  the rarest last.  `pile` is the phone's own copy (wsClient
  *  _buildServerPile: coins already this player's share), `rh` the killing
@@ -160,6 +163,13 @@ export function linesFor(kind, pile, rh) {
   if (pile) {
     if (pile.coins > 0) add('gold', pile.coins, false, 'Coins');
     if (pile.skull) add('remnant', 1, false, field?.name || remainsName(pile.skull), field);
+    if (Array.isArray(pile.supplies)) {
+      for (const s of pile.supplies) {
+        if (!s || !s.key) continue;
+        const info = supplyLineInfo(s.key);
+        if (info) add('supply_' + s.key, s.qty || 1, false, info.name, info);
+      }
+    }
     if (pile.shard) {
       const sh = shardByKey(pile.shard);
       add('shard', 1, false, sh ? sh.label : null, { name: 'Shard', chance: 0.1 });

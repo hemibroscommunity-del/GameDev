@@ -58,7 +58,7 @@ export function preloadWeaponMatter() {
 
 /* Bound both the number of active contacts and the cost of a crowded
  * fight. Live weapon poses have priority over the remnants of old hits. */
-const PIECES = 128, CONTACTS = 16;
+const PIECES = 256, CONTACTS = 16;
 export class ElementAttackFx {
   constructor(layer) {
     // Retain only the high-water mark of simultaneous weapon effects.
@@ -67,6 +67,14 @@ export class ElementAttackFx {
     this.sprites = [];
     this.contacts = Array.from({ length: CONTACTS }, () => ({}));
     this.cursor = this.used = this.previous = 0;
+    if (typeof window !== 'undefined') {
+      const self = this;
+      window.__btWeaponMatter = () => ({ pieces: self.previous, loaded: Object.keys(frames).length });
+    }
+  }
+
+  hasElementArt(key) {
+    return !!(key && frames[key]);
   }
 
   clear() {
@@ -101,9 +109,9 @@ export class ElementAttackFx {
 
   swing(key, x, y, aim, elapsed, duration, special, turn) {
     this.row = frames[key];
-    if (!this.row) return;
+    if (!this.row || !WEAPON_MATTER[key]) return;
     const radius = special ? GS_OUTER_RADIUS * .85 : SWING_RANGE * .86;
-    blade(this, WEAPON_MATTER[key], x, y - 10, aim, elapsed, duration, MELEE_CONTACT_MS, radius, turn || (Math.cos(aim) < 0 ? 1 : -1));
+    blade(this, WEAPON_MATTER[key], x, y - 10, aim, elapsed, duration, MELEE_CONTACT_MS, radius, turn || (Math.cos(aim) < 0 ? 1 : -1), key);
   }
 
   localSwing(S, elapsed, duration, turn) {
@@ -114,8 +122,9 @@ export class ElementAttackFx {
   }
 
   shot(a, angle, opacity) {
-    this.row = frames[a._projElem];
-    if (this.row) flight(this, WEAPON_MATTER[a._projElem], a, angle, opacity, this.now);
+    const key = a._projElem || a._releaseElem || a._fxElem || a.element || null;
+    this.row = key ? frames[key] : null;
+    if (this.row && WEAPON_MATTER[key]) flight(this, WEAPON_MATTER[key], a, angle, opacity, this.now, key);
   }
 
   /* Called inside the existing accepted-burst path after deduplication.

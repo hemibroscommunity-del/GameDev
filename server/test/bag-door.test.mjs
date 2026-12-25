@@ -132,6 +132,7 @@ const EXPECT = {
   loot_skull:        orZeroAdd,
   loot_shard:        orZeroAdd,
   loot_gem:          orZeroAdd,
+  loot_supply:       orZeroAdd,
   ace_items_win:     (b, k, n) => { const held = whole(b, k); b[k] = held + n; },
   ace_items_loss:    (b, k, n) => { const held = whole(b, k); const left = held - n; if (left > 0) b[k] = left; else delete b[k]; },
   gift_trade:        (b, k, n) => { b[k] = invCount(b, k) - n; if (b[k] <= 0) delete b[k]; },
@@ -246,7 +247,7 @@ const WHOLE_BAG = [
   W('hardenedwood.js', '_handleMakeHardenedWood', 1, 'new_bag', NEW_BAG),
   W('hardening.js', '_handleHardenWeapon', 1, 'new_bag', NEW_BAG),
   W('inbox.js', '_applyCreditToPs', 1, 'new_bag', NEW_BAG),
-  W('index.js', '_handleLootPickup', 4, 'new_bag', NEW_BAG),
+  W('index.js', '_handleLootPickup', 5, 'new_bag', NEW_BAG),
   W('quests.js', '_grantQuestItem', 1, 'new_bag', NEW_BAG),
   W('salvage.js', '_salvageWho', 1, 'new_bag', NEW_BAG),
   W('shop.js', '_shopSell', 1, 'new_bag', NEW_BAG),
@@ -471,7 +472,7 @@ setBagOneSum(true);
   const counts = {};
   for (const r of Object.values(BAG_ROADS)) counts[r.class] = (counts[r.class] || 0) + 1;
   /* v2.3.5285: + the restore's two (restore, restore_vault: mints judged by their difference) */
-  check('8. at v2.3.7471: 34 mints, 27 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 34 && counts.burn === 27 && counts.escrow === 10 && counts.move === 2, counts);
+  check('8. at v2.3.7384: 35 mints, 27 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 35 && counts.burn === 27 && counts.escrow === 10 && counts.move === 2, counts);
   const moves = Object.entries(BAG_ROADS).filter(([, r]) => r.class === 'move');
   check('8. every goods move lands by mail_item, the mail paid on (an escrow of inbox:)',
     moves.every(([, r]) => r.other === 'mail_item') && BAG_ROADS.mail_item.class === 'escrow' && BAG_ROADS.mail_item.other === 'inbox:', moves.map(([n, r]) => n + '>' + r.other));

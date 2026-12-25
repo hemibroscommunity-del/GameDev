@@ -397,6 +397,7 @@ export function processGameEvent(type, payload, S, deps) {
                   _loCl.inventoryClaimed = true;
                   _loCl.skull = null;
                   _loCl.shard = null;
+                  _loCl.supplies = null;
                 }
                 /* v2.3.1141: weapon has its own claim flag; clear the
                    glow/label on everyone's copy once someone takes it. */
@@ -3119,6 +3120,7 @@ export function processGameEvent(type, payload, S, deps) {
                      check fires regardless of the cached HP fraction. */
                   deadM.curHp = 0;
                   maybeTransformMonster(deadM);
+                  if (payload.element && !deadM.element) deadM.element = payload.element;
                   deadM.alive = false;
                   /* Loot drop: push the pile on every client so two screens
                      show the same drop at the same position.  Each client
