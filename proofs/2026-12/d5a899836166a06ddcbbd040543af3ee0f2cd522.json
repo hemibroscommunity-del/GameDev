@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d5a899836166a06ddcbbd040543af3ee0f2cd522",
+  "tree": "a3ae6be976f6a2692e4fefb679b7154caacf81a5",
+  "committedAt": "2026-12-25T01:00:44Z",
+  "subject": "v2.3.7383: Shield bash & HUD fixes, 3x dodge, left sprint, Heal/Pushback tactical options, PvP tap, 5s statuses, bag bow icon & HUD XP switcher",
+  "files": 12167,
+  "bytes": 1367623315,
+  "listingSha256": "71136b4655c09e5435a499b3918803489183ea7ab136d6d2f05a61c8c27fb474",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
