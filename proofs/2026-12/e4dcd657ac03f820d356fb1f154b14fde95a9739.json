@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "e4dcd657ac03f820d356fb1f154b14fde95a9739",
+  "tree": "2e5a7933f6a0f2de5953ced32a5c014f8e885388",
+  "committedAt": "2026-12-25T17:19:06Z",
+  "subject": "v2.3.7385: Replace brick-wall starting plaza with 3/4 courtyard ground and fix middle-panel character preview",
+  "files": 12172,
+  "bytes": 1368060499,
+  "listingSha256": "c06aa31e7ce60c7bacab57eed1060fb50a429481624b2972121173a89d894fdb",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
