@@ -204,17 +204,31 @@ function lookBytes(url, n = 0) {
       return new Promise((res) => setTimeout(res, LOOK_AGAIN_MS * (n + 1))).then(() => lookBytes(url, n + 1));
     });
 }
-/* a recoloured PNG's own bytes as a picture (a blob URL, let go once decoded) */
+/* a recoloured PNG's own bytes as a picture: encode small PNGs as a data URI
+   (and await decode) so iOS Safari / WebKit can always re-decode cached off-DOM
+   images even after memory pressure, without hitting a revoked blob: URL. */
+function pngDataUrl(png) {
+  if (typeof btoa !== 'function') return null;
+  let bin = '';
+  for (let i = 0; i < png.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, png.subarray(i, Math.min(png.length, i + 8192)));
+  }
+  return 'data:image/png;base64,' + btoa(bin);
+}
 function blobImage(png) {
-  const u = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+  const dataUrl = pngDataUrl(png);
+  const u = dataUrl || URL.createObjectURL(new Blob([png], { type: 'image/png' }));
   return new Promise((res) => {
     const im = new Image();
     const finish = (result) => {
       im.onload = im.onerror = null;
-      URL.revokeObjectURL(u);
+      if (!dataUrl) URL.revokeObjectURL(u);
       res(result);
     };
-    im.onload = () => finish(im);
+    im.onload = () => {
+      if (typeof im.decode === 'function') im.decode().then(() => finish(im), () => finish(im));
+      else finish(im);
+    };
     im.onerror = () => finish(null);
     im.src = u;
   });
@@ -303,8 +317,12 @@ export function newBroMenuImage(url, sheet, skinT, pantsT, shoesT) {
   else {
     const roles = sheet.startsWith('portrait/') ? new Map() : null;
     p = newBroLookImage(url, sheet, skinT, pantsT, shoesT, roles).then((img) => {
-      if (img && roles) menuRoles.set(img, roles);
-      return img;
+      if (img && (img.naturalWidth || img.width) > 0) {
+        if (roles) menuRoles.set(img, roles);
+        return img;
+      }
+      if (_menu.get(key) === p) _menu.delete(key);
+      return null;
     });
   }
   _menu.set(key, p);

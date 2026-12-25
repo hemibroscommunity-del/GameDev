@@ -205,14 +205,22 @@ function _lruTrim(map, cap) {
   while (map.size > cap) map.delete(map.keys().next().value);
 }
 
+function _imgReady(im) {
+  return !!(im && ((im.naturalWidth || 0) > 0 || (im.width || 0) > 0));
+}
+
 function loadImage(url) {
   if (_imgCache.has(url)) {
     const p = _imgCache.get(url);
     _imgCache.delete(url);
     _imgCache.set(url, p);
-    return p;
+    return p.then((im) => {
+      if (_imgReady(im)) return im;
+      if (_imgCache.get(url) === p) _imgCache.delete(url);
+      return loadImage(url);
+    });
   }
-  const p = newBroBaseImage(url, () => new Promise((res, rej) => {
+  const plain = () => new Promise((res, rej) => {
     const im = new Image();
     im.onload = () => { im.onload = im.onerror = null; res(im); };
     im.onerror = (err) => {
@@ -221,7 +229,11 @@ function loadImage(url) {
       rej(err);
     };
     im.src = url;
-  }));
+  });
+  const p = newBroBaseImage(url, plain).then((im) => (_imgReady(im) ? im : plain())).catch((err) => {
+    if (_imgCache.get(url) === p) _imgCache.delete(url);
+    throw err;
+  });
   _imgCache.set(url, p);
   _lruTrim(_imgCache, _IMG_CAP);
   return p;
@@ -233,7 +245,9 @@ function loadImage(url) {
 function _newBroBody(DIR, skin, pants, shoes) {
   const url = newBroPortraitUrl(DIR);
   return newBroMenuImage(url, 'portrait/stand-' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
-    .then((im) => im || loadImage(url));
+    .catch(() => null)
+    .then((im) => (_imgReady(im) ? im : loadImage(url)))
+    .catch(() => loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`).catch(() => null));
 }
 
 function loadMeta(cat, id) {
@@ -497,7 +511,7 @@ function renderTraitCanvas(traitImg, meta, crown, dir, liftY, mulX, fit) {
    finger, and a draw that took three frames would be replaced before it
    finished, every time.  `?portraitgentle=0`: one go everywhere, for one
    tab. */
-const PORTRAIT_SLICE_MS = 1, PORTRAIT_SLICE_WAIT_MS = 120, PORTRAIT_BODY_KEEP = 4;
+const PORTRAIT_SLICE_MS = 4, PORTRAIT_SLICE_WAIT_MS = 120, PORTRAIT_BODY_KEEP = 4;
 const _bodyKeep = new Map();   /* v2.3.5042: the body recoloured, by look and facing -> { cv, x, y } (a solid pixel); the newest last */
 /* v2.3.5042: a solid pixel of a body just recoloured (a column through the
    middle), or null: a body with none in it is not kept */
@@ -693,7 +707,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   const [fabric, bodyTops, bodyImg, shirtImg, legsImg, chestImg, shouldersImg, hairImg, hairMeta, fhImg, fhMeta, hwImg, hwMeta, maskImg, hatRef, ewImg, ewMeta, ewRef, esImg, esMeta, esRef, spArt] = await Promise.all([
     wantShirt && shirtStyle(shirt) ? shirtFabric(shirt).catch(() => null) : null,
     loadBodyTops(),
-    _nb ? _newBroBody(DIR, skin, pants, shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),   /* v2.3.7165: his, never today's beside it; in your look */
+    _nb ? _newBroBody(DIR, skin, pants, shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`).catch(() => null),   /* v2.3.7165: his, never today's beside it; in your look */
     /* v2.3.757: the LAYERED shirt sheet (white-base, tinted below) -- the
        baked torso-retint shirt is retired, so the preview composites the
        same layer the game renders. */
@@ -741,6 +755,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        the world recolours them (speciesArt.js). */
     wantSp ? speciesCanvases(species, skin).catch(() => null) : null,
   ]);
+  if (!_imgReady(bodyImg)) return;
   // If a damaged or stale sheet has no palette, keep drawing tools usable.
   if (_nb && opts?.reportGrids && !menuRoles.has(bodyImg)) {
     return drawCharacterPortrait(canvas, { ...opts, todaysBody: true });
@@ -1397,6 +1412,15 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (_beardOverHat) drawBeard();
   if (shieldOverBody) drawSlungShield();
   ctx.restore();
+  /* Immediate first-paint on a freshly mounted empty canvas (e.g. unfolding the
+     middle panel or returning from an item card) so the player never stares at
+     an empty spotlight while multi-frame daylight shading finishes. */
+  if (!canvas.__btPainted && canvas.__pseq === seq) {
+    canvas.width = FRAME * S; canvas.height = FRAME * S;
+    const preCtx = canvas.getContext('2d');
+    if (preCtx) preCtx.drawImage(work, 0, 0);
+    try { canvas.__btPainted = true; } catch (e) { /* ignore */ }
+  }
   /* ═══ v2.3.6967: THE FIGURE LIT AS THE BRO IS IN THE WORLD BY DAY (card LIT, PR 8) ═══
      The owner, 2026-12-02: "the lit effect also needs to apply to the
      portraits".  Here, once, on the finished figure: every caller (the head
@@ -1448,7 +1472,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      canvas is still exactly 256 and this line is unchanged. */
   canvas.width = FRAME * S; canvas.height = FRAME * S;
   canvas.getContext('2d').drawImage(work, 0, 0);
-  try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
+  try { canvas.__btPainted = true; canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
   _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
     gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), arms: !!(armsImg && chestImg), his: !!_nb } };   /* v2.3.7165: + his arms */   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
   } finally {

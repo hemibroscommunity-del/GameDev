@@ -161,8 +161,18 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
   const ref = React.useRef(null);
   const rev = useWardrobeRev();
 
+  /* v2.3.7185: cap composite scale to the canvas's rendered device pixels so
+     small dashboard boxes (e.g. GearTab ~60-110 CSS px) don't hold a 768x768
+     (2.25 MB) backing store while staying >= 1:1 with screen pixels.
+     Depend on backing `scale` rather than CSS `size` so layout adjustments
+     (e.g. ELO/ATK/DEF column arriving in OneBroCard) never cancel an in-flight
+     draw for identical backing resolution. */
+  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  const scale = size > 0 ? Math.min(3, Math.max(1, Math.ceil((size * dpr) / 256))) : Math.round(dpr);
+
   React.useEffect(() => {
     let alive = true;
+    let retryTimer = 0;
     const cv = ref.current;
     if (!cv) return undefined;
     /* v2.3.2986: `weaponOut` leaves the held weapon out of the figure and
@@ -170,18 +180,24 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
        own layer); `onDrawn` hands the finished canvas to a caller that needs
        to know where the figure landed on it (__btFigure) -- StatDemo plants
        its attack frames on those feet. */
-    /* v2.3.7185: cap composite scale to the canvas's rendered device pixels so
-       small dashboard boxes (e.g. GearTab ~60-110 CSS px) don't hold a 768x768
-       (2.25 MB) backing store while staying >= 1:1 with screen pixels */
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-    const scale = size > 0 ? Math.min(3, Math.max(1, Math.ceil((size * dpr) / 256))) : Math.round(dpr);
-    drawCharacterPortrait(cv, localPortraitOpts(dir, weapon, shield, weaponOut ? { scale, weaponOut: true } : { scale }))
-      .then(() => { if (alive && onDrawn) onDrawn(cv); })
-      .catch(() => { /* a missing sheet degrades to a bare figure, never a throw */ });
-    return () => { alive = false; };
+    const opts = localPortraitOpts(dir, weapon, shield, weaponOut ? { scale, weaponOut: true } : { scale });
+    const run = (attempt) => {
+      drawCharacterPortrait(cv, opts)
+        .catch(() => { /* a missing sheet degrades to a bare figure, never a throw */ })
+        .then(() => {
+          if (!alive) return;
+          if (!cv.__btPainted && attempt < 1) {
+            retryTimer = setTimeout(() => { if (alive) run(attempt + 1); }, 500);
+            return;
+          }
+          if (onDrawn) onDrawn(cv);
+        });
+    };
+    run(0);
+    return () => { alive = false; if (retryTimer) clearTimeout(retryTimer); };
     /* The weapon and shield materials drive their art. The server replaces
        the objects on each delta, so key on the values that change the drawing. */
-  }, [rev, size, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, shield && shield.gearBase, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
+  }, [rev, scale, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, shield && shield.gearBase, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
 
   const winW = crop ? cropWidth(size) : size;
   /* Slide the canvas so the figure's measured centre lands in the window's
