@@ -5048,7 +5048,9 @@ export var BroTown = function BroTown(_ref0) {
                the player moving.  On a 144Hz screen it covered 2.4x the ground
                while its invulnerability window, which is timed in ms, did not
                stretch with it: the roll out-ran its own i-frames. */
-            var _dodgeStep = 6 * (S._dtScale || 1);
+            /* v2.3.7383 (owner): 3x dodge travel distance (6 -> 18 px/frame)
+               so rolls cleanly escape wide telegraphed monster attacks. */
+            var _dodgeStep = 18 * (S._dtScale || 1);
             moveAgainstRails(S.player, S.player.x + Math.cos(S._dodgeRoll.angle) * _dodgeStep,
               S.player.y + Math.sin(S._dodgeRoll.angle) * _dodgeStep, propFeetBlocked);
           } else S._dodgeRoll = null;
@@ -7719,8 +7721,8 @@ export var BroTown = function BroTown(_ref0) {
               var bcastVx = P.vx;
               var bcastVy = P.vy;
               if (S._dodgeRoll) {
-                bcastVx = Math.cos(S._dodgeRoll.angle) * 6;
-                bcastVy = Math.sin(S._dodgeRoll.angle) * 6;
+                bcastVx = Math.cos(S._dodgeRoll.angle) * 18;
+                bcastVy = Math.sin(S._dodgeRoll.angle) * 18;
               }
               act('move', {   /* v2.3.5192: through the action door (actions.js) */
                 i: S.myId,
@@ -11177,7 +11179,7 @@ export var BroTown = function BroTown(_ref0) {
       var slowScale = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
       traceStroke(strokeF, fdx, fdy, endF);
       /* Quick down-up swipe (final reversal point on lift): jump + optimal auto-flip */
-      if (Sf && stepDownUp(duF, fdx, fdy, endF, Math.max(FREE_TOUCH.downUpMaxMs, slowScale))) {
+      if (Sf && !Sf._shieldUp && stepDownUp(duF, fdx, fdy, endF, Math.max(FREE_TOUCH.downUpMaxMs, slowScale))) {
         if (rtsF.attacked) { staffGatherAbort(Sf, 'r'); handleRBtnRelease('r'); }
         rLastTapRef.current = { at: 0, x: 0, y: 0 };
         triggerFreeJump(Sf, endF);
@@ -11207,7 +11209,11 @@ export var BroTown = function BroTown(_ref0) {
         rLastTapRef.current = { at: endF, x: t.clientX, y: t.clientY };
         if (tapResourceAtClient(t.clientX, t.clientY)) return;
         if (tapNpcAtClient(t.clientX, t.clientY)) return;
-        if (nmlPlayerAtClient(t.clientX, t.clientY)) { forwardTapToWorld(t.clientX, t.clientY); return; }
+        var _pTapR = clientToCanvas(t.clientX, t.clientY);
+        if (nmlPlayerAtClient(t.clientX, t.clientY) || otherPlayerAtCss(_pTapR.x, _pTapR.y) != null) {
+          forwardTapToWorld(t.clientX, t.clientY);
+          return;
+        }
         if (isSelfTouch(t.clientX, t.clientY)) { openSelfChat(); return; }
         return;
       }
@@ -11215,9 +11221,31 @@ export var BroTown = function BroTown(_ref0) {
       var swipeMax = Math.max(FREE_TOUCH.swipeMaxMs, slowScale);
       var isSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= swipeMax;
       var swipeAng = Math.atan2(fdy, fdx);
-      /* Shield UP: swipe toward enemy triggers Shield Bash; hold/slow drag steers shield */
+      /* Shield UP: swipe toward enemy triggers Shield Bash; hold/slow drag steers shield.
+         v2.3.7383 (owner: "shield bash is not working"): a phone swipe is
+         often slower than 400 ms and rarely inside the 30 degree cone, so the
+         window is wider here and a miss falls back to the locked or nearest
+         enemy in reach (most in line with the swipe first). */
       if (Sf && Sf._shieldUp) {
-        if (isSwipe) combatShortcut(Sf, 'bash', swipeAng);
+        var bashSwipe = fdist >= FREE_TOUCH.swipeMinPx
+          && fdur <= Math.max(FREE_TOUCH.shieldBashMaxMs, slowScale)
+          && (endF - (rtsF.lastMoveAt || endF)) <= 240;
+        if (bashSwipe && !combatShortcut(Sf, 'bash', swipeAng)) {
+          var bReach = 240, bBest = null, bScore = Infinity;
+          var bLock = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
+          var bList = Sf.monsters || [];
+          for (var bi = 0; bi < bList.length; bi++) {
+            var bm = bList[bi];
+            if (!bm || !bm.alive || !Sf.player) continue;
+            var bdx = bm.x - Sf.player.x, bdy = bm.y - Sf.player.y;
+            var bd = Math.hypot(bdx, bdy);
+            if (bd > bReach) continue;
+            var bOff = Math.abs(Math.atan2(Math.sin(Math.atan2(bdy, bdx) - swipeAng), Math.cos(Math.atan2(bdy, bdx) - swipeAng)));
+            var bSc = bd + bOff * 120 - (bm === bLock ? 60 : 0);
+            if (bSc < bScore) { bScore = bSc; bBest = bm; }
+          }
+          castAbility(Sf, 'bash', bBest || undefined);
+        }
         return;
       }
       if (rtsF.attacked && Sf) {
@@ -11275,6 +11303,7 @@ export var BroTown = function BroTown(_ref0) {
         rts0.freeTouch = true;
         rts0.attacked = false;
         rts0.shieldSteered = false;
+        rts0.lastMoveAt = 0;
         rts0.instantJump = false;
         rts0.spiralFired = false;
         rts0.overrodeLock = false;
@@ -11371,7 +11400,7 @@ export var BroTown = function BroTown(_ref0) {
           var Sm = stateRef.current;
           var slowM = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
           traceStroke(rStrokeRef.current, dxs, dys, nowM);
-          if (Sm && stepDownUp(rDownUpRef.current, dxs, dys, nowM, Math.max(FREE_TOUCH.downUpMaxMs, slowM))) {
+          if (Sm && !Sm._shieldUp && stepDownUp(rDownUpRef.current, dxs, dys, nowM, Math.max(FREE_TOUCH.downUpMaxMs, slowM))) {
             clearRHold();
             rts2.instantJump = true;
             rLastTapRef.current = { at: 0, x: 0, y: 0 };
@@ -11394,6 +11423,9 @@ export var BroTown = function BroTown(_ref0) {
           }
           if (rts2.moved && Sm) {
             if (Sm._shieldUp) {
+              /* v2.3.7383: steers at once; the lift (handleFreeTouchEnd) tells
+                 a swipe (still moving) from a drag-and-hold (finger at rest). */
+              rts2.lastMoveAt = nowM;
               rts2.shieldSteered = true;
               applyFreeShieldAim(Sm, Math.atan2(dys, dxs));
             } else {

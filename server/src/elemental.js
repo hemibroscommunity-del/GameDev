@@ -24,7 +24,7 @@
 
 export const ELEMENT_STATUS = {"flame":"burn","frost":"freeze","water":"soak","venom":"root","storm":"shock","stone":"fracture","wind":"slow","dark":"curse","light":"reveal","flora":"thorn"};
 
-export const STATUS_DEFS = {"burn":{"dur":4,"refresh":1,"maxDur":6,"tick":0.5},"freeze":{"dur":3,"refresh":0.5,"maxDur":5,"tick":null},"soak":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"root":{"dur":5,"refresh":0.5,"maxDur":7,"tick":1},"shock":{"dur":4,"refresh":0,"maxDur":4,"tick":null},"fracture":{"dur":6,"refresh":0,"maxDur":6,"tick":null,"maxStacks":5},"slow":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"curse":{"dur":6,"refresh":1,"maxDur":8,"tick":null},"reveal":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"thorn":{"dur":6,"refresh":1,"maxDur":8,"tick":null}};
+export const STATUS_DEFS = {"burn":{"dur":5,"refresh":1,"maxDur":7,"tick":0.5},"freeze":{"dur":5,"refresh":0.5,"maxDur":7,"tick":null},"soak":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"root":{"dur":5,"refresh":0.5,"maxDur":7,"tick":1},"shock":{"dur":5,"refresh":0,"maxDur":5,"tick":null},"fracture":{"dur":6,"refresh":0,"maxDur":6,"tick":null,"maxStacks":5},"slow":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"curse":{"dur":6,"refresh":1,"maxDur":8,"tick":null},"reveal":{"dur":5,"refresh":1,"maxDur":7,"tick":null},"thorn":{"dur":6,"refresh":1,"maxDur":8,"tick":null}};
 
 /* v2.3.1569: Flora joins the wheel where the GDD puts it — between
  * Venom and Water.  This is NOT an append: the old venom>water link is

@@ -639,10 +639,10 @@ for (const m of meadowMonsters) m._wanderPausedUntil = Date.now() + 600000;
   if (psA._monHitCad) psA._monHitCad.clear(); psA._ss = undefined;   /* v2.3.5551: and the sword's swing (swordswing.js, ON): the next swing a cycle later, as in real play */
   await room.webSocketMessage(wsA, JSON.stringify({ type: 'monster_damage', payload: { monsterId: ma.id, zone: 'meadow', element: 'flame', slot: 'melee' } }));
   const buffed = ma.statuses && ma.statuses.burn;
-  // burn def: dur 4, maxDur 6 — both scale by the multiplier.
+  // burn def: dur 5, maxDur 7 (v2.3.7383) — both scale by the multiplier.
   check('attune: 99 pts scales burn duration x1.99',
     !!buffed && Math.abs(buffed.remaining - basePlain * 1.99) < 1e-6
-    && Math.abs(buffed.maxDur - 6 * 1.99) < 1e-6,
+    && Math.abs(buffed.maxDur - 7 * 1.99) < 1e-6,
     { basePlain, remaining: buffed && buffed.remaining, maxDur: buffed && buffed.maxDur });
   psA.weaponSpecs = {};
 }

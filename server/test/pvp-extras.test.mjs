@@ -321,7 +321,7 @@ function monster(id, x, y, level) {
   resetAll(); reset('A', 0, { element: 'flame' });
   const h = claim('melee', { element: 'frost' })[0];
   const st = P.B._wst && P.B._wst.statuses;
-  check('a flame gem burns a player: the hit says elem flame, st burn', !!h && h.elem === 'flame' && h.st === 'burn' && h.stMs === 4000, h);
+  check('a flame gem burns a player: the hit says elem flame, st burn', !!h && h.elem === 'flame' && h.st === 'burn' && h.stMs === 5000, h);
   check('...the element is the worker\'s copy of the weapon, never the claim\'s (which named frost)',
     P.A.weapon.element1 === 'flame' && !!st && !!st.burn && Object.keys(st).length === 1, st && Object.keys(st));
   resetAll();

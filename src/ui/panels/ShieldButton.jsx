@@ -950,7 +950,9 @@ export const ShieldButton = React.memo(function ShieldButton(props) {
   var live = S && S.rpg ? blockLive(S) : null;
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
-  var visible = !!(S && S.rpg && (live || S._shieldUp));
+  /* v2.3.7383 (owner): gesture-only touch never shows it, raised or not --
+     a right-side double-tap is the off switch there. */
+  var visible = !!(S && S.rpg && !touchFreeLive() && (live || S._shieldUp));
   /* v2.3.6659: controllerless touch parks the standalone Shield button right
      beside the player character at 60fps via transform (zero per-frame layout
      reads, frozen while a finger is dragging on it so aiming stays steady). */

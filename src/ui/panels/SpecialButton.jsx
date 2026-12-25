@@ -206,8 +206,9 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       var s0 = stateRef && stateRef.current;
       var now = Date.now();
-      const byTarget = !!s0 && besideMonster(s0);
-      var live0 = !!(s0 && s0.rpg && specialButtonLive(s0, byTarget ? specialPerimeter(s0.rpg) : combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)));
+      var free0 = touchFreeLive();
+      const byTarget = !free0 && !!s0 && besideMonster(s0);
+      var live0 = !!(s0 && s0.rpg && (free0 ? getActiveWeapon(s0.rpg) : specialButtonLive(s0, byTarget ? specialPerimeter(s0.rpg) : combatReach(twoButtonsLive(), TARGET_PERIMETER_PX))));
       var cd0 = s0 ? Math.max(0, SPECIAL_CD_MS - (now - (s0._lastSwipe || 0))) : 0;
       var fl0 = readyFlash(flashRef.current, 'one', !!(s0 && cd0 > 0), now);   /* v2.3.7191 */
       var key = !live0 ? 'off' : ('on|' + (s0._sightPhase || '') + '|' + (s0._latchPhase || '') + '|' + (s0._thumbPhase || '') + '|' + (fightOn(s0) ? 1 : 0) + '|' + (cd0 > 0 ? 1 : 0) + '|' + (((s0.rpg.mana || 0) >= specialManaCost(s0.rpg)) ? 1 : 0) + '|' + (specialQueued(s0) ? 1 : 0) + '|' + (mcArmed(s0) ? 1 : 0) + '|' + (s0.rpg.activeSlot || '') + (fl0 ? '|flash' : ''));
@@ -244,9 +245,12 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
      -- the glow swells once when the arc closes. */
   var _flNow = Date.now();
   var flash = readyFlash(flashRef.current, 'one', !!(S && SPECIAL_CD_MS - (_flNow - (S._lastSwipe || 0)) > 0), _flNow);   /* v2.3.7191: the look's own store (above) */
-  if (!S || !S.rpg || touchFreeLive()) return null;
-  const nearby = besideMonster(S);
-  if (nearby) {
+  if (!S || !S.rpg) return null;
+  var freeTouch = touchFreeLive();
+  const nearby = !freeTouch && besideMonster(S);
+  if (freeTouch) {
+    if (!getActiveWeapon(S.rpg)) return null;
+  } else if (nearby) {
     if (!specialButtonLive(S, specialPerimeter(S.rpg))) return null;
   } else if (!specialButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) || !specialsShown(S, twoButtonsLive(), fightOn)) return null;
 
@@ -255,19 +259,17 @@ export const SpecialButton = React.memo(function SpecialButton(props) {
   var col = rightCluster(isLandscape);
   var arc = thumbAnchor('special', isLandscape);   /* v2.3.6549: on the thumb's arc in the two buttons */
   /* v2.3.6640: in the controller, its socket (padSpot.js; today's box kept when bigger) */
-  arc = padAnchor('special', isLandscape, arc || { size: col.size, right: col.rightPx(RCTL_SLOT.special), bottomPx: col.bottomPx(RCTL_SLOT.special) });
+  arc = freeTouch
+    ? { size: 48, right: 16, bottomPx: 14 }
+    : padAnchor('special', isLandscape, arc || { size: col.size, right: col.rightPx(RCTL_SLOT.special), bottomPx: col.bottomPx(RCTL_SLOT.special) });
   // v2.3.6656. The safe-zone ride and the ranged shortcut share the space
   // above Attack without changing the keys below or growing the plate.
-  const docked = nearby && rangedSpecial(S.rpg);
+  const docked = !freeTouch && nearby && rangedSpecial(S.rpg);
   if (docked) {
-    if (touchFreeLive()) {
-      arc = { size: SKILL_SIZE, right: 16, bottomPx: 14 };
-    } else {
-      const layout = padNow(isLandscape);
-      if (layout.wells.skate) return null;
-      arc = { size: SKILL_SIZE, right: Math.round(layout.shell.w - layout.wells.attack.x - SKILL_SIZE / 2),
-        bottomPx: layout.shell.h + 8 };
-    }
+    const layout = padNow(isLandscape);
+    if (layout.wells.skate) return null;
+    arc = { size: SKILL_SIZE, right: Math.round(layout.shell.w - layout.wells.attack.x - SKILL_SIZE / 2),
+      bottomPx: layout.shell.h + 8 };
   } else if (nearby) arc = { size: SKILL_SIZE, right: 0, bottomPx: 0 };
   var size = arc.size;
 

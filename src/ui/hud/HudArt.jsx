@@ -28,7 +28,7 @@
  */
 import React, { useEffect, useMemo } from 'react';
 import { charHudBar } from '@/game/charHud.js';
-import { HUD_ART, hudArtModel, hudArtFill, hudArtBarModel, hudArtUrl } from '@/game/hudArt.js';
+import { HUD_ART, hudArtModel, hudArtFill, hudArtBarModel, hudArtUrl, setHudArtPick } from '@/game/hudArt.js';
 import { COMBAT_PAGES } from '@/game/combatHub.js';
 import { portraitSrc } from '@/ui/mobile/sheet/portraitStore.js';
 import { xpGainWords } from '@/game/xpBar.js';
@@ -106,6 +106,7 @@ function publish(art, fill, bar) {
 }
 
 export default function HudArt({ live, rpg, hud, xb }) {
+  const [pickCat, setPickCat] = React.useState(null);
   useEffect(() => () => {
     try { if (typeof window !== 'undefined') { delete window.__btHudArt; delete window.__btBigHud; } } catch (e) { /* QA only */ }
   }, []);
@@ -136,6 +137,14 @@ export default function HudArt({ live, rpg, hud, xb }) {
   publish(art, fill, got);
 
   const stop = (e) => e.stopPropagation();
+  const cycleWeaponBar = (e) => {
+    e.stopPropagation();
+    const order = [null, 'sword', 'bow', 'staff'];
+    const cur = pickCat === 'sword' || pickCat === 'bow' || pickCat === 'staff' ? pickCat : null;
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    setHudArtPick(next);
+    setPickCat(next);
+  };
   const openBro = (e) => {
     e.stopPropagation();
     /* v2.3.6862 (card MN step 5): under ?menus3 the face opens the new Bro · Power (decided 3) */
@@ -168,6 +177,7 @@ export default function HudArt({ live, rpg, hud, xb }) {
       data-charhud-cat={cat || ''}
       data-hudart-wlevel={art.ready ? art.weaponLevel : ''}
       data-hudart-frac={art.frac.toFixed(3)}
+      data-hudart-pick={pickCat || 'auto'}
       onPointerDown={stop}
       onMouseDown={stop}
     >
@@ -200,7 +210,8 @@ export default function HudArt({ live, rpg, hud, xb }) {
           <img className="bt-hudart__pic" src={hudArtUrl('pill')} alt="" draggable={false} />
           <span className="bt-hudart__num" data-hudart-pill="1">{art.ready ? art.weaponLevel : ''}</span>
         </span>
-        <span className="bt-hudart__wring" style={S_WRING}>
+        <span className="bt-hudart__wring" style={S_WRING} data-hudart-wring="1" role="button"
+          onPointerDown={stop} onMouseDown={stop} onClick={cycleWeaponBar}>
           <img className="bt-hudart__pic" src={hudArtUrl('wring')} alt="" draggable={false} />
           {art.ready && art.icon ? <img className="bt-hudart__icon" style={S_WICON} src={art.icon} alt="" draggable={false} data-hudart-icon={cat} /> : null}
         </span>

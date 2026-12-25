@@ -119,7 +119,7 @@ export function RideButton(props) {
      priority when a fight starts (padSkin.js ctxFor). */
   if (padLive() && ctxFor(true, chargeShowing(S)) !== 'skate') return null;
   var at = touchFreeLive()
-    ? { size: 48, right: 16, bottomPx: 14 }
+    ? { size: 48, right: 16, bottomPx: 72 }
     : padAnchor('skate', isLandscape, { size: col.size, right: col.right, bottomPx: col.bottomPx(CTL_SLOT.bash) });
   var size = at.size;
 

@@ -32,6 +32,7 @@ import { isPlayerDead, pushDmgPopup, swimRefused /* v2.3.3003 */, dazeRefused /*
 import { prog3ActiveCat } from '@/data/prog3.js';   /* v2.3.2327: whirlwind is the sword's */
 import { monsterLock } from '@/game/targeting.js';  /* v2.3.2542: whirlwind wants a fight under way */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { spawnPushbackArrows } from '@/game/projectiles.js'; /* v2.3.7383: 360° 16-arrow bow pushback visuals */
 
 /* Local cooldown clocks, keyed by our OWN constant names (never a client- or
    wire-supplied string), so a plain object is safe here. */
@@ -180,6 +181,16 @@ export function pushAbilityRings(S, x, y, kind, ang, radius) {
   if (kind === 'whirl') {
     S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#FFB347', maxR: r, settle: 0.35, duration: 560, width: 5 });
     S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#FFFFFF', maxR: r * 0.25, duration: 240 });
+    return;
+  }
+  if (kind === 'heal') {
+    S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#5EE38A', maxR: 64, duration: 480, width: 4 });
+    S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#D6FFE3', maxR: 38, duration: 300 });
+    return;
+  }
+  if (kind === 'pushback') {
+    S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#7CC6FE', maxR: r, settle: 0.25, duration: 460, width: 4 });
+    S._impactRings.push({ x: x, y: y, ts: Date.now(), color: '#FFF2B2', maxR: r * 0.4, duration: 240 });
     return;
   }
   S._impactRings.push({
@@ -354,9 +365,14 @@ export function abilityStatus(S, kind) {
      screen uses, so 'sword' here covers the greatsword too, and swapping
      weapons moves the button on the same edge it moves everything else. */
   var needsMelee = cfg.needsMeleeActive === true;
+  var needsBow = cfg.needsBowActive === true;
+  var needsStaff = cfg.needsStaffActive === true;
+  var activeCat = prog3ActiveCat(R);
   var visible = abilityUnlocked(level, kind)
     && (!needsHeld || (!!R.shield && !!(S && S._shieldUp)))
-    && (!needsMelee || (prog3ActiveCat(R) === 'sword' && !!R.weapon));
+    && (!needsMelee || (activeCat === 'sword' && !!R.weapon))
+    && (!needsBow || (activeCat === 'bow' && !!R.rangedWeapon))
+    && (!needsStaff || (activeCat === 'staff' && !!R.staffWeapon));
   /* v2.3.2542: ...and whirlwind additionally wants a fight actually under way.
      Reported as its own field rather than folded into `visible` -- see
      NEEDS_LOCK above.  `true` for every ability that does not ask for it, so
@@ -379,7 +395,10 @@ export function abilityStatus(S, kind) {
     cdLeft: Math.max(0, readyAt - now),
     cdFrac: readyAt > now ? Math.min(1, (readyAt - now) / cfg.cooldownMs) : 0,
     afford: (R.stamina || 0) >= cost,
-    equipped: cfg.needs === 'shield' ? !!R.shield : !!R.weapon,
+    equipped: cfg.needs === 'shield' ? !!R.shield
+      : needsBow ? !!R.rangedWeapon
+      : needsStaff ? !!R.staffWeapon
+      : !!R.weapon,
   };
 }
 
@@ -741,6 +760,16 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
      must not buy defence. */
   if (kind === 'bash') {
     S._bashPose = { ang: aim, t0: now, until: now + BASH_POSE_MS };
+  } else if (kind === 'heal') {
+    /* v2.3.7383 (owner): Staff tactical Heal restores HP locally (server settles authoritatively). */
+    var _hMax = Math.max(1, R.maxHp || 100);
+    var _hGain = Math.max(1, Math.round(_hMax * (cfg.healPct || 0.30)));
+    R.hp = Math.min(_hMax, (R.hp || 0) + _hGain);
+    if (S.player) pushDmgPopup(S, S.player.x, S.player.y - 34, '+' + _hGain + ' HP', '#5EE38A', { ts: now });
+  } else if (kind === 'pushback') {
+    /* v2.3.7383 (owner): Bow 360° 16-arrow pushback burst. */
+    var _pbWpn = R.rangedWeapon;
+    if (S.player) spawnPushbackArrows(S, S.player.x, S.player.y - 10, cfg.arrows || 16, cfg.radius || 180, _pbWpn && _pbWpn.element1);
   } else {
     S.isSwinging = true;
     S._specialAttack = true;   /* wide arc stand-in — a whirl is a big swing */
@@ -751,7 +780,7 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
      type would need a PRIVILEGED_EVENTS line (wire-audit), and this is one
      boolean on a payload peers already parse.  Without it a watching player
      sees a sword slash while the caster sees a shield. */
-  if (S.channel) {
+  if (S.channel && kind !== 'heal') {
     var w = getActiveWeapon(R);
     try {
       act('player_swing', {
@@ -773,7 +802,7 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
   /* v2.3.2824: a whirlwind is centred where the worker measures it -- the
      player's own x/y -- not 10px up at the chest, or its edge ring sits 10px
      off the circle that actually hits. */
-  var _ringY = kind === 'whirl' ? S.player.y : S.player.y - 10;
+  var _ringY = (kind === 'whirl' || kind === 'pushback') ? S.player.y : S.player.y - 10;
   pushAbilityRings(S, S.player.x, _ringY, kind, aim, cfg.radius);
 
   /* v2.3.1735: the whirlwind's vortex (owner art), centred on the caster
@@ -821,6 +850,17 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
        third sword sound, louder and un-normalised, on the blow you hear first.
        One word; the claim is true now. */
     try { BT_AUDIO.swordSwing(meleeSwingSfx(R), { vol: 0.9 }); } catch (e) {}
+  } else if (kind === 'heal') {
+    BT_AUDIO.beep(523, 0.10, 0.14, 'sine');
+    setTimeout(function () { return BT_AUDIO.beep(659, 0.10, 0.14, 'sine'); }, 70);
+    setTimeout(function () { return BT_AUDIO.beep(784, 0.14, 0.14, 'sine'); }, 140);
+  } else if (kind === 'pushback') {
+    var _pbSfx = null;
+    try { _pbSfx = BT_AUDIO.play('bow-shoot', { vol: 0.9 }); } catch (e) { _pbSfx = null; }
+    if (!_pbSfx) {
+      BT_AUDIO.beep(480, 0.08, 0.16, 'triangle');
+      setTimeout(function () { return BT_AUDIO.beep(620, 0.10, 0.14, 'triangle'); }, 50);
+    }
   } else {
     /* v2.3.1738: the owner's wind-impact sample, same shape as bash above —
        fired on the cast, with the synth stand-in kept as the fallback for the

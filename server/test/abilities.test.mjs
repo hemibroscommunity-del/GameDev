@@ -1179,5 +1179,36 @@ const setCharLevel = (lvl) => {
   delete room._liveFlags.whirlWindup;
 }
 
+// ── 16. v2.3.7383: Staff Heal and Bow 360° 16-arrow Pushback ──
+{
+  readyPlayer(); parkAll();
+  psA.staffWeapon = { type: 'staff', tierMult: 1 };
+  psA.rangedWeapon = { type: 'bow', tierMult: 1 };
+  psA.maxHp = 200;
+  psA.hp = 80;
+  await cast('heal');
+  check('staff heal restores 30% maxHp on server', psA.hp === 140, { hp: psA.hp });
+  psA._abilCd = Object.create(null);
+  psA.stamina = psA.maxStamina;
+  const savedStaff = psA.staffWeapon;
+  psA.staffWeapon = null;
+  await cast('heal');
+  check('staff heal refuses without a staff equipped',
+    wsA.sent.some((m) => m.type === 'ability_rejected' && m.payload.reason === 'no-weapon'),
+    wsA.sent);
+  psA.staffWeapon = savedStaff;
+
+  readyPlayer(); parkAll();
+  psA.x = 500; psA.y = 500;
+  psA.rangedWeapon = { type: 'bow', tierMult: 1 };
+  const pm1 = arm(meadow[0], psA.x + 60, psA.y);
+  const pm2 = arm(meadow[1], psA.x - 60, psA.y);
+  const far = arm(meadow[2], psA.x + STAM_ABILITIES.pushback.radius + 90, psA.y);
+  await cast('pushback');
+  check('bow pushback hits monsters in 360° and shoves them outward',
+    hits().length === 2 && pm1.x > psA.x + 120 && pm2.x < psA.x - 120 && far.hp === 5000,
+    { hits: hits().length, pm1x: pm1.x - psA.x, pm2x: pm2.x - psA.x, farHp: far.hp });
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

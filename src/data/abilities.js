@@ -144,6 +144,30 @@ export const STAM_ABILITIES = {
     maxTargets: 16,
     windupMs: 1000, /* v2.3.2824 (owner): a ring you aim, then the strike.  v2.3.2928: 2s -> 1s (owner: "Reduce whirlwind cast time by 50%") */
   },
+  heal: {
+    /* v2.3.7383 (owner): tactical Magic option — Staff heals the caster. */
+    minLevel: 0,
+    blocks: 1,
+    cooldownMs: 8000,
+    healPct: 0.30,
+    radius: 0,
+    needs: 'weapon',
+    needsStaffActive: true,
+  },
+  pushback: {
+    /* v2.3.7383 (owner): tactical Bow option — 360° 16-arrow pushback area. */
+    minLevel: 0,
+    blocks: 1,
+    cooldownMs: 6000,
+    dmgMult: 0.85,
+    radius: 180,
+    stunMs: 400,
+    knockback: 160,
+    arrows: 16,
+    needs: 'weapon',
+    needsBowActive: true,
+    maxTargets: 16,
+  },
 };
 
 /* v2.3.2662: the MILESTONES mirror that lived here is gone with the server's
@@ -153,8 +177,10 @@ export const STAM_ABILITIES = {
 
 /* Presentation only (never mirrored): what the button says and looks like. */
 export const ABILITY_META = {
-  bash:  { label: 'Bash',  glyph: '🛡️', hint: 'Stun + knock back the closest enemy', key: 'E' },
-  whirl: { label: 'Whirl', glyph: '🌀', hint: 'Hit everything around you', key: 'R' },
+  bash:     { label: 'Bash',     glyph: '🛡️', hint: 'Stun + knock back the closest enemy', key: 'E' },
+  whirl:    { label: 'Whirl',    glyph: '🌀', hint: 'Hit everything around you', key: 'R' },
+  heal:     { label: 'Heal',     glyph: '💚', hint: 'Restore health with magic', key: 'R' },
+  pushback: { label: 'Pushback', glyph: '🏹', hint: 'Fire 16 arrows in 360° to push enemies back', key: 'R' },
 };
 
 export function abilityCfg(kind) {

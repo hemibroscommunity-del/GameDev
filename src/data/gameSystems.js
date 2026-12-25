@@ -4386,16 +4386,16 @@ export const RARITY_TIERS = {
 /* §9.2 Status Definitions */
 export const STATUS_DEFS = {
   burn: {
-    dur: 4.0,
+    dur: 5.0,
     refresh: 1.0,
-    maxDur: 6.0,
+    maxDur: 7.0,
     tick: 0.5,
     type: 'dot'
   },
   freeze: {
-    dur: 3.0,
+    dur: 5.0,
     refresh: 0.5,
-    maxDur: 5.0,
+    maxDur: 7.0,
     tick: null,
     type: 'cc'
   },
@@ -4414,9 +4414,9 @@ export const STATUS_DEFS = {
     type: 'cc_dot'
   },
   shock: {
-    dur: 4.0,
+    dur: 5.0,
     refresh: 0,
-    maxDur: 4.0,
+    maxDur: 5.0,
     tick: null,
     type: 'amplifier'
   },

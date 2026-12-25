@@ -111,12 +111,18 @@ export function hudArtWanted(search, store) {
 }
 
 /* the page's answer, asked again only when its address changes */
-const _art = { at: null, on: null };
+const _art = { at: null, on: null, pick: null };
 /** The page's: the owner's look on? */
 export function hudArtOn() {
   const s = pageAddress();
   if (_art.at !== s) { _art.at = s; _art.on = hudArtWanted(s); }
   return _art.on;
+}
+/** Optional user-picked weapon XP bar lane ('sword'|'bow'|'staff'|null for active weapon). */
+export function hudArtPick() { return _art.pick; }
+export function setHudArtPick(cat) {
+  _art.pick = (cat === 'sword' || cat === 'bow' || cat === 'staff') ? cat : null;
+  return _art.pick;
 }
 
 /** The weapon in hand: 'sword', 'bow' or 'staff' (prog3ActiveCat). */
@@ -129,11 +135,13 @@ const EMPTY = Object.freeze({ ready: false, level: null, cat: null, weaponLevel:
 /** What the owner's HUD shows:
  *  { ready, level, cat, weaponLevel, frac, max, icon, xpNow, xpNeed }.
  *  `hud` is UI3-hud's model (charHudModel): its `ready` and its `level` (the
- *  combat level) are the badge's; the rest is the weapon in hand's. */
-export function hudArtModel(rpg, hud) {
+ *  combat level) are the badge's; the rest is the weapon in hand's (or the
+ *  user's chosen weapon XP bar lane). */
+export function hudArtModel(rpg, hud, pickCat) {
   const ready = hud ? !!hud.ready : prog3Live(rpg);
   if (!ready || !rpg) return EMPTY;
-  const cat = hudArtWeapon(rpg);
+  const pick = pickCat !== undefined ? pickCat : _art.pick;
+  const cat = (pick === 'sword' || pick === 'bow' || pick === 'staff') ? pick : hudArtWeapon(rpg);
   const p = weaponProgress(rpg, cat);
   const level = hud && Number.isFinite(Number(hud.level)) && hud.level != null ? Number(hud.level) : prog3CharLevel(rpg);
   return Object.freeze({

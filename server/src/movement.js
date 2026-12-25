@@ -800,16 +800,22 @@ export const movementMethods = {
           _needSprint = false;   /* not carried: the run ends (sprint.js _sprintPay) */
         }
       }
+      /* v2.3.7383 (owner): 3x dodge distance. Widen the movement budget ONLY
+         inside the server-stamped paid roll window (ps._rollUntil) so normal
+         walking and anti-teleport bounds stay untouched. */
+      const _rollPaid = _now < (ps._rollUntil || 0) + 220;
+      const _dodgeMult = _rollPaid ? 3 : 1;
+      const _dodgeSlack = _rollPaid ? 180 : 0;
       if (_budgetOn) {
         /* v2.3.3325: the budget (MOVE_BUDGET above), refilled since the last
            judged move at this move's own bound and spent by what it covers;
            past it, the move is taken as far as it reaches, toward where the
            phone says it is, and the worker's copy catches up on the moves
            after */
-        const rate = MOVE_BUDGET.SPEED_PX * _spdCap * _moveMult * _k;
+        const rate = MOVE_BUDGET.SPEED_PX * _spdCap * _moveMult * _k * _dodgeMult;
         const budget = this._moveBudgetNow(ps, rate, _now);
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const reach = budget + _gust;
+        const reach = budget + _gust + _dodgeSlack;
         this._mvTally('judged');
         if (dist <= reach) {
           const over = Math.max(0, dist - budget);   /* the part a gust the worker blew pays */
@@ -825,14 +831,14 @@ export const movementMethods = {
           if (_gust > 0) this._spendGust(ps, _gust);
           /* ...and on between the phone's moves (_tickMoveFollow), at the
              walk's bound: a sprint is billed by its moves, not by the tick */
-          ps._mvFollow = { x: msg.x, y: msg.y, z: newZone, rate: MOVE_BUDGET.SPEED_PX * _spdCap * _moveMult };
+          ps._mvFollow = { x: msg.x, y: msg.y, z: newZone, rate: MOVE_BUDGET.SPEED_PX * _spdCap * _moveMult * _dodgeMult };
           if (!this._mvFollowing) this._mvFollowing = new Set();
           this._mvFollowing.add(session.id);
           this._mvTally('followed');
         }
         ps._mvBudgetAt = _now;
       } else {
-        const maxDist = 500 * _spdCap * _moveMult * _k * dt + 80 + _gust;
+        const maxDist = 500 * _spdCap * _moveMult * _k * _dodgeMult * dt + 80 + _gust + _dodgeSlack;
         if (dx * dx + dy * dy > maxDist * maxDist) {
           // Reject: do not update ps.x/y.  Still update lastMoveAt
           // so spam-bursts don't compound dt.  dropped silently --

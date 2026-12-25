@@ -386,7 +386,7 @@ const LANDS = ['frost', 'ember', 'sky', 'hollows', 'thunder', 'tidal', 'mist', '
   /* "revert the inventory art of the bow back to the original one (pine) ...
      I only wanted it to replace the menu art for the bow" */
   /* the pine bow as it was before v2.3.3526 (git show 923bd63f1^:public/icons/items/bow.webp) */
-  const PINE_BOW_SHA = '4153f04631f60231fa07306819d3a613bd1d747f7d9045e0c5b8ad41cf727b0d' /* v2.3.4222: the new bow art */;
+  const PINE_BOW_SHA = '91d95ec8746e5c9fc64764e24e933dc1a1dbf9c9162bd2116ef259764037f6ea' /* v2.3.7383 (owner): fuller bow icon for the bag menu */;
   const bowSha = sha('public/icons/items/bow.webp');
   check('8f the bag\'s bow is the pine bow again (the file v2.3.3526 wrote over, back byte for byte), and the owner\'s card 11 bow is the menu\'s own file',
     bowSha === PINE_BOW_SHA && sha('public/icons/ui/equip-bow.webp') === '91ff0bd0d1746b4075e58e9d59421ef47f0153892792bd5480cf8defa057d877'

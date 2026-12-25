@@ -234,6 +234,30 @@ export const STAM_ABILITIES = {
        Mirrored in src/data/abilities.js (mirror-audit is a strict deep-equal). */
     windupMs: 1000,
   },
+  heal: {
+    /* v2.3.7383 (owner): tactical Magic option — Staff heals the caster. */
+    minLevel: 0,
+    blocks: 1,
+    cooldownMs: 8000,
+    healPct: 0.30,
+    radius: 0,
+    needs: 'weapon',
+    needsStaffActive: true,
+  },
+  pushback: {
+    /* v2.3.7383 (owner): tactical Bow option — 360° 16-arrow pushback area. */
+    minLevel: 0,
+    blocks: 1,
+    cooldownMs: 6000,
+    dmgMult: 0.85,
+    radius: 180,
+    stunMs: 400,
+    knockback: 160,
+    arrows: 16,
+    needs: 'weapon',
+    needsBowActive: true,
+    maxTargets: 16,
+  },
 };
 
 /* ═══ v2.3.2361: THE CONTEXTUAL LUNGE FINALLY LANDS ═══
@@ -599,7 +623,11 @@ export const abilityMethods = {
        costume.  Checked server-side because the client's copy of the
        loadout is a prediction. */
     if (cfg.needs === 'shield' && !ps.shield) return reject('no-shield');
-    if (cfg.needs === 'weapon' && !ps.weapon) return reject('no-weapon');
+    if (cfg.needs === 'weapon') {
+      if (cfg.needsStaffActive && !ps.staffWeapon) return reject('no-weapon');
+      if (cfg.needsBowActive && !ps.rangedWeapon) return reject('no-weapon');
+      if (!cfg.needsStaffActive && !cfg.needsBowActive && !ps.weapon) return reject('no-weapon');
+    }
     /* v2.3.3264: a player another player parried is staggered -- no attacks
        of any kind for PARRY_STAGGER_MS (pvpextras.js), refused before the
        stamina or the cooldown is spent, as the swing is. */
@@ -687,6 +715,15 @@ export const abilityMethods = {
        through _resolvePvPAttack (the one door, handoff rule 17), the daze.
        Before the monster scan on purpose: a lunge at a player must not land on
        a monster that happens to stand within 70 px of the swordsman. */
+    /* v2.3.7383 (owner): Staff tactical Heal restores HP authoritatively. */
+    if (kind === 'heal') {
+      const maxHp = Math.max(1, ps.maxHp || 100);
+      const gain = Math.max(1, Math.round(maxHp * (cfg.healPct || 0.30)));
+      ps.hp = Math.min(maxHp, (ps.hp || 0) + gain);
+      this._saveRpgPools(sid, ps);
+      if (ws) this._sendPlayerState(ws, sid);
+      return;
+    }
     if (kind === 'sworddash' && payload && typeof payload.pid === 'string' && this._swordDashPlayer) {
       const connected = this._swordDashPlayer(sid, ps, cfg, payload.pid);
       this._saveRpgPools(sid, ps);
@@ -832,7 +869,7 @@ export const abilityMethods = {
         /* the named player, not a monster that happens to be closer: the
            name was the choice */
         if (dx * dx + dy * dy <= reach * reach) pTargets.push(named);
-      } else if (kind === 'whirl') {
+      } else if (kind === 'whirl' || kind === 'pushback') {
         const room = Math.max(0, (cfg.maxTargets || 8) - targets.length);
         for (const p of this._pvpAreaPlayers(session.id, ps, ps.x || 0, ps.y || 0, _castR, _now).slice(0, room)) pTargets.push(p);
       } else if (kind === 'bash' && !targets.length && !namedPid) {
@@ -874,7 +911,9 @@ export const abilityMethods = {
      Returns true when the monster took damage. */
   _abilityStrikeMonster(zoneId, m, pid, ps, kind, cfg) {
     if (!this._monsterDamageable(m)) return false;   /* v2.3.2221 */
-    const rolled = this._computeAttackDamage(ps, 'melee', false, { targetLevel: m.level });  /* v2.3.2680: the edge */
+    const _abSlot = cfg.needsBowActive ? 'ranged' : 'melee';
+    const _abXpCat = cfg.needsBowActive ? 'bow' : 'sword';
+    const rolled = this._computeAttackDamage(ps, _abSlot, false, { targetLevel: m.level });  /* v2.3.2680: the edge */
     /* ANTICHEAT LOCKSTEP: the ordinary melee ceiling, applied to a roll
        that is a FRACTION of an ordinary melee roll.  Scaling down can
        never breach a ceiling that covers the un-scaled hit, so this clamp
@@ -890,10 +929,9 @@ export const abilityMethods = {
     const now = Date.now();
     ps._lastDealtAt = now; /* v2.3.1701: "in combat" for the regen gate */
 
-    /* Trained XP, same rule as a swing: the weapon that hit earns it.  Both
-       abilities are melee, so both train sword/Melee. */
-    /* v2.3.3251: faded when the monster is 5+ levels below Melee (xpdecay.js) */
-    if (ps.prog3) this._prog3AwardXp(pid, ps, 'sword', dmg * this._combatXpDecay(ps, 'sword', m.level));
+    /* Trained XP, same rule as a swing: the weapon that hit earns it. */
+    /* v2.3.3251: faded when the monster is 5+ levels below weapon (xpdecay.js) */
+    if (ps.prog3) this._prog3AwardXp(pid, ps, _abXpCat, dmg * this._combatXpDecay(ps, _abXpCat, m.level));
 
 
     /* ═══ DISPLACEMENT: a shove (bash) or a VORTEX (whirl) ═══
@@ -1000,13 +1038,14 @@ export const abilityMethods = {
        pvplunge.js _pvpDazed: off with `pvplunge: false`) -- the page refuses
        the cast while dazed, so an honest one never sends it */
     if (this._pvpDazed && this._pvpDazed(ps)) return false;
-    const rolled = this._computeAttackDamage(ps, 'melee', false, { targetLevel: this._prog3OpponentLevel(tps) });
+    const _pSlot = cfg.needsBowActive ? 'ranged' : 'melee';
+    const rolled = this._computeAttackDamage(ps, _pSlot, false, { targetLevel: this._prog3OpponentLevel(tps) });
     const cap = this._maxDmgForAttacker(ps, false);
     const raw = Math.max(1, Math.min(cap, Math.round(rolled.dmg * cfg.dmgMult)));
     const kb = cfg.pullTo > 0 ? { pullTo: cfg.pullTo } : cfg.knockback > 0 ? { away: cfg.knockback } : null;
     const el = kind === 'lunge' && this._pvpSlotElement ? this._pvpSlotElement(ps, 'melee') : null;
     const r = this._strikePlayer(sid, ps, pid, tps, raw, {
-      slot: 'melee', ability: kind, isCrit: !!rolled.isCrit,
+      slot: _pSlot, ability: kind, isCrit: !!rolled.isCrit,
       fromX: ps.x || 0, fromY: ps.y || 0,
       ...(kb ? { kb } : null),
       ...(cfg.stunMs > 0 ? { hold: 'daze' } : null),

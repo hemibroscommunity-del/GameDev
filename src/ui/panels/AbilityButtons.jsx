@@ -106,44 +106,14 @@ import { abilityLook } from '@/game/abilityLook.js';   /* v2.3.7191: that gate's
    before the early return; the comments below are its history) */
 function liveSpecials(S) {
   if (!S || !S.rpg) return null;
+  var freeTouch = touchFreeLive();
   // v2.3.6654. The locked dash and Whirlwind reach beyond a normal swing.
-  if (!besideMonster(S) && !specialsShown(S, twoButtonsLive(), fightOn)) return null;
-  var kinds = ['bash', 'whirl'];
+  if (!freeTouch && !besideMonster(S) && !specialsShown(S, twoButtonsLive(), fightOn)) return null;
+  var kinds = freeTouch ? ['whirl', 'pushback', 'heal'] : ['bash', 'whirl', 'pushback', 'heal'];
   var live = [];
   for (var i = 0; i < kinds.length; i++) {
     var st = abilityStatus(S, kinds[i]);
-    /* ═══ v2.3.2561: OUT OF COMBAT, WHIRLWIND IS NOT ON SCREEN AT ALL ═══
-       Owner, after playing the v2.3.2542 build: the button should disappear
-       when you are not in combat rather than grey out.
-
-       FILTERED HERE, NOT FOLDED INTO `visible`, and that is the whole shape of
-       this change.  `visible` is also what castAbility gates on
-       (game/abilities.js), so moving the lock into it would kill the
-       "Not in combat!" popup on every path -- including the desktop R key,
-       where this component is bt-desktop-hide and the popup is the only
-       feedback there is.  So the CAST rule and the BUTTON rule are different
-       rules now: abilityStatus still reports `engaged` honestly, castAbility
-       still refuses out loud, and only the render list narrows.
-
-       Slots are assigned by CONTROL (CTL_SLOT in the column, RCTL_SLOT in the
-       cluster above the disc, LCTL_SLOT over the movement disc), so nothing
-       slides into Whirlwind's place on the frames where it is gone -- not
-       Shield Bash below it and not the Special button beside it.  v2.3.2574
-       moved every one of those controls and none of them had to learn about
-       the others, which is the whole return on keying slots by control.
-
-       No linger, and no CSS gate.  A real unmount rather than opacity/
-       visibility, because a hidden-but-present box still answers
-       getBoundingClientRect and still takes taps (TRAPS §41) -- nothing anchors
-       onboarding to this button (ControlsTutorial and QuestCoach ring
-       .bt-rjoy-base and [data-shield], never [data-ability]), so there is no
-       coach mark to leave ringing empty air.  And the gate does not chatter:
-       targeting.js takes the lock at 220px and holds it to 275 (TARGET_HYST),
-       so a monster pacing the perimeter cannot flicker the button.  That 55px
-       dead band is why the right disc's 400ms linger (LANTERN-SLATE-SPEC
-       v2.3.2246) is not needed here -- the disc lingers because ITS input is
-       bare candidacy, which has no hysteresis of its own. */
-    if (st.visible && st.engaged !== false) live.push({ kind: kinds[i], st: st });
+    if (st.visible && (freeTouch || st.engaged !== false)) live.push({ kind: kinds[i], st: st });
   }
   return live;
 }
@@ -212,15 +182,16 @@ function AbilityButtons(props) {
   /* v2.3.6642 (card PAD part 6): the list is made BEFORE the early returns,
      so the hook below tells the controller's shell every render (the tier
      over its right lobe while either shows; padTier.js) */
+  var freeTouch = touchFreeLive();
   var live = liveSpecials(S) || [];   /* null: none (the render's gate, sight.test 10) */
-  const nearby = !!S && besideMonster(S);
+  const nearby = !freeTouch && !!S && besideMonster(S);
   var tierKey = live.map(function (e) { return e.kind; }).join(',');
-  if (nearby) tierKey = ''; // the target owns the buttons, so leave the tray flat
+  if (nearby || freeTouch) tierKey = ''; // the target or free-touch dock owns placement
   React.useLayoutEffect(function () {
     padTierBus.set(tierKey ? { bash: tierKey.indexOf('bash') >= 0, whirl: tierKey.indexOf('whirl') >= 0 } : null);
   }, [tierKey]);
   React.useLayoutEffect(function () { return function () { padTierBus.set(null); }; }, []);
-  if (!live.length || touchFreeLive()) return null;
+  if (!live.length) return null;
   var shownPair = { bash: tierKey.indexOf('bash') >= 0, whirl: tierKey.indexOf('whirl') >= 0 };
 
   /* ═══ v2.3.2574: SAME SIDE AGAIN, DIFFERENT HEIGHTS ═══
@@ -237,21 +208,25 @@ function AbilityButtons(props) {
   var rclu = rightCluster(isLandscape);
 
   var anchorOf = function (kind) {
+    if (freeTouch) {
+      return { size: 48, right: 74, bottom: ctlBottom(14) };
+    }
+    var slotKind = (kind === 'heal' || kind === 'pushback') ? 'whirl' : kind;
     /* v2.3.6642 (card PAD part 6): in the controller, its well in the right
        lobe's tier (padSkin.js specialLayout), first: the arc's and today's
        places are under or beside the shell there */
-    var tier = padSpecialAnchor(kind, isLandscape, shownPair);
+    var tier = padSpecialAnchor(slotKind, isLandscape, shownPair);
     if (tier) return { size: tier.size, right: tier.right, bottom: ctlBottom(tier.bottomPx), face: tier.face, dy: tier.dy };
-    var arc = thumbAnchor(kind, isLandscape);   /* v2.3.6549: Whirlwind and Shield Bash on the thumb's arc in the two buttons */
+    var arc = thumbAnchor(slotKind, isLandscape);   /* v2.3.6549: Whirlwind and Shield Bash on the thumb's arc in the two buttons */
     if (arc) return { size: arc.size, right: arc.right, bottom: ctlBottom(arc.bottomPx) };
     /* v2.3.2574: the cluster above the disc, checked first.  Same
        hasOwnProperty test the column uses below and for the same reason --
        RCTL_SLOT's members are legally 0. */
-    if (Object.prototype.hasOwnProperty.call(RCTL_SLOT, kind)) {
+    if (Object.prototype.hasOwnProperty.call(RCTL_SLOT, slotKind)) {
       return {
         size: rclu.size,
-        right: rclu.rightPx(RCTL_SLOT[kind]),
-        bottom: ctlBottom(rclu.bottomPx(RCTL_SLOT[kind])),
+        right: rclu.rightPx(RCTL_SLOT[slotKind]),
+        bottom: ctlBottom(rclu.bottomPx(RCTL_SLOT[slotKind])),
       };
     }
     /* hasOwnProperty, NOT `|| 1` (v2.3.2542): CTL_SLOT's members can legally be
@@ -261,7 +236,7 @@ function AbilityButtons(props) {
       size: rcol.size,
       right: rcol.right,
       bottom: ctlBottom(rcol.bottomPx(
-        Object.prototype.hasOwnProperty.call(CTL_SLOT, kind) ? CTL_SLOT[kind] : 1)),
+        Object.prototype.hasOwnProperty.call(CTL_SLOT, slotKind) ? CTL_SLOT[slotKind] : 1)),
     };
   };
 
@@ -372,6 +347,24 @@ function AbilityButtons(props) {
       held: anchor.face > 0 ? padHeld(kind, kind === 'whirl' ? { windup: !!(S && S._whirlWindup) } : dashFacts(S, 'bash', Date.now())) : 'up',
     }, kind === 'whirl'
       ? React.createElement(TornadoIcon, { size: iconSize, grey: grey })
+      : kind === 'heal'
+      ? React.createElement('svg', {
+          width: iconSize, height: iconSize, viewBox: '0 0 24 24', 'aria-hidden': 'true',
+          style: { display: 'block', pointerEvents: 'none' },
+        },
+        React.createElement('circle', { cx: 12, cy: 12, r: 9.5, fill: grey ? '#555' : 'rgba(62,214,132,0.22)', stroke: grey ? '#888' : '#5EE38A', strokeWidth: 1.8 }),
+        React.createElement('path', { d: 'M12 6.5V17.5M6.5 12H17.5', stroke: grey ? '#bbb' : '#D9FFE6', strokeWidth: 3.2, strokeLinecap: 'round' }))
+      : kind === 'pushback'
+      ? React.createElement('svg', {
+          width: iconSize, height: iconSize, viewBox: '0 0 24 24', 'aria-hidden': 'true',
+          style: { display: 'block', pointerEvents: 'none' },
+        },
+        React.createElement('circle', { cx: 12, cy: 12, r: 3.2, fill: 'none', stroke: grey ? '#999' : '#FFD66B', strokeWidth: 1.6 }),
+        [0, 45, 90, 135, 180, 225, 270, 315].map(function (deg) {
+          return React.createElement('g', { key: deg, transform: 'rotate(' + deg + ' 12 12)' },
+            React.createElement('line', { x1: 12, y1: 7.5, x2: 12, y2: 2.5, stroke: grey ? '#bbb' : '#7CC6FE', strokeWidth: 1.6, strokeLinecap: 'round' }),
+            React.createElement('path', { d: 'M10.4 4.2L12 2.1L13.6 4.2', fill: 'none', stroke: grey ? '#ddd' : '#FFF2B2', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+        }))
       : React.createElement(BashIcon, { size: iconSize, grey: grey }))));
   }));
 }

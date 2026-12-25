@@ -1774,7 +1774,7 @@ export function updateArrows(S, deps) {
               if (_propStop) { a._renderX = _propStop.x + _offS[0]; a._renderY = _propStop.y + _offS[1]; }
             }
             var hit = false;
-            if (S.monsters && S.monsters.length) {
+            if (!a.visualOnly && S.monsters && S.monsters.length) {
               /* v2.3.7433: Build this shot's sweep BEFORE filtering
                  monsters. Otherwise the first shot tests the origin,
                  and later shots can inherit a different shot's path. */
@@ -2936,3 +2936,32 @@ export function updateSlimeProjectiles(S) {
           });
         }
 }
+
+/* v2.3.7383 (owner): 360° 16-arrow visual ring for Bow Pushback ability.
+   Server resolves area damage & knockback authoritatively; visualOnly skips
+   per-arrow client hit/wire packets. */
+export function spawnPushbackArrows(S, x, y, count, radius, elem) {
+  if (!S || !S.arrows) return;
+  var n = Math.max(1, count || 16);
+  var now = Date.now();
+  var maxD = Math.max(60, radius || 180);
+  for (var i = 0; i < n; i++) {
+    var ang = (i * Math.PI * 2) / n;
+    S.arrows.push({
+      x: x,
+      y: y,
+      ang: ang,
+      dist: 14,
+      speedPx: 14,
+      maxDist: maxD,
+      dmg: 0,
+      isStaff: false,
+      isSpecial: true,
+      visualOnly: true,
+      elem: elem || null,
+      life: 0.5,
+      _bornTs: now,
+    });
+  }
+}
+

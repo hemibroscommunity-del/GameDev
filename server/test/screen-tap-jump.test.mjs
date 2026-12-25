@@ -183,24 +183,29 @@ showAimPost(el, null);
 assert.equal(el.attrs.has('data-aim-post'), false);
 assert.equal(el.styles.size, 0);
 
-// 7. All on-screen mobile buttons EXCEPT RideButton hide in controllerless touch mode.
+// 7. Controllerless touch HUD: Shield/ElementBurst/Charge/QuickEat/Trap/Jump/WeaponPill hidden;
+//    Sprint on left; Weapon Special + Tactical (Whirlwind/Pushback/Heal) + Skateboard on right above toolbar.
 const padSpotSrc = read('src/ui/panels/padSpot.js');
 assert.match(padSpotSrc, /swHas\('padskin'\)/, 'controller bar is opt-in via ?padskin=1');
 assert.match(padSpotSrc, /export function touchFreeLive\(\)/, 'padSpot exports touchFreeLive');
 
 assert.match(read('src/ui/mobile/ElementBurstButton.jsx'), /touchFreeLive\(\)/, 'ElementBurstButton hides on controllerless touch');
-assert.match(read('src/ui/panels/ShieldButton.jsx'), /if \(touchFreeLive\(\)\) return null;/, 'ShieldButton hides on controllerless touch');
+const shieldSrc = read('src/ui/panels/ShieldButton.jsx');
+assert.match(shieldSrc, /if \(touchFreeLive\(\)\) return null;/, 'ShieldButton blockLive hides on controllerless touch');
+assert.match(shieldSrc, /!touchFreeLive\(\) && \(live \|\| S\._shieldUp\)/, 'ShieldButton stays hidden even when shield is raised in touchFreeLive');
 assert.match(read('src/ui/panels/ChargeButton.jsx'), /if \(!shown \|\| touchFreeLive\(\)\) return null;/, 'ChargeButton hides on controllerless touch');
-assert.match(read('src/ui/panels/SpecialButton.jsx'), /if \(!S \|\| !S\.rpg \|\| touchFreeLive\(\)\) return null;/, 'SpecialButton hides on controllerless touch');
-assert.match(read('src/ui/panels/AbilityButtons.jsx'), /if \(!live\.length \|\| touchFreeLive\(\)\) return null;/, 'AbilityButtons hides on controllerless touch');
 assert.match(read('src/ui/panels/QuickEatButton.jsx'), /if \(!view \|\| touchFreeLive\(\)\) return null;/, 'QuickEatButton hides on controllerless touch');
 assert.match(read('src/ui/panels/TrapButton.jsx'), /if \(!v \|\| touchFreeLive\(\)\) return null;/, 'TrapButton hides on controllerless touch');
-assert.match(read('src/ui/panels/SprintButton.jsx'), /if \(!view \|\| touchFreeLive\(\)\) return null;/, 'SprintButton hides on controllerless touch');
 assert.match(read('src/ui/panels/JumpButton.jsx'), /screenTapJumpOn\(padLive\(\), touchFreeLive\(\)\)/, 'JumpButton hides on controllerless touch');
 assert.match(read('src/ui/panels/WeaponPill.jsx'), /if \(!view \|\| freeTouch\) return null;/, 'WeaponPill hides on controllerless touch');
+assert.match(read('src/ui/panels/SprintButton.jsx'), /left:\s*16/, 'SprintButton anchors on the left side in controllerless touch');
+assert.match(read('src/ui/panels/SpecialButton.jsx'), /right:\s*16,\s*bottomPx:\s*14/, 'SpecialButton docks bottom-right above dashboard toolbar');
+const abilBtnSrc = read('src/ui/panels/AbilityButtons.jsx');
+assert.match(abilBtnSrc, /\['whirl',\s*'pushback',\s*'heal'\]/, 'AbilityButtons shows weapon tactical option (no bash button) in controllerless touch');
+assert.match(abilBtnSrc, /right:\s*74,\s*bottom:\s*ctlBottom\(14\)/, 'AbilityButtons docks beside SpecialButton above dashboard toolbar');
 assert.doesNotMatch(read('src/ui/panels/RideButton.jsx'), /touchFreeLive\(\)\s*\)\s*return null/, 'RideButton (skateboard) stays visible on controllerless touch');
 
-// 8. Controllerless gesture & hit-lock wiring invariants.
+// 8. Controllerless gesture, 3x dodge, PvP tap, tactical abilities & hit-lock wiring invariants.
 assert.ok(findIn('ui', /handleFreeTouchEnd\(/).length >= 1, 'ui routes controllerless right-half releases to handleFreeTouchEnd');
 assert.ok(findIn('ui', /stepDownUp\(/).length >= 1, 'ui detects down-up quick jump swipe');
 assert.ok(findIn('ui', /autoFlipRef\.current/).length >= 1, 'ui schedules optimal-timing double-jump flip at FLIP_SWEET');
@@ -208,7 +213,10 @@ assert.ok(findIn('ui', /isOutwardSpiral\(/).length >= 1, 'ui detects CW/CCW inwa
 assert.ok(findIn('ui', /combatShortcut\(Sf, 'bash', swipeAng\)/).length >= 1, 'ui maps shield-up swipe toward enemy to Shield Bash');
 assert.ok(findIn('ui', /combatShortcut\(Sf, 'swipe', swipeAng\)/).length >= 1, 'ui maps sword swipe to Dash or Special');
 assert.ok(findIn('ui', /clearHitLock\(/).length >= 1, 'ui clears hit-lock on right-side directional override');
+assert.ok(findIn('ui', /_dodgeStep\s*=\s*18\s*\*/).length >= 1, 'dodge travels 3x distance (18 px/frame)');
+assert.ok(findIn('ui', /otherPlayerAtCss\(_pTapR\.x, _pTapR\.y\)/).length >= 1, 'controllerless right-side taps forward enemy player taps in wilderness');
 assert.ok(findIn('combat', /lockHitMonster\(S, m,/).length >= 2, 'bow/staff projectile hit and sword melee hit lock target');
 assert.ok(findIn('combat', /export function lockHitMonster\(/).length >= 1, 'targeting.js owns hit-lock writes');
+assert.ok(findIn('combat', /spawnPushbackArrows\(/).length >= 2, 'bow 360° 16-arrow pushback spawns visual arrows');
 
-console.log('controllerless gesture controls, down-up auto-flip, outward spiral, hit-lock, and button hiding checks passed.');
+console.log('controllerless gesture controls, 3x dodge, shield bash, tactical abilities, HUD, and hit-lock checks passed.');

@@ -114,7 +114,7 @@ function fmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
 // The poll must detect a switch back to Button. While the stick handles
 // sprint, skip fuel updates for the hidden button and leave its well empty.
 function visibleSprintView(S) {
-  return rimSprintLive() ? null : sprintButtonView(S);
+  return (rimSprintLive() && !touchFreeLive()) ? null : sprintButtonView(S);
 }
 
 export function SprintButton(props) {
@@ -153,14 +153,17 @@ export function SprintButton(props) {
       var s2 = stateRef && stateRef.current;
       var v = sprintButtonView(s2);
       var sp = s2 && s2._sprint;
-      return { shown: !!v && !rimSprintLive(), rim: rimSprintLive(), view: v, supported: sprintSupported(s2), armed: sprintArmed(s2), running: isSprinting(s2),
+      return { shown: !!v && (!rimSprintLive() || touchFreeLive()), rim: rimSprintLive(), view: v, supported: sprintSupported(s2), armed: sprintArmed(s2), running: isSprinting(s2),
         how: sp ? sp.how : null, why: sp ? sp.why : null, n: sp ? sp.n : 0,
         stamina: s2 && s2.rpg ? s2.rpg.stamina : null };
     };
   }
   usePadButtons(view && padLive() ? 'sprint' : null);
-  if (!view || touchFreeLive()) return null;
-  var anchor = padAnchor('sprint', isLandscape, sprintAnchor(isLandscape));
+  if (!view) return null;
+  var freeTouch = touchFreeLive();
+  var anchor = freeTouch
+    ? { size: 48, left: 16, bottomPx: 14 }
+    : padAnchor('sprint', isLandscape, sprintAnchor(isLandscape));
   var size = anchor.size;
 
   var tap = function () {
@@ -291,7 +294,8 @@ export function SprintButton(props) {
     onContextMenu: function (e) { e.preventDefault(); },
     style: {
       position: 'fixed',
-      right: anchor.right,   /* v2.3.3106: over the attack disc */
+      left: anchor.left,
+      right: anchor.right,   /* v2.3.3106: over the attack disc; v2.3.7383: left side in touchFreeLive */
       bottom: ctlBottom(anchor.bottomPx),
       width: size, height: size,
       zIndex: 31,

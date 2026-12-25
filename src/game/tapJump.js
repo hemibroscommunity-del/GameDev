@@ -219,6 +219,7 @@ export const FREE_TOUCH = Object.freeze({
   dragStartPx: 22,
   swipeMinPx: 24,
   swipeMaxMs: 400,
+  shieldBashMaxMs: 850,   /* v2.3.7383: shield-up swipe window (a phone swipe is slower) */
   holdAttackMs: 260,
   jumpBufMs: 180,
   leftTapSlopPx: 20,
