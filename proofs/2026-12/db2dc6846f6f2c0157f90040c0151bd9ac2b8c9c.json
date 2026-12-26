@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "db2dc6846f6f2c0157f90040c0151bd9ac2b8c9c",
+  "tree": "3c17e2f1820a9b742e1eac6ce4986b1f25b457d9",
+  "committedAt": "2026-12-26T09:22:47-08:00",
+  "subject": "Split weapon and Body upgrades and confirm a server-rated Points preview (v2.3.6997) (#2732)",
+  "files": 12246,
+  "bytes": 1368521380,
+  "listingSha256": "841c787f63cf09c7b9b090528d0b7b8e14d52d5aa5c72591f5f3843c8ca9658d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
