@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "01b497075f6634e61a04f3e2d3017f39fe9fc02c",
+  "tree": "1df2dae087bec875211e89b1b140014109f78d3f",
+  "committedAt": "2026-12-26T12:27:03-08:00",
+  "subject": "Paint elemental sword cuts, arrows, staff orbs and monster strikes (v2.3.7151) (#2737)",
+  "files": 12269,
+  "bytes": 1369179219,
+  "listingSha256": "bd5bca7d272c863288457ea86ce01fbfa1a717f61beea87153f1a9cb0d0348ed",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
