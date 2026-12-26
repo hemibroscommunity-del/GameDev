@@ -53,8 +53,8 @@ export const VIEW_CAP = Object.freeze({
   REF_W: 850,
   REF_H: 1330,
   SHORT_MIN: 680,
-  VIEW_OUT_DEFAULT: 0.79, /* v2.3.6580: the default view (worldViewport.js VIEW_OUT_DEFAULT is this; renderRes reads it here, it cannot import worldViewport) */
-  VIEW_OUT_REF: 0.77,   /* the zoom these were measured at (v2.3.6580: no longer VIEW_OUT_DEFAULT, 0.79; the reference grows by REF / VIEW_OUT like any ?zoom=k, so the cap's effect is unchanged) */
+  VIEW_OUT_DEFAULT: 1, /* v2.3.7389: owner requested ~25% more zoomed in (0.79 -> 1.0: exact 1024 world height, ~38% less world area drawn per frame; worldViewport.js & renderRes.js read this) */
+  VIEW_OUT_REF: 0.77,   /* the zoom these were measured at (the reference scales by VIEW_OUT_REF / VIEW_OUT like any ?zoom=k, so the cap and budget follow the closer view) */
 });
 
 /** The scale after the cap.  `scale` is the rule's scale before it, cssW/cssH

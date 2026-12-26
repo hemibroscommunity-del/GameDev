@@ -206,15 +206,16 @@ assert.match(abilBtnSrc, /right:\s*74,\s*bottom:\s*ctlBottom\(14\)/, 'AbilityBut
 assert.doesNotMatch(read('src/ui/panels/RideButton.jsx'), /touchFreeLive\(\)\s*\)\s*return null/, 'RideButton (skateboard) stays visible on controllerless touch');
 
 // 8. Controllerless gesture, 3x dodge, PvP tap, tactical abilities & hit-lock wiring invariants.
+assert.ok(findIn('ui', /createFreeTouchController\(/).length >= 1, 'ui wires BroTown touch handlers through createFreeTouchController');
 assert.ok(findIn('ui', /handleFreeTouchEnd\(/).length >= 1, 'ui routes controllerless right-half releases to handleFreeTouchEnd');
-assert.ok(findIn('ui', /stepDownUp\(/).length >= 1, 'ui detects down-up quick jump swipe');
-assert.ok(findIn('ui', /autoFlipRef\.current/).length >= 1, 'ui schedules optimal-timing double-jump flip at FLIP_SWEET');
-assert.ok(findIn('ui', /isOutwardSpiral\(/).length >= 1, 'ui detects CW/CCW inward-to-outward whirlwind spirals');
-assert.ok(findIn('ui', /combatShortcut\(Sf, 'bash', swipeAng\)/).length >= 1, 'ui maps shield-up swipe toward enemy to Shield Bash');
-assert.ok(findIn('ui', /combatShortcut\(Sf, 'swipe', swipeAng\)/).length >= 1, 'ui maps sword swipe to Dash or Special');
-assert.ok(findIn('ui', /clearHitLock\(/).length >= 1, 'ui clears hit-lock on right-side directional override');
+assert.ok(findIn('movement', /stepDownUp\(/).length >= 1, 'movement detects down-up quick jump swipe');
+assert.ok(findIn('movement', /autoFlipRef\.current/).length >= 1, 'movement schedules optimal-timing double-jump flip at FLIP_SWEET');
+assert.ok(findIn('movement', /isOutwardSpiral\(/).length >= 1, 'movement detects CW/CCW inward-to-outward whirlwind spirals');
+assert.ok(findIn('movement', /combatShortcut\(Sf, 'bash', swipeAng\)/).length >= 1, 'movement maps shield-up swipe toward enemy to Shield Bash');
+assert.ok(findIn('movement', /combatShortcut\(Sf, 'swipe', swipeAng\)/).length >= 1, 'movement maps sword swipe to Dash or Special');
+assert.ok(findIn('movement', /clearHitLock\(/).length >= 1, 'movement clears hit-lock on right-side directional override');
 assert.ok(findIn('ui', /_dodgeStep\s*=\s*18\s*\*/).length >= 1, 'dodge travels 3x distance (18 px/frame)');
-assert.ok(findIn('ui', /otherPlayerAtCss\(_pTapR\.x, _pTapR\.y\)/).length >= 1, 'controllerless right-side taps forward enemy player taps in wilderness');
+assert.ok(findIn('movement', /otherPlayerAtCss\(_pTapR\.x, _pTapR\.y\)/).length >= 1, 'controllerless right-side taps forward enemy player taps in wilderness');
 assert.ok(findIn('combat', /lockHitMonster\(S, m,/).length >= 2, 'bow/staff projectile hit and sword melee hit lock target');
 assert.ok(findIn('combat', /export function lockHitMonster\(/).length >= 1, 'targeting.js owns hit-lock writes');
 assert.ok(findIn('combat', /spawnPushbackArrows\(/).length >= 2, 'bow 360° 16-arrow pushback spawns visual arrows');

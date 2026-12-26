@@ -108,15 +108,15 @@ check('1b. a phone\'s budget is the view cap\'s reference at 2 px a game px: ~4.
 /* break proof: REF_W 850 -> 900 in viewCap.js turns 1b red */
 check('1c. anything else\'s is a 1920 x 1080 screen\'s: ~2.07 million', Math.abs(pixelBudget(false) - SCREEN) < 1 && SCREEN_BUDGET_W * SCREEN_BUDGET_H === SCREEN_REF, pixelBudget(false));
 check('1d. ...and a computer\'s page uses it (the class kept with the size)', Math.abs((noteCanvasCss(100, 100), pixelBudget()) - SCREEN) < 1);
-/* v2.3.6581: the owner's pick written out as numbers, so no constant read from the
-   same file can move with the thing it checks.  The default is 0.79 ("Ok I like 0.79",
-   v2.3.6580) and the budget is the reference's x (0.77 / 0.79)^2: a phone's
-   4.522 million -> 4.296 million, a computer's 2.074 million -> 1.970 million.
-   Break proofs: VIEW_OUT_DEFAULT 0.79 -> 0.77 in viewCap.js, or renderRes.js
-   viewOut() reading VIEW_OUT_REF again (the factor dropped), turns 1g red. */
-check('1g. the default view is the owner\'s 0.79, and the budget follows it: a phone\'s 4.296 million, a computer\'s 1.970 million',
-  VIEW_CAP.VIEW_OUT_DEFAULT === 0.79 && VIEW_CAP.VIEW_OUT_REF === 0.77
-    && Math.abs(pixelBudget(true) - 4.2963e6) < 2e3 && Math.abs(pixelBudget(false) - 1.9696e6) < 2e3, [pixelBudget(true), pixelBudget(false)]);
+/* v2.3.7389: the default view is 1.0 (~26.6% closer than 0.79), so the budget
+   scales by (0.77 / 1)^2 = 0.5929: a phone's 4.522M -> 2.681M, a computer's
+   2.074M -> 1.229M (keeping exact same pixels-per-game-px sharpness while
+   shading ~38% fewer pixels on large screens).
+   Break proofs: VIEW_OUT_DEFAULT 1 -> 0.77 in viewCap.js, or renderRes.js
+   viewOut() reading VIEW_OUT_REF again, turns 1g red. */
+check('1g. the default view is 1.0, and the budget follows it: a phone\'s 2.681 million, a computer\'s 1.229 million',
+  VIEW_CAP.VIEW_OUT_DEFAULT === 1 && VIEW_CAP.VIEW_OUT_REF === 0.77
+    && Math.abs(pixelBudget(true) - 2.6811e6) < 2e3 && Math.abs(pixelBudget(false) - 1.2294e6) < 2e3, [pixelBudget(true), pixelBudget(false)]);
 page(1, '?zoom=0.5');
 check('1e. ?zoom=0.5 grows both as the view cap\'s reference (0.77 / 0.5 each way)',
   Math.abs(pixelBudget(true) - BUDGET_REF * (0.77 / 0.5) ** 2) < 1 && Math.abs(pixelBudget(false) - SCREEN_REF * (0.77 / 0.5) ** 2) < 1, [pixelBudget(true), pixelBudget(false)]);
@@ -126,10 +126,10 @@ check('1f. ?zoom= is clamped as worldViewport clamps it (1.5)', Math.abs(pixelBu
 /* ── 2. the screens ──────────────────────────────────────────────────── */
 {
   const UNTOUCHED = [
-    ['an iPhone, 390 x 844 at 3', 3, 390, 844, PHONE(390, 844)],
-    ['an iPhone sideways, 844 x 390 at 3', 3, 844, 390, PHONE(390, 844)],
-    ['the biggest iPhone, 440 x 956 at 3 (3.8 million)', 3, 440, 956, PHONE(440, 956)],
-    ['a 1920 x 1080 laptop at 1 (its canvas under the window)', 1, 1920, 920, undefined],
+    ['an iPhone SE, 375 x 667 at 3 (2.25 million)', 3, 375, 667, PHONE(375, 667)],
+    ['an iPhone SE sideways, 667 x 375 at 3 (2.25 million)', 3, 667, 375, PHONE(375, 667)],
+    ['an iPhone, 390 x 844 at 2 (1.32 million)', 2, 390, 844, PHONE(390, 844)],
+    ['a 1280 x 720 laptop at 1 (0.92 million)', 1, 1280, 720, undefined],
   ];
   for (const [tag, d, w, h, dev] of UNTOUCHED) {
     page(d, dev ? '?phoneres=0' : '', w, h, dev);   /* v2.3.6503: a phone's own budget, the old look (§7 the 1.5) */
@@ -144,12 +144,12 @@ check('1f. ?zoom= is clamped as worldViewport clamps it (1.5)', Math.abs(pixelBu
   ];
   for (const [tag, d, w, h, dev] of LOWERED) {
     page(d, '', w, h, dev);
-    check('2b. lowered to a 1920 x 1080 screen\'s: ' + tag,
+    check('2b. lowered to the scaled screen budget: ' + tag,
       renderDpr() < d && renderResLowered() && Math.abs(px(w, h) - SCREEN) < 1,
       { dpr: renderDpr(), px: px(w, h), before: w * h * d * d });
   }
   /* break proof: SCREEN_BUDGET_W 1920 -> 2560 turns 2b red */
-  check('2c. the canvas\'s size is read, not the window\'s (1830 x 920 at 1 is under 2.07 million)', (page(1, '', 1830, 920), renderDpr() === 1));
+  check('2c. the canvas\'s size is read, not the window\'s (1280 x 920 at 1 is under 1.229 million)', (page(1, '', 1280, 920), renderDpr() === 1));
   page(2, '', 390, 300, { sw: 1920, sh: 1080, fine: false });
   check('2d. a small window on a big touch screen is not a phone (the screen, not the window)', Math.abs(pixelBudget() - SCREEN) < 1);
   page(3, '', 390, 844, { sw: 390, sh: 844, fine: true });
@@ -157,11 +157,11 @@ check('1f. ?zoom= is clamped as worldViewport clamps it (1.5)', Math.abs(pixelBu
 }
 
 /* ── 3. the lowest of four; the switch; not told yet ──────────────────── */
-page(2, '?res=1.05', 1024, 1366, TABLET(1024, 1366));
+page(2, '?res=1.05', 820, 1180, TABLET(820, 1180));
 check('3a. ?res= under the budget wins', renderDpr() === 1.05);
 page(2, '', 2560, 1440);
 setRenderResLive(0.5 + 0.5);
-check('3b. the speed test under the budget wins, and goes back to the budget', (page(2, '', 1024, 1366, TABLET(1024, 1366)), setRenderResLive(1), renderDpr() === 1) && (setRenderResLive(0), Math.abs(px(1024, 1366) - SCREEN) < 1));
+check('3b. the speed test under the budget wins, and goes back to the budget', (page(2, '', 820, 1180, TABLET(820, 1180)), setRenderResLive(1), renderDpr() === 1) && (setRenderResLive(0), Math.abs(px(820, 1180) - SCREEN) < 1));
 page(2, '?pixbudget=0', 1024, 1366);
 check('3c. ?pixbudget=0 turns it off for one screen', renderDpr() === 2);
 page(2, '?a=1&pixbudget=0&b=2', 2560, 1440);
@@ -234,19 +234,19 @@ let worldViewport;
   }
   check('4a. after a resize the four agree: no resize the next frame, nor the next resize()', bad.length === 0, bad);
   /* a live resize across the budget's edge: the renderer's resolution follows */
-  page(2, '', 700, 700);
+  page(2, '', 500, 500);
   const before = R.resolution;
   resize(2560, 1300);
   check('4b. a resize past the budget moves the renderer\'s resolution with it', before === 2 && Math.abs(R.resolution - renderDpr()) < 1e-9 && R.resolution < 2, { before, after: R.resolution });
-  resize(900, 500);
+  resize(500, 500);
   check('4c. ...and back under it, back to the screen\'s', R.resolution === 2 && renderDpr() === 2);
   /* the class is kept with the size: a touch laptop's mouse going away between
      two callers in one frame does not move the ratio */
-  page(1, '', 2560, 1300, { sw: 390, sh: 844, fine: true });
+  page(1, '', 1600, 1200, { sw: 390, sh: 844, fine: true });
   const r0 = renderDpr();
   PTR.fine = false;
   check('4d. the class is kept with the size: the pointer changing mid-frame moves no ratio', renderDpr() === r0 && r0 < 1);
-  resize(2560, 1300);
+  resize(1600, 1200);
   check('4e. ...and the next resize() takes the new class, the renderer with it', renderDpr() === 1 && R.resolution === 1);
   /* break proof: drop `followRenderer(res)` from noteCanvasCss and 4b is red */
 }
@@ -276,15 +276,15 @@ let worldViewport;
   const resizes = [];
   window.dispatchEvent = (e) => { resizes.push(e && e.type); };
   /* a phone under its budget: the screen's own pixels, then a quarter fewer, then half */
-  page(3, '?phoneres=0', 390, 844, PHONE(390, 844));   /* v2.3.6503: the old look (§7 the 1.5) */
+  page(3, '?phoneres=0', 375, 667, PHONE(375, 667));   /* v2.3.6503: the old look (§7 the 1.5); under 2.681M budget at 1.0 */
   rung(0);
-  const row = px(390, 844);
+  const row = px(375, 667);
   rung(P1);
-  const q = px(390, 844);
+  const q = px(375, 667);
   rung(P2);
-  const h = px(390, 844);
+  const h = px(375, 667);
   check(`6a. a phone under its budget (its own ${Math.round(row)} px): the first pixel rung draws a quarter fewer (${Math.round(q)}), the second half (${Math.round(h)})`,
-    knobAt('full', 'pixels', ladderRung()) === 0.5 && Math.abs(q - row * 0.75) < 1 && Math.abs(h - row * 0.5) < 1 && row === 390 * 844 * 9, { row, q, h });
+    knobAt('full', 'pixels', ladderRung()) === 0.5 && Math.abs(q - row * 0.75) < 1 && Math.abs(h - row * 0.5) < 1 && row === 375 * 667 * 9, { row, q, h });
   /* a computer held to its budget: a quarter, then half, of the BUDGET's pixels */
   page(2, '', 2560, 1440);
   rung(0);
@@ -299,7 +299,7 @@ let worldViewport;
   const resize = (w, hh) => { noteCanvasCss(w, hh); const d = renderDpr(); const tw = Math.round(w * d), th = Math.round(hh * d); if (canvas.width === tw && canvas.height === th) return false; canvas.width = tw; canvas.height = th; return true; };
   const frameResizes = () => { const d = renderDpr(); const cw = canvas.width / d, ch = canvas.height / d; const r = Math.abs(pixi.width - cw) > 0.5 || Math.abs(pixi.height - ch) > 0.5; if (r) { pixi.width = cw; pixi.height = ch; } return r; };
   const bad = [];
-  for (const [w, hh, d, dev] of [[390, 806, 3, PHONE(390, 844)], [1920, 920, 1, null], [2560, 1300, 2, null]]) {
+  for (const [w, hh, d, dev] of [[375, 667, 3, PHONE(375, 667)], [1280, 720, 1, null], [2560, 1300, 2, null]]) {
     page(d, dev ? '?phoneres=0' : '', w, hh, dev || undefined);   /* v2.3.6503: the old look (§7 the 1.5) */
     rung(0);
     resize(w, hh); frameResizes();
@@ -321,9 +321,9 @@ let worldViewport;
   rung(P2); rung(0);
   check('6d. back at the lane\'s row, every pixel the budget allows, as before the ladder', Math.abs(px(2560, 1440) - SCREEN) < 1);
   /* ?ladderpix=0 */
-  page(3, '?ladderpix=0&phoneres=0', 390, 844, PHONE(390, 844));   /* v2.3.6503: the old look (§7 the 1.5) */
+  page(3, '?ladderpix=0&phoneres=0', 375, 667, PHONE(375, 667));   /* v2.3.6503: the old look (§7 the 1.5) */
   rung(P2);
-  check('6e. `?ladderpix=0`: every pixel at any rung', Math.abs(px(390, 844) - 390 * 844 * 9) < 1);
+  check('6e. `?ladderpix=0`: every pixel at any rung', Math.abs(px(375, 667) - 375 * 667 * 9) < 1);
   rung(0);
   const rr = readFileSync(join(src, 'game/renderRes.js'), 'utf8');
   check('6f. the pixels are read through the lanes\' one reader (laneKnob(\'pixels\')), told by onKnob', /laneKnob\('pixels'\)/.test(rr) && /onKnob\('pixels', /.test(rr));
@@ -353,10 +353,10 @@ let worldViewport;
   const deep = renderDpr();
   setRung(0, 0, 0); runBeforeDraw();
   check('7c. never lower: the ladder\'s deepest pixel rung keeps a phone at PHONE_RES, 2 (v2.3.6931; "nothing below that")', deep === 2, deep);
-  const asked = [look(3, '?res=3', 390, 844, PHONE(390, 844)), look(3, '?res=1', 390, 844, PHONE(390, 844)), look(3, '?phoneres=0', 390, 844, PHONE(390, 844))];
+  const asked = [look(3, '?res=3', 375, 667, PHONE(375, 667)), look(3, '?res=1', 390, 844, PHONE(390, 844)), look(3, '?phoneres=0', 375, 667, PHONE(375, 667))];
   check('7d. an explicit `?res=` replaces it (3, 1: v2.3.6931, 2 is the default now), and `?phoneres=0` is the screen\'s own: the old look, unsoftened',
     asked[0].dpr === 3 && !asked[0].soft && asked[1].dpr === 1 && asked[1].soft && asked[2].dpr === 3 && !asked[2].soft, asked);
-  const others = [look(2, '', 1194, 834, TABLET(1194, 834)), look(1, '', 1920, 920, undefined), look(2, '', 1440, 900, undefined)];
+  const others = [look(2, '', 1194, 834, TABLET(1194, 834)), look(1, '', 1280, 720, undefined), look(2, '', 1440, 900, undefined)];
   check('7e. a tablet and a computer as before (their budgets, never PHONE_RES)', others[0].dpr < 2 && others[1].dpr === 1 && others[2].dpr < 2, others);
   const lowP = look(1, '', 390, 844, PHONE(390, 844));
   check('7f. a phone whose screen is below PHONE_RES keeps its own', lowP.dpr === 1 && !lowP.lowered, lowP);

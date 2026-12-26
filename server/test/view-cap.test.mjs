@@ -75,17 +75,17 @@ check('2d. the row is on the Test panel, and follows live', CLIENT_SAVERS.some((
   const { worldViewport } = await import(pathToFileURL(file).href);
   const cv = (w, h) => ({ width: w, height: h });   /* dpr 1 in node */
   /* the canvases mp-landscape-view measured in the Wheel, and what it read.
-     v2.3.6580: the default view is 0.79, so the upright and capped views are
-     0.77/0.79 of the spec's numbers (docs/specs/view-cap.md, measured at 0.77:
-     643x1330, 1564x723, 1199x943, 1384x817); the uncapped sideways and the
-     computer 1366 do not move (their own reference is the other axis) */
+     v2.3.7389: the default view is 1.0 (~26.6% closer than 0.79), so upright
+     height lands at exact 1024 (32x32 reference) and the view cap scales by
+     0.77/1.0 each way; sideways 844x390 hits FIGURE_SCALE_FLOOR*1.0 = 0.5
+     uncapped (1688x780) and caps to 1204x557. */
   const ROWS = [
-    { tag: 'upright 390x844 folded', c: [390, 806], before: [627, 1296], after: [627, 1296] },
-    { tag: 'upright 390x844 open', c: [390, 615], before: [822, 1296], after: [822, 1296] },
-    { tag: 'sideways 844x390', c: [844, 390], before: [2078, 960], after: [1525, 704] },
-    { tag: 'computer 1366x768', c: [820, 768], before: [1025, 960], after: [1025, 960] },
-    { tag: 'computer 1920x1080', c: [1374, 1080], before: [1221, 960], after: [1169, 919] },
-    { tag: 'ultrawide 2560x1080', c: [1830, 1080], before: [1627, 960], after: [1349, 796] },
+    { tag: 'upright 390x844 folded', c: [390, 806], before: [495, 1024], after: [495, 1024] },
+    { tag: 'upright 390x844 open', c: [390, 615], before: [649, 1024], after: [649, 1024] },
+    { tag: 'sideways 844x390', c: [844, 390], before: [1688, 780], after: [1204, 557] },
+    { tag: 'computer 1366x768', c: [820, 768], before: [1025, 960], after: [846, 792] },
+    { tag: 'computer 1920x1080', c: [1374, 1080], before: [1221, 960], after: [923, 726] },
+    { tag: 'ultrawide 2560x1080', c: [1830, 1080], before: [1627, 960], after: [1066, 629] },
   ];
   for (const r of ROWS) {
     const off = worldViewport(cv(...r.c), 'wheel', { cap: false });
@@ -98,10 +98,10 @@ check('2d. the row is on the Test panel, and follows live', CLIENT_SAVERS.some((
   /* the Test panel's row, live: the worker says off, the wide view comes back */
   setClientOff('viewcap');
   const live = worldViewport(cv(844, 390), 'wheel');
-  check('3g. the Test panel\'s row turned off: the sideways phone\'s old view, at once', near(live.W, 2078, 1.5) && near(live.H, 960, 1.5), live);
+  check('3g. the Test panel\'s row turned off: the sideways phone\'s uncapped view, at once', near(live.W, 1688, 1.5) && near(live.H, 780, 1.5), live);
   setClientOff('');
   const back = worldViewport(cv(844, 390), 'wheel');
-  check('3h. ...and turned back on: capped again', near(back.W, 1525, 1.5), back);
+  check('3h. ...and turned back on: capped again', near(back.W, 1204, 1.5), back);
   /* D10 still holds sideways: the old town sees wider than a combat zone */
   const town = worldViewport(cv(844, 390), 'town'), ember = worldViewport(cv(844, 390), 'ember');
   check('3i. D10 sideways: town still zoomed out past a combat zone (no void: zoom only goes in)', town.scale < ember.scale - 0.05 && town.W > 1024 && near(ember.W, 1024, 1), { town, ember });

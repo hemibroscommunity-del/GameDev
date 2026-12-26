@@ -188,7 +188,7 @@ function urlBudget() {
    that file imports this one, so it cannot be imported back here */
 function viewOut() {
   if (_viewOut !== null) return _viewOut;
-  _viewOut = VIEW_CAP.VIEW_OUT_DEFAULT;   /* v2.3.6580: was VIEW_OUT_REF, equal to the default until the default moved to 0.79 */
+  _viewOut = VIEW_CAP.VIEW_OUT_DEFAULT;   /* v2.3.7389: default zoom is 1.0 (was 0.79 in v2.3.6580, 0.77 before) */
   try {
     const m = /^([0-9.]+)$/.exec(swValue('zoom') || '');
     const k = m ? Number(m[1]) : NaN;

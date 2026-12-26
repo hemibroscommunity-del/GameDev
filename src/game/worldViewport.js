@@ -234,8 +234,13 @@ export const FIGURE_SCALE_FLOOR = 0.50;
  * The number is written in viewCap.js (VIEW_CAP.VIEW_OUT_DEFAULT: renderRes
  * reads it there, as worldViewport imports renderRes).  The view cap's
  * reference stays measured at 0.77: it scales
- * with the view by VIEW_OUT_REF / VIEW_OUT, as it does for any ?zoom=k. */
-export const VIEW_OUT_DEFAULT = VIEW_CAP.VIEW_OUT_DEFAULT;   /* 0.79, written in viewCap.js (v2.3.6580: renderRes reads the same number and worldViewport imports renderRes) */
+ * with the view by VIEW_OUT_REF / VIEW_OUT, as it does for any ?zoom=k.
+ *
+ * v2.3.7389: 0.79 -> 1.0 (~26.6% closer, owner's choice after side-by-side
+ * +25% zoom comparison). Exact 1.0x reference multiplier (1024 world px tall
+ * on upright phones, bro ~83 CSS px folded, ~38% less world area culled/drawn
+ * per frame). `?zoom=0.79` is the previous view. */
+export const VIEW_OUT_DEFAULT = VIEW_CAP.VIEW_OUT_DEFAULT;   /* 1, written in viewCap.js (v2.3.7389: renderRes reads the same number and worldViewport imports renderRes) */
 function readViewOut() {
   try {
     const m = /(?:^|[?&])zoom=([0-9.]+)(?:&|$)/.exec(pageAddress());
