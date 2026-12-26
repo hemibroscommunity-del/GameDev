@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f5ae5d91492acc646b2cd55b076a49907b34b054",
+  "tree": "242ff195170a60dbafa2aea261d2e3b5a393028c",
+  "committedAt": "2026-12-26T04:25:55Z",
+  "subject": "v2.3.7387: Batch D — smelt bars for all 19 metals, hardened wood for all 20 wood tiers, and restored one-screen points grid",
+  "files": 12211,
+  "bytes": 1368305654,
+  "listingSha256": "fabdd6a4bf493dba994de2a0c0e90fb8fd111645692a7f057faab898545a8c59",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
