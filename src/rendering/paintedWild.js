@@ -2,6 +2,7 @@
  * position, warning, release, damage, drops and quests. This module only
  * chooses a drawing. One indexed page holds all actions for one heading.
  * Neither turning nor contact decodes a new strip on the render thread. */
+import { PUFFER_PAGE, drawPuffer, leavePuffer } from './volleyPuffer.js';
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { destroyTextures } from './bulkTexDestroy.js';
 import { loadSetLater } from './loadSetLater.js';
@@ -182,6 +183,7 @@ function heading(a, dx, dy, last) {
 }
 
 function approachPage(a, m, dx, dy, now) {
+  if (a.id === 'M026') return nearPage(PUFFER_PAGE, now);
   const shot = !a.faces.ANY && fieldAim(m, now);
   return nearPage(a.faces[shot ? shot.face : heading(a, dx, dy)], now);
 }
@@ -192,6 +194,7 @@ export function dropField(d) {
   leave(d);
 }
 function leave(d) {
+  if (d._puffer) leavePuffer(d);
   // The hit glow borrows the body's frame. A hidden glow can outlive a
   // turn or a cull, and a death skips the normal glow update altogether.
   const glow = d._whirlGlow;
@@ -314,7 +317,7 @@ export function fieldDraw(S, m, d, now) {
   // the target immediately. Keep drawing the old page while one arrives.
   if (!d._wildPage || attacking || face === d._wildFace ||
       (face === d._wildNext && now - d._wildSince >= 90)) {
-    const p = nearPage(a.faces[face], now, !!d._wildPage);
+    const p = nearPage(a.id === 'M026' ? PUFFER_PAGE : a.faces[face], now, !!d._wildPage);
     if (p) bind(d, a, p, face);
   }
   if (face !== d._wildNext) {
@@ -333,10 +336,15 @@ export function fieldDraw(S, m, d, now) {
       return false;
     }
   } else d._wildPage.last = now;
-  releaseElement(S, m, shot, face, x, y, now);
+  if (a.id !== 'M026') releaseElement(S, m, shot, face, x, y, now);
   if (d._wildDeath != null) d.alpha = 1;
   d._wildDeath = null;
   m._paintedLook = a.id;
+  if (d._wildPage && a.id === 'M026') {
+    d._wildFace = face;
+    if (d._puffer?.fell) leavePuffer(d);
+    return drawPuffer(m, d, now, face, moving);
+  }
   let pose = moving ? 'move' : 'idle', elapsed = now + Number(a.id.slice(1)) * 79, span = 0;
   if (hit) {
     const w = m._paintedHit === m._hitAnimStart && m._paintedWeapon;
@@ -379,11 +387,13 @@ export function fieldDefeat(m, d, now, active) {
   const times = CLOCKS[a.times.death];
   const skip = a.id === 'M000' ? times[3] : 0;
   // A placeholder has no death frames. Fade it straight into the real pile.
-  const end = d._wildPage ? times.at(-1) - skip + 120 : 0;
+  const puffer = a.id === 'M026' && d._wildPage;
+  const end = puffer ? 740 : d._wildPage ? times.at(-1) - skip + 120 : 0;
   if (ms < end + 220 && !m._quietDeath) {
     d.visible = true;
     d.alpha = Math.max(0, Math.min(1, (end + 220 - ms) / 220));
-    draw(d, a, ms < end ? 'death' : 'remains', ms + skip, 0, false);
+    if (puffer) drawPuffer(m, d, now, d._wildFace || 'SW', false, ms);
+    else draw(d, a, ms < end ? 'death' : 'remains', ms + skip, 0, false);
     active.add(m.id);
   } else {
     m._paintedFinished = true;

@@ -154,8 +154,8 @@ Hitting and being hit: weapons, abilities, the bow, shields, damage, PvP.
 The monsters' lives, moves, status, spawns and the boss.
 
 - **Files**: `src/rendering/tables/`: monsters
-- **Files**: `server/src/`: monsterlife, monstermoves, fieldcombos, monsterstatus, slimeboss, spawnscale, wheelspawns, wheelspawns1, aggrogrid
-- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMatter, monsterMoves, fieldFacing, fieldWarnings, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
+- **Files**: `server/src/`: monsterlife, monstermoves, puffer, fieldcombos, monsterstatus, slimeboss, spawnscale, wheelspawns, wheelspawns1, aggrogrid
+- **Files**: `src/game/`: monsterCarry, monsterCodex, monsterCombat, monsterMatter, monsterMoves, fieldFacing, fieldWarnings, coveContact, pufferCues, spineVolley, monsterNoises, monsterStrips, slimeBlast, slimeSplatPose, crowdCap
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#monsters)
 - **Words**: `monster`, `slime`, `spawn`, `boss`, `aggro`, `mob`

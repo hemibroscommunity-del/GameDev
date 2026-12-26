@@ -4,7 +4,7 @@ export function readBeats(p) {
   if (!Array.isArray(p.beats) || !p.beats.length || p.beats.length > 3) return null;
   let prev = 0;
   for (const beat of p.beats) {
-    if (!Array.isArray(beat) || beat.length < 2 || beat.length > 5 ||
+    if (!Array.isArray(beat) || beat.length < 2 || beat.length > 6 ||
         !Number.isInteger(beat[0]) || beat[0] < (prev ? prev + 300 : 600) || beat[0] > 3000) return null;
     prev = beat[0];
     for (let i = 1; i < beat.length; i++) {

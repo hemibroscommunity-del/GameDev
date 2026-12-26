@@ -118,6 +118,7 @@ export class ElementFalls {
     const x=d.x, y=d.y+(d._size||0)*(d.scale?.y || 1), cam=S.camera;
     if (cam && S._viewW && (x<cam.x-150 || x>cam.x+S._viewW+150 || y<cam.y-150 || y>cam.y+S._viewH+150)) return;
     if (this.breaks.length + this.slots.reduce((n,p)=>n+Number(!!p.kind),0)>=6) return;
+    if (d._wildArt?.id === 'M026') return; // v2.3.7473: carry its painted cut through the landing.
     const body = beginBreak(m,d,now);
     if (body) {
       this.breaks.push(body);

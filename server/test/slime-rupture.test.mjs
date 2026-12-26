@@ -86,6 +86,15 @@ for (const [type, art] of [['blueSlime', null], ['fishman', null], ['fodder', BE
   ...BESTIARY.slice(25, 29).map(a => ['brute', a])]) {
   const target = display(art), body = target._spriteBody, texture = body.texture;
   const corpse = { ...packet, type };
+  if (art?.id === 'M026') {
+    // v2.3.7473. Leave the complete body for fieldDefeat to land.
+    const active = new Set();
+    assert.equal(drawSlimeRupture(corpse, target, 3000, active), false);
+    assert.ok(!active.size && target._hpUi.visible && !corpse._paintedFinished);
+    assert.equal(body.texture, texture);
+    assert.equal(body.scale.x, -1.4);
+    continue;
+  }
   for (const time of [3000, 3110, 3110, 3220]) {
     const active = new Set();
     assert.ok(drawSlimeRupture(corpse, target, time, active));
