@@ -397,7 +397,7 @@ export async function preloadWorldAnimations() {
        because a still image in a module named "strips" is exactly the kind
        of thing a later reader assumes was forgotten. */
     fxStrips: fxStripsReady(),
-    weaponMatter: preloadWeaponMatter(),   /* v2.3.7176: yours and every peer's weapon, in any zone */
+    weaponMatter: preloadWeaponMatter(),   /* v2.3.7151: ten attack pages and their loose material, including monsters */
     /* ═══ v2.3.5234: THE SELF-TEST AT THE DOOR (card O PR 14a) ═══
        Each of the game's own drawing programs draws a known 16 x 16 picture
        where it is warmed, as the renderer is made -- behind this loading

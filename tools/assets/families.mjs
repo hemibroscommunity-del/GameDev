@@ -401,6 +401,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'unknown', draw: 'none', note: 'the fire goblin\'s 1254 px direction views (reduced in place) and the snowman\'s retired impact' }),
 
   /* ── effects: public/sprites/fx/, effects/, skills/ ── */
+  fam('fx-imbued', 'supplied', 'public/sprites/fx/imbued/*.png',
+    { draw: 'numbers', loader: 'src/rendering/elementAttackFx.js', bundle: 'weapon-matter', px: '320x176', note: 'v2.3.7151: translucent strokes, point, core and drifting spray per element. See PAINT_RECTS.' }),
   fam('fx-weapon-matter', 'supplied', 'public/sprites/fx/matter/*.png',
     { draw: 'numbers', loader: 'src/rendering/elementAttackFx.js', bundle: 'weapon-matter', px: '4 cells, 128x128', note: 'BroTown-Monsters, Matter. The ten weapon elements, read from their supplied 256-colour strips.' }),
   fam('fx-sheets-supplied', 'supplied', ['public/sprites/fx/{stun-stars-v1,whirl-vortex-v1}.png', 'public/sprites/effects/{grease,woodchips,rocks,splash}-burst-v1.webp'],

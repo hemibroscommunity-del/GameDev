@@ -140,12 +140,12 @@ export function flight(fx, m, shot, angle, opacity, now, elem) {
  * burst. Use that same origin for the three different impulses. The blade
  * fans across the cut, the arrow punches forward and an orb bursts radially.
  * t is seconds. Solve the first ground crossing, then one damped bounce. */
-export function scatter(fx, m, b, t) {
+export function scatter(fx, m, b, t, painted = false) {
   const bolt = b.weapon === 'bolt', arrow = b.weapon === 'arrow';
   const power = (b.crit || b.big ? 1.25 : 1) * (bolt ? 1.12 : 1);
   const x = b.ex, y = b.ey - b.ez;
   const flash = t / .19;
-  if (flash < 1) {
+  if (!painted && flash < 1) {
     const w = (20 + Math.sin(Math.sqrt(flash) * Math.PI) * 15) * power;
     fx.place(m.impact, x, y - 5 * flash, b.elem === 'flame' || b.elem === 'water' ? 0 : b.ang - m.aim, w, w, 1 - flash);
   }
@@ -171,7 +171,7 @@ export function scatter(fx, m, b, t) {
     if (u >= 1) continue;
     let r = v * (1 - Math.exp(-m.drag * dt)) / m.drag;
     let spin = a + (i % 2 ? -1 : 1) * dt * (5 + i);
-    let cell = m.chips[i % 4], width = m.size * power * (1 - .35 * u), height = width;
+    let cell = m.chips[i % 4], width = m.size * power * (painted ? .67 : 1) * (1 - .35 * u), height = width;
     if (b.elem === 'dark') r *= 1 - u * u; // curl back into the opening
     if (b.elem === 'storm') spin = a - m.aim + .23 * Math.sin(t * 80);
     if (b.elem === 'flame') spin = Math.cos(a) * .42;
@@ -184,6 +184,6 @@ export function scatter(fx, m, b, t) {
       spin = 0;
     }
     fx.place(cell, x + r * Math.cos(a), b.ey + .76 * r * Math.sin(a) - z,
-      spin, width, height, Math.min(1, (1 - u) * 3));
+      spin, width, height, Math.min(painted ? .82 : 1, (1 - u) * 3));
   }
 }
