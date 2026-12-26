@@ -78,8 +78,9 @@ function Receipt({ cat, stats, rows }) {
         const st = stats.find(s => s.key === row.stat);
         const effect = effectFor(st, row.preview);
         const label = metrics[row.stat] || effect.label;
+        const wide = effect.now.length + effect.after.length >= 9;
         const values = <strong>{effect.now} → <em>{effect.after}</em></strong>;
-        return <div key={row.id} data-change={row.stat} className="st-effect">
+        return <div key={row.id} data-change={row.stat} data-wide={wide || undefined} className="st-effect">
           <div>{icon(st.iconSrc)}<span>{longName(st)}</span><b className="st-badge">+{row.n}</b></div>
           <div><span>{label}</span>{values}</div>
         </div>;
@@ -162,6 +163,7 @@ export function SplitTrays({ S, R, requested, onClose }) {
 
   const choose = () => {
     if (waiting || reset) return;
+    if (review) return setNotice(say(SAY, 'pointsTraining.editFirst'));
     if (changes.some(c => c.cat)) return setNotice(say(SAY, 'pointsTraining.locked', { w: pointNames[cat] }));
     setPicker(true);
   };
@@ -212,7 +214,7 @@ export function SplitTrays({ S, R, requested, onClose }) {
     }
   };
   const button = (action, content, key, disabled, label) => <button type="button"
-    data-action={key} aria-label={label} disabled={disabled || waiting} onClick={action}>{content}</button>;
+    data-action={key} data-esc={key === 'back' || key === 'cancel' ? '' : undefined} aria-label={label} disabled={disabled || waiting} onClick={action}>{content}</button>;
   const trayProps = { R, rows, left, changes, guide, choose, pick };
   const viewing = review && !guide;
   return <div data-bro-popup="Build" data-point-training="split" role="dialog" aria-label={say(SAY, 'pointsTraining.points')} className="st-root">

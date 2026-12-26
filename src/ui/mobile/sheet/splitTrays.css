@@ -153,6 +153,13 @@
 .st-effect>div+div { color:var(--light); font-size:var(--fine); letter-spacing:-.025em }
 .st-effect strong { font-size:1.12em; color:white; font-weight:750; letter-spacing:-.035em }
 .st-effect em { color:var(--gold); font-style:normal }
+.st-effect>div>span { white-space:nowrap }
+.st-effect strong,.st-effect .st-badge { flex-shrink:0 }
+.st-effect[data-wide] strong { font-size:1em }
+.st-effect[data-wide]>div+div span { display:none }
+.st-effect[data-wide]>div+div strong { margin:0 auto }
+.st-effects[data-compact] .st-effect[data-wide]>div+div { margin-left:auto }
+.st-weapon .st-effects[data-compact]:has(.st-effect[data-wide]) img { display:none }
 .st-effects[data-compact] .st-effect { flex-basis:29%; min-height:25px; padding:0 1cqw; flex-direction:row; align-items:center; gap:.5cqw }
 .st-effects[data-compact] .st-effect>div { gap:.6cqw; font-size:var(--fine) }
 .st-effects[data-compact] .st-effect>div+div { margin-left:auto }
@@ -180,6 +187,7 @@
 @container trays (width < 365px) {
   .st-effect>div+div { font-size:10px }
   .st-effect { padding:0 1cqw }
+  .st-effects[data-compact] .st-effect img { display:none }
   .st-ratings span { gap:.5cqw }
   .st-ratings span:first-child { flex:.78 }
   .st-foot button { gap:.5cqw }
@@ -259,7 +267,7 @@
   .st-lesson .st-heading { flex-basis:23% }
 }
 @container trays (height < 145px) and (width < 670px) {
-  .st-effects .st-effect,.st-effects[data-compact] .st-effect { flex-basis:45% }
+  .st-effects .st-effect,.st-effects[data-compact] .st-effect { flex-basis:43% }
   .st-label { font-size:9px }
   .st-label>span { transform:scaleX(.82) }
   .st-total[data-big] img { display:none }
