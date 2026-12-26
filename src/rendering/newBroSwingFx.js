@@ -235,7 +235,11 @@ function swordOverHead(wsp, home, traits, over) {
   if (over && wi < hi) layer.setChildIndex(wsp, hi);
   else if (!over && wi > lo && home && home.parent === layer) layer.setChildIndex(wsp, layer.getChildIndex(home) + (layer.getChildIndex(home) < wi ? 1 : 0));
   const now = layer.getChildIndex(wsp);
-  return now > hi ? 'over' : now < lo ? 'under' : null;
+  // v2.3.6228. Moving the blade into the top or bottom trait's slot
+  // shifts that trait one place away. Report the order on this frame.
+  if (now > hi || (now === hi && wi < hi)) return 'over';
+  if (now < lo || (now === lo && wi > lo)) return 'under';
+  return null;
 }
 
 /** Your own swing, his (the effects' _updateSwordSwing, the switch on): `p`

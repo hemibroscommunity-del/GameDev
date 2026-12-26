@@ -513,7 +513,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else {
       const hitArt = got.filter((u) => /^\/sprites\/newbro\/hit-[a-z]+\.png$/.test(u));
       rec.ok(`9. his getting hit's sheets fetched (${hitArt.length} of 5)`, new Set(hitArt).size === 5, hitArt);
-      const oldHit = got.filter((u) => /\/sprites\/player\/hit-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?hit-/.test(u) || /\/gearwalk\/.*-hit-/.test(u) || /\/gear\/[^?]*\/hit-/.test(u));
+      // v2.3.6228. The 20 newbro/gear hit sheets are required by check 12.
+      const oldHit = got.filter((u) => /\/sprites\/player\/hit-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?hit-/.test(u) || /\/gearwalk\/.*-hit-/.test(u) || /\/sprites\/gear\/[^?]*\/hit-/.test(u));
       rec.ok(`9. today's hit not fetched (${oldHit.length} of its sheets)`, oldHit.length === 0, oldHit.slice(0, 12));
       const drawn = seen.map((s) => ({ dir: s.dir, got: (s.hits || []).map((h, i) => (h && h.pose === 'hit' && h.frame === i && h.body === `hit-${s.dir}` ? i : `${h && h.pose}/${h && h.frame}/${h && h.body}`)) }));
       rec.ok(`9. getting hit, the frames drawn are his, one by one (${drawn.map((d) => d.dir).join(', ')})`, drawn.every((d) => d.got.every((g, i) => g === i)), drawn);
