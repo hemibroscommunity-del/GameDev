@@ -298,10 +298,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* v2.3.7440. All three weapons now arrive on acceptance. The two new
          panels intercept the next click on the Mayor until a player leaves them. */
       const stash = (afterAccept?.weaponStash || []).map(w => w?.type);
-      rec.ok('accepting the first quest gives all three weapons and a Pine Shield',
+      rec.ok('accepting the first quest gives all three weapons in the bag',
         ['greatsword', 'bow', 'staff'].every(type => stash.includes(type))
-        && !afterAccept?.weapon && afterAccept?.shield?.name === 'Pine Shield',
-        { stash, worn: afterAccept?.weapon, shield: afterAccept?.shield?.name });
+        && !afterAccept?.weapon, { stash, worn: afterAccept?.weapon });
+      /* wsClient puts the grant in the bag and syncs the empty arm back. */
+      const shields = await H.waitFor(P, S => (S.rpg?.shieldStash || []).map(s => s?.name),
+        names => names.includes('Pine Shield'), { timeout: 10000, label: 'starter shield in the bag' });
+      rec.ok('tut_1: the player receives exactly one Pine Shield in the bag',
+        shields.filter(name => name === 'Pine Shield').length === 1, shields);
       const page = P.page;
       await page.locator('[data-gesture-tut-skip]').click({ timeout: 10000 });
       await page.locator('[data-gesture-tut]').waitFor({ state: 'hidden', timeout: 5000 });
