@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "17a1608ac1a0b9f47f720019c5774e8882686018",
+  "tree": "d1385c57b0a1a0ec7739f4a85109891631be4bb9",
+  "committedAt": "2026-12-26T14:28:27Z",
+  "subject": "v2.3.7390: Batch E1 — forged anvil art & cadence, compact gathering dials, trait retention, file-system highscores & phone thermal saver",
+  "files": 12213,
+  "bytes": 1368339355,
+  "listingSha256": "107263c338e813c6fc6cd832e4b63aeb25a54bd462d7fa64b69720c5a4913234",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
