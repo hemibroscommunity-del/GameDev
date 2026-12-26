@@ -15,6 +15,7 @@
    gating flags), destructured below to the original names so the moved
    body is untouched. Returns the effect cleanup (or undefined when gated
    by showNameModal/showLogin — same as the original early return). */
+import { receivePointReview } from '@/game/pointReview.js';
 import { stampPoints } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the pools' stamps and the banner's pot */
 import { processGameEvent } from '@/networking/gameEvents.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door, the veils' one writer (S._netHold its `net` reason; card L) */
@@ -3705,7 +3706,7 @@ export function setupWebSocket(ctx) {
                  (src/game/sixPoints.js stampPoints), which also answers the
                  banner's "+6 points": what this level put in the pot, read
                  BEFORE its stamp (0 without caps.sixPoints or below your best) */
-              var p3Pot = S.rpg.prog3 ? stampPoints(S.rpg.prog3, p3l, isSixPointsEnabled()) : 0;
+              var p3Pot = S.rpg.prog3 ? stampPoints(S.rpg.prog3, p3l, isSixPointsEnabled(), !!S._serverCaps?.splitTrays) : 0;
               /* ═══ v2.3.2659: ONE PROG3 LEVEL-UP, ONE NOTIFICATION ═══
                  Owner: "for leveling up don't show both the character and the
                  skill level up anymore, just show the skill level up."
@@ -3955,6 +3956,14 @@ export function setupWebSocket(ctx) {
                  both fields since v2.3.2176 precisely so they wouldn't. */
               if (!msg.payload || !S.rpg || !S.rpg.prog3) break;
               var p3a = msg.payload;
+              // v2.3.6997: batched spends arrive after their player_state.
+              if (p3a.review) {
+                receivePointReview(p3a.review);
+                if (p3a.review.status === 'spent') {
+                  try { cue('pointsSpent'); } catch (e) { /* sound only */ }
+                }
+                break;
+              }
               if (!p3a.stat) break;
               if (typeof p3a.pts === 'number') {
                 if (typeof p3a.cat === 'string' && p3a.cat) {

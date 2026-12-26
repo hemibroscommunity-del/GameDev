@@ -83,3 +83,10 @@ stampPoints(pools, { skill: 'bow', poolBy: { bow: 13 } }, true);
 assert.deepEqual(gains, [{ cat: 'bow', only: 3, flex: 6 }, { cat: 'bow', only: 3, flex: 0 },
   { cat: 'bow', only: 0, flex: 6 }]);
 console.log('point awards: passed');
+
+const split = [];
+const end = onPointsAward(({ cat, only, body }) => split.push({ cat, only, body }));
+stampPoints(pools, { skill: 'bow', poolBy: { bow: 16 }, shared: 3 }, false, true);
+stampPoints(pools, { skill: 'staff', poolBy: { staff: 3, bow: 16 }, shared: 3 }, false, true);
+end();
+assert.deepEqual(split, [{ cat: 'bow', only: 3, body: 3 }, { cat: 'staff', only: 3, body: 0 }]);

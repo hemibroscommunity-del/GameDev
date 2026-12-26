@@ -50,6 +50,7 @@ import { deskWideActive } from '../../deskWide.js';                             
 import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            /* v2.3.3324: a stat's name whole or short, never cut */
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
+import { SplitTrays } from './SplitTrays.jsx';
 import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
 import { pointsBack } from '../../../game/oneBro.js';      /* v2.3.6932: Points left by another road (card OG part 12) */
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
@@ -904,6 +905,13 @@ export const HeroExpanded = () => {
           onPoints={() => setSection('Build')} />
       </div>
     );
+  }
+  // v2.3.6997: keep the original grid against a worker without review support.
+  if (section === 'Build' && p3 && S?._serverCaps?.splitTrays) {
+    return <SplitTrays S={S} R={R} requested={buildCat} onClose={() => {
+      setSection('Card');
+      oneBroPointsBack();
+    }} />;
   }
   /* v2.3.7387 (Batch D3): restored the earlier one-screen Owner's Points Grid
      (statGrid + statWindow +/- stepper popup + Reset) instead of the multi-step

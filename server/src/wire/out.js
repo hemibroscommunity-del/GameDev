@@ -580,7 +580,7 @@ export const WIRE_OUT = [
   { name: 'prog3_allocated', dir: 'out', at: 'prog3.js _handleProg3Allocate; phone: wsClient direct',
     wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
     reqId: 'none', trust: {},
-    absent: 'dropped: no payload or no stat is ignored; default: a missing pool field is left as it was',
+    absent: 'dropped: no payload or neither review nor stat is ignored; default: a missing pool field is left as it was',
     bad: ['dropped:shape'], answer: 'none' },
   // v2.3.1687: a quest reward handed to the client's own stash because the
   // worn slot was full (quests.js).  Server truth about a real grant — a

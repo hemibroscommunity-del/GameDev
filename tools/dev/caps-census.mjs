@@ -491,6 +491,7 @@ export const SETTLES = Object.freeze({
   smelting: ['no', 'false: hides the Smelt tab and its sends'],
   soakhit: ['no', 'false: the gem card does not mention softer blows'],
   spar: ['no', 'false: the Test panel hides the sparring buttons'],
+  splitTrays: ['no', 'The old grid sends one stat at a time for the worker to settle.'],
   sponsor: ['no', 'false: says betting is closed; the old self-mint is gone'],
   sprint: ['no', 'false: hides the Sprint button and unmarked moves'],
   sprintpool: ['no', 'absent: a sprint spends stamina, 11 a second, and holds its regen, as before (v2.3.7020)'],

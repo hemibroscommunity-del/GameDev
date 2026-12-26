@@ -241,3 +241,24 @@ export function overallDps(R) {
   try { return { dps: calcDisplayDps(R, wpn), weaponName: wpn.name || wpn.type || 'weapon' }; }
   catch (e) { return null; }
 }
+
+/* v2.3.6997: the receipt compares two whole builds. A change to one
+   stat can activate another stat's partner, e.g. Mana and Special. */
+export function previewPointRows(R, rows) {
+  const before = pooled(R);
+  const after = JSON.parse(JSON.stringify(before));
+  for (const row of rows) {
+    const to = row.cat ? after.prog3.atk[row.cat] : after.prog3.alloc;
+    to[row.stat] = row.before + row.n;
+  }
+  derivedInPlace(after);
+  return rows.map(row => {
+    const { stat, cat } = row;
+    const cfg = (cat ? PROG3.ATK : PROG3.BODY)[stat];
+    const pool = !!POOL_STAT[stat];
+    return { ...row, preview: {
+      pool, statNow: pool ? poolShown(stat, before) : statTotal(row.before, cfg, stat, before, cat),
+      statAfter: pool ? poolShown(stat, after) : statTotal(row.before + row.n, cfg, stat, after, cat),
+    } };
+  });
+}

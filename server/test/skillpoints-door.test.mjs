@@ -266,6 +266,7 @@ const VERB = { pointsGive: 'give', pointsTake: 'take', pointsSet: 'set', pointsD
   const st = makeStorage();
   const room = await openRoom(st);
   const ws = fakeWs('a');
+  room._liveFlags = { sixpoints: true };
   const pid = 'bp_points_a';
   await join(room, ws, pid, { loginTaken: true });
   const ps = room.playerState[pid];
@@ -300,7 +301,7 @@ const VERB = { pointsGive: 'give', pointsTake: 'take', pointsSet: 'set', pointsD
   check('5. with `sixpoints: false` a level-up mints 3 + 3 again (level_shared) and a shared stat draws the shared pool first (place_shared)',
     p3.sk.sword.level === 3 && p3.shared === PROG3.SHARED_POINTS_PER_LEVEL - 1 && p3.poolBy.sword === PROG3.POINTS_PER_LEVEL && p3.alloc.dodge === 1 && p3.free === PROG3.FREE_POINTS_PER_LEVEL - 2,
     { shared: p3.shared, poolBy: p3.poolBy, free: p3.free });
-  room._liveFlags = {};
+  room._liveFlags = { sixpoints: true };
   /* the points reset deals it all back, by the six-points rule */
   room._handlePointsReset({ id: pid });
   await settle();

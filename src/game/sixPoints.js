@@ -97,18 +97,19 @@ export function onPointsAward(fn) {
  * (levelPotGain), read BEFORE the stamp: after it the rise is always 0.
  * `on` caps.sixPoints.
  */
-export function stampPoints(p3, msg, on) {
+export function stampPoints(p3, msg, on, split = false) {
   if (!p3 || typeof p3 !== 'object' || !msg || typeof msg !== 'object') return 0;
   const gain = levelPotGain(on, msg.skill, p3.freeBy, msg);
-  const only = on && POT_WEAPONS.includes(msg.skill)
+  const body = split && POT_WEAPONS.includes(msg.skill) ? Math.max(0, num(msg.shared) - num(p3.shared)) : 0;
+  const only = (on || split) && POT_WEAPONS.includes(msg.skill)
     ? Math.max(0, num(msg.poolBy?.[msg.skill]) - num(p3.poolBy?.[msg.skill])) : 0;
   if (typeof msg.shared === 'number') p3.shared = msg.shared;
   if (typeof msg.pool === 'number') p3.pool = msg.pool;
   if (msg.poolBy && typeof msg.poolBy === 'object') p3.poolBy = msg.poolBy;
   if (typeof msg.free === 'number') p3.free = msg.free;
   if (msg.freeBy && typeof msg.freeBy === 'object') p3.freeBy = msg.freeBy;
-  if (only || gain) {
-    const award = { cat: msg.skill, only, flex: gain, at: Date.now() };
+  if (only || gain || body) {
+    const award = { cat: msg.skill, only, body, flex: gain, at: Date.now() };
     for (const fn of listeners) {
       try { fn(award); } catch { /* a closed page */ }
     }
