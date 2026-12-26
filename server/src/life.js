@@ -75,6 +75,7 @@ export const HP_ROADS = Object.freeze({
   kill_lifeblood:     H('heal',  'combat.js _resolveMonsterKill: lifeblood\'s on-kill heal'),
   pvp_lifeblood:      H('heal',  'pvpextras.js _pvpKillHeal: lifeblood on a player kill'),
   pvp_refund:         H('heal',  'pvpextras.js _pvpKillHeal: the lifesteal refund'),
+  ability_heal:       H('heal',  'abilities.js _abilityResolve: Staff Magic Heal'),
 
   /* ── food and tonics ── */
   eat_unset:          H('unset', 'cooking.js _handleEatRequest'),

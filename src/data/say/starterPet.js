@@ -8,6 +8,7 @@ export const SAY = Object.freeze({
   'starterPet.pick': 'Choose {name}',
   'starterPet.pickEmpty': 'Select a Pet',
   'starterPet.claiming': 'Summoning...',
+  'starterPet.retry': 'Could not summon right now — tap again to retry.',
   'starterPet.levelBadge': 'Lv 1',
   'starterPet.fetchNote': 'Runs out and picks up monster loot automatically.',
   'starterPet.elFlora': 'Flora',

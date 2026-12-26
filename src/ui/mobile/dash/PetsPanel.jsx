@@ -155,7 +155,7 @@ const PetsWas = ({ getS }) => {
           above the list, where a long list cannot push it down. */}
       {starterPetAvailable(S) ? (
         <div style={{ display: 'flex', marginBottom: 8 }}>
-          <Btn on primary data-pets-starter-btn="" onClick={() => starterPetBus.open()}>{say(SAY, 'pets.chooseStarter')}</Btn>
+          <Btn on primary data-pets-starter-btn="" onClick={() => starterPetBus.open(S)}>{say(SAY, 'pets.chooseStarter')}</Btn>
         </div>
       ) : null}
       {unavailable ? (

@@ -316,6 +316,7 @@ export function onPetsState(S, p) {
       starterClaimed: p.starterClaimed === true,
       list: Array.isArray(p.list) ? p.list : [],
       journal: (p.journal && typeof p.journal === 'object') ? p.journal : {},
+      lastError: p.error || null,
       at: Date.now(),
     };
   }

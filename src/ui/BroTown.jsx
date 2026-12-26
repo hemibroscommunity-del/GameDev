@@ -461,7 +461,7 @@ import { updateMonsterNoises } from '@/game/monsterNoises.js';   /* v2.3.3340: t
 import { renderDpr, noteCanvasCss } from '@/game/renderRes.js';   /* v2.3.3339: ?res= and the speed test; v2.3.5140: + the pixel budget */
 import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/game/climbActions.js';   /* v2.3.3994: the lagoon's climb and its faces (`?climb=1`) */
 import { tickJump, landJump, triggerJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping; v2.3.6657: game-screen tap jumps on Version 2 pad */
-import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack, screenTapJumpOn, inGameScreenArea, FREE_TOUCH, swipeBaseAttack, jumpBufMsFor, createDownUp, stepDownUp } from '@/game/tapJump.js';   /* v2.3.3105: tap priority; v2.3.6657: screen-tap jump area check; v2.3.6659: controllerless touch gestures */
+import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack, screenTapJumpOn, inGameScreenArea, FREE_TOUCH, createFreeTouchController } from '@/game/tapJump.js';   /* v2.3.3105: tap priority; v2.3.6657: screen-tap jump area check; v2.3.6659/v2.3.7388: controllerless touch gestures */
 import { swordTouchMode, swordDown, swordMove, swordFrame, swordLift } from '../game/swordStick.js';
 import { combatShortcut } from './combatShortcut.js';
 import { showAimPost, startStroke, traceStroke, isOutwardSpiral } from '../game/dragAim.js';
@@ -11087,258 +11087,42 @@ export var BroTown = function BroTown(_ref0) {
        - Quick tap jumps immediately (0ms mid-air flip on touchstart + landing/early-flip buffer).
        - Hold or drag in a direction rotates 360° and continuously attacks (or steers a raised shield).
        - Fast swipe lowers any raised shield and executes ONE base attack (never special). */
-    var clearRHold = function () {
-      if (rHoldTimerRef.current) { clearTimeout(rHoldTimerRef.current); rHoldTimerRef.current = null; }
-    };
-    var aimAngleFromPlayer = function (S, clientX, clientY) {
-      if (!S || !S.player || !S.camera) return null;
-      var box = canvasPlace();
-      if (!box) return null;
-      var px = box.left + (S.player.x - S.camera.x) * (S._worldScaleX || 1);
-      var py = box.top + (S.player.y - S.camera.y) * (S._worldScaleY || 1);
-      var dx = clientX - px, dy = clientY - py;
-      if (dx * dx + dy * dy < 16) return null;
-      return Math.atan2(dy, dx);
-    };
-    var applyFreeAim = function (S, angle) {
-      if (!S || typeof angle !== 'number' || !Number.isFinite(angle)) return;
-      S._aimAngle = angle;
-      S._lastAimAngle = angle;
-      S._facing = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))
-        ? (Math.cos(angle) > 0 ? 'right' : 'left') : (Math.sin(angle) > 0 ? 'down' : 'up');
-      S._aiming = true;
-      S._aimSrc = 'stick';
-      S.autoAttack = true;
-    };
-    var applyFreeShieldAim = function (S, angle) {
-      steerShieldAngle(S, angle);
-    };
-    var faceFromAngle = function (angle) {
+    var _faceFromAngle = function (angle) {
       return Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))
         ? (Math.cos(angle) > 0 ? 'right' : 'left') : (Math.sin(angle) > 0 ? 'down' : 'up');
     };
-    var scheduleAutoFlip = function (S) {
-      if (autoFlipTimerRef.current) { clearTimeout(autoFlipTimerRef.current); autoFlipTimerRef.current = null; }
-      if (!S || !S._jump || S._jump.flip || !(S._jump.dur > 0)) return;
-      var delay = Math.max(15, Math.round(S._jump.t0 + S._jump.dur * (FLIP_SWEET - 0.05) - Date.now()));
-      autoFlipTimerRef.current = setTimeout(function () {
-        autoFlipTimerRef.current = null;
-        var Sj = stateRef.current;
-        var nowJ = Date.now();
-        if (!autoFlipRef.current || !Sj || !Sj._jump || Sj._jump.flip || !jumpAirborne(Sj, nowJ)) {
-          autoFlipRef.current = false;
-          return;
+    var freeTouch = createFreeTouchController({
+      stateRef: stateRef, rTouchId: rTouchId, rTapState: rTapState, rHoldTimerRef: rHoldTimerRef,
+      rStrokeRef: rStrokeRef, rDownUpRef: rDownUpRef, rLastTapRef: rLastTapRef, rJoyActive: rJoyActive,
+      autoFlipTimerRef: autoFlipTimerRef, autoFlipRef: autoFlipRef, jumpBufUntilRef: jumpBufUntilRef,
+      FLIP_SWEET: FLIP_SWEET, canvasPlace: canvasPlace, findT: findT, triggerJump: triggerJump,
+      combatShortcut: combatShortcut, castAbility: castAbility, specialAttack: specialAttack,
+      startStroke: startStroke, traceStroke: traceStroke, isOutwardSpiral: isOutwardSpiral,
+      steerShieldAngle: steerShieldAngle, raiseShieldToggle: raiseShieldToggle, dropShield: dropShield,
+      clearHitLock: clearHitLock, staffFeelOn: staffFeelOn, staffGatherStart: staffGatherStart,
+      staffGatherEnd: staffGatherEnd, staffGatherAbort: staffGatherAbort,
+      handleRBtnRelease: handleRBtnRelease, rJoyAim: rJoyAim,
+      tapResourceAtClient: tapResourceAtClient, tapNpcAtClient: tapNpcAtClient,
+      clientToCanvas: clientToCanvas, nmlPlayerAtClient: nmlPlayerAtClient,
+      otherPlayerAtCss: otherPlayerAtCss, forwardTapToWorld: forwardTapToWorld,
+      isSelfTouch: isSelfTouch, openSelfChat: openSelfChat,
+      setFacing: function (S, angle) { S._facing = _faceFromAngle(angle); },
+      applyFreeAim: function (S, angle) {
+        if (!S) return;
+        if (typeof angle === 'number' && Number.isFinite(angle)) {
+          S._aimAngle = angle; S._lastAimAngle = angle; S._facing = _faceFromAngle(angle);
         }
-        triggerJump(Sj);
-        autoFlipRef.current = false;
-      }, delay);
-    };
-    var triggerFreeJump = function (S, now) {
-      if (!S) return false;
-      var jumped = false;
-      try { jumped = !!triggerJump(S); } catch (err) {}
-      if (jumped) {
-        if (S._jump && !S._jump.flip) {
-          autoFlipRef.current = true;
-          scheduleAutoFlip(S);
-        }
-        return true;
-      }
-      var bufMs = jumpBufMsFor(S._jumpWhy);
-      if (bufMs > 0) {
-        jumpBufUntilRef.current = now + bufMs;
-        if (bufMs === FREE_TOUCH.jumpBufMs) autoFlipRef.current = true;
-        return true;
-      }
-      return false;
-    };
-    var triggerFreeWhirl = function (S, angle) {
-      if (!S) return false;
-      if (combatShortcut(S, 'spiral', angle)) return true;
-      if (S.lockedTarget && S.lockedTarget.type === 'monster') return !!castAbility(S, 'whirl');
-      return false;
-    };
-    var handleFreeTouchEnd = function (t, isCancel) {
-      var rtsF = rTapState.current;
-      rtsF.freeTouch = false;
-      clearRHold();
-      var strokeF = rStrokeRef.current;
-      var duF = rDownUpRef.current;
-      rStrokeRef.current = null;
-      rDownUpRef.current = null;
-      if (rtsF.instantJump || rtsF.spiralFired) return;
-      var Sf = stateRef.current;
-      if (isCancel) {
-        if (rtsF.attacked) handleRBtnRelease('r');
-        return;
-      }
-      var endF = Date.now();
-      var fdx = t.clientX - rtsF.startX, fdy = t.clientY - rtsF.startY;
-      var fdist = Math.hypot(fdx, fdy);
-      var fdur = endF - rtsF.startAt;
-      var slowScale = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
-      traceStroke(strokeF, fdx, fdy, endF);
-      /* Quick down-up swipe (final reversal point on lift): jump + optimal auto-flip */
-      if (Sf && !Sf._shieldUp && stepDownUp(duF, fdx, fdy, endF, Math.max(FREE_TOUCH.downUpMaxMs, slowScale))) {
-        if (rtsF.attacked) { staffGatherAbort(Sf, 'r'); handleRBtnRelease('r'); }
-        rLastTapRef.current = { at: 0, x: 0, y: 0 };
-        triggerFreeJump(Sf, endF);
-        return;
-      }
-      var slotF = (Sf && Sf.rpg && Sf.rpg.activeSlot) || 'melee';
-      /* Sword inward-to-outward spiral (CW or CCW) -> Whirlwind */
-      if (Sf && !Sf._shieldUp && slotF === 'melee' && isOutwardSpiral(strokeF, endF, Math.max(1100, slowScale * 2))) {
-        if (rtsF.attacked) handleRBtnRelease('r');
-        rLastTapRef.current = { at: 0, x: 0, y: 0 };
-        triggerFreeWhirl(Sf, Math.atan2(fdy, fdx));
-        return;
-      }
-      var alreadySwung = !!(Sf && Sf.swingTimer >= rtsF.startAt);
-      if (!rtsF.moved && !rtsF.shieldSteered && (!rtsF.attacked || !alreadySwung) && fdist <= FREE_TOUCH.tapSlopPx && fdur < tapFreeMaxMs()) {
-        if (rtsF.attacked) handleRBtnRelease('r');
-        var dblMs = Math.max(FREE_TOUCH.rightDblMs, slowScale);
-        var prevR = rLastTapRef.current;
-        var isRightDbl = prevR.at > 0 && (endF - prevR.at) <= dblMs
-          && Math.hypot(t.clientX - prevR.x, t.clientY - prevR.y) <= FREE_TOUCH.rightDblDistPx;
-        if (isRightDbl && Sf) {
-          rLastTapRef.current = { at: 0, x: 0, y: 0 };
-          if (Sf._shieldUp) dropShield(Sf, 'tap');
-          else raiseShieldToggle(Sf);
-          return;
-        }
-        rLastTapRef.current = { at: endF, x: t.clientX, y: t.clientY };
-        if (tapResourceAtClient(t.clientX, t.clientY)) return;
-        if (tapNpcAtClient(t.clientX, t.clientY)) return;
-        var _pTapR = clientToCanvas(t.clientX, t.clientY);
-        if (nmlPlayerAtClient(t.clientX, t.clientY) || otherPlayerAtCss(_pTapR.x, _pTapR.y) != null) {
-          forwardTapToWorld(t.clientX, t.clientY);
-          return;
-        }
-        if (isSelfTouch(t.clientX, t.clientY)) { openSelfChat(); return; }
-        return;
-      }
-      rLastTapRef.current = { at: 0, x: 0, y: 0 };
-      var swipeMax = Math.max(FREE_TOUCH.swipeMaxMs, slowScale);
-      var isSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= swipeMax;
-      var swipeAng = Math.atan2(fdy, fdx);
-      /* Shield UP: swipe toward enemy triggers Shield Bash; hold/slow drag steers shield.
-         v2.3.7383 (owner: "shield bash is not working"): a phone swipe is
-         often slower than 400 ms and rarely inside the 30 degree cone, so the
-         window is wider here and a miss falls back to the locked or nearest
-         enemy in reach (most in line with the swipe first). */
-      if (Sf && Sf._shieldUp) {
-        var bashSwipe = fdist >= FREE_TOUCH.swipeMinPx
-          && fdur <= Math.max(FREE_TOUCH.shieldBashMaxMs, slowScale)
-          && (endF - (rtsF.lastMoveAt || endF)) <= 240;
-        if (bashSwipe && !combatShortcut(Sf, 'bash', swipeAng)) {
-          var bReach = 240, bBest = null, bScore = Infinity;
-          var bLock = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
-          var bList = Sf.monsters || [];
-          for (var bi = 0; bi < bList.length; bi++) {
-            var bm = bList[bi];
-            if (!bm || !bm.alive || !Sf.player) continue;
-            var bdx = bm.x - Sf.player.x, bdy = bm.y - Sf.player.y;
-            var bd = Math.hypot(bdx, bdy);
-            if (bd > bReach) continue;
-            var bOff = Math.abs(Math.atan2(Math.sin(Math.atan2(bdy, bdx) - swipeAng), Math.cos(Math.atan2(bdy, bdx) - swipeAng)));
-            var bSc = bd + bOff * 120 - (bm === bLock ? 60 : 0);
-            if (bSc < bScore) { bScore = bSc; bBest = bm; }
-          }
-          castAbility(Sf, 'bash', bBest || undefined);
-        }
-        return;
-      }
-      if (rtsF.attacked && Sf) {
-        var sfFree = staffGatherEnd(Sf, endF, undefined, 'r');
-        handleRBtnRelease('r');
-        if (!isSwipe || alreadySwung || sfFree) return;
-      }
-      if (isSwipe && Sf) {
-        if (slotF === 'melee') {
-          /* Sword swipe: Special if target in range, else Sword Dash toward target */
-          if (combatShortcut(Sf, 'swipe', swipeAng)) return;
-          if (swipeBaseAttack(Sf, endF, swipeAng, dropShield)) Sf._facing = faceFromAngle(swipeAng);
-          return;
-        }
-        /* Bow or Staff swipe: Special attack on already locked-on target */
-        var lockedM = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
-        if (lockedM && lockedM.alive !== false && !(typeof lockedM.curHp === 'number' && lockedM.curHp <= 0)) {
-          specialAttack(Sf);
-          return;
-        }
-        if (staffFeelOn(Sf)) {
-          Sf._facing = faceFromAngle(swipeAng);
-          staffGatherStart(Sf, rtsF.startAt, rtsF.startX, rtsF.startY, 'r');
-          staffGatherEnd(Sf, endF, swipeAng, 'r');
-        } else if (swipeBaseAttack(Sf, endF, swipeAng, dropShield)) {
-          Sf._facing = faceFromAngle(swipeAng);
-        }
-      }
-    };
+        S._aiming = true; S._aimSrc = 'stick'; S.autoAttack = true;
+      },
+    });
+    var clearRHold = freeTouch.clearRHold;
+    var handleFreeTouchEnd = freeTouch.onEnd;
     var rS = function rS(e) {
       e.preventDefault();
       e.stopPropagation();
       var t = e.changedTouches[0];
       if (!t) return;
-      /* Controllerless mobile touch — whole right half handles:
-         double-tap shield toggle (auto-targets nearest enemy), down-up swipe
-         jump + optimal auto-flip, shield-up swipe Bash, sword swipe Dash/Special
-         & outward spiral Whirlwind, bow/staff swipe Special on locked target,
-         and hold/drag directional aim & attack override. */
-      if (touchFreeLive()) {
-        if (rTouchId.current !== null) {
-          if (findT(e.touches || [], rTouchId.current)) return;
-          clearRHold();
-          rTouchId.current = null;
-          handleRBtnRelease('r');
-        }
-        var now0 = Date.now();
-        var rts0 = rTapState.current;
-        rTouchId.current = t.identifier;
-        rts0.startAt = now0;
-        rts0.startX = t.clientX;
-        rts0.startY = t.clientY;
-        rts0.moved = false;
-        rts0.inScreen = false;
-        rts0.freeTouch = true;
-        rts0.attacked = false;
-        rts0.shieldSteered = false;
-        rts0.lastMoveAt = 0;
-        rts0.instantJump = false;
-        rts0.spiralFired = false;
-        rts0.overrodeLock = false;
-        rts0.busy = false;
-        rStrokeRef.current = startStroke(now0);
-        rDownUpRef.current = createDownUp(now0);
-        clearRHold();
-        var holdDelay = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : FREE_TOUCH.holdAttackMs;
-        var tid0 = t.identifier;
-        rHoldTimerRef.current = setTimeout(function () {
-          rHoldTimerRef.current = null;
-          if (rTouchId.current !== tid0) return;
-          var S1 = stateRef.current;
-          if (!S1 || rts0.moved || rts0.instantJump || rts0.spiralFired) return;
-          var ang1 = aimAngleFromPlayer(S1, rts0.startX, rts0.startY);
-          if (S1._shieldUp) {
-            if (ang1 != null) applyFreeShieldAim(S1, ang1);
-            rts0.shieldSteered = true;
-            return;
-          }
-          clearHitLock(S1);
-          rts0.overrodeLock = true;
-          rts0.attacked = true;
-          rJoyActive.current = true;
-          if (ang1 != null) {
-            applyFreeAim(S1, ang1);
-          } else {
-            S1._aiming = true;
-            S1._aimSrc = 'stick';
-            S1.autoAttack = true;
-          }
-          staffGatherStart(S1, Date.now(), rts0.startX, rts0.startY, 'r');
-        }, holdDelay);
-        return;
-      }
+      if (touchFreeLive()) { freeTouch.onStart(e, t); return; }
       /* v2.3.6657: taps inside the right side of the brushed-metal controller bar
          (e.g. the space between Shield and Active Weapon joysticks) do nothing —
          never attack or jump. */
@@ -11355,33 +11139,8 @@ export var BroTown = function BroTown(_ref0) {
          perimeter, a resource in reach, a lock) is never a jump, even if the
          job is gone by the release (game/tapJump.js). */
       rts.busy = rightTapBusy(stateRef.current, rts.startAt); if (twoButtonsLive() || rts.inScreen) return;   /* v2.3.6542: in the two buttons this half is the world's taps only; v2.3.6658: game-screen taps never activate the rightmost joystick */
-      /* ═══ v2.3.3105: ...AND WITH NO JOB, A PRESS WAITS TO SEE IF IT IS A TAP ═══
-         The owner: "it needs priority near props instead of attack. If players
-         want to attack props they can still hold the right joystick towards it
-         but a tap should jump."  A thumb's tap is often longer than the 200 ms
-         the first swing waits (ATK_PRESS_GRACE_MS), so beside a barrel a tap
-         swung and chopped it.  With no job on this side the first swing waits
-         TAP_JUMP_MAX_MS: a release inside it is a tap (a jump), a hold past it
-         or a drag (rM lets go of the wait) attacks as before. */
       if (!rts.busy && stateRef.current) stateRef.current._atkHoldUntil = rts.startAt + tapFreeMaxMs();   /* v2.3.3712: a tap is one attack now, the window the same */
-      /* Same press the disc makes -- auto-attack on, and the automatic target
-         promoted to a deliberate one (v2.3.2252's "first tap commits").  For a
-         bow or staff the promotion is a no-op by construction: autoAcquires is
-         false, so there is no automatic lock to promote and the tap-forward in
-         rE below is the only way to get one, which is the owner's new rule. */
       rJoyActive.current = true;
-      /* v2.3.2305: an earlier draft of this change suppressed the press when
-         the touch started over an NPC, on the theory that tapping a character
-         swings at him (NPCs do have hp, and at zero they drop for ten seconds
-         during which both doors to talking are shut).
-         MEASURED, AND IT DOES NOT HAPPEN ON A TAP: the release clears
-         autoAttack before the swing cooldown elapses, so a quick tap never
-         lands one -- with the guard reverted, an armed character tapping an
-         NPC six times leaves both his hp and the autoAttack flag untouched.
-         The guard was removed rather than kept "just in case", because it has
-         a real cost in the other direction: this is the ATTACK control, and
-         suppressing it whenever a townsperson is under the thumb would eat
-         legitimate swings at a monster standing next to one. */
       handleRBtnPress();
       if (manualOn() && stateRef.current) mcSwipeStart(stateRef.current, rts.startAt, t.clientX, t.clientY);   /* v2.3.4395: a swipe may start here */
       staffGatherStart(stateRef.current, rts.startAt, t.clientX, t.clientY, 'r');   /* v2.3.4803: a staff gathers (the stick's drag aims it: rJoyAim); v2.3.4799: the stick's own */
@@ -11394,67 +11153,7 @@ export var BroTown = function BroTown(_ref0) {
         var rts2 = rTapState.current;
         var dxs = t.clientX - rts2.startX;
         var dys = t.clientY - rts2.startY;
-        if (rts2.freeTouch) {
-          if (rts2.instantJump || rts2.spiralFired) return;
-          var nowM = Date.now();
-          var Sm = stateRef.current;
-          var slowM = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
-          traceStroke(rStrokeRef.current, dxs, dys, nowM);
-          if (Sm && !Sm._shieldUp && stepDownUp(rDownUpRef.current, dxs, dys, nowM, Math.max(FREE_TOUCH.downUpMaxMs, slowM))) {
-            clearRHold();
-            rts2.instantJump = true;
-            rLastTapRef.current = { at: 0, x: 0, y: 0 };
-            if (rts2.attacked) { staffGatherAbort(Sm, 'r'); handleRBtnRelease('r'); rts2.attacked = false; }
-            triggerFreeJump(Sm, nowM);
-            return;
-          }
-          var slotM = (Sm && Sm.rpg && Sm.rpg.activeSlot) || 'melee';
-          if (Sm && !Sm._shieldUp && slotM === 'melee' && isOutwardSpiral(rStrokeRef.current, nowM, Math.max(1100, slowM * 2))) {
-            clearRHold();
-            rts2.spiralFired = true;
-            rLastTapRef.current = { at: 0, x: 0, y: 0 };
-            if (rts2.attacked) { handleRBtnRelease('r'); rts2.attacked = false; }
-            triggerFreeWhirl(Sm, Math.atan2(dys, dxs));
-            return;
-          }
-          if (!rts2.moved && (dxs * dxs + dys * dys) >= FREE_TOUCH.dragStartPx * FREE_TOUCH.dragStartPx) {
-            clearRHold();
-            rts2.moved = true;
-          }
-          if (rts2.moved && Sm) {
-            if (Sm._shieldUp) {
-              /* v2.3.7383: steers at once; the lift (handleFreeTouchEnd) tells
-                 a swipe (still moving) from a drag-and-hold (finger at rest). */
-              rts2.lastMoveAt = nowM;
-              rts2.shieldSteered = true;
-              applyFreeShieldAim(Sm, Math.atan2(dys, dxs));
-            } else {
-              var gM = rStrokeRef.current;
-              var overrideDelay = slowM > 0 ? Math.max(FREE_TOUCH.dragOverrideMs, Math.min(slowM, 700)) : FREE_TOUCH.dragOverrideMs;
-              var inGestureWin = (nowM - rts2.startAt) < overrideDelay
-                || (slotM === 'melee' && gM && (nowM - gM.at) < Math.max(650, slowM) && Math.abs(gM.turn) >= 0.75);
-              if (!inGestureWin || rts2.attacked) {
-                if (!rts2.overrodeLock) {
-                  clearHitLock(Sm);
-                  rts2.overrodeLock = true;
-                }
-                if (!rts2.attacked) {
-                  rts2.attacked = true;
-                  rJoyActive.current = true;
-                  staffGatherStart(Sm, rts2.startAt, rts2.startX, rts2.startY, 'r');
-                }
-                rJoyAim(t.clientX, t.clientY, rts2.startX, rts2.startY);
-              }
-            }
-          } else if (rts2.attacked && Sm && !Sm._shieldUp) {
-            var angM = aimAngleFromPlayer(Sm, t.clientX, t.clientY);
-            if (angM != null) applyFreeAim(Sm, angM);
-          } else if (rts2.shieldSteered && Sm && Sm._shieldUp) {
-            var angS = aimAngleFromPlayer(Sm, t.clientX, t.clientY);
-            if (angS != null) applyFreeShieldAim(Sm, angS);
-          }
-          return;
-        }
+        if (rts2.freeTouch) { freeTouch.onMove(t, rts2, dxs, dys); return; }
         if (dxs * dxs + dys * dys > TAP_MAX_MOVE_SQ_PX) {
           rts2.moved = true;
           /* v2.3.3105: a drag aims and attacks now -- not a tap, so no wait */

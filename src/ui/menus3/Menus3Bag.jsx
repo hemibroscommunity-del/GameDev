@@ -188,7 +188,7 @@ function PetsRail({ S, open }) {
       {starterPetAvailable(S) ? (
         <button type="button" className="u2-raised u2-ctl m3-door" data-m3-starter-pet=""
           style={{ marginBottom: 8, background: 'linear-gradient(180deg,#E2B765,#D2A14D)', color: '#172126', borderColor: '#EAC675', fontWeight: 800 }}
-          onClick={() => { menus3Close('door'); starterPetBus.open(); }}>{say(SAY_P, 'pets.chooseStarter')}</button>
+          onClick={() => { menus3Close('door'); starterPetBus.open(S); }}>{say(SAY_P, 'pets.chooseStarter')}</button>
       ) : null}
       {live && !list.length ? <p className="m3-line" data-m3-empty="">{say(SAY_P, 'pets.emptyHow', { trap: say(SAY_P, 'pets.trapButton') })}</p> : null}
       <div className="m3-grid" style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 3), minmax(0, 1fr))' }}>

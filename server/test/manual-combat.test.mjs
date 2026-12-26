@@ -355,7 +355,7 @@ const sword = (t) => ({ rpg: { activeSlot: 'melee' }, swingTimer: t || 0 });
     !/_aimAngle\s*=|_aiming\s*=|_lastAimAngle\s*=|_facing\s*=/.test(rules));
   const loop = read('../../src/game/monsterCombat.js');
   check('10c the loop: with the switch a shot is a flick\'s (mcFireWaiting), never a held thumb\'s, and no sooner than the weapon\'s interval; without it the gate is what it was',
-    /var _wantAtk = _mcOn \? _mcFire : \(S\.autoAttack \|\| _engSwing \|\| _tapAtkNow\);/.test(loop)
+    /var _wantAtk = _mcOn \? _mcFire : \(S\.autoAttack \|\| _engSwing (?:\|\| _rangedHitAuto )?\|\| _tapAtkNow\);/.test(loop)
     /* v2.3.4803: the staff's feel's lift (staffFireWaiting, null without it) takes the gate's place for a gathering staff */
     && /&& S\.rpg && _eqWpn && Date\.now\(\) - S\.swingTimer >= \(_sfFire !== null \? STAFF_FEEL\.GAP_MS : effectiveSwingCd \+ _staffCdExtra\)\) \{/.test(loop)
     && /\(_mcOn \|\| !_flickWait\)/.test(loop));

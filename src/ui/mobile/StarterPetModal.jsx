@@ -4,9 +4,9 @@
  * Authoritatively minted by server/src/petbook.js _handlePetStarterClaim
  * and immediately set active so it follows the player and fetches loot.
  * Mounted lazily via lazyBusPanel in GameApp.jsx (z-index 9320). */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { starterPetBus } from './starterPetBus.js';
-import { getState, COL } from './dash/common.js';
+import { COL } from './dash/common.js';
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { STARTER_PET_KINDS, PET_KINDS, petKindName, petWardView } from '@/data/trapping.js';
 import { landLook } from '@/data/wheelLands.js';
@@ -33,18 +33,31 @@ export const StarterPetModal = () => {
   const [, bump] = useState(0);
   const [selected, setSelected] = useState(STARTER_PET_KINDS[0]);
   const [busy, setBusy] = useState(false);
+  const [errMsg, setErrMsg] = useState('');
+  const busySince = useRef(0);
 
   useEffect(() => starterPetBus.subscribe(() => bump((v) => (v + 1) % 1e9)), []);
   const open = starterPetBus.isOpen();
 
   useEffect(() => {
-    if (!open) { setBusy(false); return undefined; }
+    if (!open) { setBusy(false); setErrMsg(''); busySince.current = 0; return undefined; }
     setBusy(false);
+    setErrMsg('');
+    busySince.current = 0;
     const id = setInterval(() => {
-      const S = getState();
+      const S = starterPetBus.state();
       if (S && S._petBook && S._petBook.starterClaimed === true) {
         setBusy(false);
+        setErrMsg('');
+        busySince.current = 0;
         starterPetBus.close();
+      } else if (busySince.current && (
+        (S && S._petBook && S._petBook.lastError && S._petBook.at >= busySince.current)
+        || Date.now() - busySince.current > 5000
+      )) {
+        setBusy(false);
+        setErrMsg(say(SAY, 'starterPet.retry'));
+        busySince.current = 0;
       } else {
         bump((v) => (v + 1) % 1e9);
       }
@@ -54,7 +67,7 @@ export const StarterPetModal = () => {
 
   if (!open) return null;
 
-  const S = getState();
+  const S = starterPetBus.state();
   const canClaim = starterPetAvailable(S);
   const pickedInfo = selected && PET_KINDS[selected] ? PET_KINDS[selected] : null;
   const pickedName = selected ? petKindName(selected, 1) : '';
@@ -67,8 +80,12 @@ export const StarterPetModal = () => {
 
   const confirm = () => {
     if (!selected || busy || !canClaim) return;
+    setErrMsg('');
     if (sendPetStarterClaim(S, selected)) {
+      busySince.current = Date.now();
       setBusy(true);
+    } else {
+      setErrMsg(say(SAY, 'starterPet.retry'));
     }
   };
 
@@ -217,6 +234,12 @@ export const StarterPetModal = () => {
             </div>
           </div>
         )}
+
+        {errMsg ? (
+          <div data-starter-pet-err="" style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#F08C86', textAlign: 'center' }}>
+            {errMsg}
+          </div>
+        ) : null}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
           <button

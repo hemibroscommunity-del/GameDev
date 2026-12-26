@@ -20,7 +20,7 @@ import { PET_KINDS as SRV_PET_KINDS, STARTER_PET_KINDS as SRV_STARTERS } from '.
 import { PETS } from '../src/pets.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { WHEEL_CENTRE } from '../src/wheelspawns.js';
-import { QUEST_CHAINS } from '../../src/data/gameSystems.js';
+import { QUEST_CHAINS } from '../../src/data/index.js';
 import { PET_KINDS as CLI_PET_KINDS, STARTER_PET_KINDS as CLI_STARTERS, TRAP_WORDS } from '../../src/data/trapping.js';
 import { gearFlashWants } from '../../src/ui/mobile/gearFlash.js';
 import { SAY as GESTURE_SAY } from '../../src/data/say/gestureTutorial.js';

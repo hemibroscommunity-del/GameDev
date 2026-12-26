@@ -401,3 +401,258 @@ export function tapSwingAim(S) {
   if (!t || !t.swingAt || t.swingAt !== S.swingTimer || typeof t.ang !== 'number') return null;
   return t.ang;
 }
+
+/* v2.3.7388: controllerless mobile right-half touch gesture controller
+   extracted from BroTown.jsx so BroTown stays under the four-lines ceiling.
+   Pure delegation through ctx keeps tapJump.js node-loadable with no new
+   imports or state-ledger writers. */
+export function createFreeTouchController(ctx) {
+  var clearRHold = function () {
+    if (ctx.rHoldTimerRef.current) { clearTimeout(ctx.rHoldTimerRef.current); ctx.rHoldTimerRef.current = null; }
+  };
+  var aimAngleFromPlayer = function (S, clientX, clientY) {
+    if (!S || !S.player || !S.camera) return null;
+    var box = ctx.canvasPlace();
+    if (!box) return null;
+    var px = box.left + (S.player.x - S.camera.x) * (S._worldScaleX || 1);
+    var py = box.top + (S.player.y - S.camera.y) * (S._worldScaleY || 1);
+    var dx = clientX - px, dy = clientY - py;
+    if (dx * dx + dy * dy < 16) return null;
+    return Math.atan2(dy, dx);
+  };
+  var scheduleAutoFlip = function (S) {
+    if (ctx.autoFlipTimerRef.current) { clearTimeout(ctx.autoFlipTimerRef.current); ctx.autoFlipTimerRef.current = null; }
+    if (!S || !S._jump || S._jump.flip || !(S._jump.dur > 0)) return;
+    var delay = Math.max(15, Math.round(S._jump.t0 + S._jump.dur * (ctx.FLIP_SWEET - 0.05) - Date.now()));
+    ctx.autoFlipTimerRef.current = setTimeout(function () {
+      ctx.autoFlipTimerRef.current = null;
+      var Sj = ctx.stateRef.current;
+      var nowJ = Date.now();
+      if (!ctx.autoFlipRef.current || !Sj || !Sj._jump || Sj._jump.flip || !jumpAirborne(Sj, nowJ)) {
+        ctx.autoFlipRef.current = false;
+        return;
+      }
+      ctx.triggerJump(Sj);
+      ctx.autoFlipRef.current = false;
+    }, delay);
+  };
+  var triggerFreeJump = function (S, now) {
+    if (!S) return false;
+    var jumped = false;
+    try { jumped = !!ctx.triggerJump(S); } catch (err) {}
+    if (jumped) {
+      if (S._jump && !S._jump.flip) {
+        ctx.autoFlipRef.current = true;
+        scheduleAutoFlip(S);
+      }
+      return true;
+    }
+    var bufMs = jumpBufMsFor(S._jumpWhy);
+    if (bufMs > 0) {
+      ctx.jumpBufUntilRef.current = now + bufMs;
+      if (bufMs === FREE_TOUCH.jumpBufMs) ctx.autoFlipRef.current = true;
+      return true;
+    }
+    return false;
+  };
+  var triggerFreeWhirl = function (S, angle) {
+    if (!S) return false;
+    if (ctx.combatShortcut(S, 'spiral', angle)) return true;
+    if (S.lockedTarget && S.lockedTarget.type === 'monster') return !!ctx.castAbility(S, 'whirl');
+    return false;
+  };
+  var onStart = function (e, t) {
+    if (ctx.rTouchId.current !== null) {
+      if (ctx.findT(e.touches || [], ctx.rTouchId.current)) return;
+      clearRHold();
+      ctx.rTouchId.current = null;
+      ctx.handleRBtnRelease('r');
+    }
+    var now0 = Date.now();
+    var rts0 = ctx.rTapState.current;
+    ctx.rTouchId.current = t.identifier;
+    rts0.startAt = now0; rts0.startX = t.clientX; rts0.startY = t.clientY;
+    rts0.moved = false; rts0.inScreen = false; rts0.freeTouch = true;
+    rts0.attacked = false; rts0.shieldSteered = false; rts0.lastMoveAt = 0;
+    rts0.instantJump = false; rts0.spiralFired = false; rts0.overrodeLock = false; rts0.busy = false;
+    ctx.rStrokeRef.current = ctx.startStroke(now0);
+    ctx.rDownUpRef.current = createDownUp(now0);
+    clearRHold();
+    var holdDelay = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : FREE_TOUCH.holdAttackMs;
+    var tid0 = t.identifier;
+    ctx.rHoldTimerRef.current = setTimeout(function () {
+      ctx.rHoldTimerRef.current = null;
+      if (ctx.rTouchId.current !== tid0) return;
+      var S1 = ctx.stateRef.current;
+      if (!S1 || rts0.moved || rts0.instantJump || rts0.spiralFired) return;
+      var ang1 = aimAngleFromPlayer(S1, rts0.startX, rts0.startY);
+      if (S1._shieldUp) {
+        if (ang1 != null) ctx.steerShieldAngle(S1, ang1);
+        rts0.shieldSteered = true;
+        return;
+      }
+      ctx.clearHitLock(S1);
+      rts0.overrodeLock = true;
+      rts0.attacked = true;
+      ctx.rJoyActive.current = true;
+      ctx.applyFreeAim(S1, ang1);
+      ctx.staffGatherStart(S1, Date.now(), rts0.startX, rts0.startY, 'r');
+    }, holdDelay);
+  };
+  var onMove = function (t, rts2, dxs, dys) {
+    if (rts2.instantJump || rts2.spiralFired) return;
+    var nowM = Date.now();
+    var Sm = ctx.stateRef.current;
+    var slowM = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
+    ctx.traceStroke(ctx.rStrokeRef.current, dxs, dys, nowM);
+    if (Sm && !Sm._shieldUp && stepDownUp(ctx.rDownUpRef.current, dxs, dys, nowM, Math.max(FREE_TOUCH.downUpMaxMs, slowM))) {
+      clearRHold();
+      rts2.instantJump = true;
+      ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+      if (rts2.attacked) { ctx.staffGatherAbort(Sm, 'r'); ctx.handleRBtnRelease('r'); rts2.attacked = false; }
+      triggerFreeJump(Sm, nowM);
+      return;
+    }
+    var slotM = (Sm && Sm.rpg && Sm.rpg.activeSlot) || 'melee';
+    if (Sm && !Sm._shieldUp && slotM === 'melee' && ctx.isOutwardSpiral(ctx.rStrokeRef.current, nowM, Math.max(1100, slowM * 2))) {
+      clearRHold();
+      rts2.spiralFired = true;
+      ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+      if (rts2.attacked) { ctx.handleRBtnRelease('r'); rts2.attacked = false; }
+      triggerFreeWhirl(Sm, Math.atan2(dys, dxs));
+      return;
+    }
+    if (!rts2.moved && (dxs * dxs + dys * dys) >= FREE_TOUCH.dragStartPx * FREE_TOUCH.dragStartPx) {
+      clearRHold();
+      rts2.moved = true;
+    }
+    if (rts2.moved && Sm) {
+      if (Sm._shieldUp) {
+        rts2.lastMoveAt = nowM;
+        rts2.shieldSteered = true;
+        ctx.steerShieldAngle(Sm, Math.atan2(dys, dxs));
+      } else {
+        var gM = ctx.rStrokeRef.current;
+        var overrideDelay = slowM > 0 ? Math.max(FREE_TOUCH.dragOverrideMs, Math.min(slowM, 700)) : FREE_TOUCH.dragOverrideMs;
+        var inGestureWin = (nowM - rts2.startAt) < overrideDelay
+          || (slotM === 'melee' && gM && (nowM - gM.at) < Math.max(650, slowM) && Math.abs(gM.turn) >= 0.75);
+        if (!inGestureWin || rts2.attacked) {
+          if (!rts2.overrodeLock) { ctx.clearHitLock(Sm); rts2.overrodeLock = true; }
+          if (!rts2.attacked) {
+            rts2.attacked = true;
+            ctx.rJoyActive.current = true;
+            ctx.staffGatherStart(Sm, rts2.startAt, rts2.startX, rts2.startY, 'r');
+          }
+          ctx.rJoyAim(t.clientX, t.clientY, rts2.startX, rts2.startY);
+        }
+      }
+    } else if (rts2.attacked && Sm && !Sm._shieldUp) {
+      var angM = aimAngleFromPlayer(Sm, t.clientX, t.clientY);
+      if (angM != null) ctx.applyFreeAim(Sm, angM);
+    } else if (rts2.shieldSteered && Sm && Sm._shieldUp) {
+      var angS = aimAngleFromPlayer(Sm, t.clientX, t.clientY);
+      if (angS != null) ctx.steerShieldAngle(Sm, angS);
+    }
+  };
+  var onEnd = function (t, isCancel) {
+    var rtsF = ctx.rTapState.current;
+    rtsF.freeTouch = false;
+    clearRHold();
+    var strokeF = ctx.rStrokeRef.current;
+    var duF = ctx.rDownUpRef.current;
+    ctx.rStrokeRef.current = null;
+    ctx.rDownUpRef.current = null;
+    if (rtsF.instantJump || rtsF.spiralFired) return;
+    var Sf = ctx.stateRef.current;
+    if (isCancel) { if (rtsF.attacked) ctx.handleRBtnRelease('r'); return; }
+    var endF = Date.now();
+    var fdx = t.clientX - rtsF.startX, fdy = t.clientY - rtsF.startY;
+    var fdist = Math.hypot(fdx, fdy);
+    var fdur = endF - rtsF.startAt;
+    var slowScale = tapFreeMaxMs() > 500 ? tapFreeMaxMs() : 0;
+    ctx.traceStroke(strokeF, fdx, fdy, endF);
+    if (Sf && !Sf._shieldUp && stepDownUp(duF, fdx, fdy, endF, Math.max(FREE_TOUCH.downUpMaxMs, slowScale))) {
+      if (rtsF.attacked) { ctx.staffGatherAbort(Sf, 'r'); ctx.handleRBtnRelease('r'); }
+      ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+      triggerFreeJump(Sf, endF);
+      return;
+    }
+    var slotF = (Sf && Sf.rpg && Sf.rpg.activeSlot) || 'melee';
+    if (Sf && !Sf._shieldUp && slotF === 'melee' && ctx.isOutwardSpiral(strokeF, endF, Math.max(1100, slowScale * 2))) {
+      if (rtsF.attacked) ctx.handleRBtnRelease('r');
+      ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+      triggerFreeWhirl(Sf, Math.atan2(fdy, fdx));
+      return;
+    }
+    var alreadySwung = !!(Sf && Sf.swingTimer >= rtsF.startAt);
+    if (!rtsF.moved && !rtsF.shieldSteered && (!rtsF.attacked || !alreadySwung) && fdist <= FREE_TOUCH.tapSlopPx && fdur < tapFreeMaxMs()) {
+      if (rtsF.attacked) ctx.handleRBtnRelease('r');
+      var dblMs = Math.max(FREE_TOUCH.rightDblMs, slowScale);
+      var prevR = ctx.rLastTapRef.current;
+      var isRightDbl = prevR.at > 0 && (endF - prevR.at) <= dblMs && Math.hypot(t.clientX - prevR.x, t.clientY - prevR.y) <= FREE_TOUCH.rightDblDistPx;
+      if (isRightDbl && Sf) {
+        ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+        if (Sf._shieldUp) ctx.dropShield(Sf, 'tap'); else ctx.raiseShieldToggle(Sf);
+        return;
+      }
+      ctx.rLastTapRef.current = { at: endF, x: t.clientX, y: t.clientY };
+      if (ctx.tapResourceAtClient(t.clientX, t.clientY)) return;
+      if (ctx.tapNpcAtClient(t.clientX, t.clientY)) return;
+      var _pTapR = ctx.clientToCanvas(t.clientX, t.clientY);
+      if (ctx.nmlPlayerAtClient(t.clientX, t.clientY) || ctx.otherPlayerAtCss(_pTapR.x, _pTapR.y) != null) {
+        ctx.forwardTapToWorld(t.clientX, t.clientY);
+        return;
+      }
+      if (ctx.isSelfTouch(t.clientX, t.clientY)) { ctx.openSelfChat(); return; }
+      return;
+    }
+    ctx.rLastTapRef.current = { at: 0, x: 0, y: 0 };
+    var swipeMax = Math.max(FREE_TOUCH.swipeMaxMs, slowScale);
+    var isSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= swipeMax;
+    var swipeAng = Math.atan2(fdy, fdx);
+    if (Sf && Sf._shieldUp) {
+      var bashSwipe = fdist >= FREE_TOUCH.swipeMinPx && fdur <= Math.max(FREE_TOUCH.shieldBashMaxMs, slowScale) && (endF - (rtsF.lastMoveAt || endF)) <= 240;
+      if (bashSwipe && !ctx.combatShortcut(Sf, 'bash', swipeAng)) {
+        var bReach = 240, bBest = null, bScore = Infinity;
+        var bLock = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
+        var bList = Sf.monsters || [];
+        for (var bi = 0; bi < bList.length; bi++) {
+          var bm = bList[bi];
+          if (!bm || !bm.alive || !Sf.player) continue;
+          var bdx = bm.x - Sf.player.x, bdy = bm.y - Sf.player.y, bd = Math.hypot(bdx, bdy);
+          if (bd > bReach) continue;
+          var bOff = Math.abs(Math.atan2(Math.sin(Math.atan2(bdy, bdx) - swipeAng), Math.cos(Math.atan2(bdy, bdx) - swipeAng)));
+          var bSc = bd + bOff * 120 - (bm === bLock ? 60 : 0);
+          if (bSc < bScore) { bScore = bSc; bBest = bm; }
+        }
+        ctx.castAbility(Sf, 'bash', bBest || undefined);
+      }
+      return;
+    }
+    if (rtsF.attacked && Sf) {
+      var sfFree = ctx.staffGatherEnd(Sf, endF, undefined, 'r');
+      ctx.handleRBtnRelease('r');
+      if (!isSwipe || alreadySwung || sfFree) return;
+    }
+    if (isSwipe && Sf) {
+      if (slotF === 'melee') {
+        if (ctx.combatShortcut(Sf, 'swipe', swipeAng)) return;
+        if (swipeBaseAttack(Sf, endF, swipeAng, ctx.dropShield)) ctx.setFacing(Sf, swipeAng);
+        return;
+      }
+      var lockedM = Sf.lockedTarget && Sf.lockedTarget.type === 'monster' ? Sf.lockedTarget.ref : null;
+      if (lockedM && lockedM.alive !== false && !(typeof lockedM.curHp === 'number' && lockedM.curHp <= 0)) {
+        ctx.specialAttack(Sf);
+        return;
+      }
+      if (ctx.staffFeelOn(Sf)) {
+        ctx.setFacing(Sf, swipeAng);
+        ctx.staffGatherStart(Sf, rtsF.startAt, rtsF.startX, rtsF.startY, 'r');
+        ctx.staffGatherEnd(Sf, endF, swipeAng, 'r');
+      } else if (swipeBaseAttack(Sf, endF, swipeAng, ctx.dropShield)) {
+        ctx.setFacing(Sf, swipeAng);
+      }
+    }
+  };
+  return { clearRHold: clearRHold, onStart: onStart, onMove: onMove, onEnd: onEnd };
+}

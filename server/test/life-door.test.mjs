@@ -82,6 +82,7 @@ const EXPECT_HP = {
   kill_lifeblood:     ['killerPs', 'Math.min(_lbMax, killerPs.hp + _lbFlat)'],
   pvp_lifeblood:      ['killerPs', 'Math.min(maxHp, killerPs.hp + lb)'],
   pvp_refund:         ['killerPs', 'Math.min(maxHp, killerPs.hp + refund)'],
+  ability_heal:       ['ps', 'Math.min(maxHp, (ps.hp || 0) + gain)'],
   eat_unset:          ['ps', 'ps.maxHp'],
   eat:                ['ps', 'Math.min(ps.maxHp, ps.hp + heal)'],
   dish_unset:         ['ps', 'ps.maxHp'],

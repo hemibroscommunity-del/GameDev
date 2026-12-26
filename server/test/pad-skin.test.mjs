@@ -217,8 +217,8 @@ const ALL = (L) => {
   const AS = fs.readFileSync(path.join(REPO, 'src/game/abilities.js'), 'utf8');
   check('3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword\'s Whirlwind, the raised shield\'s Bash',
     /var live = liveSpecials\(S\) \|\| \[\];/.test(AB) && /var tierKey = live\.map\(/.test(AB) && /padTierBus\.set\(tierKey \?/.test(AB)
-    && /if \(st\.visible && st\.engaged !== false\) live\.push/.test(AB) && /padSpecialAnchor\(kind, isLandscape, shownPair\)/.test(AB)
-    && /needsMelee \|\| \(prog3ActiveCat\(R\) === 'sword'/.test(AS) && /needsHeld \|\| \(!!R\.shield && !!\(S && S\._shieldUp\)\)/.test(AS));
+    && /if \(st\.visible && (?:\(freeTouch \|\| )?st\.engaged !== false\)?\) live\.push/.test(AB) && /padSpecialAnchor\((?:kind|slotKind), isLandscape, shownPair\)/.test(AB)
+    && /needsMelee \|\| \((?:prog3ActiveCat\(R\)|activeCat) === 'sword'/.test(AS) && /needsHeld \|\| \(!!R\.shield && !!\(S && S\._shieldUp\)\)/.test(AS));
 }
 
 /* ── 3q. v2.3.6642: a control with no well (Sprint) clear of the tier,

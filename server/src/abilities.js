@@ -719,7 +719,7 @@ export const abilityMethods = {
     if (kind === 'heal') {
       const maxHp = Math.max(1, ps.maxHp || 100);
       const gain = Math.max(1, Math.round(maxHp * (cfg.healPct || 0.30)));
-      ps.hp = Math.min(maxHp, (ps.hp || 0) + gain);
+      this._hpSet(ps, Math.min(maxHp, (ps.hp || 0) + gain), 'ability_heal');
       this._saveRpgPools(sid, ps);
       if (ws) this._sendPlayerState(ws, sid);
       return;

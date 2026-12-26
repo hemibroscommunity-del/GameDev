@@ -106,10 +106,10 @@ const after1 = { npc: 'Blacksmith Bro', title: QUEST_CHAINS.smith_1.title, meet:
   check(`tut_1 taken: WHERE is "${p.where && p.where.text}", with Show on map`,
     !!p.where && /^Earth Forest, \w+ of BroTown$/.test(p.where.text) && p.where.map === true, p.where);
   check('tut_1 taken: WHO is Mayor Bro, "Talked to Mayor Bro ✓"', p.who.npc === 'Mayor Bro' && p.who.talked === 'Talked to Mayor Bro ✓' && !p.who.todo, p.who);
-  check('tut_1 taken: GIVEN TO YOU still shows the sword and shield (it vanished once taken before)',
-    !!p.given && p.given.items.map((i) => i.label).join('|') === 'Copper Great Sword|Pine Shield' && /gave you these/.test(p.given.note), p.given);
-  check('tut_1 taken: REWARD is 25 gold, no XP, the bow and the staff, and +5 Achievement Points',
-    p.reward.gold === 25 && p.reward.xp === 0 && p.reward.items.map((i) => i.label).join('|') === 'Pine Bow|Pine Staff'
+  check('tut_1 taken: GIVEN TO YOU shows all three starter weapons and the shield',
+    !!p.given && p.given.items.map((i) => i.label).join('|') === 'Copper Great Sword|Pine Bow|Pine Staff|Pine Shield' && /gave you these/.test(p.given.note), p.given);
+  check('tut_1 taken: REWARD is 25 gold, no XP, no extra gear (weapons already given), and +5 Achievement Points',
+    p.reward.gold === 25 && p.reward.xp === 0 && p.reward.items.length === 0
       && p.reward.apText === '+' + QUEST_AP_REWARD + ' Achievement Points' && QUEST_AP_REWARD === 5, p.reward);
   check('tut_1 taken: NEXT says who comes after, and where ("Then: talk to Blacksmith Bro at the forge for “Heavy Metal”.")',
     p.next.text === 'Then: talk to Blacksmith Bro at the forge for “Heavy Metal”.' && p.next.more === 4, p.next);

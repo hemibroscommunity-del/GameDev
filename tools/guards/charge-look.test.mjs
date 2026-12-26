@@ -34,7 +34,7 @@ const React = {
 const deps = {
   ...looks, React, drawNow, drawStore, chargeShown, padHeld, dashFacts, readyFlash,
   useReadyFlash: cooling => readyFlash(React.useRef({}).current, 'one', cooling, clock),
-  abilityStatus: () => status, twoButtonsLive: () => true,
+  abilityStatus: () => status, twoButtonsLive: () => true, touchFreeLive: () => false,
   pressOn() {}, chargeLock: s => s.target, updateTargeting() {},
   maybeSwordDash(s) { presses.push(s.target); return true; },
   Date: { now: () => clock }, document: doc, usePadWidth() {},

@@ -2950,6 +2950,8 @@ export function spawnPushbackArrows(S, x, y, count, radius, elem) {
     S.arrows.push({
       x: x,
       y: y,
+      _ox: S._bowGripDX || 0,
+      _oy: S._bowGripDY || 0,
       ang: ang,
       dist: 14,
       speedPx: 14,

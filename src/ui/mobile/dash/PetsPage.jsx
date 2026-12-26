@@ -169,7 +169,7 @@ export function PetsPage({ getS, who, wire }) {
      pet's own page, one tap on the pet (what cannot fit becomes a door, never smaller words) */
   const starterOpen = starterPetAvailable(S);
   const actions = starterOpen ? (
-    <Ui2Actions actions={[{ id: 'starter', label: say(SAY, 'pets.chooseStarter'), c: 'gold', onPress: () => starterPetBus.open() }]} />
+    <Ui2Actions actions={[{ id: 'starter', label: say(SAY, 'pets.chooseStarter'), c: 'gold', onPress: () => starterPetBus.open(S) }]} />
   ) : (m.actions.length && !short ? (
     <Ui2Actions marks={{ away: marks[PET_HOLDS.active], ward: marks[PET_HOLDS.active] }}
       actions={m.actions.map((a) => a.id === 'ward'

@@ -119,7 +119,7 @@ function check(name, cond, detail) {
 {
   const btn = read('src/ui/panels/ShieldButton.jsx');
   const fl = read('src/ui/panels/blockFlash.js');
-  check('8a. the Block button hands its element over (blockFlashEl)', /ref: blockFlashEl/.test(btn));
+  check('8a. the Block button hands its element over (blockFlashEl)', /ref: blockFlashEl/.test(btn) || (/blockFlashEl\(el\)/.test(btn) && /ref:\s*setRoot/.test(btn)));
   check('8b. the game\'s loop asks each frame (blockFlashFrame)', findAll(/blockFlashFrame\(S, Date\.now\(\)\)/).length === 1);
   check('8c. the class is set only on a change (drawOnChange drawNow), never by React', /drawNow\(/.test(fl) && /classList\.(add|toggle)\(/.test(fl) && !/setState|useState/.test(fl));
   check('8d. no layout read in the wiring', !/getBoundingClientRect|clientWidth|offsetWidth|getComputedStyle/.test(fl));

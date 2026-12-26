@@ -55,7 +55,7 @@ const findAll = (re) => systemNames().flatMap((n) => findIn(n, re));
 const tc = fs.readFileSync(path.join(REPO, 'src/ui/panels/TouchControls.jsx'), 'utf8');
 const pad = fs.readFileSync(path.join(REPO, 'src/ui/panels/padSpot.js'), 'utf8');
 const swt = fs.readFileSync(path.join(REPO, 'tools/guards/lib/switches.mjs'), 'utf8');
-check('5a. the resolver asks leftStickShown with the clean read', findAll(/var _lOn = leftStickShown\(\{/).length === 1 && findAll(/preview: \(S\._lJoyPreviewUntil \|\| 0\) > _now2, coach: discHeld\('L'\) \}, stickCleanLive\(\)\)/).length === 1);
+check('5a. the resolver asks leftStickShown with the clean read', findAll(/var _lOn = (?:_freeTouch \? false : )?leftStickShown\(\{/).length === 1 && findAll(/preview: \(S\._lJoyPreviewUntil \|\| 0\) > _now2, coach: discHeld\('L'\) \}, stickCleanLive\(\)\)/).length === 1);
 check('5b. both opacity stamps ask leftStickOpacity (no bare .92 / .5 on the left base)',
   findAll(/base\.style\.opacity = leftStickOpacity\(true, stickCleanLive\(\)\)/).length === 1 && findAll(/joystickRef\.current\.style\.opacity = leftStickOpacity\(false, stickCleanLive\(\)\)/).length === 1
   && findAll(/joystickRef\.current\.style\.opacity = '0\.5'/).length === 0);

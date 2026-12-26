@@ -351,7 +351,6 @@ export const ITEM_NAMES = Object.assign(Object.create(null), {
   /* v2.3.3130: the Cookhouse's dishes (data/dishes.js) -- prettyName would say
      "Meal Herb Bread" and "Brew Firebloom Tea" */
   ...DISH_NAMES,
-  ...Object.fromEntries(Object.keys(SMELT_RECIPES).map((k) => [k, SMELT_RECIPES[k].name])),
   trap_box: 'Box Trap',         /* v2.3.3120: one log at the Woodworker (server trapping.js); prettyName would say "Trap Box" */
   /* v2.3.3525: a slain monster's REMAINS -- the owner: "change 'remnants' to
      'remains' since it's a more common term" (data/remains.js; the keys stay) */
@@ -362,6 +361,7 @@ export const ITEM_NAMES = Object.assign(Object.create(null), {
   /* v2.3.4036: "Albino Trout", "Cooked Large Pike" (data/fishVariants.js) */
   ...FISH_VARIANT_NAMES,
 });
+for (const k of Object.keys(SMELT_RECIPES)) ITEM_NAMES[k] = SMELT_RECIPES[k].name;
 /* v2.3.3141: the nine essences salvage leaves (data/salvage.js): "Rare Iron
    Essence", not "Essence Rare Iron" out of the key.  Written from the table,
    so a metal added there is named here without a line of its own. */

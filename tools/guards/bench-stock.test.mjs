@@ -3,7 +3,11 @@
 import assert from 'node:assert/strict';
 import { armorTiers, benchStock, benchTiers } from '../../src/data/benchStock.js';
 import { ARMOR_FORGE_RECIPES as armor, BLACKSMITH_TIERS as smith, WOODWORKING_TIERS as wood } from '../../src/data/index.js';
+import { SMELT_RECIPES } from '../../src/data/items.js';
+import { HARDENED_WOOD_RECIPES } from '../../src/data/hardenedWood.js';
 import { BLACKSMITH_TIERS as metal, WOODWORKING_TIERS as timber } from '../../server/src/data.js';
+import { SMELT } from '../../server/src/smelting.js';
+import { HARDENED_WOOD } from '../../server/src/hardenedwood.js';
 import { forgeResource } from '../../server/src/forgeladder.js';
 import { shieldSavingPct } from '../../src/data/blockByHit.js';
 
@@ -20,19 +24,35 @@ for (const lvl of [1, 5, 10, 15, 20, 25, 50, 90, 100]) {
 assert.equal(armorTiers(true, armor, 90)[2], 'worldbreaker_shield');
 assert.equal(benchTiers(true, Object.keys(wood), 96, key => wood[key].minLvl)[0], 'worldbreaker');
 
-for (const [table, worker, fallback] of [[smith, metal, 'ore_obsidian_ore'], [wood, timber, 'wood_maple_wood'], [armor, armor, 'ore_obsidian_ore']]) {
+for (const [table, worker] of [[smith, metal], [wood, timber], [armor, armor]]) {
   for (const [key, tier] of Object.entries(table)) {
     if (tier.forge === false) continue;
     const primary = forgeResource(worker[key], undefined, true);
     const cost = tier.bars || tier.oreCost || tier.hardenedCost || tier.woodCost;
     assert.ok(cost > 0, key);
+    for (const full of [false, true]) {
+      const quote = benchStock(full, { [primary]: cost - 1 }, tier, primary, cost);
+      assert.equal(quote.resKey, primary, key);
+      assert.deepEqual(quote.order, {}, key);
+      const stocked = benchStock(full, { [primary]: cost }, tier, primary, cost);
+      assert.deepEqual(stocked, { resKey: primary, order: {} });
+    }
+  }
+}
+for (const [table, worker, fallback, field, costField] of [
+  [SMELT_RECIPES, SMELT.RECIPES, 'ore_obsidian_ore', 'ore', 'oreCost'],
+  [HARDENED_WOOD_RECIPES, HARDENED_WOOD.RECIPES, 'wood_maple_wood', 'log', 'logCost'],
+]) {
+  for (const [key, r] of Object.entries(table)) {
+    const primary = r[field];
+    const cost = r[costField];
     const bag = { [fallback]: 99, [primary]: cost - 1 };
     for (const full of [false, true]) {
-      const quote = benchStock(full, bag, tier, primary, cost);
-      assert.equal(quote.resKey, full && tier.minLvl > 20 ? fallback : primary, key);
+      const quote = benchStock(full, bag, r, primary, cost);
+      assert.equal(quote.resKey, full && r.minLvl > 20 ? fallback : primary, key);
       assert.equal(forgeResource(worker[key], quote.order.material, full), quote.resKey, key);
       if (!full) assert.deepEqual(quote.order, {});
-      const stocked = benchStock(full, { ...bag, [primary]: cost }, tier, primary, cost);
+      const stocked = benchStock(full, { ...bag, [primary]: cost }, r, primary, cost);
       assert.deepEqual(stocked, { resKey: primary, order: {} });
     }
   }

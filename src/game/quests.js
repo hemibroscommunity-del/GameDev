@@ -92,7 +92,7 @@ export function acceptQuest(S, questPanel, deps) {
   if (questPanel.quest && questPanel.quest.id === 'tut_1') {
     var _openStarter = function () {
       try {
-        if (starterPetAvailable(S)) starterPetBus.open();
+        if (starterPetAvailable(S)) starterPetBus.open(S);
       } catch (_e) {}
     };
     try {

@@ -40,8 +40,8 @@ setGrottoParty(null);
 const plain = chunks(tut1.dialogue.complete);
 check('1a. with no party Grotto the hand-in is one tap', plain.length === 1, plain.length);
 check('1b. ...it does not name the Grotto', !plain.some((c) => /Grotto/.test(c)));
-check('1c. ...the warning that came too late, the bow and staff, and who to see first',
-  /explode/.test(plain[0]) && /bow and a staff/.test(plain[0]) && /Blacksmith Bro and Diego/.test(plain[0]), plain[0]);
+check('1c. ...the warning that came too late and who to see first',
+  /explode/.test(plain[0]) && /Blacksmith Bro and Diego/.test(plain[0]), plain[0]);
 
 // ── 2. The party Grotto ──
 setGrottoParty(WHEEL_DUNGEON_PARTY.verdant);

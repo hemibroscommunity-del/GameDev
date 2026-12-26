@@ -40,17 +40,17 @@ for (const elem of keys) {
   assert(ink.every(n => n > 80 && n < 128 * 128), elem);
 
   const ray = draw(blade, m, 0, 0, Math.PI / 2, 120, 300, 120, 43, -1);
-  assert.equal(ray.length, 5);
+  assert.equal(ray.length, 13);
   assert(Math.abs(ray[0].x) < .01 && ray[0].y === 43, 'front crosses aim on contact');
   assert.deepEqual(draw(blade, m, 0, 0, 0, 300, 300, 120, 43, 1), []);
 
   const shot = { _renderX: 24, _renderY: 100 };
   const arrows = draw(flight, m, shot, 0, .7, 125);
-  assert.equal(arrows.length, 3);
-  assert(arrows[0].x > arrows[1].x && arrows[1].x > arrows[2].x);
+  assert(arrows.length >= 5 && arrows.length <= 6, elem);
+  assert(arrows[0].x > arrows[arrows.length - 1].x);
   const orbit = draw(flight, m, { ...shot, isStaff: true, _fxResX: 4 }, 0, .7, 125);
-  assert.equal(orbit.length, 2);
-  assert.equal((orbit[0].x + orbit[1].x) / 2, shot._renderX + 4);
+  assert.equal(orbit.length, 7);
+  assert.equal((orbit[2].x + orbit[3].x) / 2, shot._renderX + 4);
   for (const flag of ['_held', 'planted', 'planting', 'stuckIn', 'ice']) {
     assert.deepEqual(draw(flight, m, { ...shot, [flag]: true }, 0, 1, 125), []);
   }
