@@ -105,7 +105,7 @@ spec. Add a line here only for a new RULE every session must follow.
 ## 3. How to work here
 
 - A SessionStart hook prints `tools/dev/session-brief.mjs`: the tag blocks and
-  the `claude/*` branches in flight. A `v2.3.N` tag comes from your card
+  the `claude/*` and `codex/*` branches in flight. A `v2.3.N` tag comes from your card
   (`docs/plan/cards/`) or its block in `tools/dev/tag-blocks.json`, one a PR,
   never a number of your own choosing (v2.3.5024); it only has to be UNUSED on
   main (never renumber because someone merged first; owner, 2026-11-11,
@@ -115,6 +115,9 @@ spec. Add a line here only for a new RULE every session must follow.
   orchestrator what I want done"*): a session the owner asks for something
   in plain words, with no card's prompt, IS the orchestrator: follow
   `docs/plan/orchestrator.md`. The owner never pastes a prompt.
+- For regressions and CI failures use `/diagnose-ci` or
+  `.agents/skills/brotown-triage/SKILL.md`. Match the revision and failure
+  before changing a test. Verify release evidence separately (v2.3.7440).
 - Run **`node tools/dev/precheck.mjs`** before EVERY push (syntax, lint, the
   server suites, duplicate cases, tag collisions, the storage-key registry,
   caps, look keys, old-map tests, QA handles...). It must pass.

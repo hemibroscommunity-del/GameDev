@@ -1,0 +1,6 @@
+{
+  "controls": ["screen-tap-jump", "guards/charge-look", "stick-show", "block-cue", "manual-combat", "blockcost", "pad-skin"],
+  "onboarding": ["mayor-grotto", "quest-journal", "guards/bench-stock"],
+  "monsters": ["field-appearance", "field-facing", "field-loot", "monster-palettes"],
+  "tooling": ["guards/agent-eval", "usage-meter", "guards/systems", "guards/ui4-look", "guards/tests-by-system"]
+}

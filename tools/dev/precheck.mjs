@@ -148,7 +148,11 @@ function runCapped(cmd, args, { cwd, capS, env = process.env }) {
     const child = spawn(cmd, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     _groups.add(child.pid);
     let out = '';
-    const take = (d) => { if (out.length < 64 * 1024 * 1024) out += d; };
+    // v2.3.7440. Opt into live timings for slow suites, retaining the final verdict.
+    const take = (d) => {
+      if (env.BT_PRECHECK_PROGRESS === '1') process.stderr.write(d);
+      if (out.length < 64 * 1024 * 1024) out += d;
+    };
     child.stdout.on('data', take);
     child.stderr.on('data', take);
     let timedOut = false;
@@ -163,6 +167,8 @@ function runCapped(cmd, args, { cwd, capS, env = process.env }) {
     });
   });
 }
+
+import { failureReport } from './agent-eval/report.mjs';
 
 const baseRef = process.argv[2] || 'origin/main';
 const results = []; // {level:'PASS'|'FAIL'|'WARN'|'INFO', check, msg}
@@ -864,7 +870,7 @@ if (lintTouched) {
   const r = spawnSync('npx', ['--no-install', 'eslint', 'src', 'server/src'],
     { cwd: root, encoding: 'utf8', timeout: 4 * 60 * 1000, maxBuffer: 32 * 1024 * 1024 });
   if (r.error || r.status === null) {
-    add('PASS', 'eslint', 'eslint not runnable here — check skipped (CI still runs it)');
+    add('WARN', 'eslint', 'eslint did not finish (' + (r.error?.code || r.signal || 'unknown') + '), lint is unverified');
   } else if (r.status === 0) {
     add('PASS', 'eslint', 'npm run lint (src and server/src) — clean');
   } else {
@@ -938,13 +944,11 @@ if (changedServer.length || changedClient.length || changedGuards.length) {
   const rest = await runCapped('node', ['test/run.mjs', ...suiteNames], { cwd: join(root, 'server'), capS: REST_CAP_S });
   if (rest.status === 0) add('PASS', 'server-tests', `cd server && npm test, every suite but ${THRONE} (${suiteNames.length}) green, ${rest.secs} s`);
   else if (rest.timedOut) {
-    const tail = rest.out.trim().split('\n').slice(-5).join('\n    ');
-    add('FAIL', 'server-tests', `timed out after ${REST_CAP_S} s; the suites did not finish (no suite was seen to fail: this box was too slow or a suite hung -- run \`cd server && npm test\` alone to see which); the run's processes were stopped. Its last lines:\n    ${tail}`);
+    const tail = failureReport(rest.out).replaceAll('\n','\n    ');
+    add('FAIL', 'server-tests', `timed out after ${REST_CAP_S} s; the suites did not finish (rerun \`cd server && npm test\` alone to see which); the run's processes were stopped. Captured diagnostics:\n    ${tail}`);
   } else {
-    /* v2.3.3302: npm test runs every suite now and ends on the list of the
-       ones that failed (server/test/run.mjs) -- the last 30 lines are that
-       list and the FAIL lines above it */
-    const tail = rest.out.trim().split('\n').slice(-30).join('\n    ');
+    // v2.3.7440. Preserve the assertion alongside the failed suite and exact rerun.
+    const tail = failureReport(rest.out).replaceAll('\n','\n    ');
     add('FAIL', 'server-tests', `cd server && npm test exited ${rest.status ?? ('on signal ' + (rest.signal || '?'))}:\n    ${tail}`);
   }
   /* v2.3.6420 (card CK PR 1): in the gatekeeper's rehearsal this part is
@@ -958,7 +962,7 @@ if (changedServer.length || changedClient.length || changedGuards.length) {
   else if (thrown.status === 0) add('PASS', 'switches-thrown', `${THRONE} green, ${thrown.secs} s (run apart from the rest: v2.3.6307)`);
   else if (thrown.timedOut) {
     const tail = thrown.out.trim().split('\n').slice(-5).join('\n    ');
-    add('FAIL', 'switches-thrown', `timed out after ${THROWN_CAP_S} s; it did not finish (nothing was seen to fail; this box was too slow or a suite hung -- run \`node tools/${THRONE}\` alone); its processes were stopped. Its last lines:\n    ${tail}`);
+    add('FAIL', 'switches-thrown', `timed out after ${THROWN_CAP_S} s; it did not finish (check for a slow or hung suite with \`node tools/${THRONE}\` alone); its processes were stopped. Captured diagnostics:\n    ${tail}`);
   } else {
     const tail = thrown.out.trim().split('\n').filter((l) => /FAIL|FAILED/.test(l)).slice(0, 20).join('\n    ');
     add('FAIL', 'switches-thrown', `node tools/${THRONE} exited ${thrown.status ?? ('on signal ' + (thrown.signal || '?'))}:\n    ${tail}`);

@@ -239,8 +239,12 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, '
   .replace(/(^|[^:'"`\\])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length));
 const dir = SRC_DIR;
 const files = srcFiles();   /* v2.3.5060: in depth, a folder's files too (src-walk.mjs) */
+const raw = Object.create(null);
 const code = Object.create(null);
-for (const f of files) code[f] = strip(readFileSync(new URL(f, dir), 'utf8'));
+for (const f of files) {
+  raw[f] = readFileSync(new URL(f, dir), 'utf8');
+  code[f] = strip(raw[f]);
+}
 function where(re, allow) {
   const out = [];
   for (const f of files) {
@@ -251,11 +255,16 @@ function where(re, allow) {
 }
 const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
 {
-  /* v2.3.6441: every reference by any receiver, read off the syntax tree */
-  const rawW = Object.create(null);
-  for (const f of files) rawW[f] = readFileSync(new URL(f, dir), 'utf8');
-  const ws1 = doorCalls(rawW, { names: ['webSocketClose'] });
-  const bad = [...ws1.calls, ...ws1.odd].map(whereW);
+  /* v2.3.7440. Nine full call scans hit the switch runner's three-minute limit.
+     Keep webSocketClose global. Only the other eight are allowed in leave.js. */
+  const hooks = ['_duelOnDisconnect', '_trade2OnDisconnect', '_partyOnDisconnect', '_chatModOnClose', '_drOnClose', '_lingerOnClose', '_sparOnLeave'];
+  const refs = doorCalls(raw, {
+    names: ['webSocketClose', ...hooks, '_playerLeaves'],
+    road: args => args[1] || null,  /* used only by the _playerLeaves check */
+  });
+  const allRefs = [...refs.calls, ...refs.odd];
+  const outside = name => ref => ref.name === name && ref.file !== 'leave.js';
+  const bad = allRefs.filter(ref => ref.name === 'webSocketClose').map(whereW);
   check('3. nothing calls webSocketClose: every way of leaving names its row (leave.js)', bad.length === 0, bad);
   const del = where(/sessions\.delete\(/, (f) => f === 'leave.js');
   check('3. a session leaves the map only through the door', del.length === 0, del);
@@ -265,8 +274,6 @@ const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
      a body deleted from the room in place, a session's id put back to
      nobody (plants3 LEAVE-2).  Each place that is not the door's, by file,
      function and count. */
-  const raw = Object.create(null);
-  for (const f of files) raw[f] = readFileSync(new URL(f, dir), 'utf8');
   const MAP = [
     { file: 'index.js', fn: 'constructor', field: 'sessions', n: 1, why: 'the room makes its map of sessions' },
     { file: 'index.js', fn: 'fetch', field: 'sessions', n: 1, why: 'a new socket\'s session is put in the map (`.set`), phase open' },
@@ -425,9 +432,8 @@ const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
     } });
   }
   check('3. a body leaves playerState only through the door and the places listed (BODY), once each', JSON.stringify(gone.sort()) === JSON.stringify(Object.keys(BODY).sort()), gone);
-  for (const m of ['_duelOnDisconnect', '_trade2OnDisconnect', '_partyOnDisconnect', '_chatModOnClose', '_drOnClose', '_lingerOnClose', '_sparOnLeave']) {
-    const r = doorCalls(rawW, { skip: ['leave.js'], names: [m] });
-    const bad2 = [...r.calls, ...r.odd].map(whereW);
+  for (const m of hooks) {
+    const bad2 = allRefs.filter(outside(m)).map(whereW);
     check('3. ' + m + ' is the door\'s alone (by any receiver, in any position)', bad2.length === 0, bad2);
   }
   /* spar.js: a sparring CLONE leaving (never a session) */
@@ -435,7 +441,7 @@ const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
   check('3. player_leave comes from the door (and the end of a lingering body) only', pl.length === 0, pl);
   /* every way named is a row; every row is named */
   const named = new Set();
-  const leaves = doorCalls(rawW, { skip: ['leave.js'], names: ['_playerLeaves'], road: (args) => args[1] || null });
+  const leaves = { calls: refs.calls.filter(outside('_playerLeaves')), odd: refs.odd.filter(outside('_playerLeaves')) };
   check('3. _playerLeaves is called plainly, each call naming its way as a plain string', leaves.odd.length === 0 && leaves.calls.every((c) => c.road), [...leaves.odd, ...leaves.calls.filter((c) => !c.road)].map(whereW));
   for (const c of leaves.calls) if (c.road) named.add(c.road);
   const unknown = [...named].filter((w) => !Object.prototype.hasOwnProperty.call(LEAVE_WAYS, w));
