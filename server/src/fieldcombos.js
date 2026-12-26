@@ -4,11 +4,12 @@
  * M000 keeps the existing spit and death burst. */
 import { fieldIndex } from '../../src/data/fieldIdentity.js';
 export { fieldSpecies } from '../../src/data/fieldIdentity.js';
+import { SPINES, spinePath } from '../../src/game/spineVolley.js';
 const WINDUP = Object.freeze([0,
   850, 950, 900, 1200, 900, 800, 1050, 1150,
   900, 950, 1100, 1000, 800, 950, 850, 1100,
   1000, 1200, 900, 1050, 850, 1100, 1000, 1200,
-  1000, 900, 950, 1200, 950, 1000, 1150, 1050]);
+  1000, SPINES.draw, 950, 1200, 950, 1000, 1150, 1050]);
 
 // v2.3.7464: the same creature picks its first-stretch attack and its full
 // pattern by the same draw as paintedWild. Never use the player's skin.
@@ -38,7 +39,13 @@ export function fieldNumber(m, player, firstStretch = false) {
 // the target's feet or aimed through it can start from further out.
 const FIRST_HIT = new Set([6, 10, 16, 20, 21, 22, 24, 28, 31]);
 const AIMED = new Set([1, 2, 3, 4, 6, 7, 10, 12, 13, 16, 17, 18, 20, 23, 25, 27, 28, 29, 30, 31, 32]);
-export function fieldReach(id) { return AIMED.has(id) ? 210 : 145; }
+export function fieldReach(id) { return id === 26 ? SPINES.reach : AIMED.has(id) ? 210 : 145; }
+
+// v2.3.7473. Only real Water Land field spawns. No change to quests,
+// boss kits, summoned fish or the live rollback to family attacks.
+export function volleyPuffer(m) {
+  return m.home === 'tidal' && fieldNumber(m, null, !(m.tier >= 2)) === 26;
+}
 
 export function fieldPattern(id, m, p, firstStretch = false) {
   const opening = WINDUP[id];
@@ -51,7 +58,6 @@ export function fieldPattern(id, m, p, firstStretch = false) {
   const strip = (f, s, b, t, w) => [...point(f, s), w, ...point(b, t)];
   const ray = (angle, len, w, start = 0) => strip(start * Math.cos(angle), start * Math.sin(angle),
     len * Math.cos(angle), len * Math.sin(angle), w);
-  const cross = angle => [0, 1, 2, 3].map(i => ray(angle + i * Math.PI / 2, 176, 16, 12));
   const beats = [];
   function beat(delay, ...shapes) { beats.push([opening + delay, ...shapes]); }
   switch (id) {
@@ -108,8 +114,12 @@ export function fieldPattern(id, m, p, firstStretch = false) {
       beat(0, ray(-Math.PI / 4, 171, 20)); beat(400, ray(0, 171, 20)); beat(800, ray(Math.PI / 4, 171, 20)); break;
     case 25: // Skiff Hermit. Broadside strip and a narrow opening at either end.
       beat(0, strip(d, -115, d, 115, 32)); break;
-    case 26: // Volley Puffer. Four spines, then four diagonals.
-      beat(0, ...cross(0)); beat(600, ...cross(Math.PI / 4)); break;
+    case 26: // One launch. Only the moving tips deal damage.
+      beat(0, ...Array.from({ length: 5 }, (_, i) => {
+        const path = spinePath(0, i);
+        return ray(path.a, SPINES.mouth + path.length, Math.ceil(SPINES.radius), SPINES.mouth);
+      }));
+      break;
     case 27: // Cannon Claw. The barrel and burst have separate timing.
       beat(0, strip(0, 0, d + 27, 0, 18)); beat(420, dot(d + 27, 0, 62)); break;
     case 28: // Riptide Octopus. A ring of water, then crossed tentacles.

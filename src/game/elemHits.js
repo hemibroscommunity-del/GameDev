@@ -194,13 +194,37 @@ export function tickKind(p) {
   return null;
 }
 
+/* v2.3.7151: the hurt effect belongs to the server verdict. A throw
+ * crossing a player locally might be a dodge. A burn tick, a parry and
+ * a PvP event must never repeat a monster's strike. Snapshot the torso
+ * here so running away doesn't drag the debris along. */
+const contacts = new WeakMap();
+export function monsterContacts(S) { return contacts.get(S); }
+
+function rememberBlow(S, p, now, who) {
+  if (p.monsterId == null || !elemLook(p.elem) || !(p.dmgTaken > 0) ||
+      p.blocked || p.parried || p.dodged || tickKind(p) || (p.zone && p.zone !== S.currentZone)) return;
+  const body = who || S.player;
+  const x = who ? who.renderX ?? who.x : body?.x;
+  const y = who ? who.renderY ?? who.y : body?.y;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  let q = contacts.get(S);
+  if (!q) contacts.set(S, q = []);
+  if (q.length >= 16) return;
+  const dir = Math.atan2(y - (p.attackerY ?? y), x - (p.attackerX ?? x));
+  q.push({ elem: p.elem, x: x - Math.cos(dir) * 10, y: y - Math.sin(dir) * 10,
+    ang: dir, at: now, zone: S.currentZone });
+}
+
 /**
  * A monster_attack on YOU said `st`: carry it out.  Returns the status name it
  * applied, or null.  `who` is the player record to mark when it is a peer's
  * (their look only -- a peer's movement is their own client's).
  */
 export function applyElemHit(S, p, now, who) {
-  if (!S || !p || typeof p.st !== 'string' || ELEM_STATUSES.indexOf(p.st) < 0) return null;
+  if (!S || !p) return null;
+  rememberBlow(S, p, now ?? Date.now(), who);
+  if (typeof p.st !== 'string' || ELEM_STATUSES.indexOf(p.st) < 0) return null;
   const ms = Math.max(0, Math.min(MAX_ST_MS, Number(p.stMs) || 0));
   if (!ms) return null;
   const t = typeof now === 'number' ? now : Date.now();

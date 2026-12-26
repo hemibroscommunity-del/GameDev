@@ -2,7 +2,7 @@
  * single pool above the cast shares the loading screen's ten strips across
  * the player and peers. No new projectile, simulation, or damage site. */
 import { Assets, Cache, Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { MELEE_CONTACT_MS } from '../data/gameSystems.js';
+import { MELEE_CONTACT_MS, STAFF_BIG_BOLT_SCALE } from '../data/gameSystems.js';
 import { loadSetLater } from './loadSetLater.js';
 import { whenPaletteDecided } from './p256.js';
 import { WEAPON_MATTER, blade, flight, scatter } from './elementAttack.js';
@@ -10,8 +10,24 @@ import { drawSwordSwipe, paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H } from 
 import { STRIKE_LIFE, drawStrike, rememberStrike, paintStrikeAtlas } from './strikeContact.js';
 import { witnessCanvas } from './canvasWitness.js';
 import { keepAsImage } from './keepAsImage.js';
+import { PAINT_RECTS, CUT_STEPS, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
+import { monsterContacts } from '../game/elemHits.js';
+import { motionReduced } from '../game/contactPunch.js';
 
 const frames = Object.create(null);
+// v2.3.7151: two independent requests per element. Losing an overlay
+// cannot lose a missile. No per-frame cropping, masks or new canvases.
+function paintedRow(key) { return frames['paint:' + key]; }
+export function elementFrame(key, name) { return paintedRow(key)?.[name]; }
+function cutPaint(tex) {
+  const frame = (x, y, width, height) =>
+    new Texture({ source: tex.source, frame: new Rectangle(x, y, width, height) });
+  const row = Object.create(null);
+  for (const [name, rect] of Object.entries(PAINT_RECTS)) row[name] = frame(...rect);
+  const [x, y, w, h] = PAINT_RECTS.blade;
+  for (let n = 1; n <= CUT_STEPS; n++) row['cut' + n] = frame(x, y, w * n / CUT_STEPS, h);
+  return row;
+}
 // Shared with material fragments. The weapon system owns these textures.
 export function matterFrame(element, cell) { return frames[element]?.[cell]; }
 let masks, swipes;
@@ -20,7 +36,7 @@ function cutRow(tex, n = 4, w = 128, h = 128) {
     frame: new Rectangle(i * w, 0, w, h) }));
 }
 
-function paintedRow(paint, count, width, height, solidX) {
+function canvasRow(paint, count, width, height, solidX) {
   const sheet = document.createElement('canvas');
   sheet.width = width * count;
   sheet.height = height;
@@ -35,22 +51,24 @@ function paintedRow(paint, count, width, height, solidX) {
 }
 let warming;
 export function preloadWeaponMatter() {
-  if (!swipes) swipes = paintedRow(paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H, SWIPE_W * 3 + 68);
+  if (!swipes) swipes = canvasRow(paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H, SWIPE_W * 3 + 68);
   /* Load the indexed originals after renderer selection. A missing row
      retries independently without holding up entry or discarding peers. */
   if (warming) { warming.ensure(); return warming.start(); }
   const files = Object.fromEntries(Object.keys(WEAPON_MATTER).map(key =>
     [key, `/sprites/fx/matter/${key}.png?v=2.3.7176`]));
+  for (const key of Object.keys(WEAPON_MATTER)) files['paint:' + key] = '/sprites/fx/imbued/' + key + '.png?v=2.3.7151';
   warming = loadSetLater({
     files, into: frames, switchName: 'retrylooks',
     load: async url => {
       await whenPaletteDecided();
       const tex = await Assets.load(url);
-      if (!tex || tex.width !== 512 || tex.height !== 128) {
+      const page = url.includes('/imbued/');
+      if (!tex || tex.width !== (page ? 320 : 512) || tex.height !== (page ? 176 : 128)) {
         if (tex) await Assets.unload(url);
         return null;
       }
-      return cutRow(tex);
+      return page ? cutPaint(tex) : cutRow(tex);
     },
     unload: url => Assets.unload(url),
   });
@@ -70,12 +88,40 @@ export class ElementAttackFx {
     this.cursor = this.used = this.previous = 0;
     if (typeof window !== 'undefined') {
       const self = this;
-      window.__btWeaponMatter = () => ({ pieces: self.previous, loaded: Object.keys(frames).length });
+      window.__btWeaponMatter = () => {
+        const keys = Object.keys(WEAPON_MATTER);
+        return { pieces: self.previous, loaded: keys.filter(k => frames[k]).length, painted: keys.filter(paintedRow).length };
+      };
     }
   }
 
-  hasElementArt(key) {
-    return !!(key && frames[key]);
+  select(key) {
+    this.row = frames[key];
+    this.paint = paintedRow(key);
+    return !!this.paint;
+  }
+
+  /* v2.3.7151: one projectile body. StaffCastFx still computes the
+     crystal-to-flight offset, including very close impacts. If a sheet is
+     unavailable or the pool fills, leave the original shot visible. */
+  drawShot(renderer, arrow, S, p, angle, alpha, now, probe, who, color) {
+    if (!this.canPaintShot(p) || !(alpha > 0)) return false;
+    const staff = p.isStaff || p._isStaffProj;
+    const pose = staff && renderer._staffFx
+      ? renderer._staffFx.bolt(p, p._renderX, p._renderY, p.ang, 1, now, S, alpha, true) : null;
+    if (!this.shot(p, pose ? pose.rot : angle, alpha, arrow, pose ? pose.grow : 1)) return false;
+    if (probe) probe.push({ who, kind: staff ? (p.big ? 'bigbolt' : 'bolt') : 'arrow',
+      elem: shotElement(p), color, painted: true, alpha: +alpha.toFixed(3), life: p.life });
+    if (!staff) {
+      if (p.isSpecial) { renderer._specialArrowsDrawn++; renderer._specialArrowHeads++; }
+      else { renderer._arrowsDrawn++; renderer._arrowHeadsDrawn++; }
+    }
+    return true;
+  }
+
+  canPaintShot(p) {
+    return !p.planted && (!p.stuckIn || p._landFx) && (!p.ice || p.isStaff) &&
+      this.used + 8 <= PIECES && !!paintedRow(shotElement(p));
   }
 
   clear() {
@@ -93,7 +139,8 @@ export class ElementAttackFx {
 
   place(cell, x, y, angle, width, height, opacity, tint = 0xffffff) {
     if (this.used >= PIECES || !Number.isFinite(x + y + angle + opacity)) return;
-    const tex = this.row[cell];
+    const tex = typeof cell === 'string' ? this.paint?.[cell] : typeof cell === 'number' ? this.row?.[cell] : cell;
+    if (!tex) return;
     let s = this.sprites[this.used++];
     if (!s) {
       s = this.group.addChild(new Sprite(tex));
@@ -116,38 +163,81 @@ export class ElementAttackFx {
       drawSwordSwipe(this, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius, turn,
         special && !key ? 0xffdf85 : 0xffffff);
     }
-    this.row = frames[key];
-    if (!this.row || !WEAPON_MATTER[key]) return;
-    blade(this, WEAPON_MATTER[key], x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .82, turn, key);
+    if (!key || !Object.hasOwn(WEAPON_MATTER, key)) return false;
+    if (this.select(key) && this.used < PIECES) {
+      paintCut(this, key, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .92, turn);
+      return true;
+    }
+    if (this.row) blade(this, WEAPON_MATTER[key], x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .82, turn, key);
+    return false;
   }
 
-  shot(a, angle, opacity) {
-    const key = a._projElem || a._releaseElem || a._fxElem || a.element || null;
-    this.row = key ? frames[key] : null;
-    if (this.row && WEAPON_MATTER[key]) flight(this, WEAPON_MATTER[key], a, angle, opacity, this.now, key);
+  shot(a, angle, opacity, arrow, grow = 1) {
+    const key = shotElement(a);
+    if (!key || !(opacity > 0)) return false;
+    if (this.select(key) && this.used + 8 <= PIECES) {
+      const k = a.big ? STAFF_BIG_BOLT_SCALE : a.isSpecial ? 1.35 : a._gk > 0 ? a._gk : 1;
+      // The painted core is wider than the plain orb. Leave room for its wake.
+      paintFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x,
+        k * grow * (a.big ? .81 : 1), arrow.full);
+      return true;
+    }
+    return false;
+  }
+
+  fallback(a, angle, opacity) {
+    const key = shotElement(a);
+    if (!key) return;
+    this.select(key);
+    if (this.row) flight(this, WEAPON_MATTER[key], a, angle, opacity, this.now, key);
+  }
+
+  snow(sp) {
+    if (this.select('frost')) paintWake(this, 'frost', sp.x, sp.y, sp.ang || 0, .82, .82, this.now);
+  }
+
+  blows(S) {
+    const q = monsterContacts(S);
+    if (!q?.length) return;
+    for (const hit of q) {
+      if (hit.zone === S.currentZone && this.now - hit.at < 400)
+        this.landing(hit.elem, hit.x, hit.y, 24, hit.ang, hit.at);
+    }
+    q.length = 0;
+  }
+
+  landing(elem, x, y, height, ang, at = this.now) {
+    if (!paintedRow(elem)) return false;
+    const b = this.contacts[this.cursor];
+    // Use the radial spread for an enemy strike. No second verdict or flash.
+    b.id = this.cursor;
+    b.weapon = 'bolt'; b.enemy = true; b.crit = b.big = false; b.strike = null;
+    b.ang = ang; b.elem = elem; b.t0 = at; b.ex = x; b.ey = y; b.ez = height;
+    this.cursor = (this.cursor + 1) % CONTACTS;
+    return true;
   }
 
   /* Called inside the existing accepted-burst path after deduplication.
    * The optional verdict contains only time, weapon slot and crit. */
   impact(rec) {
     if (!rememberStrike(this.contacts[this.cursor], rec)) return;
+    this.contacts[this.cursor].enemy = false;
     this.cursor = (this.cursor + 1) % CONTACTS;
-    if (!masks) masks = paintedRow(paintStrikeAtlas, 4, 128, 128, 64);
+    if (!paintedRow(rec.elem) && !masks) masks = canvasRow(paintStrikeAtlas, 4, 128, 128, 64);
   }
 
   end() {
     for (let i = 1; i <= CONTACTS && this.used < PIECES; i++) {
       const b = this.contacts[(this.cursor + CONTACTS - i) % CONTACTS];
       if (!b.weapon) continue;
-      const m = frames[b.elem] && WEAPON_MATTER[b.elem];
+      const painted = this.select(b.elem);
+      const m = (painted || this.row) && WEAPON_MATTER[b.elem];
       const t = (this.now - b.t0) / 1000;
       if (t < 0 || t >= (m ? m.life : STRIKE_LIFE)) { b.weapon = null; continue; }
       if (b.strike?.crit) b.crit = true;
-      if (m) {
-        this.row = frames[b.elem];
-        scatter(this, m, b, t);
-      }
-      if (masks && t < STRIKE_LIFE) {
+      if (painted) paintBreak(this, b, t);
+      if (m && this.row && !motionReduced()) scatter(this, m, b, t, painted);
+      if (!painted && masks && t < STRIKE_LIFE) {
         this.row = masks;
         drawStrike(this, b, t);
       }

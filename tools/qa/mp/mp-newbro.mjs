@@ -274,9 +274,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
             window.__btSetGear('chest', plate ? 'steelplate' : 'none');
           }, { t: T + Math.round((i + 0.5) * 300 / 8), plate });
           await P.page.waitForTimeout(450);
-          frames.push(await P.page.evaluate(() => (window.__btNewBroSwing ? {
-            ...window.__btNewBroSwing, ray: window.__btSightBeam?.()?.angle, pieces: window.__btWeaponMatter?.()?.pieces,
-          } : null)));
+          frames.push(await P.page.evaluate(async (plate) => {
+            // v2.3.6228. As in the standing check, a server snapshot can
+            // undo the test outfit. Only restore a changed input. Always
+            // check the sprites actually drawn at the held instant.
+            const chest = plate ? 'steelplate' : 'none';
+            if (window.__btGetGear('legs') !== 'steelgreaves' || window.__btGetGear('chest') !== chest) {
+              window.__btSetGear('legs', 'steelgreaves');
+              window.__btSetGear('chest', chest);
+              await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            }
+            return window.__btNewBroSwing ? {
+              ...window.__btNewBroSwing, ray: window.__btSightBeam?.()?.angle, pieces: window.__btWeaponMatter?.()?.pieces,
+            } : null;
+          }, plate));
           await shoot(P, `swing-${dir}-${i}.png`);
         }
         await P.page.evaluate(() => {

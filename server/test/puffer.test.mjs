@@ -1,0 +1,40 @@
+// v2.3.7473. The draw, lock and moving-tip notices change no game state.
+import assert from 'node:assert/strict';
+import { applySpineRecoil, noteSpines, pufferCast } from '../../src/game/pufferCues.js';
+import { SPINES, spinePath, spineDistance, spineContact } from '../../src/game/spineVolley.js';
+import { pufferFrames } from '../../src/rendering/pufferFrames.js';
+import { flinchFrame, heroFrame } from '../../src/game/coveContact.js';
+import { readFileSync } from 'node:fs';
+const file = readFileSync(new URL('../../public/sprites/field/volley-puffer-v1.webp', import.meta.url));
+assert.equal(file.toString('ascii', 8, 12), 'WEBP');
+assert.equal(pufferFrames.length, 42);
+for (const [x, y, w, h] of pufferFrames) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= 864 && y + h <= 768);
+for (let i = 0; i < 5; i++) {
+  const q = spinePath(.51, i);
+  assert.equal(spineDistance(q, 0), SPINES.mouth);
+  assert.equal(spineDistance(q, 2000), SPINES.mouth + q.length);
+  assert.equal(spineContact(q, 0, 100, q.u * 130, q.v * 130), undefined);
+  assert.ok(spineContact(q, 100, 690, q.u * 130, q.v * 130) > 110);
+  assert.equal(spineContact(q, 0, 1200, -q.u * 130, -q.v * 130), undefined);
+}
+const S = { myId: 'test', player: { hp: 88, x: 100, y: 80 } }, m = { curHp: 27, alive: true };
+const send = (quill, phase, t, data) => noteSpines(S, m, { ability: 'combo', ax: 0, ay: 0, ang: 0, quill, phase, ...data }, t);
+assert.ok(send('draw', 'telegraph', 0, { ms: 940 }));
+assert.ok(send('lock', 'lock', 480, { ms: 460 }));
+assert.equal(pufferCast(m, 770).locked, true);
+assert.equal(pufferCast(m, 940).paths, undefined, 'no local release');
+assert.ok(send('fire', 'execute', 953));
+assert.equal(pufferCast(m, 960).paths.length, 5);
+assert.equal(send('stop', 'impact', 1090, { n: 5 }), false);
+assert.ok(send('stop', 'impact', 1100, { n: 2, targetId: 'test' }));
+const display = { x: 0, y: 0, rotation: 0 };
+applySpineRecoil(S, display, 1165);
+assert.ok(display.x > 0 && display.rotation > .1);
+applySpineRecoil(S, display, 1410);
+assert.equal(display.rotation, 0);
+assert.deepEqual(S.player, { hp: 88, x: 100, y: 80 });
+assert.equal(pufferCast(m, 2500), null);
+assert.equal(flinchFrame(.3, true, true), 4);
+assert.equal(heroFrame(.55), 4);
+assert.equal(heroFrame(1), 0);
+console.log('PASS Volley Puffer art bounds, moving tips, confirmed hits, recovery and cleanup');

@@ -477,7 +477,7 @@ export class StaffCastFx {
    *  and tests hits there; this only draws it leaving the caster's crystal and
    *  easing onto that line within CONVERGE px (or by the predicted hit), so by
    *  the time it can hit anything, what you see is where it is. */
-  bolt(p, x, y, ang, pk, now, S, alpha = 1) {
+  bolt(p, x, y, ang, pk, now, S, alpha = 1, painted = false) {
     const k1 = pk || 1;
     if (p._fxSeen == null) {
       p._fxSeen = now;
@@ -521,7 +521,7 @@ export class StaffCastFx {
     const big = !!p.big;
     const hasElem = ramp !== RAMPS.none;
     const jw = big ? 15 : (hasElem ? 7 : 5);
-    if (!this.still && p._fxPx != null && moved > 0 && moved < 200) {
+    if (!painted && !this.still && p._fxPx != null && moved > 0 && moved < 200) {
       p._fxTrail = (p._fxTrail || 0) + moved / ((big ? BIG_TRAIL_PX : (hasElem ? 4.5 : 6)) * k1);
       const vx = Math.cos(rot), vy = Math.sin(rot);
       while (p._fxTrail >= 1) {
@@ -546,7 +546,10 @@ export class StaffCastFx {
     p._fxRx = x; p._fxRy = y;
     const grow = this.still ? 1 : 0.45 + 0.55 * easeOut(clamp((now - p._fxSeen) / 90, 0, 1));
     const gk = p._gk > 0 ? p._gk : 1;
-    if (big) {
+    if (painted) {
+      // v2.3.7151: the painted trail and orb supply the full silhouette.
+      this._glow(true, dx, dy, (big ? 29 : 15) * k1 * gk * grow, ramp[2], .19 * alpha);
+    } else if (big) {
       this.arcaneFrame.wake(dx, dy, rot, k1 * grow, sealHue(ramp), SEAL_TRIM, alpha);
       this._glow(true, dx, dy, 15 * BIG_HALO * k1 * grow, ramp[2], 0.28 * alpha, true);
     } else if (hasElem) {

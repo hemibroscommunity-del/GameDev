@@ -2875,7 +2875,7 @@ export class EffectsRenderer {
        a throw, a trail and a landing.  Snowballs stay on the sprite path
        below; the old per-zone pictures stay too, as the fallback while (or if)
        the minted atlas is not there. */
-    this._shotFx = new MonsterShotFx({ entities: this.entityLayer, particles: this.particleLayer, ground: this.splatLayer });
+    this._shotFx = new MonsterShotFx({ matter: this._weaponMatter, entities: this.entityLayer, particles: this.particleLayer, ground: this.splatLayer });
     /* Dev probe, house style (cf. window.__btBundles): how big is each ball
        ACTUALLY drawn, and from which art.  The reported bug was a size, and a
        size is the one thing no existing probe could answer -- the scale is
@@ -5279,6 +5279,7 @@ export class EffectsRenderer {
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
     this._updateProjectiles(S, now);
+    this._weaponMatter.blows(S);
     this._weaponMatter.end();
     /* v2.3.2841: after the projectiles, so a bolt fired this frame has
        already been drawn leaving the crystal when its release flash lands. */
@@ -6228,6 +6229,7 @@ export class EffectsRenderer {
          so it keeps its head for those few frames, by the same rule. */
       const _headless = a.planted || (a.stuckIn && !a._landFx);
       const _angB = a.ang + (_stuckPose ? 0 : bend);
+      if (this._weaponMatter.drawShot(this, ARROW_PINE, S, a, _angB, fadeA, now, _shotLook, 'self', elemColor)) continue;
 
       /* Motion-blur trail — push the current position into a small
          ring buffer per arrow, then draw fading line segments back
@@ -6379,7 +6381,7 @@ export class EffectsRenderer {
             drawnLenPx: +(ARROW_PINE.lenPx).toFixed(2) };
         }
       }
-      this._weaponMatter.shot(a, _angB, fadeA);
+      this._weaponMatter.fallback(a, _angB, fadeA);
     }
 
     /* Stuck arrows — embedded in monster bodies after a hit.  Drawn
@@ -6492,6 +6494,7 @@ export class EffectsRenderer {
          life the relay already counts down (visualSystems). */
       const _rElemColor = rp._projElem && ELEMENTS[rp._projElem] ? cssToHex(ELEMENTS[rp._projElem].color) : 0xc8c8d0;
       const _rFade = Math.min(1, (rp.life || 0) / 20);
+      if (this._weaponMatter.drawShot(this, ARROW_PINE, S, rp, rp.ang + bend, _rFade, now, _shotLook, String(rp.ownerId ?? '?'), _rElemColor)) continue;
       /* v2.3.1334: basic remote staff bolts share the painted sprite
          (and skip the line trail — the art carries its own tail).
          v2.3.1396: remote SPECIALS share the painted special art too. */
@@ -6524,7 +6527,7 @@ export class EffectsRenderer {
         if (_shotLook && !rp.isSpecial) _shotLook.push({ who: rp.ownerId != null ? String(rp.ownerId) : '?', kind: 'arrow', color: _rElemColor, alpha: +_rFade.toFixed(3), life: rp.life });   /* v2.3.2919 */
         if (rp.isSpecial) { gfx.circle(rp._renderX, rp._renderY, 9); gfx.stroke({ color: 0xfff2a8, width: 2, alpha: 0.55 }); }
       }
-      this._weaponMatter.shot(rp, rp.ang + bend, _rFade);
+      this._weaponMatter.fallback(rp, rp.ang + bend, _rFade);
     }
 
     this._reapPropArrows();   /* v2.3.2730 */
@@ -6662,6 +6665,7 @@ export class EffectsRenderer {
     if (snowballs.length) {
       const ballTex = getSnowballTexture();
       for (const sp of snowballs) {
+        this._weaponMatter.snow(sp);
         if (ballTex) {
           let bs = sp._pixiSprite;
           if (!bs || bs.destroyed) {
@@ -6827,10 +6831,8 @@ export class EffectsRenderer {
     sprite.x = dx;
     sprite.y = dy;
     sprite.rotation = rot;
-    const hasElemArt = !!(fx && p._fxElem && this._weaponMatter && this._weaponMatter.hasElementArt(p._fxElem));
-    sprite.alpha = hasElemArt && !p.big ? alpha * 0.55 : alpha;
-    // The arcane wake carries the movement. Elemental bolts tint vibrantly so
-    // the painted elemental body (water ball, fireball, etc.) reads clearly.
+    // This fallback must remain visible even with a full painted effects pool.
+    sprite.alpha = alpha;
     if (fx) sprite.tint = p.big && !p._fxElem ? 0x99eaff : (p._fxElem ? fx.ramp[2] : fx.ramp[1]);
     liveSet.add(p);
   }
@@ -14820,9 +14822,9 @@ export class EffectsRenderer {
       const ang = Number.isFinite(o._swingAng) ? o._swingAng : 0;
       const sx = o.renderX ?? o.x, sy = o.renderY ?? o.y;
       const reach = GS_OUTER_RADIUS * (o._swingSpecial ? 1.5 : 1);
-      this._weaponMatter.swing(o._swingElem, sx, sy, ang, elapsed, SWORD_SWING_MS, reach,
+      const paintedArc = this._weaponMatter.swing(o._swingElem, sx, sy, ang, elapsed, SWORD_SWING_MS, reach,
         swordTurn(ang, this._newSwing), o._swingSpecial);
-      if (o._swingSpecial && SWORD_SLASH.frames.length) {
+      if (!paintedArc && o._swingSpecial && SWORD_SLASH.frames.length) {
         let spx = this._remoteSlashSprites.get(id);
         if (!spx || spx.destroyed) {
           spx = new Sprite(SWORD_SLASH.frames[0]);
@@ -15463,11 +15465,9 @@ export class EffectsRenderer {
     const element = attackElement(S.rpg?.weapon, S._specialAttack);
     const reach = GS_OUTER_RADIUS * (S._specialAttack ? 1.5 : 1) * (portrait ? 1 : meleeRangeMult(S.rpg));
     // Equipment previews photograph their own sprites outside the world pool.
-    if (!portrait) {
-      this._weaponMatter.swing(element, S.player.x, S.player.y, aim, elapsed, SWORD_SWING_MS, reach,
-        _cutDir || swordTurn(aim, this._newSwing), S._specialAttack);
-    }
-    if (S._specialAttack && SWORD_SLASH.frames.length) {
+    const paintedArc = !portrait && this._weaponMatter.swing(element, S.player.x, S.player.y, aim,
+      elapsed, SWORD_SWING_MS, reach, _cutDir || swordTurn(aim, this._newSwing), S._specialAttack);
+    if (!paintedArc && S._specialAttack && SWORD_SLASH.frames.length) {
       drawCrescent(this.slashSprite, SWORD_SLASH.frames, S.player.x, S.player.y, aim,
         Math.max(0, elapsed / SWORD_SWING_MS), reach, ELEMENT_HEX[element] || 0xffffff);
     }

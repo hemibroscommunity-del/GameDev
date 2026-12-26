@@ -50,6 +50,8 @@
  * can do this; the flags ride the caps (liveops.js), so a phone also reads a
  * kind's switch there.
  */
+import { beginDraw, resolveSpines } from './puffer.js';
+import { SPINES } from '../../src/game/spineVolley.js';
 import { fieldNumber, fieldPattern, fieldReach, containsPart } from './fieldcombos.js';
 import { WHEEL_ZONE } from './wheelzone.js';
 import { slideMove } from './props.js';
@@ -350,9 +352,19 @@ export const monsterMoveMethods = {
   /* a move ends: cooled, the gap, the basic cadence restarted (no free swing
      after a move, as after a kit) */
   _endMove(m, mv, now) {
+    const puffer = m._mvAim?.id === 26 && m._mvAim.beats;
+    const release = puffer && m._mvAim.release;
     if (mv && m._mvCd) m._mvCd[mv.kind] = now + Math.round(mv.cooldownMs * this._moveCdK(m));
     m._mvKind = null; m._mvPhase = null; m._mvUntil = 0; m._mvTarget = null; m._mvAim = null;
     m._mvStep = 0; m._mvHit = null; m._mvBalls = null; m._mvDir = null; m._mvLeft = 0;
+    if (puffer && mv) {
+      // Cool down from launch, not from the last tip landing. Keep the
+      // longer penalty if the creature was interrupted before release.
+      if (release != null) m._mvCd.combo = release + SPINES.gap;
+      m._mvGapAt = m._mvCd.combo;
+      m.atkCd = Math.max(m.atkCd || 0, m._mvGapAt);
+      return;
+    }
     if (mv === PREVIEW) m._mvGapAt = now + MONSTER_MOVES.GAP_MS;
     else this._noteSpecialEnded(m, now);
     m.atkCd = Math.max(m.atkCd || 0, now + this._monsterSwingCd(m, this.MONSTER_ATTACK_CD));
@@ -446,6 +458,7 @@ export const monsterMoveMethods = {
       m._mvUntil = now + cast.beats[0][0];
       ex.ms = cast.beats[cast.beats.length - 1][0];
       ex.beats = cast.beats;
+      if (cast.id === 26) Object.assign(ex, beginDraw(cast, now));
       if (cast.guard) ex.guard = cast.guard;
       ex.radius = cast.radius;
       ex.shape = 'ring';
@@ -522,6 +535,7 @@ export const monsterMoveMethods = {
       if (m._mvCd && kind) m._mvCd[kind] = now;
       return false;
     }
+    if (m._mvAim?.id === 26 && m._mvAim.beats) return resolveSpines(this, zoneId, m, mv, now);
     if (m._mvPhase === 'dash') return this._dashTick(zoneId, m, mv, now);
     if (now < m._mvUntil) {
       m._attackingUntil = Math.max(m._attackingUntil || 0, now + 100);

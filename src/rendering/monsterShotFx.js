@@ -54,6 +54,8 @@ import {
 import { MONSTER_VARIANTS } from '@/data/monsterVariants.js';
 import { shotStyleOf, gooColorOf, shotPxOf, shotSizesInUse, shotThrowerArch } from '@/data/monsterShots.js';
 import { hasRecoloredState } from './monsterRecolor.js';
+import { elementFrame } from './elementAttackFx.js';
+import { motionReduced } from '../game/contactPunch.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -234,6 +236,7 @@ export class MonsterShotFx {
    *  sort owns, the effects layer, and the ground-splatter layer. */
   constructor(layers) {
     this.entityLayer = layers.entities;
+    this.matter = layers.matter;
     /* our own containers inside the shared layers, so nothing here can be
        mistaken for (or swept up with) another system's sprites */
     this.particleLayer = new Container();
@@ -274,7 +277,11 @@ export class MonsterShotFx {
     const px = shotPxOf(arch, style);
     const v = Object.prototype.hasOwnProperty.call(MONSTER_VARIANTS, arch) ? MONSTER_VARIANTS[arch] : null;
     const ready = !(v && v.recolor) || hasRecoloredState(v, 'idle');
-    return { arch, style, px, tint: style === 'goo' ? gooColorOf(arch, ready) : 0xffffff };
+    // v2.3.7151: prefer the individual monster. Two projectiles in one
+    // land can come from different elements. Keep the look through landing.
+    const caster = sp.ownerId == null ? null : S?.monsters?.find(m => m?.id === sp.ownerId);
+    const elem = sp.shooterElem || caster?.element || (style === 'fire' ? 'flame' : null);
+    return { arch, style, px, elem, tint: style === 'goo' ? gooColorOf(arch, ready) : 0xffffff };
   }
 
   _newShot(S, sp) {
@@ -285,18 +292,27 @@ export class MonsterShotFx {
     const cont = new Container();
     cont.label = 'monsterShot';
     let glow = null, shine = null;
-    if (fire) {
+    const core = elementFrame(look.elem, 'orb');
+    let stream = null;
+    if (core) {
+      stream = new Sprite(elementFrame(look.elem, 'spray'));
+      stream.anchor.set(.91, .5);
+      cont.addChild(stream);
+    } else if (fire) {
       glow = new Sprite(_atlas.glow.tex);
       glow.anchor.set(0.5, 0.5);
       glow.blendMode = 'add';
       glow.tint = 0xff7a1a;
       cont.addChild(glow);
     }
-    const body = new Sprite(set.frames[0][0].tex);
-    body.scale.set(ART_PX);
-    if (!fire) body.tint = look.tint;
+    const body = new Sprite(core || set.frames[0][0].tex);
+    if (core) body.anchor.set(.5);
+    else {
+      body.scale.set(ART_PX);
+      if (!fire) body.tint = look.tint;
+    }
     cont.addChild(body);
-    if (!fire) {
+    if (!core && !fire) {
       shine = new Sprite(set.shine.tex);
       shine.anchor.set(set.shine.ax, set.shine.ay);
       shine.scale.set(ART_PX);
@@ -309,7 +325,7 @@ export class MonsterShotFx {
     this.groundLayer.addChild(ground);
     this.entityLayer.addChild(cont);
     const rec = {
-      sp, look, set, cont, body, glow, shine, ground,
+      sp, look, set, cont, body, glow, shine, ground, stream,
       phase0: hashStr(String(sp.ownerId) + ':' + String(sp.ts)) * 4000,
       lastX: null, lastY: null, trail: 0, smoke: 0, dir: 0, lift: 0, frame: null,
     };
@@ -365,7 +381,7 @@ export class MonsterShotFx {
     const phases = fire ? FIRE_PHASES : GOO_PHASES;
     const ph = Math.floor((now + rec.phase0) / (fire ? FIRE_FRAME_MS : GOO_FRAME_MS)) % phases;
     const fr = rec.set.frames[dir][ph];
-    if (rec.frame !== fr) {
+    if (!rec.stream && rec.frame !== fr) {
       rec.frame = fr;
       rec.body.texture = fr.tex;
       rec.body.anchor.set(fr.ax, fr.ay);
@@ -393,6 +409,22 @@ export class MonsterShotFx {
     }
     sp._fxLift = lift;
     rec.lift = lift; rec.dir = dir;
+    if (rec.stream) {
+      // A small tumbling core follows the real arc. The pressure trail
+      // changes length and orientation behind it, with no extra hit area.
+      const phase = motionReduced() ? 0 : (now + rec.phase0) * .014;
+      const swell = Math.sin(phase) * .09;
+      const d = headW * 1.09, tex = rec.body.texture;
+      rec.body.rotation = hd + phase * .22;
+      rec.body.scale.set(d * (1 + swell) / tex.width, d * (1 - swell) / tex.height);
+      const tail = rec.stream;
+      tail.x = -Math.cos(hd) * d * .13;
+      tail.y = -lift - Math.sin(hd) * d * .13;
+      tail.rotation = hd + swell;
+      tail.scale.set(2.37 * d * (1 - 2 * swell) / tail.texture.width, 1.32 * d / tail.texture.height);
+      tail.alpha = .94;
+      return;
+    }
     /* the trail, by distance flown, so it is as dense on a slow screen as a fast one */
     const dx = sp.x, dy = sp.y - lift;
     if (rec.lastX != null) {
@@ -635,6 +667,12 @@ export class MonsterShotFx {
     const x = e.x, gy = e.y, hy = e.y - lift;
     this._impacts++;
     this._lastImpact = { style: look.style, tint: look.tint, x, y: gy, lift, why: e.why || 'land', at: this._t };
+    if (elementFrame(look.elem, 'burst') && this.matter) {
+      // A player contact has its own server verdict (including dodges).
+      // The physical break against scenery stays at the visible height.
+      if (e.why !== 'player') this.matter.landing(look.elem, x, gy, lift, (e.ang || 0) + Math.PI);
+      return;
+    }
     if (look.style === 'fire') {
       const set = nearestSet(_atlas.fire, look.px);
       const headW = set.Rh * 2 * ART_PX;

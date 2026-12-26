@@ -369,6 +369,8 @@ export const ASSET_FAMILIES = Object.freeze([
   /* ── monsters: public/sprites/monsters/ (their strips load as you walk) ── */
   fam('monster-field', 'made', 'public/sprites/field/*.png',
     { tool: 'tools/art/field-pack.mjs', draw: 'strip', loader: 'src/rendering/paintedWild.js', bundle: 'field', px: 'frame 96x96', note: 'preview, one heading per page' }),
+  fam('monster-puffer', 'made', 'public/sprites/field/volley-puffer-v1.webp',
+    { tool: 'unknown', sources: 'Wreck Cove original Puffer, recoil, quill and impact paintings', draw: 'strip', loader: 'src/rendering/volleyPuffer.js', bundle: 'field', px: '864x768', note: '42 trimmed frames. The table in pufferFrames.js gives the bounds of each.' }),
   fam('monster-bestiary', 'made', 'public/sprites/bestiary/portraits.png',
     { tool: 'unknown', sources: 'Generated elemental portraits and native monster sprites', draw: 'dom', loader: 'src/ui/mobile/dash/Bestiary.jsx', px: 'frame 96x96', note: '33 portraits packed in field ID order on a six-column atlas. The guide selects one cell by CSS background position.' }),
   fam('monster-fire-goblin', 'made', 'public/sprites/monsters/fire-goblin/{attack-*,hit-*,walk-*,death}.png',
@@ -401,6 +403,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'unknown', draw: 'none', note: 'the fire goblin\'s 1254 px direction views (reduced in place) and the snowman\'s retired impact' }),
 
   /* ── effects: public/sprites/fx/, effects/, skills/ ── */
+  fam('fx-imbued', 'supplied', 'public/sprites/fx/imbued/*.png',
+    { draw: 'numbers', loader: 'src/rendering/elementAttackFx.js', bundle: 'weapon-matter', px: '320x176', note: 'v2.3.7151: translucent strokes, point, core and drifting spray per element. See PAINT_RECTS.' }),
   fam('fx-weapon-matter', 'supplied', 'public/sprites/fx/matter/*.png',
     { draw: 'numbers', loader: 'src/rendering/elementAttackFx.js', bundle: 'weapon-matter', px: '4 cells, 128x128', note: 'BroTown-Monsters, Matter. The ten weapon elements, read from their supplied 256-colour strips.' }),
   fam('fx-sheets-supplied', 'supplied', ['public/sprites/fx/{stun-stars-v1,whirl-vortex-v1}.png', 'public/sprites/effects/{grease,woodchips,rocks,splash}-burst-v1.webp'],
@@ -543,6 +547,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/audio/cut_footsteps.py', draw: 'none', note: 'read by the Ground Studio; the game reads src/data/footstepClips.js' }),
   fam('sfx-hand-cuts', 'made', 'public/sfx/{loot/daily-*,mining/ore-crack,footstep/footstep-v2}.mp3',
     { tool: 'unknown', sources: 'assets/sfx-source/2026-11-05/*, public/minigames/mining/extract-success.mp4', draw: 'sfx', loader: GD, note: 'cut by hand with ffmpeg, no committed tool' }),
+  fam('sfx-puffer', 'made', 'public/sfx/monster/puffer-{draw,release}.mp3',
+    { tool: 'unknown', sources: 'Original Wreck Cove inhale and release sounds', draw: 'sfx', loader: 'src/networking/monsterMoveEvents.js', note: 'Loaded in earshot of a Volley Puffer.' }),
   fam('sfx-supplied', 'supplied', 'public/sfx/{cooking/*,fishing/{catch-splash,fish-reel,river-water},footstep/footstep-v3,levelup/*,loot/{coin-flip,coin-pickup,flip-lose,flip-win},magic/whirlwind,mining/mine-strike,monster/armor-hit-*,quest/*,shield/shield-bash,sword/{special-swipe,swing-*},ui/{click,close,equip},woodcutting/*}.mp3',
     { draw: 'sfx', loader: GD, note: 'the owner\'s uploads, some cut at mp3 frames (tools/trim_mp3.py, tools/trim_mp3_tail.mjs, lossless)' }),
 
