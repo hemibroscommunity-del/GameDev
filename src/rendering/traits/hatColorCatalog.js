@@ -185,7 +185,7 @@ export function getHatRef(hatId) {
 /* v2.3.1119: bound the recolor cache (see hairColorCatalog for rationale) --
    LRU cap with a 30s-deferred source destroy so a crowded zone can't grow it
    without limit. */
-const _CACHE_CAP = 12;
+const _CACHE_CAP = 48;
 function _capCache() {
   const keys = Object.keys(_cache);
   if (keys.length <= _CACHE_CAP) return;
@@ -203,22 +203,25 @@ function _capCache() {
 
 /* v2.3.3520: each build's promise while it runs (coloredHatReady) */
 const _building = Object.create(null);
-function build(hatId, colorId) {
+function build(hatId, colorId, prev) {
   const target = hatColorTarget(colorId);
   const key = hatId + '/' + colorId;
-  _cache[key] = 'loading';
-  const tex = {};
+  if (!prev) _cache[key] = 'loading';
+  const tex = prev ? { ...prev } : {};
+  const want = prev ? DIRS.filter((dir) => !tex[dir]) : DIRS;
+  if (!want.length) return;
   /* Load every facing FIRST, derive one shared reference, then recolour each
      with it -> identical tone per angle. */
-  _building[key] = Promise.all(DIRS.map(dir =>
+  _building[key] = Promise.all(want.map(dir =>
     loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png`).then(img => ({ dir, img })).catch(() => ({ dir, img: null }))
   )).then(loaded => {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
     let prof;
     if (!isPaintedItem(hatId)) try { prof = _refCache[hatId] || (_refCache[hatId] = _pooledProfile(loaded.map(l => l.img), hatId)); } catch (e) { prof = undefined; }
+    let missing = 0;
     for (const { dir, img } of loaded) {
-      if (!img) continue; /* dir missing -> renderer falls back */
+      if (!img) { missing++; continue; } /* dir missing -> renderer falls back & retries */
       /* v2.3.4368: a try per facing, as hair and beard have: one facing that
          throws (iOS refusing a canvas) left the key 'loading' for the visit,
          never rebuilt or evicted, every facing in its native colour (sweep
@@ -228,8 +231,9 @@ function build(hatId, colorId) {
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
         tex[dir] = litDeskTagFacing(t, 'headwear', hatId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
-      } catch (e) { /* that facing falls back to native art */ }
+      } catch (e) { missing++; /* that facing falls back to native art */ }
     }
+    if (missing > 0) Object.defineProperty(tex, '_retryAt', { value: Date.now() + 4000, configurable: true, writable: true });
     _cache[key] = tex;
     _capCache();
     delete _building[key];
@@ -272,6 +276,7 @@ export function getColoredHatTextures(hatId, colorId) {
   const e = _cache[key];
   if (e === undefined) { build(hatId, colorId); return null; }
   if (e === 'loading') return null;
+  if (e._retryAt && Date.now() >= e._retryAt && !_building[key]) { e._retryAt = 0; build(hatId, colorId, e); }
   /* LRU touch: keep actively-rendered hats out of the eviction front. */
   delete _cache[key]; _cache[key] = e;
   return e;

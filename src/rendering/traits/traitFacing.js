@@ -14,8 +14,11 @@ export function traitPictureReady(t) {
 // position and size but pin the borrowed picture by its own anchor. Never
 // put front-facing facial features on the back of a head.
 const neighbours = {
-  north: ['northeast', 'east'], northeast: ['north', 'east'], east: ['northeast', 'south'],
-  southwest: ['south'], south: ['southwest', 'east'],
+  north: ['northeast', 'east', 'southwest', 'south'],
+  northeast: ['north', 'east', 'south', 'southwest'],
+  east: ['northeast', 'south', 'southwest', 'north'],
+  southwest: ['south', 'east', 'northeast', 'north'],
+  south: ['southwest', 'east', 'northeast', 'north'],
 };
 export function traitFacing(base, colors, dir) {
   if (!base || !base.startedDirs[dir]) return base;

@@ -21,33 +21,58 @@ function panelVars(fit) {
 export function RankPicker({ room, groups, group, current, byId, Icon, groupWord, shortWord, step }) {
   const active = groups.find((g) => g.id === group) || groups[0];
   const fit = rankTileFit(room, active.boards.length);
+  const cols = fit.wide ? fit.cols : (active.boards.length <= 5 ? 1 : 2);
+  const rows = Math.max(1, Math.ceil(active.boards.length / cols));
+  const iconPx = fit.wide ? 14 : (fit.narrow || fit.compact ? 14 : 16);
+  const useFull = !fit.wide && cols === 1 && !fit.narrow;
   return (
-    <div className="bt-ranks bt-ranks-picker" data-drum-dir="" style={panelVars(fit)}
-      data-compact={fit.compact} data-beside={fit.beside}>
-      <div className="rk-tabs" role="group" aria-label={say(SAY, 'ranksDrum.dirOpen')}>
-        {groups.map((g) => (
-          <button key={g.id} type="button" aria-pressed={g.id === active.id} data-rank-group={g.id}
-            onClick={() => step({ type: 'group', group: g.id })}>{groupWord(g.id)}</button>
-        ))}
+    <div className="bt-ranks bt-ranks-picker bt-ranks-fs" data-drum-dir="" data-fs-mode={fit.wide ? 'wide' : 'tree'}
+      data-wide={fit.wide} data-compact={fit.compact} data-narrow={fit.narrow} style={panelVars(fit)}>
+      <div className="rk-fs-head">
+        <div className="rk-fs-path">
+          <span className="rk-folder-icon" aria-hidden="true" />
+          <span className="rk-fs-root">{say(SAY, 'ranksDrum.fsRoot')}</span>
+          <span className="rk-fs-sep" aria-hidden="true">/</span>
+          <span className="rk-fs-cur rk-label">{groupWord(active.id)}</span>
+          <span className="rk-fs-badge" aria-hidden="true">{active.boards.length}</span>
+        </div>
         <button type="button" className="rk-close rk-button" data-esc="" data-dir-close=""
           aria-label={say(SAY, 'ranksDrum.close')} onClick={() => step({ type: 'close' })}>✕</button>
       </div>
-      <div className="rk-tiles" data-dir-box={active.id} style={{
-        gridTemplateColumns: 'repeat(' + fit.cols + ', minmax(0, 1fr))',
-        gridTemplateRows: 'repeat(' + fit.rows + ', minmax(0, 1fr))',
-      }}>
-        {active.boards.map((id) => {
-          const b = byId(id);
-          return (
-            <button key={id} type="button" className="rk-tile" data-dir-chip={id}
-              aria-pressed={id === current} title={b.full || b.label} aria-label={b.full || b.label}
-              onClick={() => step({ type: 'board', board: id })}>
-              <Icon icon={b.icon} art={b.art} px={fit.icon} />
-              <span className="rk-label">{shortWord(b)}</span>
-              {id === current ? <span data-dir-here="" aria-hidden="true" /> : null}
-            </button>
-          );
-        })}
+      <div className="rk-fs-body">
+        <div className="rk-fs-folders" role="group" aria-label={say(SAY, 'ranksDrum.dirOpen')}>
+          {groups.map((g) => {
+            const open = g.id === active.id;
+            return (
+              <button key={g.id} type="button" className="rk-folder-btn" aria-pressed={open} data-rank-group={g.id}
+                onClick={() => step({ type: 'group', group: g.id })}>
+                <span className="rk-fs-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>
+                <span className="rk-folder-icon" aria-hidden="true" />
+                <span className="rk-label">{groupWord(g.id)}</span>
+                <span className="rk-fs-count" aria-hidden="true">{g.boards.length}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="rk-fs-files" data-dir-box={active.id} style={{
+          gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))',
+          gridTemplateRows: 'repeat(' + rows + ', minmax(0, 1fr))',
+        }}>
+          {active.boards.map((id) => {
+            const b = byId(id);
+            const word = useFull ? (b.label || shortWord(b)) : shortWord(b);
+            return (
+              <button key={id} type="button" className="rk-tile rk-file" data-dir-chip={id}
+                aria-pressed={id === current} title={b.full || b.label} aria-label={b.full || b.label}
+                onClick={() => step({ type: 'board', board: id })}>
+                <Icon icon={b.icon} art={b.art} px={iconPx} />
+                <span className="rk-label">{word}</span>
+                {id === current ? <span data-dir-here="" aria-hidden="true" /> : null}
+                {!fit.wide && !fit.narrow ? <span className="rk-file-go" aria-hidden="true">›</span> : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -111,7 +136,7 @@ function PageControls({ page, pages, onPage, find, rank, score, portrait, cueWor
   );
 }
 
-export function Standings({ room, board, Icon, title, fish, nextFish, page, pages, total, first, rows, valueOf,
+export function Standings({ room, board, groupLabel, Icon, title, fish, nextFish, page, pages, total, first, rows, valueOf,
   me, portrait, find, cueWord, onPage, onPick, tapRow, empty, toast }) {
   const fit = standingsFit(room, total);
   /* Only the visible peers need a render. Our live portrait is already
@@ -126,6 +151,12 @@ export function Standings({ room, board, Icon, title, fish, nextFish, page, page
       data-narrow={fit.narrow} style={panelVars(fit)}>
       <div className="rk-head">
         <div className="rk-title">
+          {groupLabel && !fit.wide && !fit.narrow ? (
+            <>
+              <span className="rk-crumb">{groupLabel}</span>
+              <span className="rk-crumb-sep" aria-hidden="true">/</span>
+            </>
+          ) : null}
           {board.id === 'power' ? <img src={LB_ART('crown')} alt="" draggable={false} />
             : <Icon icon={board.icon} art={board.art} px={fit.compact ? 20 : 24} />}
           {fish ? (
@@ -135,7 +166,7 @@ export function Standings({ room, board, Icon, title, fish, nextFish, page, page
         </div>
         {fit.wide ? controls : null}
         <button type="button" className="rk-button rk-all" data-drum-dir-open="" onClick={onPick}>
-          <span className="rk-grid-icon" aria-hidden="true" />{say(SAY, 'ranksDrum.dirTitle')}
+          <span className="rk-folder-icon" aria-hidden="true" />{say(SAY, 'ranksDrum.fsBrowse')}
         </button>
       </div>
       <div className="rk-list" data-drum-rows={page}>

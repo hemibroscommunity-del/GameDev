@@ -38,6 +38,8 @@ export const SAY = Object.freeze({
   'ranksDrum.back': '‹ Ranks',
   /* the directory (View B) */
   'ranksDrum.dirTitle': 'All Ranks',
+  'ranksDrum.fsRoot': 'Ranks',
+  'ranksDrum.fsBrowse': 'Folders',
   'ranksDrum.topFive': 'Top 5',
   'ranksDrum.jump': 'Find my rank, #{rank}, {value}',
   'ranksDrum.fishTitle': 'Biggest {fish}',

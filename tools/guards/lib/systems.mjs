@@ -273,7 +273,7 @@ export const SYSTEMS = Object.freeze({
   },
   'page-thread': {
     what: 'the page\'s one thread: the frame\'s pace and clock, what holds the page',
-    files: [f('src/game', 'framePacer|frameClock|frameSteps|renderFrame|heapBurn|buildWatch'), f('src/ui', 'afterFrame'), f('src/game', 'drawOnChange') /* v2.3.6720: a polled view drawn again only on a change (card PRT) */],   /* v2.3.5340: + frameSteps (the frame as named steps, card M) */
+    files: [f('src/game', 'framePacer|frameClock|frameSteps|thermalSaver|renderFrame|heapBurn|buildWatch'), f('src/ui', 'afterFrame'), f('src/game', 'drawOnChange') /* v2.3.6720: a polled view drawn again only on a change (card PRT) */],   /* v2.3.5340: + frameSteps (the frame as named steps, card M); v2.3.7390: + thermalSaver */
     words: ['frame', 'held', 'pacer', 'thread', 'jank', 'smooth'],
     traps: ['page-thread'],
     doors: [{ name: 'beforeDraw', file: 'src/game/framePacer.js', what: 'a read that waits for the graphics chip runs at the top of a frame' }],

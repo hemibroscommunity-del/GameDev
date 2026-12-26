@@ -34,7 +34,7 @@ import { COL, panelStyle } from './common.js';
 import { useSource } from './RankStandings.jsx';
 import { CharacterPage, useRoom } from '../sheet/CharacterPage.jsx';
 import { youRow, ranksOpens, medalOf } from '@/game/ranksPage.js';
-import { drumGroups, drumItems, drumSnap, drumPages, drumSlice, drumFind, drumNum, drumCue, drumStart, drumStep, drumUnit, drumWarm } from '@/game/ranksDrum.js';
+import { drumGroups, drumGroupOf, drumItems, drumSnap, drumPages, drumSlice, drumFind, drumNum, drumCue, drumStart, drumStep, drumUnit, drumWarm } from '@/game/ranksDrum.js';
 import { FISH_SPECIES } from '@/data/fishVariants.js';
 import { SAY } from '@/data/say/ranksDrum.js';
 import { SAY as SAY_LB } from '@/data/say/leaderboard.js';
@@ -351,7 +351,7 @@ function BoardView({ board, group, parts, getS, page, onPage, onSheet, fishWant,
     : say(SAY, 'ranksDrum.gap', { n: cue.n.toLocaleString('en-US'), to: cue.to });
   const waiting = src.waiting;
   if (tileRoom) {
-    return <Standings room={tileRoom} board={board} Icon={parts.Icon}
+    return <Standings room={tileRoom} board={board} groupLabel={group ? groupWord(group) : null} Icon={parts.Icon}
       title={kind === 'fish' ? say(SAY, 'ranksDrum.fishTitle', { fish: fishName })
         : board.id === 'combat' ? say(SAY_LB, 'leaderboard.combatLevelBoard') : boardWord}
       fish={kind === 'fish' ? fish : null} nextFish={nextFish}
@@ -539,7 +539,7 @@ export function RanksDrum({ boards, want, onBoard, parts, getS, fishWant }) {
       <div ref={ref} data-lb-page="drum" data-drum-view={st.view} data-drum-open={cur.id}
         data-rank-tiles="" style={{ ...root, padding: 0, minWidth: 0, overflow: 'hidden' }}>
         <div hidden={picking} style={{ position: 'absolute', inset: 0 }}>
-          <BoardView key={cur.id} board={cur} parts={parts} getS={getS} page={st.page} fishWant={fishWant}
+          <BoardView key={cur.id} board={cur} group={drumGroupOf(cur.id)} parts={parts} getS={getS} page={st.page} fishWant={fishWant}
             onPage={(to, pages) => step({ type: 'page', to, pages: pages || 10 })}
             onSheet={(who) => step({ type: 'sheet', who })} tileRoom={room} onPick={() => step({ type: 'dir' })} />
         </div>

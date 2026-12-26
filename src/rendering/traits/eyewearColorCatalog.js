@@ -201,7 +201,7 @@ export function getEyewearRef(id) {
 /* Bounded, like every other recolour cache (v2.3.1119): a crowded zone must not
    grow it without limit.  The 30s deferred destroy is so a texture still being
    drawn this frame is not pulled out from under the renderer. */
-const _CACHE_CAP = 12;
+const _CACHE_CAP = 48;
 function _capCache() {
   const keys = Object.keys(_cache);
   if (keys.length <= _CACHE_CAP) return;
@@ -220,20 +220,24 @@ function _capCache() {
 /* v2.3.4368: each build's promise while it runs (coloredEyewearReady), as the
    hat's, hair's and beard's have had since v2.3.3520 */
 const _building = Object.create(null);
-function build(id, colorId) {
+function build(id, colorId, prev) {
   const target = eyewearColorTarget(colorId, id);
   const key = id + '/' + colorId;
-  _cache[key] = 'loading';
-  const tex = {};
-  _building[key] = Promise.all(dirsFor(id).map((dir) =>
+  if (!prev) _cache[key] = 'loading';
+  const tex = prev ? { ...prev } : {};
+  const dirs = dirsFor(id);
+  const want = prev ? dirs.filter((dir) => !tex[dir]) : dirs;
+  if (!want.length) return;
+  _building[key] = Promise.all(want.map((dir) =>
     loadImg(`/sprites/traits/eyewear/${id}/${dir}.png`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))
   )).then((loaded) => {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
     let prof;
     if (!isPaintedItem(id)) try { prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id)); } catch (e) { prof = undefined; }
+    let missing = 0;
     for (const { dir, img } of loaded) {
-      if (!img) continue;   /* dir missing -> the renderer falls back to native art */
+      if (!img) { missing++; continue; }   /* dir missing -> the renderer falls back to native art & retries */
       /* v2.3.4368: a try per facing, as hair and beard have: one facing that
          throws (iOS refusing a canvas) left the key 'loading' for the visit,
          never rebuilt or evicted, every facing in its native colour (sweep
@@ -243,8 +247,9 @@ function build(id, colorId) {
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
         tex[dir] = litDeskTagFacing(t, 'eyewear', id, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
-      } catch (e) { /* that facing falls back to native art */ }
+      } catch (e) { missing++; /* that facing falls back to native art */ }
     }
+    if (missing > 0) Object.defineProperty(tex, '_retryAt', { value: Date.now() + 4000, configurable: true, writable: true });
     _cache[key] = tex;
     _capCache();
     delete _building[key];
@@ -280,6 +285,7 @@ export function getColoredEyewearTextures(id, colorId) {
   const e = _cache[key];
   if (e === undefined) { build(id, colorId); return null; }
   if (e === 'loading') return null;
+  if (e._retryAt && Date.now() >= e._retryAt && !_building[key]) { e._retryAt = 0; build(id, colorId, e); }
   delete _cache[key]; _cache[key] = e;   /* LRU touch */
   return e;
 }

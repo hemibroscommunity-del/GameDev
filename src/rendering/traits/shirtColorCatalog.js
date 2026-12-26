@@ -125,7 +125,7 @@ const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -
  * LRU with a 30s-deferred source destroy, identical to its three siblings: the
  * getter re-touches its key so live appearances stay resident, and eviction
  * never kills an in-flight bake or a texture that might still be mid-frame. */
-const _CACHE_CAP = 12;
+const _CACHE_CAP = 48;
 function _capCache() {
   const keys = Object.keys(_cache);
   if (keys.length <= _CACHE_CAP) return;
@@ -141,20 +141,26 @@ function _capCache() {
   }
 }
 
-function build(shirtId, colorId) {
+function build(shirtId, colorId, prev) {
   const target = shirtColorTarget(colorId);
   const key = shirtId + '/' + colorId;
-  _cache[key] = 'loading';
-  const tex = {};
-  Promise.all(DIRS.map(async dir => {
+  if (!prev) _cache[key] = 'loading';
+  const tex = prev ? { ...prev } : {};
+  const want = prev ? DIRS.filter((dir) => !tex[dir]) : DIRS;
+  if (!want.length) return;
+  let missing = 0;
+  Promise.all(want.map(async dir => {
     try {
       const img = await loadImg(`/sprites/traits/shirt/${shirtId}/${dir}.png`);
       const cv = recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = t;
-    } catch (e) { /* dir missing -> renderer falls back */ }
-  })).then(() => { _cache[key] = tex; _capCache(); });
+    } catch (e) { missing++; /* dir missing -> renderer falls back & retries */ }
+  })).then(() => {
+    if (missing > 0) Object.defineProperty(tex, '_retryAt', { value: Date.now() + 4000, configurable: true, writable: true });
+    _cache[key] = tex; _capCache();
+  });
 }
 
 /** Recolored shirt texture map for (shirtId, colorId), or null for the
@@ -165,6 +171,7 @@ export function getColoredShirtTextures(shirtId, colorId) {
   const e = _cache[key];
   if (e === undefined) { build(shirtId, colorId); return null; }
   if (e === 'loading') return null;
+  if (e._retryAt && Date.now() >= e._retryAt) { e._retryAt = 0; build(shirtId, colorId, e); }
   /* LRU touch: move this key to newest so _capCache evicts a genuinely cold
      one — the appearance being rendered right now must never be the one
      thrown away. */

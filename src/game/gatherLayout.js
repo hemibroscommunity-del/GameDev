@@ -12,7 +12,7 @@ export function gatherLayout(S, box, reserved = 0) {
   const top = Math.max(0, box.top) + 6, bottom = Math.min(box.top + box.height, box.vh - reserved) - 6;
   if (!Number.isFinite(x + y + left + right + top + bottom) || right - left < 76 || bottom - top < 80) return null;
 
-  const boots = 57 * sy + 9;
+  const boots = 62 * sy + 11;
   // On a short phone use the empty space beside the tool for instructions.
   // Keep this choice stable from the wind-up through the final stroke.
   const center = box.top + box.height / 2;
@@ -24,7 +24,7 @@ export function gatherLayout(S, box, reserved = 0) {
   const room = low - center - boots;
   const lift = Math.max(0, Math.min(106 - room, center - top - 62 * sy - 22)) / sy;
   const space = low - y - boots;
-  const size = Math.floor(Math.min(158, right - left, low - top, Math.max(76, space)));
+  const size = Math.floor(Math.min(104, right - left, low - top, Math.max(76, space)));
   if (size < 64) return null;
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   let l = x - size / 2;

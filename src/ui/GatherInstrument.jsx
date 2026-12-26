@@ -31,43 +31,43 @@ function Guide({ rotation = 0 }) {
 
 function Reel({ brass, steel, cap }) {
   return <g data-part="fishing">
-    {/* Deep channels of wound line, perforated spool, counterweighted crank. */}
-    <circle cx="60" cy="60" r="38" stroke="#337584" strokeWidth="1.5" fill="none" strokeDasharray="3 3" />
-    <circle cx="60" cy="60" r="29" stroke={brass} strokeWidth="3" fill="#092533" />
-    {[25, 22, 19].map(r => <circle key={r} cx="60" cy="60" r={r} stroke="#30939a" strokeWidth="1.6" fill="none" />)}
-    <g className="bt-gi-guide" fill="#affeef" stroke="#123c50" strokeWidth="1.4" strokeLinejoin="round">
-      {[45, 135, 225, 315].map(a => <path key={a} transform={`rotate(${a} 60 60)`} d="M52 15l14 7-14 7 4-7z" />)}
-      <circle className="bt-gi-orbit" cx="60" cy="22" r="3.6" stroke="#ce9733" fill="#fff9c2" />
+    {/* Compact spool & crank scaled to match mining/woodcutting/cooking art. */}
+    <circle cx="60" cy="60" r="32" stroke="#337584" strokeWidth="1.4" fill="none" strokeDasharray="3 3" />
+    <circle cx="60" cy="60" r="23" stroke={brass} strokeWidth="2.6" fill="#092533" />
+    {[19.5, 16.5, 13.5].map(r => <circle key={r} cx="60" cy="60" r={r} stroke="#30939a" strokeWidth="1.4" fill="none" />)}
+    <g className="bt-gi-guide" fill="#affeef" stroke="#123c50" strokeWidth="1.3" strokeLinejoin="round">
+      {[45, 135, 225, 315].map(a => <path key={a} transform={`rotate(${a} 60 60)`} d="M54 20l11 5.5-11 5.5 3-5.5z" />)}
+      <circle className="bt-gi-orbit" cx="60" cy="28" r="3.2" stroke="#ce9733" fill="#fff9c2" />
     </g>
     <g data-part="crank">
-      <circle cx="60" cy="60" r="18.5" fill={steel} stroke="#092031" strokeWidth="2" />
+      <circle cx="60" cy="60" r="14.5" fill={steel} stroke="#092031" strokeWidth="1.8" />
       {[30, 90, 150, 210, 270, 330].map(a =>
-        <circle key={a} transform={`rotate(${a} 60 60)`} cx="60" cy="47" r="3.4" fill="#10273b" />)}
-      <path d="M55 22h10l2 38-3 15h-8l-3-15z" fill={brass} stroke="#261b15" strokeWidth="2" />
-      <path d="M59 32h2v18h-2z" fill="#754724" />
-      <circle cx="60" cy="60" r="9" fill={brass} stroke="#42281a" strokeWidth="1.5" />
-      <circle cx="60" cy="60" r="5.5" fill={cap} stroke="#0a3441" strokeWidth="1.5" />
-      <circle cx="60" cy="23" r="11.5" fill={brass} stroke="#231811" strokeWidth="1.8" />
-      <circle cx="60" cy="22" r="8.2" fill={cap} stroke="#322116" strokeWidth="1.4" />
-      <path d="M55 20Q56 16 60 16" fill="none" stroke="#edfffe" strokeWidth="2" strokeLinecap="round" />
+        <circle key={a} transform={`rotate(${a} 60 60)`} cx="60" cy="49.5" r="2.6" fill="#10273b" />)}
+      <path d="M56 30h8l1.6 30-2.4 11h-6.4l-2.4-11z" fill={brass} stroke="#261b15" strokeWidth="1.8" />
+      <path d="M59 38h2v14h-2z" fill="#754724" />
+      <circle cx="60" cy="60" r="7.2" fill={brass} stroke="#42281a" strokeWidth="1.4" />
+      <circle cx="60" cy="60" r="4.4" fill={cap} stroke="#0a3441" strokeWidth="1.3" />
+      <circle cx="60" cy="30" r="8.8" fill={brass} stroke="#231811" strokeWidth="1.6" />
+      <circle cx="60" cy="29.5" r="6.2" fill={cap} stroke="#322116" strokeWidth="1.2" />
+      <path d="M56.5 28Q57.5 25 60 25" fill="none" stroke="#edfffe" strokeWidth="1.7" strokeLinecap="round" />
     </g>
   </g>;
 }
 
 function Cook() {
   return <g data-part="cooking">
-    <ellipse cx="50" cy="90" rx="23" ry="6" fill="#10141c"/>
-    <path d="M30 88q5-3 4-11 4 2 6 6 7-5 6-13 8 3 11 12 6-3 7-10 6 8 4 16-5 8-18 8t-20-8z" fill="#ff7629" />
-    <path d="M38 91q5-2 6-7l5 5q6-5 7-11 5 6 3 13-10 7-21 0z" fill="#ffde64" />
-    <path d="M34 92q17 6 33-1" fill="none" stroke="#5a301e" strokeWidth="3" strokeLinecap="round" />
+    <ellipse cx="52" cy="86" rx="20" ry="5" fill="#10141c"/>
+    <path d="M35 84q4-3 3.5-9 3.5 2 5 5 6-4 5-11 7 3 9.5 10 5-3 6-8 5 7 3.5 13-4.5 7-15.5 7t-17-7z" fill="#ff7629" />
+    <path d="M41 86q4-2 5-6l4 4q5-4 6-9 4 5 2.5 11-8.5 6-17.5 0z" fill="#ffde64" />
+    <path d="M38 87q14 5 28-1" fill="none" stroke="#5a301e" strokeWidth="2.6" strokeLinecap="round" />
     <g data-part="pan">
       {/* Cell two of the preloaded strip is empty so food can leave the pan. */}
-      <svg x="18" y="50" width="80" height="39" viewBox="537 104 232 112" overflow="hidden">
+      <svg x="23" y="52" width="68" height="33" viewBox="537 104 232 112" overflow="hidden">
         <image href={PAN.url} xlinkHref={PAN.url} width={PAN.w} height={PAN.h} />
       </svg>
-      <path d="M29 76Q49 88 69 75" fill="none" stroke="#efac65" strokeWidth="1.5" />
+      <path d="M32 74Q49 84 66 73" fill="none" stroke="#efac65" strokeWidth="1.4" />
     </g>
-    <g data-part="fish"><Tile src={FISH} x="-20" y="-20" size="40" /></g>
+    <g data-part="fish"><Tile src={FISH} x="-17" y="-17" size="34" /></g>
     <Guide />
   </g>;
 }
@@ -100,13 +100,13 @@ const Dial = React.memo(function Dial() {
     <circle cx="60" cy="60" r="49.5" fill={`url(#${id}-well)`} stroke={brass} strokeWidth="1.5" />
     <Reel brass={brass} steel={steel} cap={cap} />
     <g data-part="mining">
-      <Tile src={ORE} x="40" y="63" size="45" />
-      <g data-part="pick"><Tile src={GESTURE_CUE_SPRITES.mining.url} x="-13" y="-49" size="56" /></g>
+      <Tile src={ORE} x="43" y="64" size="38" />
+      <g data-part="pick"><Tile src={GESTURE_CUE_SPRITES.mining.url} x="-10" y="-42" size="46" /></g>
       <Guide />
     </g>
     <g data-part="woodcutting">
-      <Tile src={LOG} x="63" y="33" size="43" />
-      <g data-part="axe"><Tile src={GESTURE_CUE_SPRITES.woodcutting.url} x="-7" y="-43" size="48" /></g>
+      <Tile src={LOG} x="62" y="36" size="38" />
+      <g data-part="axe"><Tile src={GESTURE_CUE_SPRITES.woodcutting.url} x="-6" y="-40" size="44" /></g>
       <Guide rotation={90} />
     </g>
     <Cook />

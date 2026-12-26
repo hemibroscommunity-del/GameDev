@@ -7,7 +7,7 @@ import { benchTools } from './stallArt.js';
 
 const grip = [null, [47,58,-.56], [48,65,-.27], [42,80,.24], [64,94,1.98], [70,100,2.34]];
 const key = newBroSwingKey('south');
-const phase = [1,1,1,2,3,4,5,5,5,4,3,2];
+const phase = [1, 2, 3, 4, 5, 5, 4, 3, 2];
 function figure() {
   const group = new Container();
   group.label = 'forge-stroke';
@@ -26,7 +26,7 @@ export function drawSmith(display, look, now, size, placeTraits) {
   const tools = benchTools();
   if (!tools || !NEWBRO_SWING_CROWNS[key]) return false;
   const f = display._folkSkill || figure();
-  const fi = phase[Math.floor(now/94)%phase.length];
+  const fi = phase[Math.floor(now / 58) % phase.length];
   const k = smithStroke(f,look,fi,99*size);
   if (!k) {
     if (!f.parent) f.destroy({children:true});
@@ -41,8 +41,8 @@ export function drawSmith(display, look, now, size, placeTraits) {
   const x = (cr[0] - row.fw/2)*k, y = (cr[1] - row.fh)*k;
   placeTraits(f.traits,look,x,y,'south',false,k*NEWBRO_SWING_TRAIT_MUL[key]);
   f.anvil.texture=tools.anvil;
-  f.anvil.position.set(22*k,16*k);
-  f.anvil.scale.set(54*k/tools.anvil.width);
+  f.anvil.position.set(22*k,18*k);
+  f.anvil.scale.set(56*k/tools.anvil.width);
   const [hx,hy,angle]=grip[fi];
   f.hammer.texture=tools.hammer;
   f.hammer.scale.set(39*k/tools.hammer.width);
