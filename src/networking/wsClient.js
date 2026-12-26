@@ -15,7 +15,7 @@
    gating flags), destructured below to the original names so the moved
    body is untouched. Returns the effect cleanup (or undefined when gated
    by showNameModal/showLogin — same as the original early return). */
-import { receivePointReview } from '@/game/pointReview.js';
+import { applyPointReply } from '@/game/pointReview.js';
 import { stampPoints } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the pools' stamps and the banner's pot */
 import { processGameEvent } from '@/networking/gameEvents.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door, the veils' one writer (S._netHold its `net` reason; card L) */
@@ -3954,29 +3954,13 @@ export function setupWebSocket(ctx) {
                  and lane counts stalled one round-trip until the
                  player_state echo repaired them.  The server has sent
                  both fields since v2.3.2176 precisely so they wouldn't. */
-              if (!msg.payload || !S.rpg || !S.rpg.prog3) break;
-              var p3a = msg.payload;
-              // v2.3.6997: batched spends arrive after their player_state.
-              if (p3a.review) {
-                receivePointReview(p3a.review);
-                if (p3a.review.status === 'spent') {
-                  try { cue('pointsSpent'); } catch (e) { /* sound only */ }
-                }
-                break;
+              if (!msg.payload || !S.rpg?.prog3 || !applyPointReply(S.rpg.prog3, msg.payload)) break;
+              // A reviewed batch arrives after its authoritative player_state.
+              if (!msg.payload.review) {
+                recalcDerived(S.rpg);
+                syncRpgState(setRpgState, S.rpg);
+                saveRpgSoon();
               }
-              if (!p3a.stat) break;
-              if (typeof p3a.pts === 'number') {
-                if (typeof p3a.cat === 'string' && p3a.cat) {
-                  if (!S.rpg.prog3.atk || typeof S.rpg.prog3.atk !== 'object') S.rpg.prog3.atk = {};
-                  if (!S.rpg.prog3.atk[p3a.cat]) S.rpg.prog3.atk[p3a.cat] = {};
-                  S.rpg.prog3.atk[p3a.cat][p3a.stat] = p3a.pts;
-                } else if (S.rpg.prog3.alloc) S.rpg.prog3.alloc[p3a.stat] = p3a.pts;
-              }
-              /* the pools' ack: pool, poolBy, shared (v2.3.2592), and v2.3.6982 the free points (card PTS PR 3; one call, src/game/sixPoints.js) */
-              stampPoints(S.rpg.prog3, p3a, false);
-              recalcDerived(S.rpg);
-              syncRpgState(setRpgState, S.rpg);
-              saveRpgSoon();
               /* v2.3.3462: the owner's level-up chime -- "add this sound
                  effect for after applying skill stat points" -- on the
                  worker's word, never the press (a spend it refuses says

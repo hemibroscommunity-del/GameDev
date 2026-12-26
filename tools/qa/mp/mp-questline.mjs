@@ -299,6 +299,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
         !!afterAccept && (afterAccept.weaponStash || []).some((w) => w && w.type === 'greatsword')
         && !afterAccept.weapon,
         { stash: (afterAccept.weaponStash || []).map((w) => w && w.type), worn: afterAccept.weapon });
+      /* The first Accept opens the gesture lesson and starter pet picker.
+         Leave both as a player would before going out and tapping the Mayor
+         again. The lesson can already be skipped on this device. */
+      const skip = P.page.locator('[data-gesture-tut-skip]');
+      const later = P.page.locator('[data-starter-pet-later]');
+      await skip.or(later).first().waitFor({ state: 'visible', timeout: 15000 });
+      if (await skip.isVisible()) await skip.click({ timeout: 15000 });
+      await later.click({ timeout: 15000 });
+      await P.page.locator('[data-starter-pet-modal]').waitFor({ state: 'hidden', timeout: 15000 });
+      rec.ok('the starter choices let you return to the world', !(await skip.isVisible()) && !(await later.isVisible()));
       /* Equip it the way the bag does, so the rest of the run is armed. */
       await close();
       await P.page.evaluate(() => {

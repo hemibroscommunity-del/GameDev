@@ -199,18 +199,18 @@ export function SplitTrays({ S, R, requested, onClose }) {
     const response = await askPointReview(cat, changes, review?.id);
     busy.current = false;
     setWaiting(false);
-    if (response.status === 'ready') {
+    if (response.result === 'ready') {
       readyAt.current = Date.now() + 350;
       setReview({ ...response, plan, rows: snapshot });
-    } else if (response.status === 'spent') {
+    } else if (response.result === 'spent') {
       setChanges([]);
       setReview(null);
       setNotice(say(SAY, 'pointsTraining.saved', { n: total }));
     } else {
       setReview(null);
-      if (review && response.status === 'timeout') setChanges([]);
-      setNotice(say(SAY, response.status === 'offline' ? 'pointsTraining.offline' : response.status === 'changed' ? 'pointsTraining.check' :
-        review && response.status === 'timeout' ? 'pointsTraining.uncertain' : 'pointsTraining.retry'));
+      if (review && response.result === 'timeout') setChanges([]);
+      setNotice(say(SAY, response.result === 'offline' ? 'pointsTraining.offline' : response.result === 'changed' ? 'pointsTraining.check' :
+        review && response.result === 'timeout' ? 'pointsTraining.uncertain' : 'pointsTraining.retry'));
     }
   };
   const button = (action, content, key, disabled, label) => <button type="button"

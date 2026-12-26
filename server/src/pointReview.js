@@ -22,7 +22,7 @@ function project(room, ps, steps) {
   for (const cat of PROG3.SKILLS) atk[cat] = { ...atk[cat] };
   const copy = { ...ps, prog3: { ...p, alloc: { ...p.alloc }, atk,
     poolBy: { ...p.poolBy }, freeBy: { ...p.freeBy } } };
-  for (const step of steps) if (!room._placeProg3Point(copy, step)) return null;
+  for (const step of steps) if (!room._placeProg3Point(copy, step.stat, step.cat)) return null;
   return copy;
 }
 
@@ -39,8 +39,8 @@ export const pointReviewMethods = {
     const ws = this._wsBySessionId(session.id);
     if (!ws || !validId(request.id)) return;
     const { id } = request;
-    const reply = (status, delta) => this._send(ws, { type: 'prog3_allocated',
-      payload: { review: { id, status, delta } } });
+    const reply = (result, delta) => this._send(ws, { type: 'prog3_allocated',
+      payload: { review: { id, result, delta } } });
     const refuse = () => {
       this._refusalEcho(session, ['prog3']);
       reply('changed');
@@ -54,7 +54,7 @@ export const pointReviewMethods = {
       if (!after || JSON.stringify(ratings(this, ps, after, old.cat)) !== old.ratings) return refuse();
       // Synchronous validation of the entire draft succeeded. Preserve
       // live object identity and apply through the original points door.
-      for (const step of old.steps) this._placeProg3Point(ps, step);
+      for (const step of old.steps) this._placeProg3Point(ps, step.stat, step.cat);
       this._prog3Recompute(ps);
       this._saveRpg(session.id, ps);
       this._sendPlayerState(ws, session.id);

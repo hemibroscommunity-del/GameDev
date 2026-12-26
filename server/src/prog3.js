@@ -1613,9 +1613,8 @@ export const prog3Methods = {
     const p3 = ps && ps.prog3;
     if (!p3) return;
     if (payload && payload.review != null) return this._reviewPoints(session, ps, payload.review);
-    const applied = this._placeProg3Point(ps, payload);
-    if (applied === false) return this._refusalEcho(session, ['prog3']);
-    if (!applied) return;
+    const applied = this._placeProg3Point(ps, payload?.stat, payload?.cat);
+    if (!applied) return this._refusalEcho(session, ['prog3']);
     this._prog3Recompute(ps);
     this._saveRpg(session.id, ps);
     const ws = this._wsBySessionId(session.id);
@@ -1635,9 +1634,8 @@ export const prog3Methods = {
 
   /* Same validation, debit order and stat caps on a scratch build and
      on a legacy single spend. No echo, save or recalculation here. */
-  _placeProg3Point(ps, payload) {
+  _placeProg3Point(ps, stat, cat) {
     const p3 = ps.prog3;
-    const stat = payload && payload.stat;
     if (typeof stat !== 'string') return;
     const sd = prog3StatDef(stat);
     if (!sd) return;
@@ -1688,7 +1686,6 @@ export const prog3Methods = {
 
     let cur, apply, takePoint;
     if (sd.scope === 'atk') {
-      const cat = payload && payload.cat;
       if (typeof cat !== 'string' || PROG3.SKILLS.indexOf(cat) < 0) return;
       /* THE RULE: "You can only apply offensive weapon damage to the combat
          skills you leveled up in."  A Bow point cannot buy Melee luck, and

@@ -137,6 +137,7 @@ function check(name, ok, detail) {
     !isThermalCalm(baseS, 1000 + THERMAL_IDLE_MS - 100)
     && isThermalCalm(baseS, 1000 + THERMAL_IDLE_MS + 100)
     && !isThermalCalm({ ...baseS, stickX: 0.4 }, 1000 + THERMAL_IDLE_MS + 100)
+    && !isThermalCalm({ ...baseS, stickY: -0.4 }, 1000 + THERMAL_IDLE_MS + 100)
     && !isThermalCalm({ ...baseS, autoAttack: true }, 1000 + THERMAL_IDLE_MS + 100)
     && !isThermalCalm({ ...baseS, _dmgFromMonster: { at: 1000 + THERMAL_IDLE_MS } }, 1000 + THERMAL_IDLE_MS + 500));
 

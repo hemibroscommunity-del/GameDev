@@ -90,6 +90,9 @@ export const NOT_PIXI = Object.freeze([
   n('src/rendering/systems/entityRenderer.js', 'g.onRender', 'Pixi\'s PUBLIC hook: a Container\'s onRender is meant to be set'),
   n('src/rendering/leaves/entity-look.js', 'g.onRender', 'Pixi\'s PUBLIC hook: a Container\'s onRender is meant to be set (v2.3.7125: the head\'s drawings over the plates, headShow)'),
   n('src/rendering/workerCanvas.js', 'c.getContext', 'a canvas (DOM or a worker\'s)'),
+  ...['eyeStyle', 'eyewear', 'facialHair', 'hair', 'hat', 'shirt'].map((part) =>
+    n('src/rendering/traits/' + part + 'ColorCatalog.js', 'Object.defineProperty(tex,_retryAt)',
+      'the game-owned map of facing sprites holds its own non-enumerable retry time')),
   n('src/ui/deskTeach.js', 'qa.forget', 'a QA handle, the game\'s own'),
   n('src/ui/guideArrow.js', 'qa.forget', 'a QA handle, the game\'s own'),
   n('src/ui/lazyPanel.js', 'LazyPanel.preload', 'v2.3.7196: a method on the React component created by the game'),

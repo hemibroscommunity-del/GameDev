@@ -600,6 +600,7 @@ function writesOutside(prop, doorFile, doorFn) {
       'jumpActions.js heldDirection',      /* the jump's held way */
       'perfHud.js sampleStick',            /* the speed HUD */
       'stickZones.js stickFrame',          /* the walk (this step) */
+      'thermalSaver.js isThermalCalm',     /* movement wakes the renderer, even before velocity changes */
     ];
     const got = [...readers.keys()].sort();
     const er = got.find((g) => g.startsWith('entityRenderer.js '));
