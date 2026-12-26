@@ -687,7 +687,20 @@ export async function newPlayer(browser, { name, wsPort, webPort, guest = false,
  * A fresh context has no roster and the picker is not up, which is why both
  * are written as no-ops rather than steps: the same call is correct before and
  * after this version. */
+/* v2.3.7500: the shared first gesture. A creator deep link or a real
+   resume must never be turned into a second play request. */
+export async function enterSplash(page) {
+  await page.waitForFunction(() => window.__btBootRoute === 'resume' ||
+    document.querySelector('input.bt-cc-name,[data-tut=splash-tap],[data-tut=login-create],[data-tut=char-picker]') !== null,
+  null, { timeout: 30000 });
+  const prompt = page.locator('[data-tut=splash-tap]');
+  if (await prompt.isVisible()) await prompt.click();
+  if (await page.locator('.bt-login-modal .bt-splash').count()) {
+    await page.waitForSelector('[data-tut=login-create]:enabled,[data-tut=char-picker]', { timeout: 12000 });
+  }
+}
 export async function uncoverDoor(page) {
+  await enterSplash(page);
   if (!(await page.$('[data-tut="char-picker"]'))) return false;
   const back = await page.$('[data-tut="char-picker"] >> text=Back');
   if (back) { await back.click(); await page.waitForTimeout(400); }
@@ -696,6 +709,7 @@ export async function uncoverDoor(page) {
 
 /* The other direction: get to the list, however the door happens to be. */
 export async function openPicker(page) {
+  await enterSplash(page);
   if (await page.$('[data-tut="char-picker"]')) return true;
   const b = await page.$('[data-tut="login-key"]');
   if (!b) return false;
@@ -745,11 +759,7 @@ export async function enterWorld(P, timeout = 90000, { beforePlay = null } = {})
      seeded with `phrase` does exactly that.  Waiting for a specific screen
      would hang forever in that case, and the failure would read as a broken
      login rather than as a working one. */
-  await page.waitForFunction(() => {
-    if (window.__btBootRoute === 'resume') return true;
-    return !!(document.querySelector('input.bt-cc-name')
-      || document.querySelector('[data-tut="login-create"]'));
-  }, null, { timeout: 30000, polling: 250 });
+  await enterSplash(page);
   const resumed = await page.evaluate(() => window.__btBootRoute === 'resume');
   if (!resumed) {
     await uncoverDoor(page);   /* v2.3.2111 — see uncoverDoor */

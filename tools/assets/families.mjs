@@ -670,6 +670,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/ui/cut-quest-art.sh', sources: 'tools/ui/quest-art/sheet{1-frames,2-buttons,3-ornaments}.webp', draw: 'dom', loader: 'src/ui/panels/questArt.jsx' }),
   fam('ui-welcome', 'made', 'public/{ui/{dashboard/*.webp,hemi-bros-logo.webp,topbar-logo.png,welcome/{bg,realms-phone,realms-square,realms-wide,market-workshop,market-shore,brazier-dark-strip,brazier-light-strip,divider,frame,platform,play-btn,scroll2,void}.webp,welcome/title/{crest,sparkle}.webp,welcome/cc/{cc-draw-shoes.png,cc-draw-tattoo.png,cc-frame-bot.webp,cc-frame-mid.webp,cc-frame-top.webp,cc-randomize.png,cc-spin-cue.png,cc-tab-eyewear.png,cc-tile.png,cc-tile-on.png}}}',
     { tool: 'unknown', draw: 'dom', loader: 'src/ui/panels/NameModal.jsx', note: 'the login screen, the character maker, the top bar' }),
+  fam('ui-splash-layers', 'made', 'public/ui/welcome/splash/*.webp',
+    { tool: 'unknown', draw: 'dom', loader: 'src/ui/splash/MainBackgroundScene.jsx', note: 'v2.3.7500: five owner paintings plus a separate sheen mask for the front door and loading screen' }),
   fam('ui-welcome-loop', 'made', 'public/ui/welcome/bg-loop.mp4', { tool: 'unknown', draw: 'dom', loader: 'src/index.html', note: 'a <video>' }),
   fam('ui-welcome-unwired', 'made', ['public/{ui/{lifeskill-shell,controls/jump-glyph,welcome/{banner-brotown,crest,divider2,fate-orb,quill},welcome/cc/cc-frame-rule,welcome/title/logo-plain-mask}.webp,ui/welcome/cc/cc-enter-town.png}', 'public/ui/welcome/cat/*.webp'],
     { tool: 'unknown', draw: 'none' }),

@@ -159,7 +159,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const lErrors = [];
   L.page.on('pageerror', (e) => lErrors.push(String((e && e.message) || e).slice(0, 200)));
   try {
-    await L.page.waitForSelector('[data-tut="login-create"], input.bt-cc-name', { timeout: 30000 });
+    await H.enterSplash(L.page);
     if (await L.page.$('[data-tut="login-create"]')) {
       await H.uncoverDoor(L.page);
       await L.page.click('[data-tut="login-create"]');

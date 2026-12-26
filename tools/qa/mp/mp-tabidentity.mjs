@@ -121,8 +121,6 @@ async function secondTab(P, { wsPort, webPort, old }) {
 
 /* the door's key form, the way a player opens it (mp-newkey's walk) */
 async function typeKeyAtDoor(page, key) {
-  await page.waitForFunction(() => !!document.querySelector('[data-tut="login-key"], [data-tut="char-picker"]'),
-    null, { timeout: 30000, polling: 250 }).catch(() => {});
   await H.openPicker(page);
   const use = await page.waitForSelector('[data-tut="char-usekey"]', { timeout: 10000 }).catch(() => null);
   if (use) { await use.click(); await page.waitForTimeout(400); }
@@ -145,7 +143,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
   rec.ok('1. tab 1 plays A, on an older key (guard)', !!a0.id && !!a0.slot && !NEW_KEY.test(a0.slot) && a0.tabKey === a0.slot && await playing(A.page, a0.id), a0);
 
   const T2 = await secondTab(A, { wsPort, webPort, old: true });
-  await T2.page.waitForSelector('[data-tut="login-create"], [data-tut="char-picker"]', { timeout: 30000 }).catch(() => {});
   await H.uncoverDoor(T2.page);
   await Promise.all([
     T2.page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => null),

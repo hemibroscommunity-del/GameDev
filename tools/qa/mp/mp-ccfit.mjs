@@ -89,7 +89,7 @@ const measure = (bare, worn) => {
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Fit', wsPort, webPort,
     viewport: PHONE, touch: true, dpr: 2, world: 'wheel' });   /* v2.3.3587: off the retired map, touched */
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('.bt-cc-stage canvas', { timeout: 30000 });
   await P.page.waitForTimeout(2500);

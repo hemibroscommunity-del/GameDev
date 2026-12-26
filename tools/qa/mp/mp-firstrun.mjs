@@ -126,8 +126,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
   /* Take the first-timer's door explicitly rather than letting the harness
      choose: the whole point is the CREATE path, where a name is typed. */
-  await page.waitForFunction(() => !!(document.querySelector('input.bt-cc-name')
-    || document.querySelector('[data-tut="login-create"]')), null, { timeout: 30000, polling: 250 });
+  await H.enterSplash(page);
   const createBtn = await page.$('[data-tut="login-create"]');
   if (createBtn) await createBtn.click();
   await page.waitForSelector('input.bt-cc-name', { timeout: 30000 });

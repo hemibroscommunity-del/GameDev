@@ -40,8 +40,6 @@ const SIDEWAYS = [
 ];
 
 async function openCreator(P) {
-  await P.page.waitForFunction(() => !!(document.querySelector('input.bt-cc-name')
-    || document.querySelector('[data-tut="login-create"]')), null, { timeout: 30000 });
   await H.uncoverDoor(P.page);
   if (await P.page.$('[data-tut="login-create"]')) {
     await P.page.click('[data-tut="login-create"]');

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getServerReadyState, serverHoldText } from '@/networking/serverReady.js'; /* v2.3.2439 */
 import { markLift } from '@/game/loadTimes.js'; /* v2.3.6760: why the screen lifted (the Test panel's Loading times) */
 import { loadBarOn, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
+import { MainBackgroundScene } from './splash/MainBackgroundScene.jsx';
+import { SAY } from '@/data/say/loginScreen.js';
+import { say } from '@/game/say.js';
 import { mbLine } from '@/game/loadBar.js'; /* v2.3.7220 */
 
 /* Bro Town intro overlay — shown once after character creation.
@@ -184,7 +187,10 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
        the same number the timer runs on. */
     let gateSettled = false;
     const HARD_CAP_MS = 20000;
+    /* v2.3.7500: several gates can resolve during the same fade. */
+    let fadeTimer = null;
     const maybeFinish = () => {
+      if (fadeTimer !== null) return;
       if (cancelled || finishedRef.current) return;
       if (minDoneRef.current && readyRef.current && serverRef.current && worldRef.current) {
         markLift(!gateSettled, HARD_CAP_MS);   /* v2.3.6760 */
@@ -192,7 +198,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
         if (bar) { stopLoadWatch(); if (unsub) unsub(); try { cancelAnimationFrame(raf); } catch (e) { /* none */ } draw(); }
         beginTransition();
         setFading(true);
-        setTimeout(finish, FADE_MS);
+        fadeTimer = setTimeout(finish, FADE_MS);
       }
     };
 
@@ -251,6 +257,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
       cancelled = true;
       /* v2.3.7220: gone without lifting: the count's doors put back too */
       if (bar) { if (unsub) unsub(); try { cancelAnimationFrame(raf); } catch (e) { /* none */ } stopLoadWatch(); }
+      clearTimeout(fadeTimer);
       clearTimeout(minTimer);
       clearTimeout(hardCap);
       clearInterval(statusTimer);   /* v2.3.2439 */
@@ -258,20 +265,14 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     };
   }, []);
 
-  // The journey is decorative. The asset and world gates still own dismissal.
-  const journey = BAR_ON || videoFailed;
+  /* v2.3.7500: decorative paints never participate in the world gates.
+     A failed baked clip still gets a caption without a second meter. */
+  const scene = BAR_ON || videoFailed;
   return (
-    <div className={'bt-intro' + (journey ? ' bt-intro--journey' : '') + (fading ? ' bt-intro--fading' : '')}>
-      {journey && (
-        <>
-          <div className="bt-intro-fallback" aria-hidden="true" />
-          <div className="bt-journey-logo">
-            <img src="/ui/welcome/title/brotown-lockup.png" width="732" height="298" alt="BroTown" />
-          </div>
-          {!BAR_ON && <div className="bt-intro-fallback-text">Loading…</div>}
-        </>
-      )}
-      {!journey && <video
+    <div className={'bt-intro' + (scene ? ' bt-intro--scene' : '') + (fading ? ' bt-intro--fading' : '')}>
+      {scene && <MainBackgroundScene mode="worldLoading" />}
+      {videoFailed && !BAR_ON && <div className="bt-intro-fallback-text">{say(SAY, 'loginScreen.booting')}</div>}
+      {!scene && <video
         /* v2.3.822: ocean clip (owner art) — the loading screen leads into
            the planned opening beat of the player washing ashore.
            v2.3.823: swapped for the pixel-art underwater reef clip (owner);

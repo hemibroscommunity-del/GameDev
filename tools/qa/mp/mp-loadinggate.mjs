@@ -34,9 +34,25 @@ const RECORDER = `(() => {
   const SEL = ${JSON.stringify(POPUPS)};
   window.__lgBad = []; window.__lgIntroGone = 0; window.__lgIntroSeen = 0; window.__lgWelcomeAt = 0; window.__lgStarAt = 0;
   window.__lgVeilSeen = 0; window.__lgVeilGone = 0;
+  /* v2.3.7500. A throttled frame can span several samples. Timestamp
+     removal at the DOM change and check for a star in that same turn. */
+  let observing = false;
+  function watchLift(overlay) {
+    observing = true;
+    const observer = new MutationObserver(() => {
+      if (overlay.isConnected || document.body.classList.contains('bt-intro-up') || document.querySelector('.bt-intro')) return;
+      observer.disconnect();
+      if (!window.__lgIntroGone) window.__lgIntroGone = Date.now();
+      if (!window.__lgStarAt && document.querySelector('[data-star-cue]')) window.__lgStarAt = window.__lgIntroGone;
+    });
+    observer.observe(overlay.parentNode, { childList: true });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
   setInterval(() => {
     try {
-      const intro = document.querySelector('.bt-intro') || document.body.classList.contains('bt-intro-up');
+      const overlay = document.querySelector('.bt-intro');
+      if (overlay && !observing) watchLift(overlay);
+      const intro = overlay || document.body.classList.contains('bt-intro-up');
       const veil = document.querySelector('.bt-zone-loading');
       if (intro && !window.__lgIntroSeen) window.__lgIntroSeen = Date.now();
       if (!intro && window.__lgIntroSeen && !window.__lgIntroGone) window.__lgIntroGone = Date.now();

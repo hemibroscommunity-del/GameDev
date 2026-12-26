@@ -62,7 +62,7 @@ const TAT_KEYS = { tattoo: 'bt-tattooart', tattooBack: 'bt-tattooart-back',
   tattooFace: 'bt-facetattoo', tattooArm: 'bt-armtattoo', tattooHeadBack: 'bt-headbackart' };
 
 const openCreator = async (P) => {
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('input.bt-cc-name', { timeout: 30000 });
   await P.page.waitForTimeout(2400);

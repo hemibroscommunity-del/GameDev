@@ -42,7 +42,7 @@ const noneTile = (P, title) => P.page.evaluate((t) => {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Nonetile', wsPort, webPort, viewport: PHONE, touch: true, dpr: 2, world: 'wheel' });
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('.bt-cc-stage canvas', { timeout: 30000 });
   await P.page.waitForTimeout(2000);

@@ -30,7 +30,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
      This file drives its own context precisely BECAUSE it is the
      never-loaded-before case, which makes it the right place to assert what
      a first-time player actually lands on — not just to click through it. */
-  await page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(page);
   rec.ok('a first-time player lands on the login screen, not straight in the creator',
     !(await page.$('input.bt-cc-name')), {});
   await page.click('[data-tut="login-create"]');

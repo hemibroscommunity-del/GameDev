@@ -1,9 +1,10 @@
 /* v2.3.6331: the login screen's words (src/ui/panels/LoginScreen.jsx; docs/specs/player-words.md, wave W1) */
 export const SAY = Object.freeze({
   /* the title and the two doors */
-  'loginScreen.brand': 'Hemi Bros',
+  /* v2.3.7500: the five paintings, then the full-screen gesture */
+  'loginScreen.tapToEnter': 'Tap Anywhere to Enter',
+  'loginScreen.booting': 'Loading…',
   'loginScreen.logoAlt': 'BroTown',
-  'loginScreen.genre': 'Multiplayer RPG',
   'loginScreen.continue': 'Continue',
   'loginScreen.create': 'Create Character',
   /* the device is full */
