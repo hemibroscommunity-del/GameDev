@@ -32,16 +32,49 @@ export const NUGGETS_PER_BAR = 5;
    false`) the rows are the old five-to-one, SMELT_FIVE laid over these --
    read every cost and XP through smeltRecipe(key, caps.onetoone). */
 export const SMELT_RECIPES = {
-  bar_copper: { ore: 'ore_copper_ore', oreCost: 1, minLvl: 1, xp: 80, name: 'Copper Bar', oreName: 'Copper Ore' },
+  bar_copper:       { ore: 'ore_copper_ore',       oreCost: 1, minLvl: 1,  xp: 80,  name: 'Copper Bar',       oreName: 'Copper Ore' },
   /* v2.3.3092: iron and black steel, for the armour forge below */
-  bar_iron: { ore: 'ore_iron_ore', oreCost: 1, minLvl: 5, xp: 120, name: 'Iron Bar', oreName: 'Iron Ore' },
-  bar_black_steel: { ore: 'ore_black_steel_ore', oreCost: 1, minLvl: 10, xp: 160, name: 'Black Steel Bar', oreName: 'Black Steel Ore' },
+  bar_iron:         { ore: 'ore_iron_ore',         oreCost: 1, minLvl: 5,  xp: 120, name: 'Iron Bar',         oreName: 'Iron Ore' },
+  bar_black_steel:  { ore: 'ore_black_steel_ore',  oreCost: 1, minLvl: 10, xp: 160, name: 'Black Steel Bar',  oreName: 'Black Steel Ore' },
+  /* v2.3.7387 (Batch D1): all upper metal tiers in BLACKSMITH_TIERS */
+  bar_titanium:     { ore: 'ore_titanium_ore',     oreCost: 1, minLvl: 15, xp: 200, name: 'Titanium Bar',     oreName: 'Titanium Ore' },
+  bar_obsidian:     { ore: 'ore_obsidian_ore',     oreCost: 1, minLvl: 20, xp: 240, name: 'Obsidian Bar',     oreName: 'Obsidian Ore' },
+  bar_mythril:      { ore: 'ore_mythril_ore',      oreCost: 1, minLvl: 25, xp: 280, name: 'Mythril Bar',      oreName: 'Mythril Ore' },
+  bar_diamond:      { ore: 'ore_diamond_ore',      oreCost: 1, minLvl: 30, xp: 320, name: 'Diamond Bar',      oreName: 'Diamond Ore' },
+  bar_abyssal:      { ore: 'ore_abyssal_ore',      oreCost: 1, minLvl: 35, xp: 360, name: 'Abyssal Bar',      oreName: 'Abyssal Ore' },
+  bar_dragonbone:   { ore: 'ore_dragonbone_ore',   oreCost: 1, minLvl: 40, xp: 400, name: 'Dragonbone Bar',   oreName: 'Dragonbone Ore' },
+  bar_shadowsteel:  { ore: 'ore_shadowsteel_ore',  oreCost: 1, minLvl: 45, xp: 440, name: 'Shadowsteel Bar',  oreName: 'Shadowsteel Ore' },
+  bar_bloodstone:   { ore: 'ore_bloodstone_ore',   oreCost: 1, minLvl: 50, xp: 480, name: 'Bloodstone Bar',   oreName: 'Bloodstone Ore' },
+  bar_runestone:    { ore: 'ore_runite_ore',       oreCost: 1, minLvl: 55, xp: 520, name: 'Runestone Bar',    oreName: 'Runite Ore' },
+  bar_sunstone:     { ore: 'ore_sunstone_ore',     oreCost: 1, minLvl: 60, xp: 560, name: 'Sunstone Bar',     oreName: 'Sunstone Ore' },
+  bar_demonite:     { ore: 'ore_demonite_ore',     oreCost: 1, minLvl: 65, xp: 600, name: 'Demonite Bar',     oreName: 'Demonite Ore' },
+  bar_spiritforge:  { ore: 'ore_spiritore_ore',    oreCost: 1, minLvl: 70, xp: 640, name: 'Spiritforge Bar',  oreName: 'Spiritore' },
+  bar_starforged:   { ore: 'ore_starite_ore',      oreCost: 1, minLvl: 75, xp: 680, name: 'Starforged Bar',   oreName: 'Starite Ore' },
+  bar_celestial:    { ore: 'ore_celestite_ore',    oreCost: 1, minLvl: 80, xp: 720, name: 'Celestial Bar',    oreName: 'Celestite Ore' },
+  bar_antimatter:   { ore: 'ore_antimatter_ore',   oreCost: 1, minLvl: 85, xp: 760, name: 'Antimatter Bar',   oreName: 'Antimatter Ore' },
+  bar_worldbreaker: { ore: 'ore_voidcrystal_ore',  oreCost: 1, minLvl: 90, xp: 800, name: 'Worldbreaker Bar', oreName: 'Voidcrystal Ore' },
 };
 /* v2.3.3981: the old five-to-one (server smelting.js SMELT.FIVE; mirror-audit) */
 export const SMELT_FIVE = {
-  bar_copper: { oreCost: 5, xp: 400 },
-  bar_iron: { oreCost: 5, xp: 600 },
-  bar_black_steel: { oreCost: 5, xp: 800 },
+  bar_copper:       { oreCost: 5, xp: 400 },
+  bar_iron:         { oreCost: 5, xp: 600 },
+  bar_black_steel:  { oreCost: 5, xp: 800 },
+  bar_titanium:     { oreCost: 5, xp: 1000 },
+  bar_obsidian:     { oreCost: 5, xp: 1200 },
+  bar_mythril:      { oreCost: 5, xp: 1400 },
+  bar_diamond:      { oreCost: 5, xp: 1600 },
+  bar_abyssal:      { oreCost: 5, xp: 1800 },
+  bar_dragonbone:   { oreCost: 5, xp: 2000 },
+  bar_shadowsteel:  { oreCost: 5, xp: 2200 },
+  bar_bloodstone:   { oreCost: 5, xp: 2400 },
+  bar_runestone:    { oreCost: 5, xp: 2600 },
+  bar_sunstone:     { oreCost: 5, xp: 2800 },
+  bar_demonite:     { oreCost: 5, xp: 3000 },
+  bar_spiritforge:  { oreCost: 5, xp: 3200 },
+  bar_starforged:   { oreCost: 5, xp: 3400 },
+  bar_celestial:    { oreCost: 5, xp: 3600 },
+  bar_antimatter:   { oreCost: 5, xp: 3800 },
+  bar_worldbreaker: { oreCost: 5, xp: 4000 },
 };
 /* v2.3.3981: the row the worker will settle -- one ore a bar against a worker
    that advertises caps.onetoone, five without it.  null for a key not the

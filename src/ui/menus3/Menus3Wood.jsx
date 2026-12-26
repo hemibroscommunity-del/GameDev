@@ -112,19 +112,24 @@ function craftRows(S, R, lvl, type) {
 /* ── Hardened: one row a wood, its logs into hardened wood (today's HardenedWoodTab) ── */
 function hardwoodRows(S, R, lvl) {
   const I = R.inventory || {};
-  return Object.keys(HARDENED_WOOD_RECIPES).map((key) => {
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const keys = Object.keys(HARDENED_WOOD_RECIPES).filter((k) => full || HARDENED_WOOD_RECIPES[k].minLvl <= 20);
+  const shown = benchTiers(full, keys, lvl, (k) => HARDENED_WOOD_RECIPES[k].minLvl);
+  return shown.map((key) => {
     /* one log a piece against a worker that says so, five without */
     const r = hardenedWoodRecipe(key, !!(S._serverCaps && S._serverCaps.onetoone));
+    const { resKey, order } = benchStock(full, I, r, r.log, r.logCost);
     const have = Math.floor(Number(I[key]) || 0);
     const locked = lvl < r.minLvl;
     return {
-      key, icon: thumbFor(key) || thumbFor(r.log), fallback: thumbFor(r.log),
+      key, icon: thumbFor(key) || thumbFor(resKey), fallback: thumbFor(resKey),
       title: <>{r.name} <span data-hw-have={have} style={{ color: C.mute, fontWeight: 700 }}>×{have}</span></>, name: r.name,
-      costs: [{ icon: thumbFor(r.log), have: Math.floor(Number(I[r.log]) || 0), need: r.logCost }],
+      sub: order.material ? say(SAY_W, 'woodwork.mapleWood') : null,
+      costs: [{ icon: thumbFor(resKey), have: Math.floor(Number(I[resKey]) || 0), need: r.logCost }],
       ok: !locked, lock: locked ? say(SAY_W, 'woodwork.needSkill', { lvl: r.minLvl }) : null,
       chips: [<Chip key="xp" icon={XP} color="#9FD3F0">+{r.xp}</Chip>],
       multi: true, per: HARDENED_WOOD_MAX_PER_REQUEST, verb: say(SAY_W, locked ? 'woodwork.locked' : 'woodwork.make'),
-      send: (n) => act('make_hardened_wood', { key, count: n }),
+      send: (n) => act('make_hardened_wood', { key, count: n, ...order }),
       sig: () => String(inv(S, key)), kind: 'hardwood', workMs: (n) => SMITH_STRIKE_MS * Math.min(6, 2 + n),
       done: null, fail: null,
     };

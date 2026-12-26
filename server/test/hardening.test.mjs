@@ -302,17 +302,17 @@ check('reaching H5 appends the INV-27 global log', ps.weapon.hardness === 5 && A
   const barOf = (w, slot) => hardenMaterialFor(room._weaponTierIndex(w), hardenIsWood(w, slot || 'weapon'));
   check('bars: each metal blade its own metal\'s bars (copper, iron, black steel)',
     barOf({ gearBase: 'copper' }) === 'bar_copper' && barOf({ gearBase: 'iron' }) === 'bar_iron' && barOf({ gearBase: 'steel' }) === 'bar_black_steel');
-  check('bars: the rest the nearest the forge makes -- the wood tier copper, titanium and beyond black steel',
-    barOf({ gearBase: 'wood' }) === 'bar_copper' && barOf({ gearBase: 'titanium' }) === 'bar_black_steel' && barOf({ gearBase: 'obsidian' }) === 'bar_black_steel'
-      && barOf({ gearBase: 'mythril' }) === 'bar_black_steel');
+  check('bars: each metal blade its own metal\'s bars (wood -> copper, titanium -> bar_titanium, worldbreaker -> bar_worldbreaker)',
+    barOf({ gearBase: 'wood' }) === 'bar_copper' && barOf({ gearBase: 'titanium' }) === 'bar_titanium' && barOf({ gearBase: 'obsidian' }) === 'bar_obsidian'
+      && barOf({ gearBase: 'mythril' }) === 'bar_mythril' && barOf({ gearBase: 'worldbreaker' }) === 'bar_worldbreaker');
   /* v2.3.3139: the owner's "5 logs of the raw material can make one 'hardened
      (name) wood'" -- a bow or a staff takes its OWN wood's (hardenedwood.js) */
   check('wood: each bow and staff its own wood\'s hardened wood (pine, softwood, hardwood, cedar, maple)',
     barOf({ gearBase: 'ww_pine' }) === 'hardened_pine' && barOf({ gearBase: 'ww_softwood' }) === 'hardened_softwood' && barOf({ gearBase: 'ww_hardwood' }) === 'hardened_hardwood'
       && barOf({ gearBase: 'ww_cedar' }) === 'hardened_cedar' && barOf({ gearBase: 'ww_maple' }) === 'hardened_maple',
     ['ww_pine', 'ww_softwood', 'ww_hardwood', 'ww_cedar', 'ww_maple'].map((g) => barOf({ gearBase: g })));
-  check('wood: the woods past maple take maple\'s, until their own logs grow; an old bow with no ww_ gearBase in the bow\'s slot takes wood too',
-    barOf({ gearBase: 'ww_ironbark' }) === 'hardened_maple' && barOf({ gearBase: 'ww_worldbreaker' }) === 'hardened_maple'
+  check('wood: upper-tier bows/staves take their own hardened wood; legacy bows without ww_ gearBase still take wood',
+    barOf({ gearBase: 'ww_ironbark' }) === 'hardened_ironbark' && barOf({ gearBase: 'ww_worldbreaker' }) === 'hardened_worldbreaker'
       && barOf({ type: 'bow', gearBase: 'wood', tierMult: 1 }, 'rangedWeapon') === 'hardened_pine' && barOf({ type: 'staff', tierMult: 1 }, 'staffWeapon') === 'hardened_pine'
       && hardenIsWood({ gearBase: 'ww_pine' }, 'weapon') === true && hardenIsWood({ gearBase: 'iron' }, 'weapon') === false);
   /* v2.3.3161: by the WEAPON, not the slot the client names.  Reproduced on
@@ -342,9 +342,10 @@ check('reaching H5 appends the INV-27 global log', ps.weapon.hardness === 5 && A
       { rs, inv: ps.inventory, w: ps.staffWeapon });
     ps.staffWeapon = keep.staff; ps.inventory = keep.inv; ps.coins = keep.coins; ps.lifeSkills.blacksmithing.level = keep.lvl;
   }
-  check('materials: junk tiers clamp (0, NaN, 99) and the tables are the four bars and five woods they say', hardenMaterialFor(0, false) === 'bar_copper' && hardenMaterialFor(NaN, false) === 'bar_copper'
-    && hardenMaterialFor(99, false) === 'bar_black_steel' && HARDEN_BAR_BY_TIER.length === 4
-    && hardenMaterialFor(0, true) === 'hardened_pine' && hardenMaterialFor(99, true) === 'hardened_maple' && HARDEN_WOOD_BY_TIER.join() === 'hardened_pine,hardened_softwood,hardened_hardwood,hardened_cedar,hardened_maple',
+  check('materials: junk tiers clamp (0, NaN, 99) and tables cover all 20 metal tiers and 20 wood tiers', hardenMaterialFor(0, false) === 'bar_copper' && hardenMaterialFor(NaN, false) === 'bar_copper'
+    && hardenMaterialFor(99, false) === 'bar_worldbreaker' && HARDEN_BAR_BY_TIER.length === 20
+    && hardenMaterialFor(0, true) === 'hardened_pine' && hardenMaterialFor(99, true) === 'hardened_worldbreaker' && HARDEN_WOOD_BY_TIER.length === 20
+    && HARDEN_WOOD_BY_TIER.slice(0, 5).join() === 'hardened_pine,hardened_softwood,hardened_hardwood,hardened_cedar,hardened_maple',
     HARDEN_WOOD_BY_TIER);
 
   /* an iron sword at the real handler: iron bars, by the ladder */

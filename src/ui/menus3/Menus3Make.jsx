@@ -76,16 +76,21 @@ const inv = (S, k) => Math.floor((S && S.rpg && S.rpg.inventory && S.rpg.invento
    multi (takes a number), per (one request holds), verb, send(count), sig(), kind, workMs(n), done, fail } */
 function smeltRows(S, R, lvl) {
   const I = R.inventory || {};
-  return Object.keys(SMELT_RECIPES).map((key) => {
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const keys = Object.keys(SMELT_RECIPES).filter((k) => full || SMELT_RECIPES[k].minLvl <= 10);
+  const shown = benchTiers(full, keys, lvl, (k) => SMELT_RECIPES[k].minLvl);
+  return shown.map((key) => {
     const r = smeltRecipe(key, !!(S._serverCaps && S._serverCaps.onetoone));
+    const { resKey, order } = benchStock(full, I, r, r.ore, r.oreCost);
     const locked = lvl < r.minLvl;
     return {
       key, icon: BAR_THUMBS[key], title: <>{r.name} <span data-smelt-have={key} style={{ color: '#8D9B98', fontWeight: 700 }}>×{Math.floor(I[key] || 0)}</span></>,
-      name: r.name, costs: [{ icon: thumbFor(r.ore), have: Math.floor(I[r.ore] || 0), need: r.oreCost }],
+      name: r.name, sub: order.material ? say(SAY_S, 'smithy.obsidianOre') : null,
+      costs: [{ icon: thumbFor(resKey), have: Math.floor(I[resKey] || 0), need: r.oreCost }],
       ok: !locked, lock: locked ? say(SAY_S, 'smithy.needSmithing', { lvl: r.minLvl }) : null,
       chips: [<Chip key="xp" icon={XP} color="#9FD3F0">+{r.xp}</Chip>],
       multi: true, per: SMELT_PER_REQUEST, verb: locked ? say(SAY_S, 'smithy.locked') : say(SAY_S, 'smithy.smeltButton'),
-      send: (n) => act('smelt_bar', { barKey: key, count: n }),
+      send: (n) => act('smelt_bar', { barKey: key, count: n, ...order }),
       sig: () => String(inv(S, key)), kind: 'smelt', workMs: (n) => SMITH_STRIKE_MS * Math.min(6, 2 + n),
       done: null, fail: say(SAY_S, 'smithy.smeltFail'),
     };

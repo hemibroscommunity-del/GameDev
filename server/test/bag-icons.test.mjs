@@ -57,7 +57,7 @@ const is256 = (u) => existsSync(pub(u)) && dims(u).join('x') === '128x128';
   for (const g of SV.SALVAGE.ESSENCE_GRADES) for (const m of Object.keys(SV.SALVAGE.METALS)) ess.push(SV.essenceIcon(SV.essenceKey(g, m)));
   check(`1e every essence (${ess.length}: each grade and metal)`, ess.length === 9 && ess.every(is256), ess.filter((u) => !is256(u)));
   const hw = Object.keys(HW.HARDENED_WOOD_RECIPES).map((k) => HW.hardenedWoodIcon(k));
-  check(`1f every hardened wood (${hw.length})`, hw.length === 5 && hw.every(is256), hw.filter((u) => !is256(u)));
+  check(`1f every hardened wood (${hw.length})`, hw.length === 20 && hw.every(is256), hw.filter((u) => !is256(u)));
   check('1g the box trap', is256('/icons/items/trap-box.webp'));
   check('1h the five sheets the cutter reads are kept', ['wood', 'dishes', 'essences', 'seeds', 'crops']
     .every((k) => existsSync(new URL('assets/icons-source/sheet-bag-' + k + '.png', root))));

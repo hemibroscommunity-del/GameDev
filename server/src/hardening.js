@@ -47,7 +47,7 @@
  * harden_h5_log (global H5 timestamps, 90-day window — monitoring
  * only, never enforcement). */
 
-import { QUALITY_GRADES, BLACKSMITH_TIERS, WOODWORKING_TIERS } from './data.js';
+import { QUALITY_GRADES, BLACKSMITH_TIERS, BLACKSMITH_TIER_LABELS, WOODWORKING_TIERS } from './data.js';
 import { HARDENED_WOOD } from './hardenedwood.js';
 import { bagTake } from './bag.js'; /* v2.3.4810: the bag door */
 
@@ -71,30 +71,26 @@ export const HARDEN = {
   H5_WINDOW_MS: 90 * 24 * 3600 * 1000,    // INV-27 monitoring window
 };
 
-/* ═══ v2.3.3139: WHAT A WEAPON'S HARDENING TAKES ═══
+/* ═══ v2.3.3139 / v2.3.7387: WHAT A WEAPON'S HARDENING TAKES ═══
    METAL -- by the weapon's material tier, the very index the Smithing gate
-   reads (_weaponTierIndex): tiers 1-2 copper, tier 3 iron, tier 4 and up black
-   steel.  So every metal blade with bars of its own takes its own metal's
-   (copper, iron, black steel), and the rest the nearest the forge makes: the
-   wood tier copper; titanium and beyond black steel, until their own bars
-   exist.
-   WOOD -- a bow or a staff takes HARDENED WOOD of its own wood (the owner:
-   "5 logs of the raw material can make one 'hardened (name) wood' raw
-   material so it mirrors the same structure"): a pine bow Hardened Pine Wood,
-   a maple staff Hardened Maple Wood, by its tier in WOODWORKING_TIERS -- the
-   woods past maple the last, until their own logs grow.  The first cut put
-   bows and staffs on bars by their wood's tier; the owner's answer replaced it.
-   What is wood: a `ww_` gearBase, or the bow's and the staff's own slots (an
-   old bow with no `ww_` gearBase is ranked by tierMult, as the gate does). */
-export const HARDEN_BAR_BY_TIER = ['bar_copper', 'bar_copper', 'bar_iron', 'bar_black_steel'];
+   reads (_weaponTierIndex): tier 1 (wood) copper, then every metal tier takes
+   its own smelted bar (copper through worldbreaker).
+   WOOD -- a bow or a staff takes HARDENED WOOD of its own wood (pine through
+   worldbreaker), by its tier in WOODWORKING_TIERS. */
+export const HARDEN_BAR_BY_TIER = Object.keys(BLACKSMITH_TIERS).map((k) => BLACKSMITH_TIERS[k].bar || 'bar_copper');
 export const HARDEN_WOOD_BY_TIER = Object.keys(WOODWORKING_TIERS)
   .map((t) => Object.keys(HARDENED_WOOD.RECIPES).find((k) => HARDENED_WOOD.RECIPES[k].tier === t))
   .filter(Boolean);
 /* A material's name, one and many (the refusal says "Need 3 Iron Bars", "Need
    2 Hardened Pine Wood"). */
-export const HARDEN_MATERIAL_NAMES = Object.assign(Object.create(null), {
-  bar_copper: ['Copper Bar', 'Copper Bars'], bar_iron: ['Iron Bar', 'Iron Bars'], bar_black_steel: ['Black Steel Bar', 'Black Steel Bars'],
-});
+export const HARDEN_MATERIAL_NAMES = Object.create(null);
+for (const tierKey of Object.keys(BLACKSMITH_TIERS)) {
+  const bt = BLACKSMITH_TIERS[tierKey];
+  if (bt && bt.bar) {
+    const label = (BLACKSMITH_TIER_LABELS && BLACKSMITH_TIER_LABELS[tierKey]) || tierKey;
+    HARDEN_MATERIAL_NAMES[bt.bar] = [label + ' Bar', label + ' Bars'];
+  }
+}
 for (const k of Object.keys(HARDENED_WOOD.RECIPES)) HARDEN_MATERIAL_NAMES[k] = [HARDENED_WOOD.RECIPES[k].name, HARDENED_WOOD.RECIPES[k].name];
 export function hardenMaterialWord(key, n) {
   const w = HARDEN_MATERIAL_NAMES[key];

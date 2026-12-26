@@ -215,16 +215,20 @@ export function SmithyPanel({ rpgState, stateRef }) {
 
 /* ── Smelt: ore -> bars (server smelting.js) ── */
 function SmeltTab({ S, inv, lvl, ask, busy }) {
+  const full = !!(S._serverCaps && S._serverCaps.armorforgefull);
+  const keys = Object.keys(SMELT_RECIPES).filter((k) => full || SMELT_RECIPES[k].minLvl <= 10);
+  const shown = benchTiers(full, keys, lvl, (k) => SMELT_RECIPES[k].minLvl);
   return (
     <div data-smelt-section="1">
-      {Object.keys(SMELT_RECIPES).map((key) => {
+      {shown.map((key) => {
         /* v2.3.3981: one ore a bar against a worker that says so, five without */
         const r = smeltRecipe(key, !!(S._serverCaps && S._serverCaps.onetoone));
-        const ore = Math.floor(inv[r.ore] || 0);
+        const { resKey, order } = benchStock(full, inv, r, r.ore, r.oreCost);
+        const ore = Math.floor(inv[resKey] || 0);
         const can = Math.floor(ore / r.oreCost);
         const locked = lvl < r.minLvl;
         const on = !locked && can > 0 && !busy;
-        const go = (n) => ask('smelt', { type: 'smelt_bar', payload: { barKey: key, count: n } }, {
+        const go = (n) => ask('smelt', { type: 'smelt_bar', payload: { barKey: key, count: n, ...order } }, {
           kind: 'smelt', workMs: SMITH_STRIKE_MS * Math.min(6, 2 + n),
           sig: () => String((S.rpg && S.rpg.inventory && S.rpg.inventory[key]) || 0),
           fail: say(SAY, 'smithy.smeltFail'),
@@ -238,7 +242,8 @@ function SmeltTab({ S, inv, lvl, ask, busy }) {
                 {can > 1 && <Btn on={on} data-smelt-all={key} onClick={() => go(can)}>{say(SAY, 'smithy.smeltAll', { count: can })}</Btn>}
               </div>
             }>
-            <Cost icon={thumbFor(r.ore)} have={ore} need={r.oreCost} />
+            <Cost icon={thumbFor(resKey)} have={ore} need={r.oreCost} />
+            {order.material && <Chip>{say(SAY, 'smithy.obsidianOre')}</Chip>}
             <Chip icon={XP} color="#9FD3F0">+{r.xp}</Chip>
             {locked && <Lock>{say(SAY, 'smithy.needSmithing', { lvl: r.minLvl })}</Lock>}
           </Row>

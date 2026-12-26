@@ -49,9 +49,6 @@ import { playIsLandscape, panelVw } from '../playViewport.js';                  
 import { deskWideActive } from '../../deskWide.js';                               /* v2.3.3687: a computer's taller column */
 import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            /* v2.3.3324: a stat's name whole or short, never cut */
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
-import { PointsTraining } from './PointsTraining.jsx';
-import { pointsTraining } from './pointsRoute.js';
-import { isSixPointsEnabled } from '../../../data/prog3.js';
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
 import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
 import { pointsBack } from '../../../game/oneBro.js';      /* v2.3.6932: Points left by another road (card OG part 12) */
@@ -287,7 +284,8 @@ export const HeroExpanded = () => {
   const setSection = (s) => { _lastSection = s; setSectionState(s); };
   useEffect(() => {
     const id = setInterval(() => force(v => v + 1), 400);
-    return () => clearInterval(id);
+    const unsub = heroSectionBus.subscribe(() => force(v => v + 1));
+    return () => { clearInterval(id); unsub(); };
   }, []);
   /* v2.3.4172: which of the card and its two windows is up (QA reads it:
      window.__btHeroSection.shown); null while the page is shut */
@@ -907,11 +905,9 @@ export const HeroExpanded = () => {
       </div>
     );
   }
-  /* v2.3.7241: keep the existing window for workers with the earlier two-pool rules. */
-  if (section === 'Build' && p3 && pointsTraining && isSixPointsEnabled()) {
-    return <PointsTraining R={R} S={S} requested={selCat || buildCatState}
-      onClose={() => { setSection('Card'); oneBroPointsBack(); }} />;
-  }
+  /* v2.3.7387 (Batch D3): restored the earlier one-screen Owner's Points Grid
+     (statGrid + statWindow +/- stepper popup + Reset) instead of the multi-step
+     PointsTraining drill-down wizard. */
   const popupLabel = SECTION_LABEL[section] || section;
   const popupHead = (
       <div data-bro-popup-head={section} style={{

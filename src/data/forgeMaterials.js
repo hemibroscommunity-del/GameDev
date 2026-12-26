@@ -2,8 +2,18 @@
  * its own tier table. Only the worker takes materials and creates gear. */
 export function forgeAlternate(tier) {
   if (!(tier?.minLvl > 20) || tier.bar || tier.hardened) return null;
-  if (tier.wood) return 'wood_maple_wood';
+  if (tier.wood || tier.log) return 'wood_maple_wood';
   return tier.ore || tier.oreName ? 'ore_obsidian_ore' : null;
+}
+
+// Gathering currently ends at Obsidian and Maple. An explicit choice may use
+// that raw resource at the recipe's full cost. Never pick another stack based
+// on a player's balance or accept a client-set price.
+export function forgeResource(tier, selected, full) {
+  const normal = tier.bar || tier.hardened || tier.ore || tier.log ||
+    (tier.wood ? 'wood_' + tier.wood : 'ore_' + tier.oreName + '_ore');
+  if (selected === undefined || selected === normal) return normal;
+  return full && typeof selected === 'string' && selected === forgeAlternate(tier) ? selected : null;
 }
 
 export function makeArmorForge(tiers, labels) {

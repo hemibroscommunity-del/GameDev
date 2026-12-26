@@ -201,8 +201,15 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   for (const [recipe, r] of Object.entries(ARMOR_FORGE.RECIPES)) {
     const primary = r.bar || r.ore, cost = r.bars || r.oreCost;
     const { resKey, order } = benchStock(true, bag, r, primary, cost);
-    assert.equal(resKey, r.minLvl > 20 ? ore : primary);
-    bag[resKey] = cost;
+    assert.equal(resKey, primary);
+    // Verify the bar itself can be smelted from harvested ore (or obsidian ore past Lv 20)
+    const sm = SMELT.RECIPES[resKey];
+    const smStock = benchStock(true, bag, sm, sm.ore, 1);
+    assert.equal(smStock.resKey, sm.minLvl > 20 ? ore : sm.ore);
+    bag[smStock.resKey] = cost;
+    const smelted = room._handleSmeltBar(who, { barKey: resKey, count: cost, ...smStock.order });
+    assert.equal(smelted?.count, cost);
+    assert.ok(!bag[smStock.resKey]);
     const piece = room._handleForgeArmor(who, { recipe, ...order }).piece;
     assert.ok(!bag[resKey]);
     const field = { shield: 'shieldStash', armor: 'armorStash', legsArmor: 'legsStash' }[r.slot];
@@ -222,7 +229,7 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   }
   assert.equal(pieces.size, 57);
   assert.deepEqual([p.shieldStash.length, p.armorStash.length, p.legsStash.length], [19, 19, 19]);
-  check('57 metal recipes reach the right stash at the quoted cost, retaining grade, tier and id', true);
+  check('57 metal recipes smelt & reach the right stash at the quoted cost, retaining grade, tier and id', true);
 
   setGearQEnabled(true);
   for (const [quality, cap] of [['normal', .75], ['rare', .80], ['elite', .85], ['godly', .95]]) {
@@ -290,32 +297,33 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
   check('wear checks before withdrawal and a tier 19 piece keeps its rung after unequip', true);
 
   const recipe = 'worldbreaker_shield', make = material => room._handleForgeArmor(who, { recipe, material });
-  bag[ore] = 25;
+  bag.bar_worldbreaker = 25;
   smith.level = 89;
-  assert.equal(make(ore), null);
-  smith.level = 90;
-  for (const k of [undefined, '__proto__', 'bar_copper', wood, 42, null]) assert.equal(make(k), null);
-  bag.ore_voidcrystal_ore = 24;
-  bag[ore] = 24;
-  assert.equal(make(ore), null);
   assert.equal(make(), null);
-  bag.ore_voidcrystal_ore++;
+  smith.level = 90;
+  for (const k of ['__proto__', 'bar_copper', wood, ore, 42, null]) assert.equal(make(k), null);
+  bag.bar_worldbreaker = 24;
+  bag[ore] = 24;
+  assert.equal(make(), null);
+  bag.bar_worldbreaker++;
   assert.ok(make()?.piece.gid);
-  assert.ok(!bag.ore_voidcrystal_ore);
+  assert.ok(!bag.bar_worldbreaker);
   assert.equal(bag[ore], 24);
-  bag[ore] = 25;
+  bag.bar_worldbreaker = 25;
   room._liveFlags = { forgeladder: false };
   socket.sent.length = 0;
-  assert.equal(make(ore), null);
-  assert.ok(socket.sent.some(m => m.type === 'player_state' && m.payload.inventory?.[ore] === 25),
+  assert.equal(make(), null);
+  assert.ok(socket.sent.some(m => m.type === 'player_state' && m.payload.inventory?.bar_worldbreaker === 25),
     'the bench echoes its inventory after a rollback');
   room._liveFlags = {};
   const stash = p.shieldStash;
   p.shieldStash = new Array(gearStashCap()).fill(shield);
-  assert.equal(make(ore), null);
-  assert.equal(bag[ore], 25);
+  assert.equal(make(), null);
+  assert.equal(bag.bar_worldbreaker, 25);
   p.shieldStash = stash;
-  check('refusals cost nothing, no mixed or automatic payments, original ore route preserved', true);
+  delete bag.bar_worldbreaker;
+  delete bag[ore];
+  check('refusals cost nothing, no mixed or automatic payments, bar route enforced', true);
 
   p.lifeSkills.woodworking = { level: 100, xp: 0 };
   p.lifeSkills.blacksmithing.level = 100;
@@ -328,7 +336,7 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
       const normal = t.bar || t.hardened || (t.wood ? 'wood_' + t.wood : 'ore_' + t.oreName + '_ore');
       const cost = t.bars || t.hardenedCost || t.woodCost || t.oreCost;
       const { resKey, order } = benchStock(true, {}, t, normal, cost);
-      assert.equal(resKey, t.minLvl > 20 ? (isWoodwork ? wood : ore) : normal);
+      assert.equal(resKey, normal);
       p.coins = t.goldCost;
       bag[resKey] = cost;
       const request = { tierKey, weaponType, isWoodwork };
@@ -345,7 +353,7 @@ const after = (level, xp) => { const t = { lifeSkills: { s: { level, xp: 0 } } }
       assert.ok(!bag[resKey] && !p.coins);
     }
   }
-  check('the live benches can produce all 19 greatswords, 20 bows and 20 staffs at full gold and material costs', true);
+  check('the live benches can produce all 19 greatswords, 20 bows and 20 staffs at full gold and bar/hardened-wood costs', true);
 }
 
 // v2.3.7472: a full stash used to drop the piece taken off. Exercise

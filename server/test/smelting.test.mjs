@@ -109,7 +109,7 @@ const smith = () => (ps().lifeSkills && ps().lifeSkills.blacksmithing) || { leve
   check('no ore: nothing smelts, nothing is taken', r === null && !ps().inventory.ore_copper_ore && ps().inventory.bar_copper === bars0);
 
   ps().inventory.ore_copper_ore = 50;
-  for (const bad of ['__proto__', 'constructor', 'toString', 'bar_mythril', 'ore_copper_ore', 42, null]) {
+  for (const bad of ['__proto__', 'constructor', 'toString', 'bar_unobtainium', 'ore_copper_ore', 42, null]) {
     const x = await smelt(ws, { barKey: bad });
     check('a junk key (' + String(bad) + ') smelts nothing', x === null && ps().inventory.ore_copper_ore === 50);
   }

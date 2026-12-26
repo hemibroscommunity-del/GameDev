@@ -20,6 +20,6 @@ export function benchTiers(full, keys, level, gate) {
 }
 
 export function armorTiers(full, recipes, level) {
-  const keys = Object.keys(recipes).filter(k => full || (recipes[k].bar && recipes[k].slot !== 'shield'));
+  const keys = Object.keys(recipes).filter(k => full || (recipes[k].bar && recipes[k].minLvl <= 10 && recipes[k].slot !== 'shield'));
   return benchTiers(full, keys, level, k => recipes[k].minLvl);
 }

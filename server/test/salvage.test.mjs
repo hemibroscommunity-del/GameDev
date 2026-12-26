@@ -105,9 +105,9 @@ const bars = (k) => Math.floor(inv()[k] || 0);
      hardened wood, "It should mirror the cost of making armor"), two back:
      half, rounded down */
   check('salvage gives back half of what a piece takes, rounded down: two of five bars', SALVAGE.COST_BARS === 5 && SALVAGE.BARS === Math.floor(SALVAGE.COST_BARS / 2) && SALVAGE.BARS === 2);
-  check('the armour forge takes five bars for every salvageable metal, and no bars for the others',
-    Object.values(ARMOR_FORGE.RECIPES).every((r) => Object.hasOwn(SALVAGE.METALS, r.mat)
-      ? r.bars === SALVAGE.COST_BARS : !r.bar && !r.bars && r.oreCost > 0));
+  check('the armour forge takes five bars for every salvageable metal, and scaled smelted bars for every higher tier',
+    Object.values(ARMOR_FORGE.RECIPES).every((r) => Object.prototype.hasOwnProperty.call(SMELT.RECIPES, r.bar)
+      && (Object.hasOwn(SALVAGE.METALS, r.mat) ? (r.bars === SALVAGE.COST_BARS && r.bar === SALVAGE.METALS[r.mat].bar) : r.bars >= SALVAGE.COST_BARS)));
   const metals = Object.keys(SALVAGE.METALS);
   check('every metal salvage knows is one the smelter makes a bar of', metals.every((m) => Object.prototype.hasOwnProperty.call(SMELT.RECIPES, SALVAGE.METALS[m].bar)));
   check('...and its swords are forged from five of those bars (data.js BLACKSMITH_TIERS)',
@@ -116,7 +116,8 @@ const bars = (k) => Math.floor(inv()[k] || 0);
   check('...and its armour from them too', metals.every((m) => Object.values(ARMOR_FORGE.RECIPES).some((r) => r.mat === m && r.bar === SALVAGE.METALS[m].bar)));
   check('a sword pays the armour forge\'s XP for the same five bars',
     metals.every((m) => { const t = BLACKSMITH_TIERS[SALVAGE.METALS[m].gearBase]; const a = Object.values(ARMOR_FORGE.RECIPES).find((r) => r.mat === m); return t.xp === a.xp; }));
-  check('the metals past black steel keep their ore (no bar yet)', !BLACKSMITH_TIERS.titanium.bar && BLACKSMITH_TIERS.titanium.oreCost > 0 && !BLACKSMITH_TIERS.wood.bar);
+  check('the metals past black steel now forge from five smelted bars too (wood keeps no bar)',
+    BLACKSMITH_TIERS.titanium.bar === 'bar_titanium' && BLACKSMITH_TIERS.titanium.bars === SALVAGE.COST_BARS && !BLACKSMITH_TIERS.wood.bar);
 }
 
 // ── 2. The helpers ──

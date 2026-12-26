@@ -37,6 +37,7 @@ import { DAILY_CHEST_ICON } from '@/rendering/chestPreload.js';   /* v2.3.2820 *
 import { SALVAGE, essenceKey, essenceName, essenceIcon } from '@/data/salvage.js';   /* v2.3.3141: the essences */
 import { FARM_ITEM_NAMES, farmLookFor, farmIconFor } from '@/data/farmCrops.js';   /* v2.3.3127: the farm's goods; v2.3.3281: their pictures */
 import { HARDENED_WOOD_NAMES, isHardenedWoodKey, hardenedWoodIcon } from '@/data/hardenedWood.js';   /* v2.3.3139: hardened wood */
+import { SMELT_RECIPES } from '@/data/items.js';   /* v2.3.7387: all 19 smelted bar display names */
 import { DISH_NAMES, dishFor } from '@/data/dishes.js';   /* v2.3.3130: the Cookhouse's meals and brews */
 import { TRAP_ICON_URL } from '@/rendering/controlsPreload.js';   /* v2.3.3120: the box trap's picture */
 import { COOKED_FISH_ICONS, COOKED_FISH_ICON_DEFAULT } from '@/data/foodIcons.js';   /* v2.3.3260 */
@@ -153,11 +154,28 @@ const ORE_THUMB_DEFAULT = '/icons/items/ore-copper.webp';
    owner's, gradient-mapped per metal by tools/make_bar_icons.py -- a new metal
    is a line there and a line here. */
 export const BAR_THUMBS = {
-  bar_copper: '/icons/items/bar-copper.webp',
+  bar_copper:       '/icons/items/bar-copper.webp',
   /* v2.3.3092: the armour forge's two other metals (the file names are the
      metal ids, as the armour's own icons are) */
-  bar_iron: '/icons/items/bar-iron.webp',
-  bar_black_steel: '/icons/items/bar-blacksteel.webp',
+  bar_iron:         '/icons/items/bar-iron.webp',
+  bar_black_steel:  '/icons/items/bar-blacksteel.webp',
+  /* v2.3.7387 (Batch D1): all upper-tier smelted bars */
+  bar_titanium:     '/icons/items/bar-titanium.webp',
+  bar_obsidian:     '/icons/items/bar-obsidian.webp',
+  bar_mythril:      '/icons/items/bar-mythril.webp',
+  bar_diamond:      '/icons/items/bar-diamond.webp',
+  bar_abyssal:      '/icons/items/bar-abyssal.webp',
+  bar_dragonbone:   '/icons/items/bar-dragonbone.webp',
+  bar_shadowsteel:  '/icons/items/bar-shadowsteel.webp',
+  bar_bloodstone:   '/icons/items/bar-bloodstone.webp',
+  bar_runestone:    '/icons/items/bar-runestone.webp',
+  bar_sunstone:     '/icons/items/bar-sunstone.webp',
+  bar_demonite:     '/icons/items/bar-demonite.webp',
+  bar_spiritforge:  '/icons/items/bar-spiritforge.webp',
+  bar_starforged:   '/icons/items/bar-starforged.webp',
+  bar_celestial:    '/icons/items/bar-celestial.webp',
+  bar_antimatter:   '/icons/items/bar-antimatter.webp',
+  bar_worldbreaker: '/icons/items/bar-worldbreaker.webp',
 };
 /* v2.3.1696 (owner: "the fishing pole sprite has some of the background that
    failed to get keyed out in the holes between the fishing line and the
@@ -333,8 +351,7 @@ export const ITEM_NAMES = Object.assign(Object.create(null), {
   /* v2.3.3130: the Cookhouse's dishes (data/dishes.js) -- prettyName would say
      "Meal Herb Bread" and "Brew Firebloom Tea" */
   ...DISH_NAMES,
-  bar_iron: 'Iron Bar',         /* v2.3.3092 */
-  bar_black_steel: 'Black Steel Bar',   /* v2.3.3092: prettyName would say "Bar Black Steel" */
+  ...Object.fromEntries(Object.keys(SMELT_RECIPES).map((k) => [k, SMELT_RECIPES[k].name])),
   trap_box: 'Box Trap',         /* v2.3.3120: one log at the Woodworker (server trapping.js); prettyName would say "Trap Box" */
   /* v2.3.3525: a slain monster's REMAINS -- the owner: "change 'remnants' to
      'remains' since it's a more common term" (data/remains.js; the keys stay) */

@@ -20,6 +20,7 @@
  * No '@/' imports: mirror-audit loads this file in node.
  */
 import { BLACKSMITH_TIERS, WOODWORKING_TIERS } from './gameSystems.js';
+import { SMELT_RECIPES } from './items.js';
 import { HARDENED_WOOD_RECIPES, HARDEN_WOOD_BY_TIER } from './hardenedWood.js';
 
 export const HARDEN_COSTS = Object.freeze({
@@ -27,16 +28,17 @@ export const HARDEN_COSTS = Object.freeze({
   COST_FACTOR: 2,       /* 500, 1,000, 2,000, 4,000, 8,000 for the attempt at H1..H5 */
   OLD_COST_FACTOR: 4,   /* the ladder before: 500 ... 128,000 */
   MATS_PER_LEVEL: 1,    /* the attempt at H(n) takes n of the weapon's material */
-  /* a metal weapon's bars by its material tier: 1-2 copper, 3 iron, 4 and up black steel */
-  BAR_BY_TIER: Object.freeze(['bar_copper', 'bar_copper', 'bar_iron', 'bar_black_steel']),
-  /* a bow's or a staff's hardened wood by its wood: pine ... maple, then maple */
+  /* a metal weapon's bars by its material tier: wood -> copper, then each metal's own bar */
+  BAR_BY_TIER: Object.freeze(['bar_copper', ...Object.keys(SMELT_RECIPES)]),
+  /* a bow's or a staff's hardened wood by its wood: pine through worldbreaker */
   WOOD_BY_TIER: HARDEN_WOOD_BY_TIER,
 });
 
 /* A material's name, one and many ("Need 3 Iron Bars", "2 Hardened Pine Wood"). */
-export const HARDEN_MATERIAL_NAMES = Object.freeze(Object.assign({
-  bar_copper: ['Copper Bar', 'Copper Bars'], bar_iron: ['Iron Bar', 'Iron Bars'], bar_black_steel: ['Black Steel Bar', 'Black Steel Bars'],
-}, Object.fromEntries(Object.keys(HARDENED_WOOD_RECIPES).map((k) => [k, [HARDENED_WOOD_RECIPES[k].name, HARDENED_WOOD_RECIPES[k].name]]))));
+export const HARDEN_MATERIAL_NAMES = Object.freeze(Object.assign(
+  Object.fromEntries(Object.keys(SMELT_RECIPES).map((k) => [k, [SMELT_RECIPES[k].name, SMELT_RECIPES[k].name + 's']])),
+  Object.fromEntries(Object.keys(HARDENED_WOOD_RECIPES).map((k) => [k, [HARDENED_WOOD_RECIPES[k].name, HARDENED_WOOD_RECIPES[k].name]])),
+));
 
 export function hardenMaterialWord(key, n) {
   const w = HARDEN_MATERIAL_NAMES[key];

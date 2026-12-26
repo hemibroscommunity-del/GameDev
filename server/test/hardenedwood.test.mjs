@@ -75,17 +75,21 @@ const ww = () => (ps().lifeSkills && ps().lifeSkills.woodworking) || { level: 1,
 {
   const sync = ws.sent.find((m) => m.type === 'state_sync' && m.caps);
   check('caps.hardenedwood is advertised', !!sync && sync.caps.hardenedwood === true);
-  check('five woods, one log each (v2.3.3981: the owner\'s one-to-one), each from its own tree\'s log',
-    Object.keys(RC).join() === 'hardened_pine,hardened_softwood,hardened_hardwood,hardened_cedar,hardened_maple'
+  const first5 = Object.keys(RC).slice(0, 5);
+  check('all 20 woods, one log each (v2.3.3981: one-to-one), starting with pine..maple from their own logs',
+    Object.keys(RC).length === 20
+      && first5.join() === 'hardened_pine,hardened_softwood,hardened_hardwood,hardened_cedar,hardened_maple'
       && Object.values(RC).every((r) => r.logCost === 1)
-      && Object.values(RC).map((r) => r.log).join() === 'wood_pine_log,wood_softwood,wood_hardwood,wood_cedar_wood,wood_maple_wood', RC);
+      && first5.map((k) => RC[k].log).join() === 'wood_pine_log,wood_softwood,wood_hardwood,wood_cedar_wood,wood_maple_wood', RC);
   check('...each the hardening material of its own WOODWORKING_TIERS wood, in that table\'s order',
     Object.values(RC).every((r) => Object.prototype.hasOwnProperty.call(WOODWORKING_TIERS, r.tier) && 'wood_' + WOODWORKING_TIERS[r.tier].wood === r.log)
-      && Object.values(RC).map((r) => Object.keys(WOODWORKING_TIERS).indexOf(r.tier)).join() === '0,1,2,3,4');
-  check('...at the bars\' levels and XP carried on (Woodworking 1/5/10/15/20, 80 to 240 XP: v2.3.3981, a fifth of 400 to 1,200)',
-    Object.values(RC).map((r) => r.minLvl).join() === '1,5,10,15,20' && Object.values(RC).map((r) => r.xp).join() === '80,120,160,200,240');
+      && Object.values(RC).map((r) => Object.keys(WOODWORKING_TIERS).indexOf(r.tier)).join() === Object.keys(WOODWORKING_TIERS).map((_, i) => i).join());
+  check('...at the bars\' levels and XP carried on (first 5: Woodworking 1/5/10/15/20, 80 to 240 XP; rising to 96 / 840 XP)',
+    first5.map((k) => RC[k].minLvl).join() === '1,5,10,15,20' && first5.map((k) => RC[k].xp).join() === '80,120,160,200,240'
+      && RC.hardened_worldbreaker.minLvl === 96 && RC.hardened_worldbreaker.xp === 840);
   check('...named "hardened (name) wood", the tree\'s own name in the middle',
-    Object.values(RC).map((r) => r.name).join() === 'Hardened Pine Wood,Hardened Softwood,Hardened Hardwood,Hardened Cedar Wood,Hardened Maple Wood');
+    first5.map((k) => RC[k].name).join() === 'Hardened Pine Wood,Hardened Softwood,Hardened Hardwood,Hardened Cedar Wood,Hardened Maple Wood'
+      && RC.hardened_ironbark.name === 'Hardened Ironbark' && RC.hardened_worldbreaker.name === 'Hardened Worldbreaker Wood');
 }
 
 // ── 2. One make ──
@@ -134,7 +138,7 @@ const ww = () => (ps().lifeSkills && ps().lifeSkills.woodworking) || { level: 1,
     !!r && r.payload.count === 2 && r.payload.xp === 2 * RC.hardened_softwood.xp && ps().inventory.hardened_softwood === 2 && ps().inventory.wood_softwood === 18, r && r.payload);
 
   ps().inventory.wood_pine_log = 50;
-  for (const bad of ['__proto__', 'constructor', 'toString', 'hardened_ironbark', 'wood_pine_log', 'bar_copper', 42, null]) {
+  for (const bad of ['__proto__', 'constructor', 'toString', 'hardened_unobtainium', 'wood_pine_log', 'bar_copper', 42, null]) {
     const x = await make(ws, { key: bad });
     check('a junk key (' + String(bad) + ') makes nothing', !!x && x.payload.error === 'bad-key' && ps().inventory.wood_pine_log === 50);
   }

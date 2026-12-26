@@ -75,7 +75,7 @@ export const armorForgeMethods = {
     if (lvl < r.minLvl) { this._refusalEcho(session, ['inventory', 'lifeSkills']); return null; }
     const shield = r.slot === 'shield';
     const full = this._armorForgeFullOn();
-    if ((shield || r.ore) && !full) {
+    if ((shield || r.ore || r.minLvl > 10) && !full) {
       this._refusalEcho(session, ['inventory', 'lifeSkills']);
       return null;
     }

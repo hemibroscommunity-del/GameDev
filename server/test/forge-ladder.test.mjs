@@ -75,7 +75,7 @@ const ps = room.playerState.bp_fl_a;
 /* a known-good bench: plenty of gold and makings, an empty hand, a level */
 function bench(smith, melee) {
   ps.coins = 100000;
-  ps.inventory = { bar_copper: 40, bar_iron: 40, bar_black_steel: 40, wood_pine_log: 40, ore_titanium_ore: 40 };
+  ps.inventory = { bar_copper: 40, bar_iron: 40, bar_black_steel: 40, bar_titanium: 40, wood_pine_log: 40, ore_titanium_ore: 40 };
   ps.weapon = null;
   ps.weaponStash = [];
   ps._gearLockUntil = 0;
@@ -142,8 +142,8 @@ async function forged(tierKey, weaponType) {
   bench(15, 99);
   const xp0 = ps.lifeSkills.blacksmithing.xp;
   const ti = await forged('titanium');
-  check('3i ...forged at 15 from its five ore, paying the 105 XP it paid at its old level 21 (pinned)',
-    !!ti && ti.gearBase === 'titanium' && ps.inventory.ore_titanium_ore === 35 && ps.lifeSkills.blacksmithing.xp - xp0 === 105 && BLACKSMITH_TIERS.titanium.xp === 105, { ti, ls: ps.lifeSkills });
+  check('3i ...forged at 15 from its five titanium bars, paying its bar-tier 2,500 XP',
+    !!ti && ti.gearBase === 'titanium' && ps.inventory.bar_titanium === 35 && (ps.lifeSkills.blacksmithing.level > 15 || ps.lifeSkills.blacksmithing.xp - xp0 === 2500) && BLACKSMITH_TIERS.titanium.xp === 2500, { ti, ls: ps.lifeSkills });
 }
 
 // ── 4. the Melee gate is the wear gate ──

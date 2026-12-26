@@ -1958,8 +1958,8 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   }
   check('armor forge: every field of every recipe matches', off.length === 0, off);
   const barRecipes = Object.values(SRV_ARMOR_FORGE.RECIPES).filter(r => r.bar);
-  check('armor forge: three pieces each for the three metals the smelter makes',
-    barRecipes.length === 9 && barRecipes.every((r) => Object.hasOwn(SRV_SMELT.RECIPES, r.bar)));
+  check('armor forge: three pieces each for all 19 metals the smelter makes',
+    barRecipes.length === 57 && barRecipes.every((r) => Object.hasOwn(SRV_SMELT.RECIPES, r.bar)));
   check('armor forge: a metal\'s armor opens no earlier than its bar',
     barRecipes.every((r) => r.minLvl >= SRV_SMELT.RECIPES[r.bar].minLvl));
 }
@@ -2578,7 +2578,7 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
     for (const f of ['log', 'logCost', 'minLvl', 'xp', 'tier', 'name']) if (a[f] !== b[f]) hOff.push([k, f, a[f], b[f]]);
   }
   check('hardened wood: the Woodworker\'s Harden tab is the worker\'s table (log, logs a piece, level, XP, wood, name) and its "All" cap',
-    hOff.length === 0 && CLIENT_HW_MAX === SRV_HARDENED_WOOD.MAX_PER_REQUEST && Object.keys(RC).length === 5, hOff);
+    hOff.length === 0 && CLIENT_HW_MAX === SRV_HARDENED_WOOD.MAX_PER_REQUEST && Object.keys(RC).length === 20, hOff);
   /* v2.3.3981: the five-to-one rows, and each side's reader with the cap and the switch */
   const hFive = [];
   for (const k of new Set([...Object.keys(SRV_HARDENED_WOOD.FIVE), ...Object.keys(CLIENT_HARDENED_WOOD_FIVE), ...Object.keys(RC)])) {
@@ -2623,13 +2623,15 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
       && ['copper', 'iron', 'steel', 'titanium'].map((k) => srvForgeLevel(k)).join() === '1,5,10,15'
       && ['wood', 'copper', 'iron', 'steel'].map((k) => srvForgeLevel(k, true)).join() === '1,6,11,16',
     { now: keys.map((k) => srvForgeLevel(k)), old: keys.map((k) => srvForgeLevel(k, true)) });
-  /* no tier's pay moved: a tier pays `xp`, else 5 x its level (gear.js), and
-     on the old ladder every tier past black steel paid 5 x its old level */
-  const pay = keys.filter((k) => k !== 'wood').filter((k) => {
+  /* every forged metal is now a bar metal (Batch D1) whose XP climbs +500 per tier (1000..10000) on both sides */
+  const forgedKeys = keys.filter((k) => k !== 'wood');
+  const pay = forgedKeys.filter((k, idx) => {
     const t = SRV.BLACKSMITH_TIERS[k];
-    return (t.xp || t.minLvl * 5) !== (['copper', 'iron', 'steel'].includes(k) ? t.xp : SRV_FORGE_LADDER.OLD_LEVELS[k] * 5);
+    const ct = BLACKSMITH_TIERS[k];
+    const want = 1000 + idx * 500;
+    return t.xp !== want || !ct || ct.xp !== want;
   });
-  check('forge ladder: every tier pays the XP it paid before (the bar metals their own, the rest their old level x 5, pinned)', pay.length === 0, pay);
+  check('forge ladder: every bar metal pays its monotonic bar-tier XP (1,000..10,000) on server and client', pay.length === 0, pay);
   /* the lock the Forge tab shows is the worker's wear gate, at every trained level */
   setProg3Enabled(true);
   const gOff = [];
