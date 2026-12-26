@@ -448,6 +448,9 @@ function model(b, base, heat, ms, { veil = () => false, seed = 1, store = memSto
   useFrameSamples((fromT, fn) => { let i = ring.length; while (i > 0 && ring[i - 1].t > fromT) i--; for (let j = i; j < ring.length; j++) fn(ring[j]); return ring.length ? ring[ring.length - 1].t : fromT; }, null);
   const r = rng(seed);
   const steps = [];
+  // v2.3.7440. setRung replaces its frozen record on a change. The model
+  // cost is pure for this run's base and that record. Keep the same rolls.
+  let cost, costRung;
   let seen = 0, k = 0, prevT = null, prevWork = 0;
   while (k * b < ms) {
     const t = k * b;
@@ -456,7 +459,9 @@ function model(b, base, heat, ms, { veil = () => false, seed = 1, store = memSto
       if (prevT != null) { ring.push({ t, totalMs: t - prevT, workMs: prevWork }); if (ring.length > 600) ring.shift(); }
       const u = r();
       const m = heat(t) * (u < 0.7 ? 0.85 + 0.2 * r() : u < 0.95 ? 1.05 + 0.3 * r() : 1.35 + 0.35 * r());
-      const c = costAt(base, ladderRung());
+      const rung = ladderRung();
+      if (rung !== costRung) { cost = costAt(base, rung); costRung = rung; }
+      const c = cost;
       prevWork = c.work * m; prevT = t;
       k += Math.max(1, Math.ceil((c.work + c.chip) * m / b - 1e-9));
     } else k += 1;
@@ -1107,6 +1112,9 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
     const r = rng(seed);
     const ms = mins * 60000, nominal = base.work + base.chip, WIN = 10000, win = [];
     let T = 0, k = 0, prevT = null, prevWork = 0, lastT = 0, misMs = 0, wantNow = null;
+    // v2.3.7440. Reuse only the invariant part of the chip cost. Preserve
+    // the operation order, every frame, heat step, seed, window and assertion.
+    let pricedRung, chipBase;
     const asks = [], wantAt = [];   /* v2.3.6508: the times the rate asked for changed; each window's lowest ask */
     while (k * b < ms) {
       const t = k * b;
@@ -1117,17 +1125,22 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
         const m = (1 + ((hotAt ? hotAt(t) : hot) - 1) * T) * (u < 0.7 ? 0.85 + 0.2 * r() : u < 0.95 ? 1.05 + 0.3 * r() : 1.35 + 0.35 * r());
         const rg = ladderRung();
         const work = base.work * (workAt ? workAt(t) : 1);
-        const chip = base.chip * eff('shine', rg) * eff('shadows', rg) * eff('water', rg) * eff('pixels', rg) * (chipAt ? chipAt(t) : 1);
+        if (rg !== pricedRung) {
+          chipBase = base.chip * eff('shine', rg) * eff('shadows', rg) * eff('water', rg) * eff('pixels', rg);
+          pricedRung = rg;
+        }
+        const chip = chipBase * (chipAt ? chipAt(t) : 1);
         prevWork = work * m; prevT = t;
         k += Math.max(1, Math.ceil((work + chip) * m / b - 1e-9));
         did = work + chip;
         const w = Math.floor(t / WIN); win[w] = win[w] || { n: 0 }; win[w].n++;
       } else k += 1;
       /* v2.3.6508: the rate the pacer and the governor ASK for (a real switch), apart from the frames drawn */
-      if (pace) { const rq = P.read(); const want = rq.refresh ? Math.round(1000 / (rq.refresh * rq.every)) : null; if (want !== wantNow) { if (wantNow != null) asks.push(t); wantNow = want; } const w = Math.floor(t / WIN); wantAt[w] = Math.min(wantAt[w] || Infinity, want || Infinity); }
+      // The thermal calculation below cannot change the pacer between reads.
+      const rd = pace ? P.read() : null;
+      if (pace) { const want = rd.refresh ? Math.round(1000 / (rd.refresh * rd.every)) : null; if (want !== wantNow) { if (wantNow != null) asks.push(t); wantNow = want; } const w = Math.floor(t / WIN); wantAt[w] = Math.min(wantAt[w] || Infinity, want || Infinity); }
       const now = k * b, dt = now - lastT;
       T += (Math.min(1.3, (did / dt) / (nominal / b)) - T) * Math.min(1, dt / tau);
-      const rd = P.read();
       if (pace && rd.refresh && Math.abs(rd.refresh - b) > 2) misMs += dt;
       lastT = now;
     }

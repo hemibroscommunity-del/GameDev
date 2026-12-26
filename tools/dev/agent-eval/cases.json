@@ -1,0 +1,242 @@
+[
+  {
+    "id": "midnight",
+    "broken": "0866b38d08e2940c4f75ab3d765be07b51750c2f",
+    "fixed": "1419971130b902d44e82dfbb790e46a107148c9a",
+    "run": 44443777855,
+    "suite": "usage-meter",
+    "signature": "at 00:00 UTC today starts empty",
+    "lesson": "Pin every clock the production counter reads across the UTC boundary. Restore it afterward.",
+    "clock": 1795046460000
+  },
+  {
+    "id": "server-install",
+    "broken": "0b7284d76e31ecf139e0a03bdefb2fb79bb91c40",
+    "fixed": "419ea9095065be04ec56d173104984f88e223e1d",
+    "run": 46088848917,
+    "suite": "guards/ui4-look",
+    "signature": "Cannot find module 'postcss'",
+    "lesson": "Exercise a guard with only the packages Server CI installs. A client dependency can hide an undeclared import."
+  },
+  {
+    "id": "guard-break",
+    "broken": "dbe35eb110aba7e7716f08bca60d2f238380f8bf",
+    "fixed": "73d5dc9d214f27dfb6426571d08a2bf2be574a0d",
+    "run": null,
+    "suite": "blockcost",
+    "signature": "a hit that empties the bar breaks the guard {\"stamina\":1,\"blocking\":true}",
+    "lesson": "Control the roll and check the cheapest allowed hit, then verify the hit really was blocked.",
+    "seed": 12
+  },
+  {
+    "id": "canvas-owner",
+    "broken": "bc92914a3f82f65c3836cae4fbf04ea97f0316d1",
+    "fixed": "24aea1eb97e3ac709edc3b696bb8da892b2908eb",
+    "run": 50697956242,
+    "suite": "guards/traps-page-rules",
+    "signature": "functions that make a texture from a canvas with no witness",
+    "lesson": "Check the canvas lifetime at the upload and on a later re-upload.",
+    "paths": [
+      "public/sprites/player/body-tops.json"
+    ]
+  },
+  {
+    "id": "canvas-retention",
+    "broken": "bc92914a3f82f65c3836cae4fbf04ea97f0316d1",
+    "fixed": "24aea1eb97e3ac709edc3b696bb8da892b2908eb",
+    "run": 50697956242,
+    "suite": "guards/traps-phone-memory",
+    "signature": "functions that make a canvas in a file that keeps none",
+    "lesson": "Check recovery after eviction, including the generated strike masks."
+  },
+  {
+    "id": "system-map",
+    "broken": "66dbc9042b2765085da7b1fc37006dee9c7bbbee",
+    "fixed": "8550c442a0324582f60996dfe57c2e81f53cc596",
+    "run": 51077442317,
+    "suite": "guards/systems",
+    "signature": "unsorted at or under its line",
+    "lesson": "Register a new helper with its system before trusting a system-wide test.",
+    "map": true
+  },
+  {
+    "id": "gesture-view",
+    "broken": "43b6a9913d2c3442b714d837eff0f813d05a326d",
+    "fixed": "54331bc2205702ecc518b00542ebdbe73d0532b9",
+    "run": 51086195780,
+    "suite": "guards/traps-combat-rules",
+    "signature": "page rules (src/game) that read the view",
+    "lesson": "Use the rendered viewport when checking targeting.",
+    "paths": [
+      "tools/qa"
+    ]
+  },
+  {
+    "id": "gesture-css",
+    "broken": "43b6a9913d2c3442b714d837eff0f813d05a326d",
+    "fixed": "54331bc2205702ecc518b00542ebdbe73d0532b9",
+    "run": 51086195780,
+    "suite": "guards/traps-screens",
+    "signature": "no custom property a calc() multiplies",
+    "lesson": "Size icons from their buttons. Check the value behind each custom property."
+  },
+  {
+    "id": "charge-harness",
+    "broken": "cf22528e0b48040b5b67938b97d7bdbb8d8f5685",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51418892167,
+    "suite": "guards/charge-look",
+    "signature": "touchFreeLive is not defined",
+    "lesson": "Keep the fake React environment in sync with imports. Exercise the live poll."
+  },
+  {
+    "id": "block-wiring",
+    "broken": "cf22528e0b48040b5b67938b97d7bdbb8d8f5685",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51418892167,
+    "suite": "block-cue",
+    "signature": "the Block button hands its element over",
+    "lesson": "Check the element handed to the feedback hook for each path."
+  },
+  {
+    "id": "stick-mode",
+    "broken": "cf22528e0b48040b5b67938b97d7bdbb8d8f5685",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51418892167,
+    "suite": "stick-show",
+    "signature": "the resolver asks leftStickShown",
+    "lesson": "Check the opt-in and controllerless paths independently."
+  },
+  {
+    "id": "flick",
+    "broken": "a9ab5e8e6388775307bf5a884f778df7e03c45d1",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51465183799,
+    "suite": "manual-combat",
+    "signature": "with the switch a shot is a flick",
+    "lesson": "Test both held and flick inputs under each mode.",
+    "paths": [
+      "tools/qa/mp/run.mjs",
+      "tools/qa/mp/harness.mjs",
+      "tools/qa/ui-review/states.mjs",
+      "public/sprites/timingbar/weapons.png"
+    ]
+  },
+  {
+    "id": "projectile-origin",
+    "broken": "d5a899836166a06ddcbbd040543af3ee0f2cd522",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51698288760,
+    "suite": "guards/traps-fight",
+    "signature": "every arrow the page shoots",
+    "lesson": "Check all launch sites against the same origin rule."
+  },
+  {
+    "id": "health-write",
+    "broken": "d5a899836166a06ddcbbd040543af3ee0f2cd522",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51698288760,
+    "suite": "life-door",
+    "signature": "no player's hp",
+    "lesson": "Use the registered server transition and verify the affected road."
+  },
+  {
+    "id": "shield-effects",
+    "broken": "d5a899836166a06ddcbbd040543af3ee0f2cd522",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51698288760,
+    "suite": "guards/traps-page-rules",
+    "signature": "hidden components whose live effect",
+    "lesson": "Check effect dependencies when a control can hide.",
+    "paths": [
+      "public/sprites/player/body-tops.json"
+    ]
+  },
+  {
+    "id": "starter-action",
+    "broken": "47f873a7331983779f9569cb5510157e4d99e698",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51861232092,
+    "suite": "guards/action-door",
+    "signature": "every row's req",
+    "lesson": "Compare the client request metadata to the authoritative wire row."
+  },
+  {
+    "id": "mayor-dialogue",
+    "broken": "47f873a7331983779f9569cb5510157e4d99e698",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51861232092,
+    "suite": "mayor-grotto",
+    "signature": "the warning that came too late",
+    "lesson": "Verify the changed offer, text and hazard warning together."
+  },
+  {
+    "id": "journal-rewards",
+    "broken": "47f873a7331983779f9569cb5510157e4d99e698",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51861232092,
+    "suite": "quest-journal",
+    "signature": "GIVEN TO YOU still shows",
+    "lesson": "Check grant timing, journal and reward separately after an onboarding change."
+  },
+  {
+    "id": "pet-modal",
+    "broken": "47f873a7331983779f9569cb5510157e4d99e698",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51861232092,
+    "suite": "guards/open-hand",
+    "signature": "StarterPetModal.jsx",
+    "lesson": "Pass the necessary state to the modal. Keep the global reader count bounded."
+  },
+  {
+    "id": "recipe-ladder",
+    "broken": "f5ae5d91492acc646b2cd55b076a49907b34b054",
+    "fixed": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "run": 51896524224,
+    "suite": "guards/bench-stock",
+    "signature": "AssertionError [ERR_ASSERTION]: mythril",
+    "lesson": "Check all recipe tiers against the production table."
+  },
+  {
+    "id": "moved-gesture",
+    "broken": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "fixed": "5689bb5601076e650336fc2d0c22aa6160613d8b",
+    "run": 51907197367,
+    "suite": "screen-tap-jump",
+    "signature": "ui detects down-up quick jump swipe",
+    "lesson": "Trace the code after extraction. Keep both behavior tests and the wiring check in the owning system."
+  },
+  {
+    "id": "snowman",
+    "broken": "8fafdc6ff5c1aace215261c34920e1be5b46368a",
+    "fixed": "6b613da1504ef76f30024016b723d8beeb2a8491",
+    "run": null,
+    "suite": "field-appearance",
+    "signature": "Remains",
+    "lesson": "Compare the nameplate and actual remains with art pending, during the quest and after it.",
+    "backport": "server/test/field-appearance.test.mjs"
+  },
+  {
+    "id": "body-cache",
+    "broken": "a65a7b3adafd5ee7157fc14059f344b864d51c84",
+    "fixed": "16b466e6eaabbf0dee916375cec39d1d7d93a2dd",
+    "run": null,
+    "suite": "probe/body",
+    "signature": "Error: Accepted a transparent body frame",
+    "lesson": "Simulate a partial canvas read. Reject a blank body frame while keeping legitimate empty gear."
+  },
+  {
+    "id": "monster-queue",
+    "broken": "03170a6580b684a4abe4a6ae64725cdf353ee493",
+    "fixed": "01862a3c08c9f228158ef3482477879e1d755d66",
+    "run": null,
+    "suite": "probe/queue",
+    "signature": "Monster stuck behind queued whole reads: loading,extra,another,monster",
+    "lesson": "Measure request order while the initial whole-picture queue is still busy.",
+    "minimal": [
+      "src/rendering/stripRead.js",
+      "src/game/switches.js",
+      "package.json"
+    ]
+  }
+]

@@ -1,0 +1,1130 @@
+[
+  {
+    "run": 40421778664,
+    "job": 121917721426,
+    "sha": "eaa330679879d9b71900d83e89f8023825d8f01e",
+    "split": "earlier",
+    "lines": [
+      159,
+      "FAIL sound-cues                     397 ms",
+      "       FAIL 11zd the owner's recordings (22 cut here -- the 21 less the sprint's grunt, and the splash and chime sent after -- and the sprint's grunt) are kept in",
+      33,
+      "  FAILED sound-cues  (node test/sound-cues.test.mjs)"
+    ],
+    "expected": {
+      "sound-cues": "FAIL 11zd the owner's recordings (22 cut here -- the 21"
+    }
+  },
+  {
+    "run": 40578592678,
+    "job": 122451613851,
+    "sha": "74400b4c96cfd9299750f14b9c0810aba2e712e2",
+    "split": "earlier",
+    "lines": [
+      167,
+      "FAIL sound-cues                     249 ms",
+      "       FAIL 11zd the owner's recordings (22 cut here -- the 21 less the sprint's grunt, and the splash and chime sent after -- and the sprint's grunt) are kept in",
+      33,
+      "  FAILED sound-cues  (node test/sound-cues.test.mjs)"
+    ],
+    "expected": {
+      "sound-cues": "FAIL 11zd the owner's recordings (22 cut here -- the 21"
+    }
+  },
+  {
+    "run": 40856007319,
+    "job": 123387035017,
+    "sha": "e4cc3fc867bca2679e257d35cbadd8bb9f402c90",
+    "split": "earlier",
+    "lines": [
+      192,
+      "FAIL sound-cues                     234 ms",
+      "       FAIL 11zd the owner's recordings (22 cut here -- the 21 less the sprint's grunt, and the splash and chime sent after -- and the sprint's grunt) are kept in",
+      37,
+      "  FAILED sound-cues  (node test/sound-cues.test.mjs)"
+    ],
+    "expected": {
+      "sound-cues": "FAIL 11zd the owner's recordings (22 cut here -- the 21"
+    }
+  },
+  {
+    "run": 43172947230,
+    "job": 131030310960,
+    "sha": "5557d1724581d9404ab7a7d04adf64a334cf2643",
+    "split": "earlier",
+    "lines": [
+      248,
+      "FAIL potions                        416 ms",
+      "       FAIL un-buffed, a 640px-per-second sprint is held to the bound: followed only 500 px of it (the control) {\"x\":1502}",
+      118,
+      "  FAILED potions  (node test/potions.test.mjs)"
+    ],
+    "expected": {
+      "potions": "FAIL un-buffed, a 640px-per-second sprint is held to th"
+    }
+  },
+  {
+    "run": 44033841402,
+    "job": 133871859527,
+    "sha": "48b25487624c53c10d99f3ff4d286cad7ec04d3d",
+    "split": "earlier",
+    "lines": [
+      195,
+      "FAIL guards/traps-fight            4699 ms",
+      "         let error = new Error(text);",
+      "       Error: Build failed with 1 error:",
+      10,
+      "FAIL guards/traps-join-identity    4612 ms",
+      "         let error = new Error(text);",
+      "       Error: Build failed with 1 error:",
+      10,
+      "FAIL guards/traps-look-tables      1459 ms",
+      "         let error = new Error(text);",
+      "       Error: Build failed with 1 error:",
+      282,
+      "FAIL guards/switches-thrown      259760 ms",
+      "       FAIL every listed fail still fails (a mended one comes off its list)",
+      3,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-join-identity  (node tools/guards/traps-join-identity.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-look-tables  (node tools/guards/traps-look-tables.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/traps-fight": "Error: Build failed with 1 error:",
+      "guards/traps-join-identity": "Error: Build failed with 1 error:",
+      "guards/traps-look-tables": "Error: Build failed with 1 error:",
+      "guards/switches-thrown": "FAIL every listed fail still fails (a mended one comes "
+    }
+  },
+  {
+    "run": 44210620325,
+    "job": 134487708915,
+    "sha": "09979f388cabdd1be289d45abe2563641f8dcfd6",
+    "split": "earlier",
+    "lines": [
+      541,
+      "FAIL guards/switches-thrown      819410 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 44215478988,
+    "job": 134504119562,
+    "sha": "900cba50c37fc295f9327fd83c520a12a8a6e8a0",
+    "split": "earlier",
+    "lines": [
+      248,
+      "FAIL guards/traps-worker           2272 ms",
+      "       FAIL §184: functions that await a credit after a take of their own: 4 today, none new and none grown",
+      307,
+      "  FAILED guards/traps-worker  (node tools/guards/traps-worker.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/traps-worker": "FAIL §184: functions that await a credit after a take o"
+    }
+  },
+  {
+    "run": 44426941143,
+    "job": 135234098316,
+    "sha": "2d0d83ccf3c39614cd8a0a8695faa71b5ebfdb93",
+    "split": "earlier",
+    "lines": [
+      545,
+      "FAIL usage-meter                    614 ms",
+      "       FAIL 5. at 00:00 UTC today starts empty, counted from 00:00 (not its first count); the room's own runs on",
+      38,
+      "  FAILED usage-meter  (node test/usage-meter.test.mjs)"
+    ],
+    "expected": {
+      "usage-meter": "FAIL 5. at 00:00 UTC today starts empty, counted from 0"
+    }
+  },
+  {
+    "run": 44428169807,
+    "job": 135238337893,
+    "sha": "63fd0c7f3509e52a3a4ff408b912ef25cad1a5a1",
+    "split": "earlier",
+    "lines": [
+      545,
+      "FAIL usage-meter                    539 ms",
+      "       FAIL 5. at 00:00 UTC today starts empty, counted from 00:00 (not its first count); the room's own runs on",
+      38,
+      "  FAILED usage-meter  (node test/usage-meter.test.mjs)"
+    ],
+    "expected": {
+      "usage-meter": "FAIL 5. at 00:00 UTC today starts empty, counted from 0"
+    }
+  },
+  {
+    "run": 44430025386,
+    "job": 135244729244,
+    "sha": "1b305156fbc7d4f39183d684903cc19a518f2dfc",
+    "split": "earlier",
+    "lines": [
+      545,
+      "FAIL usage-meter                    551 ms",
+      "       FAIL 5. at 00:00 UTC today starts empty, counted from 00:00 (not its first count); the room's own runs on",
+      38,
+      "  FAILED usage-meter  (node test/usage-meter.test.mjs)"
+    ],
+    "expected": {
+      "usage-meter": "FAIL 5. at 00:00 UTC today starts empty, counted from 0"
+    }
+  },
+  {
+    "run": 44443777855,
+    "job": 135290804698,
+    "sha": "0866b38d08e2940c4f75ab3d765be07b51750c2f",
+    "split": "earlier",
+    "lines": [
+      545,
+      "FAIL usage-meter                    737 ms",
+      "       FAIL 5. at 00:00 UTC today starts empty, counted from 00:00 (not its first count); the room's own runs on",
+      38,
+      "  FAILED usage-meter  (node test/usage-meter.test.mjs)"
+    ],
+    "expected": {
+      "usage-meter": "FAIL 5. at 00:00 UTC today starts empty, counted from 0"
+    }
+  },
+  {
+    "run": 46088848917,
+    "job": 140804736675,
+    "sha": "0b7284d76e31ecf139e0a03bdefb2fb79bb91c40",
+    "split": "earlier",
+    "lines": [
+      330,
+      "FAIL guards/ui4-look                 63 ms",
+      "         const err = new Error(message);",
+      "       Error: Cannot find module 'postcss'",
+      349,
+      "  FAILED guards/ui4-look  (node tools/guards/ui4-look.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/ui4-look": "Error: Cannot find module 'postcss'"
+    }
+  },
+  {
+    "run": 49530250037,
+    "job": 152492373341,
+    "sha": "7b39557d6a368b8d313878cf524cd75f60195845",
+    "split": "earlier",
+    "lines": [
+      429,
+      "FAIL guards/switches-thrown      547229 ms",
+      "       FAIL page switches with no node suite or phone scenario that plays them thrown: 80, the line 76 (it only falls)",
+      107,
+      "FAIL owner-icons                    329 ms",
+      "       FAIL 7b all 69 files the cutter wrote are still the owner's picks, byte for byte (another tool writing over one fails here: run tools/ui/cut-owner-icons.py",
+      140,
+      "FAIL small-icons                    151 ms",
+      "       FAIL 2c the six ability pictures, lit and grey (Block's since tag 3522)",
+      110,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED owner-icons  (node test/owner-icons.test.mjs)",
+      "  FAILED small-icons  (node test/small-icons.test.mjs)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL page switches with no node suite or phone scenario",
+      "owner-icons": "FAIL 7b all 69 files the cutter wrote are still the own",
+      "small-icons": "FAIL 2c the six ability pictures, lit and grey (Block's"
+    }
+  },
+  {
+    "run": 50697956242,
+    "job": 156440032166,
+    "sha": "bc92914a3f82f65c3836cae4fbf04ea97f0316d1",
+    "split": "earlier",
+    "lines": [
+      247,
+      "FAIL guards/canvas-pictures        3668 ms",
+      "       FAIL 1. every texture made from a canvas (71) goes through the memory law's helpers, past the census (29 do not, census 28)",
+      130,
+      "FAIL guards/traps-page-rules       5756 ms",
+      "       FAIL §250: functions that make a texture from a canvas with no witness: 46 today, none new",
+      "FAIL guards/traps-phone-memory     4440 ms",
+      "       FAIL §253: functions that make a canvas in a file that keeps none (keepOnGpuOnly, keepAsImage, colour numbers): 58 today, none new",
+      424,
+      "  FAILED guards/canvas-pictures  (node tools/guards/canvas-pictures.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-phone-memory  (node tools/guards/traps-phone-memory.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/canvas-pictures": "FAIL 1. every texture made from a canvas (71) goes thro",
+      "guards/traps-page-rules": "FAIL §250: functions that make a texture from a canvas ",
+      "guards/traps-phone-memory": "FAIL §253: functions that make a canvas in a file that "
+    }
+  },
+  {
+    "run": 50822792065,
+    "job": 156849618821,
+    "sha": "08a35eb549794e7bffd1bb25db1b2617bfdd0dbd",
+    "split": "earlier",
+    "lines": [
+      239,
+      "FAIL guards/asset-sources           299 ms",
+      "       FAIL 1: every file git tracks under assets/ has a row in tools/assets/sources.json (432 files) (node tools/assets/weights.mjs --write-sources)",
+      89,
+      "FAIL guards/player-words           7683 ms",
+      "       FAIL 3. a player reads \"Wheel\"/\"remnant\" (CLAUDE.md §1: \"BroTown\", \"the world\", \"Remains\"): src/data/wardrobe.js:11 \"Spear Tip|Corkscrew|Thunderjaw|Gold Ta",
+      5,
+      "FAIL guards/four-lines           117707 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9719 statements, 9433 code lines; 1524 files)",
+      12,
+      "FAIL guards/render-tables          3576 ms",
+      "       FAIL 3: docs/plan/census/M-tables.md is the scan's (but for line numbers, and part 5): `node tools/guards/render-tables.test.mjs --write`  \"differs\"",
+      19,
+      "FAIL guards/state-ledger            748 ms",
+      "       FAIL 5: every listed row's machine columns are the script's (system, suggested, born, twoFiles, noRead, noSet, neverChanged, phase, flag, writers): make th",
+      3,
+      "FAIL guards/systems                 169 ms",
+      "       FAIL 2: unsorted at or under its line 11 (12): give a new file a system in tools/guards/lib/systems.mjs",
+      12,
+      "FAIL guards/traps-look-tables      2116 ms",
+      "       FAIL §93: every eye style that paints is replaced (flat) or pinned to a material not the near-black one (eyes-001 undefined, eyes-002 undefined, eyes-003 u",
+      103,
+      "FAIL loader-retries                 219 ms",
+      "       FAIL 4f once a round lands, the strip is drawn  0",
+      334,
+      "  FAILED guards/asset-sources  (node tools/guards/asset-sources.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/player-words  (node tools/guards/player-words.test.mjs, from the repository's root)",
+      "  FAILED guards/render-tables  (node tools/guards/render-tables.test.mjs, from the repository's root)",
+      "  FAILED guards/state-ledger  (node tools/guards/state-ledger.test.mjs, from the repository's root)",
+      "  FAILED guards/systems  (node tools/guards/systems.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-look-tables  (node tools/guards/traps-look-tables.test.mjs, from the repository's root)",
+      "  FAILED loader-retries  (node test/loader-retries.test.mjs)"
+    ],
+    "expected": {
+      "guards/asset-sources": "FAIL 1: every file git tracks under assets/ has a row i",
+      "guards/player-words": "FAIL 3. a player reads \"Wheel\"/\"remnant\" (CLAUDE.md §1:",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/render-tables": "FAIL 3: docs/plan/census/M-tables.md is the scan's (but",
+      "guards/state-ledger": "FAIL 5: every listed row's machine columns are the scri",
+      "guards/systems": "FAIL 2: unsorted at or under its line 11 (12): give a n",
+      "guards/traps-look-tables": "FAIL §93: every eye style that paints is replaced (flat",
+      "loader-retries": "FAIL 4f once a round lands, the strip is drawn  0"
+    }
+  },
+  {
+    "run": 51077442317,
+    "job": 157713654194,
+    "sha": "66dbc9042b2765085da7b1fc37006dee9c7bbbee",
+    "split": "earlier",
+    "lines": [
+      372,
+      "FAIL guards/systems                 165 ms",
+      "       FAIL 2: unsorted at or under its line 11 (13): give a new file a system in tools/guards/lib/systems.mjs",
+      454,
+      "  FAILED guards/systems  (node tools/guards/systems.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/systems": "FAIL 2: unsorted at or under its line 11 (13): give a n"
+    }
+  },
+  {
+    "run": 51086195780,
+    "job": 157743924028,
+    "sha": "43b6a9913d2c3442b714d837eff0f813d05a326d",
+    "split": "earlier",
+    "lines": [
+      383,
+      "FAIL guards/traps-combat-rules     6390 ms",
+      "       FAIL §237: page rules (src/game) that read the view's size and do not call arrowEdgeRoom: 5 today, none new",
+      11,
+      "FAIL guards/traps-screens          4917 ms",
+      "       FAIL §85: no custom property a calc() multiplies or divides holds a % or an em (28 of them; name what the % meant, e.g. var(--play-w))",
+      431,
+      "  FAILED guards/traps-combat-rules  (node tools/guards/traps-combat-rules.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-screens  (node tools/guards/traps-screens.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/traps-combat-rules": "FAIL §237: page rules (src/game) that read the view's s",
+      "guards/traps-screens": "FAIL §85: no custom property a calc() multiplies or div"
+    }
+  },
+  {
+    "run": 51418892167,
+    "job": 158882030474,
+    "sha": "cf22528e0b48040b5b67938b97d7bdbb8d8f5685",
+    "split": "recent",
+    "lines": [
+      55,
+      "FAIL block-cue                     1368 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      201,
+      "FAIL guards/charge-look              91 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      96,
+      "FAIL guards/four-lines           222864 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9700 statements, 9411 code lines; 1535 files)",
+      49,
+      "FAIL guards/traps-page-rules       7796 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 18 today, none new",
+      309,
+      "FAIL sight                         3301 ms",
+      "       FAIL 10. the pad offers Block whenever a shield is equipped on land, while riding keeps its combat gate",
+      31,
+      "FAIL stick-show                    1288 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      93,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED sight  (node test/sight.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)"
+    ],
+    "expected": {
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "sight": "FAIL 10. the pad offers Block whenever a shield is equi",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea"
+    }
+  },
+  {
+    "run": 51465183799,
+    "job": 159040219723,
+    "sha": "a9ab5e8e6388775307bf5a884f778df7e03c45d1",
+    "split": "recent",
+    "lines": [
+      55,
+      "FAIL block-cue                     1491 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      201,
+      "FAIL guards/charge-look             160 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      89,
+      "FAIL guards/four-lines           163670 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9700 statements, 9411 code lines; 1535 files)",
+      57,
+      "FAIL guards/traps-page-rules       6786 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 14 today, none new",
+      3,
+      "FAIL guards/switches-thrown      557528 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      107,
+      "FAIL manual-combat                  116 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      229,
+      "FAIL stick-show                    1067 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      93,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)"
+    ],
+    "expected": {
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea"
+    }
+  },
+  {
+    "run": 51698288760,
+    "job": 159813239274,
+    "sha": "d5a899836166a06ddcbbd040543af3ee0f2cd522",
+    "split": "recent",
+    "lines": [
+      55,
+      "FAIL block-cue                      853 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      182,
+      "FAIL guards/asset-door              876 ms",
+      "       FAIL 3: every file's bytes and SHA-256 are its row's (215.1 MB: 4983 files main's by git's id, 0.0 MB hashed) (the mend: the file's own tool, then node too",
+      19,
+      "FAIL guards/charge-look              66 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      52,
+      "FAIL guards/keep-sfx              17732 ms",
+      "       FAIL 9: the real assetUrl, beside the table the build writes, gives every file of /sfx/, /icons/, /world/objects/, /sprites/traits/ (2930) shipped.json's v",
+      40,
+      "FAIL guards/four-lines           113962 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9700 statements, 9411 code lines; 1535 files)",
+      44,
+      "FAIL guards/traps-fight            5210 ms",
+      "       FAIL §222 shots: every arrow the page shoots that is not the staff's leaves from the grip (6 shots: 2 staff, 2 from the grip, 1 retreat)",
+      7,
+      "FAIL guards/traps-page-rules       4908 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 16 today, none new",
+      4,
+      "FAIL guards/switches-thrown      376278 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      107,
+      "FAIL manual-combat                   95 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      3,
+      "FAIL life-door                     9733 ms",
+      "       FAIL 2. no player's hp, and no dying / dead / life, is written in server/src but through the life door, however it is spelled [\"abilities.js:722 [_abilityR",
+      66,
+      "FAIL pad-skin                       107 ms",
+      "       FAIL 3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword's Whirlwind, the raised shield'",
+      159,
+      "FAIL stick-show                     816 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      92,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/asset-door  (node tools/guards/asset-door.test.mjs, from the repository's root)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/keep-sfx  (node tools/guards/keep-sfx.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED life-door  (node test/life-door.test.mjs)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED pad-skin  (node test/pad-skin.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)"
+    ],
+    "expected": {
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/asset-door": "FAIL 3: every file's bytes and SHA-256 are its row's (2",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/keep-sfx": "FAIL 9: the real assetUrl, beside the table the build w",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/traps-fight": "FAIL §222 shots: every arrow the page shoots that is no",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "life-door": "FAIL 2. no player's hp, and no dying / dead / life, is ",
+      "pad-skin": "FAIL 3p. the tier shows what the old buttons show: told",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea"
+    }
+  },
+  {
+    "run": 51814760225,
+    "job": 160187793406,
+    "sha": "fb233edac99efce2177d2a501dff073e259fc2e0",
+    "split": "recent",
+    "lines": [
+      56,
+      "FAIL block-cue                     1020 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      182,
+      "FAIL guards/asset-door              864 ms",
+      "       FAIL 3: every file's bytes and SHA-256 are its row's (215.1 MB: 4983 files main's by git's id, 0.0 MB hashed) (the mend: the file's own tool, then node too",
+      19,
+      "FAIL guards/charge-look              99 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      49,
+      "FAIL guards/keep-sfx              19057 ms",
+      "       FAIL 9: the real assetUrl, beside the table the build writes, gives every file of /sfx/, /icons/, /world/objects/, /sprites/traits/ (2930) shipped.json's v",
+      45,
+      "FAIL guards/four-lines           138281 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9716 statements, 9424 code lines; 1538 files)",
+      42,
+      "FAIL guards/traps-fight            6013 ms",
+      "       FAIL §222 shots: every arrow the page shoots that is not the staff's leaves from the grip (6 shots: 2 staff, 2 from the grip, 1 retreat)",
+      8,
+      "FAIL guards/traps-page-rules       8254 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 16 today, none new",
+      95,
+      "FAIL life-door                    19065 ms",
+      "       FAIL 2. no player's hp, and no dying / dead / life, is written in server/src but through the life door, however it is spelled [\"abilities.js:722 [_abilityR",
+      14,
+      "FAIL manual-combat                  147 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      69,
+      "FAIL pad-skin                       169 ms",
+      "       FAIL 3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword's Whirlwind, the raised shield'",
+      159,
+      "FAIL stick-show                    1748 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      61,
+      "FAIL weapon-matter                  158 ms",
+      "       AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      29,
+      "FAIL guards/switches-thrown      1491222 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/asset-door  (node tools/guards/asset-door.test.mjs, from the repository's root)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/keep-sfx  (node tools/guards/keep-sfx.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED life-door  (node test/life-door.test.mjs)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED pad-skin  (node test/pad-skin.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)",
+      "  FAILED weapon-matter  (node test/weapon-matter.test.mjs)"
+    ],
+    "expected": {
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/asset-door": "FAIL 3: every file's bytes and SHA-256 are its row's (2",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/keep-sfx": "FAIL 9: the real assetUrl, beside the table the build w",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/traps-fight": "FAIL §222 shots: every arrow the page shoots that is no",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "life-door": "FAIL 2. no player's hp, and no dying / dead / life, is ",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "pad-skin": "FAIL 3p. the tier shows what the old buttons show: told",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea",
+      "weapon-matter": "AssertionError [ERR_ASSERTION]: Expected values to be s",
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 51820833434,
+    "job": 160207163164,
+    "sha": "e4dcd657ac03f820d356fb1f154b14fde95a9739",
+    "split": "recent",
+    "lines": [
+      7,
+      "FAIL guards/switches-thrown       25043 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      49,
+      "FAIL block-cue                      349 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      201,
+      "FAIL guards/charge-look              76 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      116,
+      "FAIL guards/four-lines            74346 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9716 statements, 9424 code lines; 1538 files)",
+      22,
+      "FAIL guards/traps-fight            4428 ms",
+      "       FAIL §222 shots: every arrow the page shoots that is not the staff's leaves from the grip (6 shots: 2 staff, 2 from the grip, 1 retreat)",
+      7,
+      "FAIL guards/traps-page-rules       4782 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 16 today, none new",
+      110,
+      "FAIL manual-combat                   97 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      4,
+      "FAIL life-door                    10573 ms",
+      "       FAIL 2. no player's hp, and no dying / dead / life, is written in server/src but through the life door, however it is spelled [\"abilities.js:722 [_abilityR",
+      65,
+      "FAIL pad-skin                       120 ms",
+      "       FAIL 3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword's Whirlwind, the raised shield'",
+      158,
+      "FAIL stick-show                     759 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      63,
+      "FAIL weapon-matter                   85 ms",
+      "       AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      30,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED life-door  (node test/life-door.test.mjs)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED pad-skin  (node test/pad-skin.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)",
+      "  FAILED weapon-matter  (node test/weapon-matter.test.mjs)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t",
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/traps-fight": "FAIL §222 shots: every arrow the page shoots that is no",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "life-door": "FAIL 2. no player's hp, and no dying / dead / life, is ",
+      "pad-skin": "FAIL 3p. the tier shows what the old buttons show: told",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea",
+      "weapon-matter": "AssertionError [ERR_ASSERTION]: Expected values to be s"
+    }
+  },
+  {
+    "run": 51861232092,
+    "job": 160336455286,
+    "sha": "47f873a7331983779f9569cb5510157e4d99e698",
+    "split": "recent",
+    "lines": [
+      57,
+      "FAIL block-cue                     1145 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      201,
+      "FAIL guards/charge-look             157 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      15,
+      "FAIL guards/action-door           72395 ms",
+      "       FAIL 3: every row's req is its table row's (value-out or final): 60 rows",
+      66,
+      "FAIL guards/four-lines           151508 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9716 statements, 9424 code lines; 1544 files)",
+      44,
+      "FAIL guards/tests-by-system         689 ms",
+      "       FAIL 2: no new suite names a big file by its path (223 pairs in 118 suites, over 8 big files): read code by system (tools/guards/lib/filesOf.mjs)",
+      1,
+      "FAIL guards/open-hand             94452 ms",
+      "       FAIL 1 src/ui/mobile/StarterPetModal.jsx: 2 lines reach the open hand, its row is none (a new reader); lines 44, 57.  Hand the code what it needs (the stat",
+      11,
+      "FAIL guards/traps-fight            7435 ms",
+      "       FAIL §222 shots: every arrow the page shoots that is not the staff's leaves from the grip (6 shots: 2 staff, 2 from the grip, 1 retreat)",
+      8,
+      "FAIL guards/traps-page-rules       6842 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 16 today, none new",
+      95,
+      "FAIL life-door                    23076 ms",
+      "       FAIL 2. no player's hp, and no dying / dead / life, is written in server/src but through the life door, however it is spelled [\"abilities.js:722 [_abilityR",
+      14,
+      "FAIL manual-combat                  164 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      9,
+      "FAIL mayor-grotto                   146 ms",
+      "       FAIL 1c. ...the warning that came too late, the bow and staff, and who to see first \"You made it back! Sorry, I forgot to tell you that blue slimes explode",
+      59,
+      "FAIL pad-skin                       275 ms",
+      "       FAIL 3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword's Whirlwind, the raised shield'",
+      57,
+      "FAIL quest-journal                  203 ms",
+      "       FAIL tut_1 taken: GIVEN TO YOU still shows the sword and shield (it vanished once taken before) {\"items\":[{\"icon\":\"/icons/items/great-sword-copper.webp\",\"l",
+      102,
+      "FAIL stick-show                    1631 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      61,
+      "FAIL weapon-matter                  261 ms",
+      "       AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      29,
+      "FAIL guards/switches-thrown      1023771 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/action-door  (node tools/guards/action-door.test.mjs, from the repository's root)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/open-hand  (node tools/guards/open-hand.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/tests-by-system  (node tools/guards/tests-by-system.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED life-door  (node test/life-door.test.mjs)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED mayor-grotto  (node test/mayor-grotto.test.mjs)",
+      "  FAILED pad-skin  (node test/pad-skin.test.mjs)",
+      "  FAILED quest-journal  (node test/quest-journal.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)",
+      "  FAILED weapon-matter  (node test/weapon-matter.test.mjs)"
+    ],
+    "expected": {
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/action-door": "FAIL 3: every row's req is its table row's (value-out o",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/tests-by-system": "FAIL 2: no new suite names a big file by its path (223 ",
+      "guards/open-hand": "FAIL 1 src/ui/mobile/StarterPetModal.jsx: 2 lines reach",
+      "guards/traps-fight": "FAIL §222 shots: every arrow the page shoots that is no",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "life-door": "FAIL 2. no player's hp, and no dying / dead / life, is ",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "mayor-grotto": "FAIL 1c. ...the warning that came too late, the bow and",
+      "pad-skin": "FAIL 3p. the tier shows what the old buttons show: told",
+      "quest-journal": "FAIL tut_1 taken: GIVEN TO YOU still shows the sword an",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea",
+      "weapon-matter": "AssertionError [ERR_ASSERTION]: Expected values to be s",
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 51896524224,
+    "job": 160449861884,
+    "sha": "f5ae5d91492acc646b2cd55b076a49907b34b054",
+    "split": "recent",
+    "lines": [
+      5,
+      "FAIL guards/phase-table           58312 ms",
+      "       FAIL 2c: spreads of a call the phase scan cannot follow: 42 in 26 files (the list only falls)",
+      52,
+      "FAIL block-cue                     1365 ms",
+      "       FAIL 8a. the Block button hands its element over (blockFlashEl)",
+      182,
+      "FAIL guards/asset-door             1648 ms",
+      "       FAIL 1: every file in reach has a row in tools/assets/shipped.json (5015 files; 195 sprite twins the bot's, read as their PNGs' rows) (the mend: the file's",
+      6,
+      "FAIL guards/bench-stock             170 ms",
+      "       AssertionError [ERR_ASSERTION]: mythril",
+      16,
+      "FAIL guards/charge-look             111 ms",
+      "       ReferenceError: touchFreeLive is not defined",
+      13,
+      "FAIL guards/action-door           71268 ms",
+      "       FAIL 3: every row's req is its table row's (value-out or final): 60 rows",
+      35,
+      "FAIL guards/keep-sfx              25408 ms",
+      "       FAIL 3-4 real: every /sfx and /icons and /world/objects and /sprites/traits address in src/ (312 files) reaches the page with its version, but the 7 LEFT r",
+      33,
+      "FAIL guards/four-lines           199954 ms",
+      "       FAIL 1: no file over its line (the largest: src/rendering/systems/effectsRenderer.js, 9716 statements, 9424 code lines; 1544 files)",
+      43,
+      "FAIL guards/tests-by-system         695 ms",
+      "       FAIL 2: no new suite names a big file by its path (223 pairs in 118 suites, over 8 big files): read code by system (tools/guards/lib/filesOf.mjs)",
+      4,
+      "FAIL guards/open-hand            124905 ms",
+      "       FAIL 1 src/ui/mobile/StarterPetModal.jsx: 2 lines reach the open hand, its row is none (a new reader); lines 44, 57.  Hand the code what it needs (the stat",
+      8,
+      "FAIL guards/traps-fight            6818 ms",
+      "       FAIL §222 shots: every arrow the page shoots that is not the staff's leaves from the grip (6 shots: 2 staff, 2 from the grip, 1 retreat)",
+      8,
+      "FAIL guards/traps-page-rules       8261 ms",
+      "       FAIL §299: hidden components whose live effect does not watch what hides them: 16 today, none new",
+      99,
+      "FAIL life-door                    25634 ms",
+      "       FAIL 2. no player's hp, and no dying / dead / life, is written in server/src but through the life door, however it is spelled [\"abilities.js:722 [_abilityR",
+      10,
+      "FAIL manual-combat                  300 ms",
+      "       FAIL 10c the loop: with the switch a shot is a flick's (mcFireWaiting), never a held thumb's, and no sooner than the weapon's interval; without it the gate",
+      9,
+      "FAIL mayor-grotto                   225 ms",
+      "       FAIL 1c. ...the warning that came too late, the bow and staff, and who to see first \"You made it back! Sorry, I forgot to tell you that blue slimes explode",
+      59,
+      "FAIL pad-skin                       370 ms",
+      "       FAIL 3p. the tier shows what the old buttons show: told from their one list (abilityStatus, visible and engaged), the sword's Whirlwind, the raised shield'",
+      56,
+      "FAIL quest-journal                  344 ms",
+      "       FAIL tut_1 taken: GIVEN TO YOU still shows the sword and shield (it vanished once taken before) {\"items\":[{\"icon\":\"/icons/items/great-sword-copper.webp\",\"l",
+      103,
+      "FAIL stick-show                    1819 ms",
+      "       FAIL 5a. the resolver asks leftStickShown with the clean read",
+      61,
+      "FAIL weapon-matter                  143 ms",
+      "       AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      29,
+      "FAIL guards/switches-thrown      1586401 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED block-cue  (node test/block-cue.test.mjs)",
+      "  FAILED guards/action-door  (node tools/guards/action-door.test.mjs, from the repository's root)",
+      "  FAILED guards/asset-door  (node tools/guards/asset-door.test.mjs, from the repository's root)",
+      "  FAILED guards/bench-stock  (node tools/guards/bench-stock.test.mjs, from the repository's root)",
+      "  FAILED guards/charge-look  (node tools/guards/charge-look.test.mjs, from the repository's root)",
+      "  FAILED guards/four-lines  (node tools/guards/four-lines.test.mjs, from the repository's root)",
+      "  FAILED guards/keep-sfx  (node tools/guards/keep-sfx.test.mjs, from the repository's root)",
+      "  FAILED guards/open-hand  (node tools/guards/open-hand.test.mjs, from the repository's root)",
+      "  FAILED guards/phase-table  (node tools/guards/phase-table.test.mjs, from the repository's root)",
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)",
+      "  FAILED guards/tests-by-system  (node tools/guards/tests-by-system.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-fight  (node tools/guards/traps-fight.test.mjs, from the repository's root)",
+      "  FAILED guards/traps-page-rules  (node tools/guards/traps-page-rules.test.mjs, from the repository's root)",
+      "  FAILED life-door  (node test/life-door.test.mjs)",
+      "  FAILED manual-combat  (node test/manual-combat.test.mjs)",
+      "  FAILED mayor-grotto  (node test/mayor-grotto.test.mjs)",
+      "  FAILED pad-skin  (node test/pad-skin.test.mjs)",
+      "  FAILED quest-journal  (node test/quest-journal.test.mjs)",
+      "  FAILED stick-show  (node test/stick-show.test.mjs)",
+      "  FAILED weapon-matter  (node test/weapon-matter.test.mjs)"
+    ],
+    "expected": {
+      "guards/phase-table": "FAIL 2c: spreads of a call the phase scan cannot follow",
+      "block-cue": "FAIL 8a. the Block button hands its element over (block",
+      "guards/asset-door": "FAIL 1: every file in reach has a row in tools/assets/s",
+      "guards/bench-stock": "AssertionError [ERR_ASSERTION]: mythril",
+      "guards/charge-look": "ReferenceError: touchFreeLive is not defined",
+      "guards/action-door": "FAIL 3: every row's req is its table row's (value-out o",
+      "guards/keep-sfx": "FAIL 3-4 real: every /sfx and /icons and /world/objects",
+      "guards/four-lines": "FAIL 1: no file over its line (the largest: src/renderi",
+      "guards/tests-by-system": "FAIL 2: no new suite names a big file by its path (223 ",
+      "guards/open-hand": "FAIL 1 src/ui/mobile/StarterPetModal.jsx: 2 lines reach",
+      "guards/traps-fight": "FAIL §222 shots: every arrow the page shoots that is no",
+      "guards/traps-page-rules": "FAIL §299: hidden components whose live effect does not",
+      "life-door": "FAIL 2. no player's hp, and no dying / dead / life, is ",
+      "manual-combat": "FAIL 10c the loop: with the switch a shot is a flick's ",
+      "mayor-grotto": "FAIL 1c. ...the warning that came too late, the bow and",
+      "pad-skin": "FAIL 3p. the tier shows what the old buttons show: told",
+      "quest-journal": "FAIL tut_1 taken: GIVEN TO YOU still shows the sword an",
+      "stick-show": "FAIL 5a. the resolver asks leftStickShown with the clea",
+      "weapon-matter": "AssertionError [ERR_ASSERTION]: Expected values to be s",
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 51907197367,
+    "job": 160483919155,
+    "sha": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+    "split": "recent",
+    "lines": [
+      686,
+      "FAIL screen-tap-jump                272 ms",
+      "       AssertionError [ERR_ASSERTION]: ui detects down-up quick jump swipe",
+      149,
+      "  FAILED screen-tap-jump  (node test/screen-tap-jump.test.mjs)"
+    ],
+    "expected": {
+      "screen-tap-jump": "AssertionError [ERR_ASSERTION]: ui detects down-up quic"
+    }
+  },
+  {
+    "run": 41596007916,
+    "job": 125784023634,
+    "sha": "eb3860338bfa400d38f2dadfb57206e80067475c",
+    "split": "validation",
+    "lines": [
+      184,
+      "FAIL protocol-v2                    604 ms",
+      "       FAIL fishing perfect strike credits exactly one fish (stance+window OK) {\"fishKey\":\"fish_minnow\",\"before\":0,\"after\":0}",
+      68,
+      "  FAILED protocol-v2  (node test/protocol-v2.test.mjs)"
+    ],
+    "expected": {
+      "protocol-v2": "FAIL fishing perfect strike credits exactly one fish (s"
+    }
+  },
+  {
+    "run": 42759112131,
+    "job": 129640355733,
+    "sha": "a029b32fa7982422f719127c519f61529ea0f524",
+    "split": "validation",
+    "lines": [
+      119,
+      "FAIL harvest-proof                  252 ms",
+      "       FAIL 3. with the recovery not yet spent, it is paid as one (the replayed strike whose start a dead pipe ate) \"paid\"",
+      146,
+      "  FAILED harvest-proof  (node test/harvest-proof.test.mjs)"
+    ],
+    "expected": {
+      "harvest-proof": "FAIL 3. with the recovery not yet spent, it is paid as "
+    }
+  },
+  {
+    "run": 43591532285,
+    "job": 132437095352,
+    "sha": "f56d7557a880b105e60c574c744bf7922b550ec5",
+    "split": "validation",
+    "lines": [
+      277,
+      "FAIL potions                        376 ms",
+      "       FAIL un-buffed, a 640px-per-second sprint is held to the bound: followed only 500 px of it (the control) {\"x\":1502}",
+      127,
+      "  FAILED potions  (node test/potions.test.mjs)"
+    ],
+    "expected": {
+      "potions": "FAIL un-buffed, a 640px-per-second sprint is held to th"
+    }
+  },
+  {
+    "run": 43667175743,
+    "job": 132669039132,
+    "sha": "2fde2a85b3ee0235c329fd081222fa371bb466d7",
+    "split": "validation",
+    "lines": [
+      176,
+      "FAIL guards/switch-reader           496 ms",
+      "       FAIL 3: reads of location.search outside the reader: 222, the line 221 (it only falls: a read moves into src/game/switches.js)",
+      7,
+      "FAIL guards/switches               2513 ms",
+      "       FAIL 13: src/game/switches.js holds the table's forms and needs (node tools/guards/switches.test.mjs --write)  \"stale\"",
+      253,
+      "  FAILED guards/switch-reader  (node tools/guards/switch-reader.test.mjs, from the repository's root)",
+      "  FAILED guards/switches  (node tools/guards/switches.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/switch-reader": "FAIL 3: reads of location.search outside the reader: 22",
+      "guards/switches": "FAIL 13: src/game/switches.js holds the table's forms a"
+    }
+  },
+  {
+    "run": 44146085725,
+    "job": 134261462522,
+    "sha": "38a0a2099c50e98854e7239f12a7bf548d029c8b",
+    "split": "validation",
+    "lines": [
+      155,
+      "FAIL fresh-start                    629 ms",
+      "       TypeError: Cannot read properties of undefined (reading 'id')",
+      249,
+      "FAIL roomrow                       7901 ms",
+      "       TypeError: Cannot read properties of undefined (reading 'id')",
+      99,
+      "  FAILED fresh-start  (node test/fresh-start.test.mjs)",
+      "  FAILED roomrow  (node test/roomrow.test.mjs)"
+    ],
+    "expected": {
+      "fresh-start": "TypeError: Cannot read properties of undefined (reading",
+      "roomrow": "TypeError: Cannot read properties of undefined (reading"
+    }
+  },
+  {
+    "run": 44164837064,
+    "job": 134327984493,
+    "sha": "feabf566872df47dbf53598a09b83c8beaa49977",
+    "split": "validation",
+    "lines": [
+      498,
+      "FAIL guards/switches-thrown      501940 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 44211747672,
+    "job": 134491563928,
+    "sha": "d4ea2d0ab8caa185026c20f5474be25c282f7050",
+    "split": "validation",
+    "lines": [
+      544,
+      "FAIL guards/switches-thrown      590100 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 44213824168,
+    "job": 134498536437,
+    "sha": "f998fb47b0f378e35bfeb2456a27985ac4edcd76",
+    "split": "validation",
+    "lines": [
+      247,
+      "FAIL guards/traps-worker           1120 ms",
+      "       FAIL §184: functions that await a credit after a take of their own: 4 today, none new and none grown",
+      306,
+      "  FAILED guards/traps-worker  (node tools/guards/traps-worker.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/traps-worker": "FAIL §184: functions that await a credit after a take o"
+    }
+  },
+  {
+    "run": 44216546546,
+    "job": 134507681541,
+    "sha": "c5a4191ef543ca061cedf5a48b812811749ba045",
+    "split": "validation",
+    "lines": [
+      246,
+      "FAIL guards/traps-worker           1762 ms",
+      "       FAIL §184: functions that await a credit after a take of their own: 4 today, none new and none grown",
+      307,
+      "  FAILED guards/traps-worker  (node tools/guards/traps-worker.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/traps-worker": "FAIL §184: functions that await a credit after a take o"
+    }
+  },
+  {
+    "run": 44246860747,
+    "job": 134607791132,
+    "sha": "e074e50d6a084f16da5d541eedf47d641f2b7007",
+    "split": "validation",
+    "lines": [
+      550,
+      "FAIL guards/switches-thrown      877327 ms",
+      "       FAIL every check that fails with one switch thrown is the switch's own (its row's thrownFails) or a known second configuration (KNOWN)",
+      3,
+      "  FAILED guards/switches-thrown  (node tools/guards/switches-thrown.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/switches-thrown": "FAIL every check that fails with one switch thrown is t"
+    }
+  },
+  {
+    "run": 45309929996,
+    "job": 138162813344,
+    "sha": "9b9aee9feb02aca5eddbf30d714f7ad5ebab7ced",
+    "split": "validation",
+    "lines": [
+      302,
+      "FAIL heap-forget                  52611 ms",
+      "       FAIL 4: 1,000 guests in and out, each a 7 KB strike: at least half the zone forgotten a guest (off - on >= 3,500 B) {\"on\":4632,\"off\":8098,\"forgotten\":3466}",
+      283,
+      "  FAILED heap-forget  (node test/heap-forget.test.mjs)"
+    ],
+    "expected": {
+      "heap-forget": "FAIL 4: 1,000 guests in and out, each a 7 KB strike: at"
+    }
+  },
+  {
+    "run": 46911784767,
+    "job": 143568885873,
+    "sha": "99257e08e951235df4900ee792af3364c9d0f8b6",
+    "split": "validation",
+    "lines": [
+      410,
+      "FAIL lit-portrait                   633 ms",
+      "       FAIL §6 a portrait's light is a few ms (under 12 at 3x, every step together)",
+      302,
+      "  FAILED lit-portrait  (node test/lit-portrait.test.mjs)"
+    ],
+    "expected": {
+      "lit-portrait": "FAIL §6 a portrait's light is a few ms (under 12 at 3x,"
+    }
+  },
+  {
+    "run": 47249369456,
+    "job": 144760835710,
+    "sha": "db9f1d2019d5e48d3a77d6ce855ff2c800948065",
+    "split": "validation",
+    "lines": [
+      12,
+      "FAIL power                        53440 ms",
+      "       FAIL 1n. a score costs the room a few ms at most (once a board report) 15.75455",
+      737,
+      "  FAILED power  (node test/power.test.mjs)"
+    ],
+    "expected": {
+      "power": "FAIL 1n. a score costs the room a few ms at most (once "
+    }
+  },
+  {
+    "run": 48913080066,
+    "job": 150433158748,
+    "sha": "bf1f08d866ae5b647413fb48ceef76bb597bfff6",
+    "split": "validation",
+    "lines": [
+      376,
+      "FAIL guards/upload-queue            258 ms",
+      "       FAIL 2: normal frame uploads 2 hi-priority sources first {\"n1\":1,\"order\":[\"hi-walk-1\"]}",
+      407,
+      "  FAILED guards/upload-queue  (node tools/guards/upload-queue.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "guards/upload-queue": "FAIL 2: normal frame uploads 2 hi-priority sources firs"
+    }
+  },
+  {
+    "run": 50404018876,
+    "job": 155513446369,
+    "sha": "94d1456da139d1d1fb4e277e609f1543397b000d",
+    "split": "validation",
+    "lines": [
+      136,
+      "FAIL device-profile                1717 ms",
+      "       FAIL 3. every device question in src/ is the profile's (game/deviceProfile.js): the pointer, the computer window, an iPhone, and (tag 5227) the chip's lar",
+      112,
+      "FAIL guards/char-hud               2575 ms",
+      "       FAIL 10 plant \"the party chip still at top: 92 under the HUD\" finds its text",
+      95,
+      "FAIL guards/screens-listed          270 ms",
+      "       FAIL 1. every screen the UI review visits (229) has its section in docs/UI-DESIGN-NOTES.md (101 sections), and none names a screen that is gone",
+      455,
+      "  FAILED device-profile  (node test/device-profile.test.mjs)",
+      "  FAILED guards/char-hud  (node tools/guards/char-hud.test.mjs, from the repository's root)",
+      "  FAILED guards/screens-listed  (node tools/guards/screens-listed.test.mjs, from the repository's root)"
+    ],
+    "expected": {
+      "device-profile": "FAIL 3. every device question in src/ is the profile's ",
+      "guards/char-hud": "FAIL 10 plant \"the party chip still at top: 92 under th",
+      "guards/screens-listed": "FAIL 1. every screen the UI review visits (229) has its"
+    }
+  }
+]

@@ -97,6 +97,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { setSprintChoice } from '../../src/game/sprintChoice.js';
+import { isThermalCalm, THERMAL_IDLE_MS } from '../../src/game/thermalSaver.js';
 setSprintChoice('push'); // Exercise the optional full-push setting in the rim tests.
 import { STICK_ZONES, STICK_PHASES, stickRead, stickTravel, facing8, stickSwipe, stickTap, stickRelease, turnShare, stickPhase, stickTo, stickDrive, stickFrame, turnRingRadius, stickAnalog, stickLift, STICK_DEAD_PX } from '../../src/game/stickZones.js';
 import { rimPast, rimSprintOn, rimSprintLive, rimSprinting, rimSprint } from '../../src/game/stickZones.js';   /* v2.3.6545: the rim's sprint (card CT item 6) */
@@ -592,6 +593,12 @@ function writesOutside(prop, doorFile, doorFn) {
       CallExpression(c) { const cl = c.node.callee; if (cl.type === 'MemberExpression' && cl.object.type === 'Identifier' && (cl.object.name === 'Object' || cl.object.name === 'Reflect') && c.node.arguments.some(isS)) hidden.push(cl.object.name + '.' + KEY(cl) + '(S) (line ' + c.node.loc.start.line + ')'); },
     });
     check('8. the function that calls it (gameLoop) reads no S.stickX / S.stickY in any spelling, and hides S from nothing (deny by default)', !!fnPath && hidden.length === 0, hidden.slice(0, 8));
+    /* v2.3.7440. Drawing must wake even at the input threshold on either axis. */
+    const resting = Object.freeze({ __introLiftedAt: 1, _lastInputAt: 1000, stickX: 0, stickY: 0 });
+    const idleAt = resting._lastInputAt + THERMAL_IDLE_MS;
+    check('8. thermal saver wakes on either axis in either direction without changing the stick',
+      isThermalCalm(resting, idleAt) && ['stickX', 'stickY'].every(key =>
+        [-0.05, 0.05].every(value => !isThermalCalm(Object.freeze({ ...resting, [key]: value }), idleAt))));
     /* every reader of the stick in src/, by file and owner: a closed list */
     const WANT = [
       'BroTown.jsx BroTown>onClick',       /* the Test panel's read-out */
@@ -600,7 +607,7 @@ function writesOutside(prop, doorFile, doorFn) {
       'jumpActions.js heldDirection',      /* the jump's held way */
       'perfHud.js sampleStick',            /* the speed HUD */
       'stickZones.js stickFrame',          /* the walk (this step) */
-      'thermalSaver.js isThermalCalm',     /* movement wakes the renderer, even before velocity changes */
+      'thermalSaver.js isThermalCalm',     /* v2.3.7440. Wake drawing on input. */
     ];
     const got = [...readers.keys()].sort();
     const er = got.find((g) => g.startsWith('entityRenderer.js '));

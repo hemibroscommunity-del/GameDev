@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as looks from '../../src/game/abilityLook.js';
 import { drawNow, drawStore } from '../../src/game/drawOnChange.js';
-import { chargeShown } from '../../src/game/controlVisibility.js';
+import { chargeBtnOn, reachRange } from '../../src/game/thumbSide.js';
+import { chargeShown, playerFightHoldsLock } from '../../src/game/controlVisibility.js';
 import { padHeld, dashFacts } from '../../src/game/padHeld.js';
 
 const panel = name => readFileSync(new URL('../../src/ui/panels/' + name + '.jsx', import.meta.url), 'utf8');
@@ -17,6 +18,7 @@ const props = { stateRef: { current: state }, isLandscape: false };
 const status = { visible: true, equipped: true, afford: true, cdLeft: 0, cdFrac: 0 };
 const refs = [], doc = { visibilityState: 'visible' };
 const presses = [];
+let freeTouch = false;
 let lastDeps, i, clock = 10000, poll, cleanup, dirty, draws = 0, button, right = 24;
 const React = {
   useState: () => [0, () => { dirty = true; }],
@@ -34,7 +36,9 @@ const React = {
 const deps = {
   ...looks, React, drawNow, drawStore, chargeShown, padHeld, dashFacts, readyFlash,
   useReadyFlash: cooling => readyFlash(React.useRef({}).current, 'one', cooling, clock),
-  abilityStatus: () => status, twoButtonsLive: () => true, touchFreeLive: () => false,
+  abilityStatus: () => status, twoButtonsLive: () => !freeTouch, touchFreeLive: () => freeTouch,
+  swordTouchMode: () => freeTouch, chargeBtnOn, playerFightHoldsLock, meleeRangeMult: () => 1, reachRange,
+  engageGap: (monster, player) => monster.x - player.x, DASH_MAX_REACH_PX: 900,
   pressOn() {}, chargeLock: s => s.target, updateTargeting() {},
   maybeSwordDash(s) { presses.push(s.target); return true; },
   Date: { now: () => clock }, document: doc, usePadWidth() {},
@@ -78,7 +82,23 @@ assert.deepEqual(presses, ['new target'], 'press reads live state even before th
 state._sightPhase = 'sighted';
 right = 42;
 assert.equal(step(), 1);
-assert.equal(button.attrs.style.right, right);
+function checkPosition(size, x, y) {
+  const { width, height, right, bottom } = button.attrs.style;
+  assert.deepEqual([width, height, right, bottom], [size, size, x, y]);
+}
+checkPosition(50, right, 10);
+// v2.3.7440. Break by letting Charge render over the gesture controls.
+// Controllerless touch uses a live monster lock outside sword reach, without a sight phase.
+freeTouch = true;
+props.stateRef.current = { rpg: state.rpg, player: { x: 0 },
+  lockedTarget: { type: 'monster', ref: { x: 400, alive: true, curHp: 10 } } };
+step();
+assert.equal(button, null, 'controllerless touch hides Charge even on a valid lock');
+assert.equal(step(300), 0, 'one minute hidden on controllerless touch');
+freeTouch = false;
+props.stateRef.current = state;
+assert.equal(step(), 1, 'return to thumb anchor');
+checkPosition(50, right, 10);
 status.afford = false;
 step();
 assert.equal(skin().state, 'disabled');

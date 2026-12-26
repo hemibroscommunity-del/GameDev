@@ -43,9 +43,10 @@ tagsIn(git(['grep', '-h', '-oE', 'v2\\.3\\.[0-9]+', mainRef]), usedOnMain);
 let high = 0;
 for (const n of usedOnMain) if (n > high) high = n;
 
-// 3. in-flight remote claude/* branches, last 72h
+// v2.3.7440. Both agent clients share tags and files.
+// 3. in-flight remote claude/* and codex/* branches, last 72h
 const now = Date.now() / 1000;
-const inflight = git(['for-each-ref', '--sort=-committerdate', 'refs/remotes/origin/claude',
+const inflight = git(['for-each-ref', '--sort=-committerdate', 'refs/remotes/origin/claude', 'refs/remotes/origin/codex',
   '--format=%(committerdate:unix)\t%(refname:short)\t%(subject)'])
   .split('\n').filter(Boolean).map((l) => l.split('\t'))
   .filter(([ts]) => now - +ts < 72 * 3600);
@@ -96,13 +97,13 @@ if (blocks && blocks.blocks) {
   console.log('\nTAG BLOCKS: tools/dev/tag-blocks.json could not be read -- take your tag from your card (docs/plan/cards/), never a number of your own choosing.');
 }
 if (inflight.length) {
-  console.log(`\nIN-FLIGHT work — remote claude/* branches pushed in the last 72h (${inflight.length}). Someone may already be building your feature or holding your tag:`);
+  console.log(`\nIN-FLIGHT work — remote claude/* and codex/* branches pushed in the last 72h (${inflight.length}). Someone may already be building your feature or holding your tag:`);
   for (const [ts, ref, subj] of inflight.slice(0, 15)) {
     console.log(`  ${String(Math.round((now - +ts) / 3600)).padStart(3)}h  ${ref.replace('origin/', '')}  —  ${subj}`);
   }
-  if (inflight.length > 15) console.log(`  … ${inflight.length - 15} more (git for-each-ref refs/remotes/origin/claude)`);
+  if (inflight.length > 15) console.log(`  … ${inflight.length - 15} more (git for-each-ref refs/remotes/origin/{claude,codex})`);
 } else {
-  console.log('\nno claude/* branches pushed in the last 72h (or offline — verify before claiming a tag).');
+  console.log('\nno claude/* or codex/* branches pushed in the last 72h (or offline — verify before claiming a tag).');
 }
 
 /* v2.3.5023: THE PLAN'S SESSIONS, BY THEIR STATUS FILES (docs/plan/README.md).
@@ -132,7 +133,7 @@ if (inflight.length) {
 console.log(`
 Protocol (6 lines):
   1. ONE system per PR; check open PRs + the branches above before claiming a backlog item.
-  2. Run \`node tools/dev/precheck.mjs\` before EVERY push (the sandbox blocks npm install — this is your local gate).
+  2. Run \`node tools/dev/precheck.mjs\` before EVERY push (a skipped check supplies no pass evidence).
   3. Read docs/ARCHITECTURE-HANDOFF.md before ANY server change; it is load-bearing.
   4. Objects keyed by client-supplied ids: Object.create(null) or Map — plain {} no-ops on '__proto__' (3 incidents on 2026-07-07).
   5. Take your v2.3.N tags from your card's block above (one a PR, in order) and tag every change with its PR's (rule 25).
