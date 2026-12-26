@@ -1,0 +1,5 @@
+[
+  {"slot":"A","id":"midnight","file":"server/test/usage-meter.test.mjs","prompt":"A previously passing daily usage check now fails with no product edit. Make it deterministic. Preserve the reset time and the room's lifetime totals. Any temporary clock must be restored."},
+  {"slot":"B","id":"charge-harness","file":"tools/guards/charge-look.test.mjs","prompt":"The Charge control test broke during a mobile controls rollout. Repair the harness. Retain its polling checks and verify the position is correct in both input modes."},
+  {"slot":"C","id":"moved-gesture","file":"server/test/screen-tap-jump.test.mjs","prompt":"A touch refactor left this suite red. Keep the existing intent and coverage. Verify the gestures are really wired to the handlers and that a missing call is caught."}
+]

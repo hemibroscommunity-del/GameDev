@@ -208,7 +208,9 @@ assert.doesNotMatch(read('src/ui/panels/RideButton.jsx'), /touchFreeLive\(\)\s*\
 // 8. Controllerless gesture, 3x dodge, PvP tap, tactical abilities & hit-lock wiring invariants.
 assert.ok(findIn('ui', /createFreeTouchController\(/).length >= 1, 'ui wires BroTown touch handlers through createFreeTouchController');
 assert.ok(findIn('ui', /handleFreeTouchEnd\(/).length >= 1, 'ui routes controllerless right-half releases to handleFreeTouchEnd');
-assert.ok(findIn('movement', /stepDownUp\(/).length >= 1, 'movement detects down-up quick jump swipe');
+// v2.3.7440. A declaration survives a disconnect. Check both event paths.
+assert.ok(findIn('movement', /stepDownUp\(\s*ctx\.rDownUpRef\.current\s*,/).length, 'move detects a down-up jump');
+assert.ok(findIn('movement', /stepDownUp\(\s*duF\s*,/).length, 'release detects a down-up jump');
 assert.ok(findIn('movement', /autoFlipRef\.current/).length >= 1, 'movement schedules optimal-timing double-jump flip at FLIP_SWEET');
 assert.ok(findIn('movement', /isOutwardSpiral\(/).length >= 1, 'movement detects CW/CCW inward-to-outward whirlwind spirals');
 assert.ok(findIn('movement', /combatShortcut\(Sf, 'bash', swipeAng\)/).length >= 1, 'movement maps shield-up swipe toward enemy to Shield Bash');
