@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c77a67b3c7ab48735276f3be61dafdd1f8599e27",
+  "tree": "54e1978a54b901a4acf4da9b730219e18130d86e",
+  "committedAt": "2026-12-26T08:55:28-08:00",
+  "subject": "Replay BroTown regressions and speed up focused tests (v2.3.7440) (#2731)",
+  "files": 12241,
+  "bytes": 1368477284,
+  "listingSha256": "ba68f176b18e37f748ac8a17e3b1fb907b8dd2a2075f8bc1f4214def81aa53d0",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
