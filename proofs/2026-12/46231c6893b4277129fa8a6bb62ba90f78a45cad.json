@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "46231c6893b4277129fa8a6bb62ba90f78a45cad",
+  "tree": "a80b2eae9b536cbdbc394254d6d6f13003e6953a",
+  "committedAt": "2026-12-26T06:08:40Z",
+  "subject": "v2.3.7388: Fix starter pet summoning hang and unblock Cloudflare Worker deploy",
+  "files": 12211,
+  "bytes": 1368310515,
+  "listingSha256": "2d9b60ad232dfb1a58ec74e6e46d1214ceff2decd44e06d23bb9aa9beed59436",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
