@@ -1112,7 +1112,7 @@ function _ensureHairLoaded(id) { return _ensureTraitLoaded('hair', id); }
        so the next report says what it was.
    A facing the piece does not ship ('design': a beard from behind) and a roll
    are not watched.  `window.__btTraitCache()` is the same, on demand. */
-const HEAD_WATCH_MS = 2500;
+const HEAD_WATCH_MS = 1200;
 const _headWatch = { since: Object.create(null), told: new Set(), kicks: 0, hidden: [] };
 /* ask for a facing's picture again now: unless it is already being asked for
    (and not past its time), a fresh round, past any cache */

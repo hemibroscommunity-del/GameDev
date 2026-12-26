@@ -28,7 +28,7 @@ function project(box, offset, atEdge = false) {
   const { x, y, size, hint, hintWidth } = gatherLayout(S, box, reserved);
   const playerX = width / 2 + offset;
   const feet = top + (player.y + 52 - camera.y) * scale;
-  assert.ok(size >= (atEdge ? 76 : 104) && size <= 158, 'room for the full gesture');
+  assert.ok(size >= (atEdge ? 76 : 104) && size <= 108, 'room for the full gesture without covering the character');
   assert.ok(left + x >= left && x + size <= width, 'inside the play column');
   assert.ok(y >= top && y + size <= bottom, 'above the controller');
   if (hint === 'below') assert.ok(y + size + 54 <= bottom, 'two clear lines for the lesson');

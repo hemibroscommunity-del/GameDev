@@ -295,10 +295,24 @@ export async function run({ browser, wsPort, webPort, rec }) {
        will not let an unarmed character leave (v2.3.1676), so this is a
        prerequisite for the round trip below, not a side note. */
     if (step.id === 'tut_1') {
-      rec.ok('accepting the first quest puts a sword AND a shield in the bag',
-        !!afterAccept && (afterAccept.weaponStash || []).some((w) => w && w.type === 'greatsword')
-        && !afterAccept.weapon,
-        { stash: (afterAccept.weaponStash || []).map((w) => w && w.type), worn: afterAccept.weapon });
+      /* v2.3.7440. All three weapons now arrive on acceptance. The two new
+         panels intercept the next click on the Mayor until a player leaves them. */
+      const stash = (afterAccept?.weaponStash || []).map(w => w?.type);
+      rec.ok('accepting the first quest gives all three weapons and a Pine Shield',
+        ['greatsword', 'bow', 'staff'].every(type => stash.includes(type))
+        && !afterAccept?.weapon && afterAccept?.shield?.name === 'Pine Shield',
+        { stash, worn: afterAccept?.weapon, shield: afterAccept?.shield?.name });
+      const page = P.page;
+      await page.locator('[data-gesture-tut-skip]').click({ timeout: 10000 });
+      await page.locator('[data-gesture-tut]').waitFor({ state: 'hidden', timeout: 5000 });
+      const later = page.locator('[data-starter-pet-later]');
+      await later.waitFor({ state: 'visible', timeout: 10000 });
+      const kinds = await page.locator('[data-starter-pet-opt]').evaluateAll(opts =>
+        opts.map(o => o.getAttribute('data-starter-pet-opt')));
+      rec.ok('tut_1: skipping the gesture lesson offers eight distinct starter pets',
+        kinds.length === 8 && kinds.every(Boolean) && new Set(kinds).size === 8, kinds);
+      await later.click({ timeout: 5000 });
+      await page.locator('[data-starter-pet-modal]').waitFor({ state: 'hidden', timeout: 5000 });
       /* Equip it the way the bag does, so the rest of the run is armed. */
       await close();
       await P.page.evaluate(() => {
@@ -552,9 +566,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(2200);
 
     const done = await srv();
-    rec.ok(`${step.id}: the WORKER marked it turned in`,
-      !!done && (done._quests || {})[step.id] === 'turnedIn',
-      done && done._quests);
+    const turnedIn = done?._quests?.[step.id] === 'turnedIn';
+    rec.ok(`${step.id}: the WORKER marked it turned in`, turnedIn, done && done._quests);
+    /* v2.3.7440. The first hand-in unlocks every other giver. Keep its
+       failure and stop before thirteen unreachable steps bury the cause. */
+    if (step.id === 'tut_1' && !turnedIn) return;
 
     /* ═══ v2.3.3525: HANDED ON -- THE ROAD LEADS TO THE NEXT GIVER ═══
        The tour's next step is usually someone else's: his window closes,

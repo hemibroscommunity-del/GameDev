@@ -184,6 +184,8 @@ function urlBudget() {
   return _urlBudget;
 }
 
+const ZOOM_STORAGE_KEY = 'bt_view_zoom';
+
 /* worldViewport.js readViewOut, the same clamp (render-res.test compares them):
    that file imports this one, so it cannot be imported back here */
 function viewOut() {
@@ -192,9 +194,39 @@ function viewOut() {
   try {
     const m = /^([0-9.]+)$/.exec(swValue('zoom') || '');
     const k = m ? Number(m[1]) : NaN;
-    if (Number.isFinite(k) && k > 0) _viewOut = Math.max(0.4, Math.min(1.5, k));
-  } catch (e) { /* the default */ }
+    if (Number.isFinite(k) && k > 0) {
+      _viewOut = Math.max(0.4, Math.min(1.5, k));
+      return _viewOut;
+    }
+  } catch (e) { /* no URL override */ }
+  try {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(ZOOM_STORAGE_KEY) : null;
+    const sk = saved ? Number(saved) : NaN;
+    if (Number.isFinite(sk) && sk >= 0.4 && sk <= 1.5) _viewOut = sk;
+  } catch (e) { /* storage blocked */ }
   return _viewOut;
+}
+
+/** Current live world zoom multiplier (1.0 close, 0.8 wide, or ?zoom= override). */
+export function currentViewOut() {
+  return viewOut();
+}
+
+/** Update live world zoom multiplier and persist preference across sessions. */
+export function setViewOut(k) {
+  const n = Number(k);
+  if (!Number.isFinite(n) || n <= 0) return viewOut();
+  _viewOut = Math.max(0.4, Math.min(1.5, n));
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(ZOOM_STORAGE_KEY, String(_viewOut));
+  } catch (e) { /* storage blocked */ }
+  return _viewOut;
+}
+
+/** Toggle world zoom between close (1.0) and wide (0.8). */
+export function toggleViewZoom() {
+  const next = viewOut() > 0.9 ? VIEW_CAP.ZOOM_OUT : VIEW_CAP.ZOOM_IN;
+  return setViewOut(next);
 }
 
 /** The budget in canvas pixels for a class (`phone`; by default the one

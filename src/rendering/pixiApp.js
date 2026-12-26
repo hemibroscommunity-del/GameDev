@@ -21,6 +21,8 @@ import { installPicsOnceUpload, startPicsOnce, restoreAllPictures, addPictureRes
 import { cacheSourceBytes } from './cacheBytes.js'; /* v2.3.5248: what a cached picture holds in the page (colour numbers: nothing here) */
 import { Application, Cache, Container, GlTextureSystem, TextureSource } from 'pixi.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { phoneScreen } from '../game/deviceProfile.js';
+import { thermalPowerPreference } from '../game/thermalSaver.js';
 
 /* ═══ v2.3.3069: A DESTROYED TEXTURE LETS GO OF ITS PIXELS ═══
    TextureSource.destroy() nulls its `resource` -- but Pixi also keeps the
@@ -726,7 +728,7 @@ export async function createPixiApp(canvas) {
     antialias: false,
     resolution: dpr,
     autoDensity: true,
-    powerPreference: 'high-performance',
+    powerPreference: thermalPowerPreference(phoneScreen()),
     autoStart: false,
     /* Snap every sprite's render position to whole screen pixels.
        Zone texture is NEAREST-sampled and snaps to pixels, but the

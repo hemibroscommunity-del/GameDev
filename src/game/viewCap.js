@@ -54,6 +54,8 @@ export const VIEW_CAP = Object.freeze({
   REF_H: 1330,
   SHORT_MIN: 680,
   VIEW_OUT_DEFAULT: 1, /* v2.3.7389: owner requested ~25% more zoomed in (0.79 -> 1.0: exact 1024 world height, ~38% less world area drawn per frame; worldViewport.js & renderRes.js read this) */
+  ZOOM_IN: 1,          /* v2.3.7391: HUD zoom toggle close preset */
+  ZOOM_OUT: 0.8,       /* v2.3.7391: HUD zoom toggle wide preset */
   VIEW_OUT_REF: 0.77,   /* the zoom these were measured at (the reference scales by VIEW_OUT_REF / VIEW_OUT like any ?zoom=k, so the cap and budget follow the closer view) */
 });
 

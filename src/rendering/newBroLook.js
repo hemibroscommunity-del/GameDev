@@ -266,7 +266,7 @@ export function newBroBaseImage(url, plain) {
    else the new one is drawn in his own colours until one is.  Townsfolk are never recoloured
    (playerSkins getBodyFrame: their twenty-odd looks would be 40 MB): they
    walk in his own colours. */
-export const LOOK_CAP = 6;
+export const LOOK_CAP = 16;
 export const LOOK_IDLE_MS = 2000;
 const _slots = new Map();   /* look key -> { asked: ms, drops: [fn] } */
 const _onNew = [];

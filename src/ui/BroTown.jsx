@@ -450,6 +450,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
    (laneKnob('step'): 50 ms at 60, 100 at 30); the clock and the clamp read it */
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
+import { makeThermalSaver } from '@/game/thermalSaver.js';   /* v2.3.7390: mobile heat & battery saver */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
 import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js'; import { leftStickShown, leftStickOpacity } from '@/game/stickShow.js'; import { stickCleanLive, padLive, touchFreeLive } from './panels/padSpot.js';   /* v2.3.6927: the left stick leaves no ghost when the thumb stops (card OG part 39) */   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
@@ -623,7 +624,7 @@ import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
-import { computerFrame } from '../game/deviceProfile.js';   /* v2.3.4804: the device profile */
+import { computerFrame, phoneScreen } from '../game/deviceProfile.js';   /* v2.3.4804: the device profile */
 import { act } from '@/game/actions.js';   /* v2.3.5192: the page's requests leave through the action door (card K PR 7, the last of the family) */
 import { dashInspectLive, inspectIsWindow, dashInspectCheck } from '@/game/dashInspect.js';   /* v2.3.6926: a tapped player in the band, not a window (card OG part 5) */
 import { ui2FrameOn } from './mobile/ui2Frame.js';   /* v2.3.6926: the new frame keeps today's pop-up */
@@ -4726,8 +4727,12 @@ export var BroTown = function BroTown(_ref0) {
        screen is every refresh, as ever.  `?pace=0`: the old way. */
     var _framePacer = null, _paceEvery = 1;
     try { if (framePaceOn(pageAddress())) _framePacer = makeFramePacer(); } catch (e) { _framePacer = null; }   /* v2.3.5342: the address from the page's one reader */
+    var _thermalSaver = makeThermalSaver({ phone: phoneScreen(), bench: sw('perf'), enabled: framePaceOn(pageAddress()) });
     /* the frame meter's line and QA (mp-steadypace): the screen's rate, and every how many refreshes a frame is drawn */
-    if (typeof window !== 'undefined') window.__btPace = function () { return _framePacer ? _framePacer.read() : null; };
+    if (typeof window !== 'undefined') {
+      window.__btPace = function () { return _framePacer ? _framePacer.read() : null; };
+      window.__btThermal = function () { return _thermalSaver.read(); };
+    }
     /* v2.3.4400: a monster's look that loads as you walk is unpacked a few ms a frame (zoneTextures.js): this frame's
        length while the world is in play; 0 behind any loading screen, where art loads flat out as ever */
     try {
@@ -4755,8 +4760,10 @@ export var BroTown = function BroTown(_ref0) {
       frameRef.current = requestAnimationFrame(_gameLoop);
       /* v2.3.4470: reads that wait for the graphics chip, before anything of this frame is sent to it (framePacer.js) */
       runBeforeDraw();
+      /* v2.3.7390: mobile thermal saver (hidden-tab sleep, menu/idle 30fps, 120Hz phone 60fps ceiling) */
+      if (_thermalSaver.shouldSkip(typeof _rafT === 'number' ? _rafT : performance.now(), S, _framePacer ? _framePacer.read() : null)) return;
       /* not this refresh (nothing counted, moved or drawn); never judged behind a loading screen */
-      if (_framePacer && !_framePacer.take(typeof _rafT === 'number' ? _rafT : performance.now(), !S._zoneLoading && !!S.__introLiftedAt)) return;
+      if (_framePacer && !_framePacer.take(typeof _rafT === 'number' ? _rafT : performance.now(), !S._zoneLoading && !!S.__introLiftedAt && !_thermalSaver.saving)) return;
       /* this refresh is one the world is drawn in: whoever reads the canvas asks for one (framePacer.js whenDrawn) */
       noteDrawn(_rafT);
       try {

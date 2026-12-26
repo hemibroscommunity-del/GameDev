@@ -24,4 +24,7 @@ export const SAY = Object.freeze({
   'ogHud.notifications': 'All notifications',
   'ogHud.notifNew': '{n} new',
   'ogHud.howHide': 'Tap the x on one to hide it',
+  /* v2.3.7391: tiny +/- zoom toggle beneath the compass/minimap */
+  'ogHud.zoomOut': 'Zoom out',
+  'ogHud.zoomIn': 'Zoom in',
 });

@@ -181,7 +181,7 @@ if (typeof window !== 'undefined' && NEWBRO) {
 // Printed tees are shared by design, facing and motion. A plain tee never
 // allocates here. Keep active sheets while visible, just as for body looks.
 const prints = new Map();
-const PRINT_CAP = 24;
+const PRINT_CAP = 160;
 export function newBroShirtFrame(item, pose, dir, index, look, swing) {
   if (!item || item === 'none' || !look || (!look.art && !look.pattern && !look.style)) return null;
   const path = (pose === 'stand' ? '' : (pose === 'jog' ? 'run' : pose) + '-') + dir;
@@ -191,13 +191,15 @@ export function newBroShirtFrame(item, pose, dir, index, look, swing) {
   let entry = prints.get(key);
   if (!entry) {
     if (prints.size >= PRINT_CAP) {
-      let oldest = null;
+      let oldest = null, oldestAny = null;
       for (const candidate of prints.values()) {
+        if (!oldestAny || candidate.used < oldestAny.used) oldestAny = candidate;
         if (now - candidate.used > LOOK_IDLE_MS && (!oldest || candidate.used < oldest.used)) oldest = candidate;
       }
-      if (!oldest) return null;
-      prints.delete(oldest.key);
-      releaseFrames(oldest.frames);
+      const victim = oldest || (oldestAny && now - oldestAny.used > 50 ? oldestAny : null);
+      if (!victim) return null;
+      prints.delete(victim.key);
+      if (victim.frames) setTimeout(() => releaseFrames(victim.frames), 10000);
     }
     entry = { key, used: now };
     prints.set(key, entry);

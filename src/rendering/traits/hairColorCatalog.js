@@ -133,7 +133,7 @@ const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -
    takes the oldest cold entry and destroys its texture sources after 30s
    (deferred so an in-use texture is never killed mid-frame -- same guard as
    entityRenderer's masked-body cache). */
-const _CACHE_CAP = 12;
+const _CACHE_CAP = 48;
 function _capCache() {
   const keys = Object.keys(_cache);
   if (keys.length <= _CACHE_CAP) return;
@@ -153,20 +153,26 @@ function _capCache() {
    wait for the local player's own recolour (coloredHairReady) instead of
    showing the hair in its native colour for its first frames */
 const _building = Object.create(null);
-function build(hairId, colorId) {
+function build(hairId, colorId, prev) {
   const target = hairColorTarget(colorId);
   const key = hairId + '/' + colorId;
-  _cache[key] = 'loading';
-  const tex = {};
-  _building[key] = Promise.all(DIRS.map(async dir => {
+  if (!prev) _cache[key] = 'loading';
+  const tex = prev ? { ...prev } : {};
+  const want = prev ? DIRS.filter((dir) => !tex[dir]) : DIRS;
+  if (!want.length) return;
+  let missing = 0;
+  _building[key] = Promise.all(want.map(async dir => {
     try {
       const img = await loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`);
       const cv = isPaintedItem(hairId) ? shadePaintedItem(img, hairId, target) : recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = litDeskTagFacing(t, 'hair', hairId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
-    } catch (e) { /* dir missing -> renderer falls back */ }
-  })).then(() => { _cache[key] = tex; _capCache(); delete _building[key]; });
+    } catch (e) { missing++; /* dir missing -> renderer falls back & retries */ }
+  })).then(() => {
+    if (missing > 0) Object.defineProperty(tex, '_retryAt', { value: Date.now() + 4000, configurable: true, writable: true });
+    _cache[key] = tex; _capCache(); delete _building[key];
+  });
 }
 
 /** v2.3.3520: a promise that settles once (hairId, colorId)'s recolour is
@@ -198,6 +204,7 @@ export function getColoredHairTextures(hairId, colorId) {
   const e = _cache[key];
   if (e === undefined) { build(hairId, colorId); return null; }
   if (e === 'loading') return null;
+  if (e._retryAt && Date.now() >= e._retryAt && !_building[key]) { e._retryAt = 0; build(hairId, colorId, e); }
   /* LRU touch: move this key to newest so _capCache evicts a genuinely cold one. */
   delete _cache[key]; _cache[key] = e;
   return e;

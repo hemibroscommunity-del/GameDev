@@ -94,7 +94,8 @@ const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -
 
 /* v2.3.1119: bound the recolor cache (see hairColorCatalog for rationale) --
    LRU cap with a 30s-deferred source destroy. */
-const _CACHE_CAP = 12;
+const _CACHE_CAP = 48;
+const _RETRY_MS = 2500;
 function _capCache() {
   const keys = Object.keys(_cache);
   if (keys.length <= _CACHE_CAP) return;
@@ -112,13 +113,15 @@ function _capCache() {
 
 /* v2.3.3520: each build's promise while it runs (coloredFacialHairReady) */
 const _building = Object.create(null);
-function build(fhId, colorId) {
+function build(fhId, colorId, prev) {
   const target = facialHairColorTarget(colorId);
   const key = fhId + '/' + colorId;
-  _cache[key] = 'loading';
-  const tex = {};
+  if (_building[key]) return;
+  if (!prev) _cache[key] = 'loading';
+  const tex = prev ? { ...prev } : {};
   const faces = fhId === 'newbro-beard' ? DIRS : FRONT;
-  _building[key] = Promise.all(faces.map(async dir => {
+  const need = faces.filter(d => !tex[d]);
+  _building[key] = Promise.all(need.map(async dir => {
     try {
       const img = await loadImg(fhId === 'newbro-beard' ? `/sprites/newbro/beard/${dir}.png` : `/sprites/traits/facialhair/${fhId}/${dir}.png`);
       const cv = (fhId === 'newbro-beard' || paintedFace('facialhair', fhId)) ? shadePaintedItem(img, fhId, target) : recolorHairToCanvas(img, target);
@@ -126,7 +129,11 @@ function build(fhId, colorId) {
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
       tex[dir] = litDeskTagFacing(t, 'facialhair', fhId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
     } catch (e) { /* dir missing -> renderer falls back */ }
-  })).then(() => { _cache[key] = tex; _capCache(); delete _building[key]; });
+  })).then(() => {
+    const partial = faces.some(d => !tex[d]);
+    if (partial) Object.defineProperty(tex, '_retryAt', { value: Date.now() + _RETRY_MS, enumerable: false, configurable: true });
+    _cache[key] = tex; _capCache(); delete _building[key];
+  });
 }
 
 /** v2.3.3520: settles once (fhId, colorId)'s recolour is made (at once when
@@ -152,6 +159,7 @@ export function getColoredFacialHairTextures(fhId, colorId) {
   const e = _cache[key];
   if (e === undefined) { build(fhId, colorId); return null; }
   if (e === 'loading') return null;
+  if (e._retryAt && Date.now() >= e._retryAt && !_building[key]) build(fhId, colorId, e);
   /* LRU touch: keep actively-rendered beards out of the eviction front. */
   delete _cache[key]; _cache[key] = e;
   return e;
