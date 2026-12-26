@@ -44,6 +44,7 @@ const EXIT_MS = 220;
 export function drawSlimeRupture(m, d, now, active) {
   if (m._paintedFinished) return true; // any completed break, even after a re-push
   const art = d?._wildArt;
+  if (art?.id === 'M026') return false; // The fish folds its fins and falls.
   const arch = m.archetype || m.type;
   if (art ? art.id !== 'M000' && art.land !== 'tidal'
           : arch !== 'blueSlime' && arch !== 'fishman' && m.home !== 'tidal') return false;

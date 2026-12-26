@@ -2,6 +2,7 @@
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
+import { applySpineRecoil, hurtFrame } from '../../game/pufferCues.js';
 import { peerAttackPose, swordPoseDirection } from '../combatPose.js';
 import { traitFacing, traitPictureReady } from '../traits/traitFacing.js';
 import { isPaintedItem, originalItemId, paintedTraitId, frontOnly, hatHasMask, traitPlacementMeta } from '../traits/paintedItems.js';
@@ -10388,6 +10389,7 @@ export class EntityRenderer {
          of the local _exSkill. */
       const _oEx = other._ex || null;
       display.y = (other.renderY || other.y || 0) - (_oEx === 'mine' ? 8 : 0);
+      applySpineRecoil(other, display, now);
       {
         const _peerLayer = ((_oEx === 'mine' || _oEx === 'fish') && this.gestureLayer)
           ? this.gestureLayer : this.entityLayer;
@@ -10897,7 +10899,7 @@ export class EntityRenderer {
           }
         } else if (pose === 'hit') {
           const hitT = (now - (other._hitFlash || 0)) / 250;
-          frameIdx = Math.max(0, Math.min(5, Math.floor(hitT * 6)));
+          frameIdx = hurtFrame(other, hitT, now);
         } else if (pose === 'mine' || pose === 'fish') {
           /* v2.3.1092: loop the south-only gather cycle off `now`, same cadence
              as the local player's mine/fish pose. */
@@ -11971,6 +11973,7 @@ export class EntityRenderer {
        instead, and moves body + gear + traits + tool together so
        nothing can drift apart. */
     display.y = P.y - (_exSkill === 'mining' ? 8 : 0);
+    applySpineRecoil(S, display, now);
 
     /* v2.3.858: per-zone player render scale -- shrink the avatar on vista
        maps (e.g. the Overlook) so it doesn't dwarf the landscape.
@@ -12795,7 +12798,7 @@ export class EntityRenderer {
         }
       } else if (pose === 'hit') {
         const hitT = (now - (S._hitFlash || 0)) / 250;
-        frameIdx = Math.max(0, Math.min(5, Math.floor(hitT * 6)));
+        frameIdx = hurtFrame(S, hitT, now);
       } else if (pose === 'pickup') {
         /* v2.3.188: play through the pickup strip once over the 0.5 s
            freeze window.  Clamp to last frame at the end so we don't

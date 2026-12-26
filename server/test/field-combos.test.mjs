@@ -239,7 +239,14 @@ for (let n = 1; n <= 32; n++) {
     assert.equal(hit().length, 0);
     const effect = room.eventBuffer.at(-1).payload;
     assert.equal(effect.phase, 'execute');
-    assert.deepEqual(abilityPoint(effect, p), { x: packet.ax + parts[0][0], y: packet.ay + parts[0][1] });
+    if (n === 26) {
+      assert.equal(parts.length, 5);
+      assert.equal(effect.quill, 'fire');
+      assert.deepEqual(abilityPoint(effect, p), { x: packet.ax, y: packet.ay });
+      assert.equal(m._mvPhase, 'flight');
+      tick(m, m._mvUntil);
+      assert.equal(hit().length, 0);
+    } else assert.deepEqual(abilityPoint(effect, p), { x: packet.ax + parts[0][0], y: packet.ay + parts[0][1] });
   }
   assert.equal(m._mvPhase, null);
   assert.ok(m._mvCd.combo > now && m._mvGapAt > now);
@@ -251,6 +258,68 @@ for (const event of [{ phase: 'execute', x: 22, y: 7, ax: Infinity, ay: 0 },
 for (const malformed of [[], [[12, [1, 1, 33]]], [[900, [5, 0, 0]]], [[900, [NaN, 0, 22]]],
     [[900, [0, 0, 32, 45]]], [[900, [0, 0, 22, 0, 0]]]]) {
   assert.equal(moveGeometry({ ability: 'combo', ms: 900, shape: 'ring', beats: malformed }).shape, 'ring');
+}
+// v2.3.7473. Use real room hits. Never accept a painted quill as evidence.
+{
+  const m = reset(26, 145), t = now;
+  assert.ok(start(m));
+  assert.equal(room.eventBuffer[0].payload.quill, 'draw');
+  const { x, y } = m._mvAim;
+  p.x = x; p.y = y + 145;
+  tick(m, t + 480);
+  assert.equal(room.eventBuffer.at(-1).payload.ang, Math.PI / 2);
+  p.x = x + 145; p.y = y;
+  tick(m, t + 940);
+  assert.equal(room.eventBuffer.at(-1).payload.ang, Math.PI / 2);
+  tick(m, t + 1800);
+  assert.equal(hit().length, 0, 'moving after lock dodges the fan');
+  reset(26, 145);
+  assert.ok(start(m));
+  tick(m, now + 480);
+  tick(m, m._mvUntil);
+  tick(m, now + 300);
+  assert.equal(hit().length, 0, 'no damage before tip arrives');
+  tick(m, now + 300);
+  assert.equal(hit().length, 1, 'a late tick cannot skip contact');
+  assert.ok(p.hp < p.maxHp);
+  tick(m, m._mvUntil);
+  assert.equal(hit().length, 1);
+  for (const shield of [false, true]) {
+    reset(26, 14);
+    if (shield) Object.assign(p, { blocking: true, ba: Math.PI, blockStartT: now });
+    const hp = p.hp;
+    assert.ok(start(m));
+    tick(m, m._mvUntil);
+    tick(m, m._mvUntil);
+    assert.equal(hit().length, 1, 'one contact even where all five rays overlap');
+    assert.equal(p.hp === hp, shield);
+    assert.equal(!!hit()[0].payload.blocked, shield);
+    assert.equal(room.eventBuffer.filter(e => e.payload.quill === 'stop').length, 1);
+  }
+  // The nearest player catches the centre spine. A second player in
+  // line is safe, but an adjacent spine can still strike a third player.
+  reset(26, 80);
+  const side = Math.PI * .23;
+  room.playerState.inLine = { ...p, id: 'inLine', x: p.x + 88 };
+  room.playerState.onSide = { ...p, id: 'onSide',
+    x: p.x - 80 + 140 * Math.cos(side), y: p.y + 140 * Math.sin(side) };
+  try {
+    assert.ok(start(m));
+    tick(m, m._mvUntil);
+    tick(m, m._mvUntil);
+    const struck = room.eventBuffer.filter(e => e.payload.quill === 'stop').map(e => e.payload.targetId);
+    assert.deepEqual(struck, [id, 'onSide']);
+    assert.equal(room.playerState.inLine.hp, p.maxHp);
+  } finally {
+    delete room.playerState.inLine;
+    delete room.playerState.onSide;
+  }
+  reset(26, 95);
+  assert.ok(start(m));
+  m._stunUntil = now + 3000;
+  tick(m, now + 510);
+  assert.equal(m._mvPhase, null);
+  assert.equal(hit().length, 0);
 }
 const brace = reset(1);
 assert.ok(start(brace));
@@ -365,6 +434,15 @@ for (const [n, m] of first) {
   const cast = fieldPattern(n, m, p, true);
   assert.equal(cast.beats.length, 1);
   assert.ok(cast.beats[0][0] >= 1150 && !cast.guard);
+  if (n === 26) {
+    room.monsters[WHEEL_ZONE] = [m];
+    const { x, y } = m;
+    room._tickMonsters();
+    assert.equal(m._mvAim?.id, 26);
+    assert.equal(m._mvUntil - now, 1150);
+    assert.equal(m.x, x);
+    assert.equal(m.y, y, 'a first-stretch fish holds its swimming distance');
+  }
   if (n !== 27) continue;
   room.monsters[WHEEL_ZONE] = [m];
   room._tickMonsters();

@@ -66,6 +66,7 @@ import { dungeonMethods } from './dungeon.js';
 import { telegraphMethods } from './telegraph.js'; /* v2.3.1730 */
 import { hitMethods } from './hits.js'; /* v2.3.3296: one door for every monster hit on a player */
 import { monsterLifeMethods } from './monsterlife.js'; /* v2.3.4843: a world monster's one reset for a new life */
+import { volleyPuffer } from './fieldcombos.js';
 import { monsterMoveMethods } from './monstermoves.js'; /* v2.3.4011: the tiers' moves (combo, charge, volley, slams, enrage) */
 import { sendMethods } from './send.js'; /* v2.3.5193: the send door (card K PR 8) */
 import { bowShotMethods } from './bowshot.js'; /* v2.3.5550: a bow's claim is an arrow the worker saw leave (card K, step 4.2; `bowshot`, off) */
@@ -2165,7 +2166,8 @@ export class GameRoom {
           // worker stamps m._attackingUntil after firing a monster_attack
           // event so the body stops sliding during the swing/lunge sheet.
           const attackingNow = m._attackingUntil && now < m._attackingUntil;
-          if (attackDist > _atkRange && !attackingNow && ccMoveMult > 0) {
+          const puffer = fieldActor && volleyPuffer(m);
+          if ((puffer ? nearestDist > 131 : attackDist > _atkRange) && !attackingNow && ccMoveMult > 0) {
             const dx = nearest.x - m.x;
             const dy = nearest.y - m.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
@@ -2207,6 +2209,12 @@ export class GameRoom {
           // One decision per tick. A ranged basic used to take the
           // cooldown first, so a snowball could suppress every volley
           // and a slime orb every signature for the entire fight.
+          // v2.3.7473. Swim between fans. A shared family kit must never
+          // sneak a jab, burrow, orb or charge into this one-move fight.
+          if (puffer) {
+            if (ccMoveMult > 0) this._maybeStartFieldCombo(zoneId, m, nearest, now);
+            continue;
+          }
           if (ccMoveMult > 0 && this._startBurrow(zoneId, m, nearest.id, now)) continue;
           if (ccMoveMult > 0 && fieldActor && !m._projImpactAt &&
               (this._maybeStartFieldCombo(zoneId, m, nearest, now) ||

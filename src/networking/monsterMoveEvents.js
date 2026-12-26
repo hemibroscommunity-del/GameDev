@@ -18,6 +18,9 @@
  *
  * Gated on the worker's cap: an event no worker of today sends draws nothing.
  * And `moveColor`: a move's warning is in its monster's element colour. */
+import { noteSpines } from '../game/pufferCues.js';
+import { earVol } from '../game/hitSounds.js';
+import { BT_AUDIO } from '../data/gameDisplay.js';
 import { markVolleyLandings, noteGroundWarning } from '../game/fieldWarnings.js';
 import { noteFieldAim } from '../game/fieldFacing.js';
 import { ELEMENTS } from '@/data/elements.js';
@@ -61,6 +64,26 @@ export function monsterMoveEvent(S, payload) {
   if (!payload) return false;
   /* this socket's worker (the noted caps are the same object, moveKindOn) */
   const can = !!(S && S._serverCaps && S._serverCaps.monstermoves === true) && movesCapOn();
+  if (can && payload.quill && payload.ability === 'combo') {
+    const m = monsterOf(S, payload.monsterId), now = Date.now();
+    if (noteSpines(S, m, payload, now)) {
+      const draw = payload.quill === 'draw';
+      if (draw || payload.quill === 'fire') {
+        const volume = earVol(S, payload.ax, payload.ay);
+        const key = draw ? 'puffer-draw' : 'puffer-release';
+        if (volume > 0 && !BT_AUDIO.muted) {
+          // Only warm the pair inside earshot. Never replay a late tell.
+          if (draw) BT_AUDIO.loadSample('puffer-release', '/sfx/monster/puffer-release.mp3');
+          BT_AUDIO.loadSample(key, '/sfx/monster/' + key + '.mp3').then(() => {
+            if (Date.now() - now < 145 && m.alive && S.currentZone === payload.zone)
+              BT_AUDIO.play(key, { vol: volume * .72, rate: draw ? 1.12 : 1 });
+          });
+        }
+      }
+      // During a cold load retain the normal warning until art arrives.
+      if (!draw || m._paintedLook === 'M026') return true;
+    }
+  }
   if (payload.phase === 'windup' || payload.phase === 'telegraph' || payload.ability === 'burst') {
     const m = monsterOf(S, payload.monsterId), now = Date.now();
     if (payload.ability !== 'burst') noteFieldAim(m, payload, now);
