@@ -517,8 +517,6 @@ const NOT_REACHED = {
     why: 'type is no ability; both are read only for a lunge (index.js _handleAbilityUse)' },
   ability: { fields: ['targetId', 'pid'],
     why: 'kind is no STAM_ABILITIES key (abilities.js)' },
-  prog3_allocate: { fields: ['cat'],
-    why: 'stat is no stat name; cat is read only for an attack stat (prog3.js)' },
   stats_update: { fields: ['armor', 'legsArmor', 'power', 'vitality', 'endurance', 'agility', 'mind', 'defenseSkill'],
     why: 'a prog3 player skips the T1 stats; armorRef and legsArmorRef win over armor and legsArmor (grids.js)' },
   extraction_start: { fields: ['fishKey'],
