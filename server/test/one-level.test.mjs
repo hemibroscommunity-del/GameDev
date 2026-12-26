@@ -140,7 +140,7 @@ const A = room.playerState.bp_ol_a;
   setSkills(A, 1, 1, 1);
   prog3RespecPoints(A.prog3, false, 'points_reset');   /* v2.3.5283: a road of the skill points' door */
   room._prog3Recompute(A);
-  room._liveFlags = {};
+  room._liveFlags = { sixpoints: true };
 }
 
 // ── 4. the re-deal, at a real join of a stored character ──

@@ -1,7 +1,7 @@
 /* v2.3.7241: the medallion stays non-interactive during the fight.
    Offer the earning weapon once the controller is quiet. */
 import React, { useEffect, useState } from 'react';
-import { prog3FreeBy, prog3PoolBy } from '@/data/prog3.js';
+import { prog3FreeBy, prog3PoolBy, prog3Shared } from '@/data/prog3.js';
 import { onPointsAward } from '@/game/sixPoints.js';
 import { pointsTipCalm } from '@/game/pointsTips.js';
 import { say } from '@/game/say.js';
@@ -21,7 +21,7 @@ export function PointReminder({ stateRef }) {
     function check() {
       const S = stateRef.current, R = S?.rpg;
       const now = Date.now();
-      const remaining = prog3FreeBy(R, award.cat) + prog3PoolBy(R, award.cat);
+      const remaining = prog3FreeBy(R, award.cat) + prog3PoolBy(R, award.cat) + (award.body ? prog3Shared(R) : 0);
       const quiet = pointsTipCalm(S, now) && dashboardPanelBus.state.mode === 'bar';
       if (!remaining || now - award.at > 120000 ||
           document.querySelector('[data-bro-popup="Build"]') || (since && (!quiet || now - since > 7000))) {
@@ -38,7 +38,7 @@ export function PointReminder({ stateRef }) {
     return () => clearTimeout(timer);
   }, [award, stateRef]);
   if (!award || shown !== award) return null;
-  const { cat, only, flex } = award;
+  const { cat, only, flex, body } = award;
   const w = pointNames[cat];
   return <button className="pt-reminder" type="button" data-point-award={cat}
     onPointerDown={e => e.stopPropagation()} onClick={e => {
@@ -48,7 +48,8 @@ export function PointReminder({ stateRef }) {
       if (pointsTipCalm(stateRef.current)) openPoints(cat);
     }}>
     <img src={POINTS_ICONS[cat]} alt="" />
-    <span>{only > 0 && <b>+{only} {say(SAY, 'pointsTraining.only', { w })}</b>}
+    <span>{only > 0 && <b>+{only} {body ? w : say(SAY, 'pointsTraining.only', { w })}</b>}
+      {body > 0 && <b>+{body} {pointNames.shared}</b>}
       {flex > 0 && <b>+{flex} {say(SAY, 'pointsTraining.flex', { w })}</b>}</span>
     {say(SAY, 'pointsTraining.available')} ›
   </button>;

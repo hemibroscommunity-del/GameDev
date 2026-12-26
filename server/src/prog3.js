@@ -1265,13 +1265,10 @@ export const prog3Methods = {
   },
   _oneLevelOn() { return !this._oneLevelOff(); },
 
-  /* v2.3.6981: SIX POINTS A LEVEL (header, FREE_POINTS_PER_LEVEL) -- on
-     unless `sixpoints: false` in the live flags; and it stands on one level
-     (the level-up that raises YOUR level), so `onelevel: false` is the old
-     3 + 3 too.  The cap `sixPoints` says it (join.js). */
+  /* Split Trays: the default is three for the skill, plus three for
+     Body only on a new highest level. The old pot is still opt-in. */
   _sixPointsOff() {
-    const f = this._liveFlags;
-    return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'sixpoints') && !f.sixpoints);
+    return this._liveFlags?.sixpoints !== true;
   },
   _prog3SixOn() { return !this._sixPointsOff() && this._oneLevelOn(); },
   /* v2.3.6991: the fold-back (prog3SixFold above) -- at the join, while six
@@ -1615,7 +1612,30 @@ export const prog3Methods = {
     const ps = this.playerState[session.id];
     const p3 = ps && ps.prog3;
     if (!p3) return;
-    const stat = payload && payload.stat;
+    if (payload && payload.review != null) return this._reviewPoints(session, ps, payload.review);
+    const applied = this._placeProg3Point(ps, payload?.stat, payload?.cat);
+    if (!applied) return this._refusalEcho(session, ['prog3']);
+    this._prog3Recompute(ps);
+    this._saveRpg(session.id, ps);
+    const ws = this._wsBySessionId(session.id);
+    if (ws) {
+      try {
+        this._send(ws, {
+          type: 'prog3_allocated',
+          /* v2.3.2176: the breakdown rides the ack so the lane counts move
+             the moment the spend settles, not on the next player_state.
+             v2.3.2592: and the shared pool with it. */
+          payload: { ...applied, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared, free: Number(p3.free) || 0, freeBy: { ...(p3.freeBy || prog3FreshFreeBy()) } },   /* v2.3.6981: + the free points */
+        });
+      } catch (e) {}
+      this._sendPlayerState(ws, session.id);
+    }
+  },
+
+  /* Same validation, debit order and stat caps on a scratch build and
+     on a legacy single spend. No echo, save or recalculation here. */
+  _placeProg3Point(ps, stat, cat) {
+    const p3 = ps.prog3;
     if (typeof stat !== 'string') return;
     const sd = prog3StatDef(stat);
     if (!sd) return;
@@ -1662,11 +1682,10 @@ export const prog3Methods = {
     const cap = this._prog3StatBound(ps, stat, sd.def);
     /* v2.3.4881: a spend refused for its points or its cap sends the build
        back (a bare return before: the refusal door, TRAPS §284) */
-    const refuse = () => this._refusalEcho(session, ['prog3']);
+    const refuse = () => false;
 
     let cur, apply, takePoint;
     if (sd.scope === 'atk') {
-      const cat = payload && payload.cat;
       if (typeof cat !== 'string' || PROG3.SKILLS.indexOf(cat) < 0) return;
       /* THE RULE: "You can only apply offensive weapon damage to the combat
          skills you leveled up in."  A Bow point cannot buy Melee luck, and
@@ -1707,20 +1726,6 @@ export const prog3Methods = {
 
     const applied = apply();
     takePoint();
-    this._prog3Recompute(ps);
-    this._saveRpg(session.id, ps);
-    const ws = this._wsBySessionId(session.id);
-    if (ws) {
-      try {
-        this._send(ws, {
-          type: 'prog3_allocated',
-          /* v2.3.2176: the breakdown rides the ack so the lane counts move
-             the moment the spend settles, not on the next player_state.
-             v2.3.2592: and the shared pool with it. */
-          payload: { ...applied, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared, free: Number(p3.free) || 0, freeBy: { ...(p3.freeBy || prog3FreshFreeBy()) } },   /* v2.3.6981: + the free points */
-        });
-      } catch (e) {}
-      this._sendPlayerState(ws, session.id);
-    }
+    return applied;
   },
 };

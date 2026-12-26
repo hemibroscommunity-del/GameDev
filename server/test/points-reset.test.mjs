@@ -112,7 +112,7 @@ async function place(room, ws, stat, n, cat) {
 const roomMinute = (r) => r._pointsResetAts || (r._pointsResetAts = new Map());
 const pools = (p3) => ({ pool: p3.pool, sword: p3.poolBy.sword, bow: p3.poolBy.bow, staff: p3.poolBy.staff, shared: p3.shared, free: p3.free, freeSword: p3.freeBy && p3.freeBy.sword });   /* v2.3.6981: + the free points */
 
-const { room, state } = await makeRoom();
+const { room, state } = await makeRoom({ sixpoints: true });
 const ws = fakeWs();
 await join(room, ws, 'bp_pr_a');
 const P = room.playerState.bp_pr_a;

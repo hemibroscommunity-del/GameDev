@@ -56,7 +56,7 @@ function metric(st) {
 
 /* v2.3.7242: if the next defence point doesn't cross the slime's
    rounding threshold, keep the real percentage gain in the footer. */
-function effectFor(st, preview, hit) {
+export function effectFor(st, preview, hit) {
   if (!preview) return null;
   const fmt = preview.pool ? Math.round : st.pct ? percent : number;
   const damage = hit && hit[0] !== hit[1];
@@ -137,7 +137,7 @@ function resultFor(st, prep, hit, preview, effect) {
 /* v2.3.7242: scale the whole native stage, not its individual actors.
    The scene's measured projectile paths, bars and animation frames stay
    in one coordinate space. Both lanes always use the same scale. */
-function Comparison({ prep, lanes, st, count, n, hit, preview, effect, replay }) {
+function Comparison({ prep, lanes, st, count, n, hit, preview, effect, replay, compact }) {
   const stage = useRef(null);
   const empty = !prep || prep.kind === 'empty';
   useLayoutEffect(() => {
@@ -156,6 +156,16 @@ function Comparison({ prep, lanes, st, count, n, hit, preview, effect, replay })
   if (empty) return <div className="pt-empty">{icon(st.iconSrc)}
     {prep?.note || say(SAY, 'pointsTraining.unavailable')}</div>;
   const result = resultFor(st, prep, hit, preview, effect);
+  // v2.3.6997: retain the native stage at the largest scale that fits.
+  // One proposed fight, with both readings side by side, below the rail.
+  if (compact) return <div className="pt-tracks st-scene" data-lanes="1">
+    <div className="pt-arena" ref={stage} aria-hidden="true">{lanes[lanes.length - 1]}</div>
+    <div className="st-compare">
+      <span>{result.unit}</span>
+      <strong>{result.values[0]}{lanes.length > 1 && <> → <em>{result.values[1]}</em></>}</strong>
+      {prep.note && <small>{prep.note}</small>}
+    </div>
+  </div>;
   return <div className="pt-tracks" data-lanes={lanes.length}>
     {lanes.map((fight, i) => <div className="pt-track" key={i}>
       <span className="pt-phase">
@@ -173,13 +183,13 @@ function Comparison({ prep, lanes, st, count, n, hit, preview, effect, replay })
   </div>;
 }
 
-function TrainingDemo({ R, st, cat, count, n, hit, preview, effect }) {
+export function TrainingDemo({ R, st, cat, count, n, hit, preview, effect, compact }) {
   const [replay, setReplay] = useState(0);
   const weapon = cat ? weaponForCat(R, cat) : getActiveWeapon(R);
   return <div className="pt-demo" data-points-demo="">
     <StatDemo key={[count, replay, cat, st.key].join('.')} once
       stat={st.key} iconSrc={st.iconSrc} weapon={weapon} shield={!!R.shield} rpg={R} cat={cat} n={n}
-      renderComparison={(prep, lanes) => <Comparison prep={prep} lanes={lanes} st={st} count={count} n={n}
+      renderComparison={(prep, lanes) => <Comparison compact={compact} prep={prep} lanes={lanes} st={st} count={count} n={n}
         hit={hit} preview={preview} effect={effect} replay={() => setReplay(v => v + 1)} />} />
   </div>;
 }

@@ -100,7 +100,7 @@ const placed = (p3) => Object.values(p3.alloc || {}).reduce((a, b) => a + (b || 
 // ── 4. the switch on: nothing folds ──
 {
   const state = await seeded('bp_fold_c', sunburn(), 22);
-  const { ps } = await joinOnce(state, 'bp_fold_c', {});
+  const { ps } = await joinOnce(state, 'bp_fold_c', { sixpoints: true });
   const q = ps.prog3;
   check('4 six points on: the pot stays (Sword 138 free, no shared)', q.free === 138 && q.freeBy.sword === 138 && q.shared === 0 && q.poolBy.sword === 0, pots(q));
 }

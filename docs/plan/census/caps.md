@@ -6,15 +6,15 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **191**
+- caps in `CAP_GATES`: **192**
 - whose old page way settles value (they go first, as 4.2's): **12**
 - unclear whether they settle value (`?`, never guessed): **6**
-- with no row in the switch table (no `on` day, no end): **63**
+- with no row in the switch table (no `on` day, no end): **64**
 - that count (a number or a list: they stay): **13**
-- **whose old page way is still there (old way `yes`): 175** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- **whose old page way is still there (old way `yes`): 176** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
-- reads on the page, all caps: **411**
-- births git could not find: **2**
+- reads on the page, all caps: **420**
+- births git could not find: **3**
 
 ## The caps
 
@@ -46,8 +46,8 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `areaChat` | no | false: says area chat needs an update, sends nothing | -- | 2130 (67d1f6abc) | 3 | game/chat.js, game/chatChannel.js, game/menus3Chat.js | yes |
 | `arena` | no | page-side arena payout and fee debit already deleted; no false-branch reads remain | -- | 1126 (bed98f682) | 0 | -- | no |
 | `arenaapfirst` | no | false: the arena window omits the first-win-only wording | -- | 3488 (ff387e5f2) | 1 | ui/panels/buildings/PartyPanel.jsx | yes |
-| `armorforgefull` | no | false: keeps the six original recipes and their original materials | -- | unknown | 6 | ui/menus3/Menus3Make.jsx ×2, ui/menus3/Menus3Wood.jsx, ui/panels/buildings/SmithyPanel.jsx ×2, ui/panels/buildings/WoodworkPanel.jsx | yes |
-| `bagWeapons` | no | counts: the weapon bag's size | -- | 4224 (a8ffe30f1) | 2 | networking/wsClient.js, state/data.js | count |
+| `armorforgefull` | no | false: keeps the six original recipes and their original materials | -- | unknown | 10 | ui/menus3/Menus3Make.jsx ×3, ui/menus3/Menus3Wood.jsx ×2, ui/panels/buildings/HardenedWoodTab.jsx, ui/panels/buildings/SmithyPanel.jsx ×3, ui/panels/buildings/WoodworkPanel.jsx | yes |
+| `bagWeapons` | no | counts: the weapon bag's size | -- | 4224 (a8ffe30f1) | 3 | game/gearAdopt.js, networking/wsClient.js, state/data.js | count |
 | `beastmaster` | no | false: Beastmaster Bro and his quests are not shown | -- | 3120 (d74ef9fa0) | 4 | data/gameDisplay.js, data/townBoard.js, data/wheelBuildingDoors.js, game/trapping.js | yes |
 | `blockScale` | no | false: predicts the old fifths mana cost and draws five blocks | -- | 2289 (f8093281a) | 2 | networking/wsClient.js, state/data.js | yes |
 | `botfp` | no | false: the cook request omits the swipe fingerprint field | -- | 1146 (a747763c0) | 1 | game/lifeSkillRewards.js | yes |
@@ -82,6 +82,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `prog3shared` | no | false: draws the old points grid and pools (display only) | -- | 2592 (2d67a948d) | 2 | networking/wsClient.js, state/data.js | yes |
 | `prog3x` | no | false: hides the new stat rows and banner says +1 (display) | -- | 2199 (15248bb4c) | 2 | networking/wsClient.js, state/data.js | yes |
 | `reqid` | no | false: requests go without the once-only request id | -- | 5546 (ae98e17e8) | 1 | networking/wsClient.js | yes |
+| `splitTrays` | no | The old grid sends one stat at a time for the worker to settle. | -- | unknown | 2 | networking/wsClient.js, ui/mobile/sheet/HeroExpanded.jsx | yes |
 | `sponsor` | no | false: says betting is closed; the old self-mint is gone | -- | 1128 (201a9b8d6) | 2 | ui/panels/buildings/PartyPanel.jsx ×2 | yes |
 | `store` | no | false: hides the auction house Sell button and store panel | -- | 2475 (efc442e59) | 2 | ui/storeApi.js ×2 | yes |
 | `storeChat` | no | false: hides the store chat icon | -- | 2621 (d9efa1f8c) | 1 | ui/storeApi.js | yes |
@@ -140,7 +141,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `heapburn` | no | false: no burn shown or heap_burn sent | `heapburn` | 3748 (9774ec34c) | 1 | ui/BroTown.jsx | yes |
 | `hitladder` | no | false: the skills page shows the even 1..level odds | `hitladder` | 3229 (e379bb380) | 1 | ui/mobile/sheet/SkillHow.jsx | yes |
 | `itemdrop` | no | false: hides the Drop button | `itemdrop` | 3473 (44ebd02bf) | 1 | game/itemDrop.js | yes |
-| `killroll` | no | false: the codex shows each drop rolled on its own | `killroll` | 3209 (3a73c13cf) | 1 | game/killRoll.js | yes |
+| `killroll` | no | false: the codex shows each drop rolled on its own | `killroll` | 3209 (3a73c13cf) | 2 | game/killRoll.js, ui/mobile/dash/Bestiary.jsx | yes |
 | `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 5 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx ×2 | yes |
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
@@ -188,7 +189,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `risechest` | no | false: the chest just says Empty for now | `risechest` | 4438 (fe7a68f00) | 1 | game/climbActions.js | yes |
 | `salvage` | no | false: hides the Salvage tab and essence info | `salvage` | 3141 (eabd425cc) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `season` | no | false: hides the season stars, tiers and claims | `season` | 3400 (2d5d6f341) | 1 | game/dailyRewards.js | yes |
-| `shardcrack` | no | false: old gem cut panel, worker-settled under caps.gems | `shardcrack` | 3516 (51afecca7) | 6 | game/shardCrack.js, ui/mobile/dash/CodexGrid.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/MonsterCodex.jsx, ui/mobile/dash/MonsterShowcase.jsx, ui/mobile/dash/ShardWeaponPicker.jsx | yes |
+| `shardcrack` | no | false: old gem cut panel, worker-settled under caps.gems | `shardcrack` | 3516 (51afecca7) | 7 | game/shardCrack.js, ui/mobile/dash/Bestiary.jsx, ui/mobile/dash/CodexGrid.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/mobile/dash/MonsterCodex.jsx, ui/mobile/dash/MonsterShowcase.jsx, ui/mobile/dash/ShardWeaponPicker.jsx | yes |
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
