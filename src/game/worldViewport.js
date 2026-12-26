@@ -32,7 +32,7 @@
  * that must match is a bug waiting its turn.
  */
 import { WORLD_ZOOM, TILE } from '@/data/constants.js';
-import { renderDpr } from './renderRes.js'; /* v2.3.3339 */
+import { renderDpr, currentViewOut, setViewOut, toggleViewZoom } from './renderRes.js'; /* v2.3.3339; v2.3.7391: live zoom toggle */
 import { ZONES } from '@/data/zones.js'; /* v2.3.2247: the per-zone zoom ceiling */
 import { capViewScale, viewCapChoice, VIEW_CAP } from './viewCap.js'; /* v2.3.4084: one visible area for every screen */
 import { clientOff } from './clientOff.js'; /* v2.3.4084: the Test panel's row turns the cap off */
@@ -414,6 +414,7 @@ export function worldViewport(canvas, zoneId, opts) {   /* v2.3.4084: + opts.cap
      the width.  Spending the width in landscape gave 844/585 = 1.443 and blew
      the vista up to nearly triple -- the first cut of this did exactly that,
      and only a landscape row in the check table caught it. */
+  const vo = currentViewOut();
   if (_vref > 0) {
     /* INSTEAD OF the reference floor, not beside it.  The first cut had both
        terms live and let max() pick, which is not a revert: on a tall canvas
@@ -422,7 +423,7 @@ export function worldViewport(canvas, zoneId, opts) {   /* v2.3.4084: + opts.cap
        the dashboard folded.  "As big as he was previously" has an exact answer
        and this is it; the reference floor is for the zones that are supposed to
        match each other, and the vista is explicitly not one of them. */
-    scale = Math.max(scale, VIEW_OUT * (land ? cssH : cssW) / _vref);   /* v2.3.2997: x VIEW_OUT */
+    scale = Math.max(scale, vo * (land ? cssH : cssW) / _vref);   /* v2.3.2997: x VIEW_OUT */
   } else if (land) {
     /* ═══ v2.3.2497: D10 -- SIDEWAYS, ONLY TOWN ZOOMS OUT ═══
        Owner: "landscape zoom: town/worldview only; combat zones stay."
@@ -452,14 +453,14 @@ export function worldViewport(canvas, zoneId, opts) {   /* v2.3.4084: + opts.cap
        combat zone are no longer the same character size.  That is the trade
        D10 makes -- the owner asked for the wider view of the town he cannot
        get in a 1024px-wide combat map. */
-    scale = Math.max(scale, VIEW_OUT * cssH / FIGURE_REF_PX);
+    scale = Math.max(scale, vo * cssH / FIGURE_REF_PX);
   } else {
-    scale = Math.max(scale, VIEW_OUT * Math.max(cssW, cssH) / FIGURE_REF_PX);
+    scale = Math.max(scale, vo * Math.max(cssW, cssH) / FIGURE_REF_PX);
   }
   /* v2.3.2249: ...and never so far out that the character stops reading.
      v2.3.2997: the three character-size floors are VIEW_OUT of what they
      were; the zone's own no-void floor above is not (see VIEW_OUT). */
-  scale = Math.max(scale, FIGURE_SCALE_FLOOR * VIEW_OUT);
+  scale = Math.max(scale, FIGURE_SCALE_FLOOR * vo);
   /* ═══ v2.3.4084: ...AND NO SCREEN SEES MORE AREA THAN AN UPRIGHT PHONE ═══
      Owner, on a design review's "a consistent maximum gameplay visibility
      range regardless of screen dimensions": "Cap it for everyone now".  A
@@ -474,7 +475,7 @@ export function worldViewport(canvas, zoneId, opts) {   /* v2.3.4084: + opts.cap
      void, and sideways the old town (D10's zoom-out) still sees more than a
      combat zone -- the cap trims it to an upright phone's area (1564 x 723
      on 844x390), it does not undo the trade (the spec's D10 note).  `?viewcap=0` / the Test panel: off. */
-  if (!(opts && opts.cap === false) && viewCapOn()) scale = capViewScale(scale, cssW, cssH, VIEW_OUT);
+  if (!(opts && opts.cap === false) && viewCapOn()) scale = capViewScale(scale, cssW, cssH, vo);
   return { W: cssW / scale, H: cssH / scale, scale };
 }
 
@@ -496,8 +497,10 @@ if (typeof window !== 'undefined') {
       if (!c) return null;
       const v = worldViewport(c, zoneId, opts);
       return { zone: zoneId || null, scale: +v.scale.toFixed(4),
-        W: Math.round(v.W), H: Math.round(v.H), viewOut: VIEW_OUT,   /* v2.3.2997: + the zoom-out in force */
+        W: Math.round(v.W), H: Math.round(v.H), viewOut: currentViewOut(),   /* v2.3.2997 / v2.3.7391: live zoom-out in force */
         viewCap: viewCapOn() };   /* v2.3.4084: + whether the view cap is in force */
     } catch (_e) { return null; }
   };
+  window.__btToggleZoom = toggleViewZoom;
+  window.__btSetZoom = setViewOut;
 }

@@ -23,7 +23,8 @@
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TAP_AWAY, isHidden, hiddenNow, setDisplayHidden, onHiddenChange, tapAwayLive, bellBox, bellMark, bellWindowAt } from '@/game/ogHud.js';
+import { TAP_AWAY, isHidden, hiddenNow, setDisplayHidden, onHiddenChange, tapAwayLive, bellBox, bellMark, bellWindowAt, zoomBtnBox } from '@/game/ogHud.js';
+import { currentViewOut, toggleViewZoom } from '@/game/renderRes.js';
 import { winVh } from '@/ui/mobile/playViewport.js';
 import { ui2FrameOn } from '@/ui/mobile/ui2Frame.js';
 import { notifBus, notifUnread } from '@/ui/mobile/notifBus.js';
@@ -185,6 +186,52 @@ export function AlertsBell({ mini, plate, stateRef }) {
       </button>
       {open ? <BellWindow box={box} getS={getS} onClose={() => setOpen(false)} /> : null}
     </>,
+    document.body,
+  );
+}
+
+/** v2.3.7391: tiny +/- toggle button right beneath the minimap/compass that
+ *  switches world zoom live between 1.0 (close) and 0.8 (wide). */
+export function ZoomToggleButton({ mini, plate }) {
+  const [zoom, setZoom] = useState(() => currentViewOut());
+  const [, setGuardTick] = useState(0);
+  const sp = useSidePanels();
+  useEffect(() => onGuardChange(() => setGuardTick((n) => n + 1)), []);
+  const short = winVh() <= 480;
+  const bell = tapAwayOn() ? ((sp.shown && sideBellBox(sp.box)) || bellBox(mini, plate, short)) : null;
+  const box = zoomBtnBox(mini, plate, short, bell);
+  if (!box || chromeSilenced()) return null;
+  const zoomedOut = zoom <= 0.9;
+  const label = say(SAY, zoomedOut ? 'ogHud.zoomIn' : 'ogHud.zoomOut');
+  const tap = (e) => {
+    e.stopPropagation();
+    swallowTapClick(e);
+    setZoom(toggleViewZoom());
+  };
+  return createPortal(
+    <button
+      type="button"
+      data-zoom-toggle={zoomedOut ? 'in' : 'out'}
+      data-zoom-val={String(zoom)}
+      aria-label={label}
+      title={label}
+      onPointerDown={stop}
+      onTouchStart={stop}
+      onPointerUp={tap}
+      onClick={(e) => { if (e.detail === 0) tap(e); }}
+      style={{
+        position: 'fixed', left: box.left, top: box.top, width: box.size, height: box.size, zIndex: 44,
+        borderRadius: '50%', border: '1.5px solid rgba(232,197,135,.9)', background: 'rgba(37,33,27,.84)',
+        color: '#ffe4a6', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+        boxShadow: '0 1px 4px rgba(0,0,0,.55)', cursor: 'pointer', touchAction: 'manipulation',
+      }}
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>
+        <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        {zoomedOut ? <line x1="7" y1="2.5" x2="7" y2="11.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /> : null}
+      </svg>
+      <span aria-hidden="true" style={{ position: 'absolute', inset: -5 }} />
+    </button>,
     document.body,
   );
 }

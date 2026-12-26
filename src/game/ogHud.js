@@ -209,3 +209,27 @@ export function bellWindowAt(box, winH) {
 export function bellMark(unread) {
   return Math.max(0, Math.floor(Number(unread) || 0));
 }
+
+/* ═══ v2.3.7391: TINY +/- ZOOM TOGGLE BENEATH THE COMPASS / MINIMAP ═══ */
+export const ZOOM_BTN = Object.freeze({ SIZE: 30, GAP: 6 });
+/** Placement of the tiny zoom toggle button (0.8 <-> 1.0) right beneath the
+ *  minimap/compass, cleanly to the left of the notification bell so they
+ *  never collide in portrait or landscape. */
+export function zoomBtnBox(mini, plate, short, bellOverride) {
+  if (!mini || !(mini.w > 0) || !(mini.h > 0)) return null;
+  const bell = bellOverride || bellBox(mini, plate, short);
+  if (bell) {
+    return {
+      left: Math.max(6, Math.round(bell.left - ZOOM_BTN.SIZE - ZOOM_BTN.GAP)),
+      top: Math.round(bell.top + (bell.size - ZOOM_BTN.SIZE) / 2),
+      size: ZOOM_BTN.SIZE,
+    };
+  }
+  let foot = mini.top + mini.h;
+  if (plate && plate.height > 0) foot = Math.max(foot, plate.top + plate.height);
+  return {
+    left: Math.round(mini.left + mini.w - ZOOM_BTN.SIZE),
+    top: Math.round(foot + ZOOM_BTN.GAP),
+    size: ZOOM_BTN.SIZE,
+  };
+}

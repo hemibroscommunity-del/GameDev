@@ -46,7 +46,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { menus3On } from './menus3/menus3Switch.js';   /* v2.3.6860 */
 import { Menus3Gear } from './menus3/Menus3Gear.jsx';   /* v2.3.6860 */
-import { AlertsBell } from './hud/TapAway.jsx';   /* v2.3.6923 (card OG PR 2): the bell under the minimap */
+import { AlertsBell, ZoomToggleButton } from './hud/TapAway.jsx';   /* v2.3.6923 (card OG PR 2): bell under minimap; v2.3.7391: +/- zoom toggle */
 import { menus3Go } from './menus3/menus3Wire.js';   /* v2.3.6867: the minimap is the new menus' Map entry (card MN step 8) */
 import { mapLit, mapEdge, MENUS3_MAP } from '../game/menus3Map.js';   /* v2.3.6867: the tracked quest lit on opening */
 import { createPortal } from 'react-dom';
@@ -269,6 +269,7 @@ export function WorldMapOverlay({ stateRef }) {
           bell - put it below minimap"): under the former look the bell stands under the minimap, placed
           off its kept box and its plate's (no new measuring); `?tapaway=0` none */}
       {rect && !open ? <AlertsBell mini={rect} plate={plateBox()} stateRef={stateRef} /> : null}
+      {rect && !open ? <ZoomToggleButton mini={rect} plate={plateBox()} /> : null}
       {open && <WorldMap stateRef={stateRef} onClose={() => setOpen(false)} />}
       <PinAskCard stateRef={stateRef} mapOpen={open} />{/* v2.3.4045: "You reached the blue pin", "Remove the red pin?" */}
     </>,
