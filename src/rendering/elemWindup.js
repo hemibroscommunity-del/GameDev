@@ -49,6 +49,31 @@ import { monsterTorsoY, monsterMeleeHitRadius } from '@/data/gameSystems.js';
 import { monsterDrawScale } from '@/game/combatHelpers.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 
+import { matterFrame, elementFrame } from './elementAttackFx.js';
+
+// v2.3.7151: the same falling chips, thorns, curling water and arcs that
+// escape the weapon. The original cells remain a safety net on a lost page.
+const chip = Object.freeze({
+  flake: 3, sparkle: 0, drop: 3, spray: 2, ember: 0, flame: 0, streak: 1, sand: 2,
+  pebble: 1, dust: 3, bolt: 0, spark: 3, fume: 3, mote: 1, bubble: 3, goo: 0,
+});
+function windupArt(key, shape, i) {
+  if (key === 'dark' || key === 'light') return matterFrame(key, i % 4);
+  if (shape === 'streak' || (shape === 'bolt' && i % 2)) return elementFrame(key, 'spray');
+  if (shape === 'flake' && i % 2) return matterFrame(key, 1);
+  if (shape === 'bubble' && i % 2) return matterFrame(key, 2);
+  if (shape === 'fume' && i % 3 === 0) return matterFrame(key, 0);
+  if (shape === 'pebble') return matterFrame(key, i % 3);
+  return matterFrame(key, chip[shape]);
+}
+
+// The worker currently has eight monster status types. Should a creature
+// carry light or dark, it can still telegraph without adding a status.
+function lookOf(key) {
+  return key === 'dark' ? ELEM_WINDUP.frost : key === 'light' ? ELEM_WINDUP.water
+    : Object.hasOwn(ELEM_WINDUP, key) ? ELEM_WINDUP[key] : null;
+}
+
 const COLS = 4;
 let _cells = null;      /* shape -> Texture, cut from one source */
 
@@ -149,7 +174,7 @@ export class ElemWindupFx {
         if (!m || m.alive === false) continue;
         const until = m._tgUntil || 0;
         if (!(until > now) || m._tgSeen !== now) continue;
-        if (!ELEM_WINDUP[m.element]) continue;
+        if (!lookOf(m.element)) continue;
         const x = typeof m.renderX === 'number' ? m.renderX : m.x;
         const y = typeof m.renderY === 'number' ? m.renderY : m.y;
         if (view && (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1)) continue;
@@ -168,7 +193,7 @@ export class ElemWindupFx {
     const zone = S.currentZone;
     let used = 0;
     for (const m of cand) {
-      const look = ELEM_WINDUP[m.element];
+      const look = lookOf(m.element);
       const x = typeof m.renderX === 'number' ? m.renderX : m.x;
       const y = typeof m.renderY === 'number' ? m.renderY : m.y;
       const shape = m.archetype || m.type;
@@ -182,18 +207,20 @@ export class ElemWindupFx {
       const t = Math.min(1, age / span);
       const n = windupPieces(look, { R, H, k }, age, t, m._tgSeed != null ? m._tgSeed : (m._tgSeed = seedOfId(m.id)), this._buf);
       const strength = windupStrength(age, t);
-      const px = look.size * k / WINDUP_FX.CELL;
+      const px = look.size * k;
       const first = used;
       let aMax = 0;
       for (let q = 0; q < n && used < this.pool.length; q++) {
         const p = this._buf[q];
         const sp = this.pool[used++];
-        const tex = _cells[p.shape];
+        const art = windupArt(m.element, p.shape, q);
+        const tex = art || _cells[p.shape];
         if (tex && sp.texture !== tex) sp.texture = tex;
         sp.x = x + p.dx;
         sp.y = y + p.dy;
-        sp.rotation = p.r;
-        sp.scale.set(px * p.s);
+        sp.rotation = p.r + (art && p.shape === 'goo' ? age * .003 : 0);
+        const scale = art ? (p.shape === 'ember' ? .47 : p.shape === 'bolt' ? 1.28 : .69) : 1;
+        sp.scale.set(px * p.s * scale / tex.width);
         const a = p.a * strength;
         sp.alpha = a;
         if (a > aMax) aMax = a;
