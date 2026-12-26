@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "5689bb5601076e650336fc2d0c22aa6160613d8b",
+  "tree": "5cc566897b713aa216536da5f78b8c1bb2dae0bd",
+  "committedAt": "2026-12-26T13:40:24Z",
+  "subject": "v2.3.7389: Set default zoom to 1.0 (~26.6% closer) and fix screen-tap-jump test",
+  "files": 12211,
+  "bytes": 1368310320,
+  "listingSha256": "3d5801438709ae210ff9f1464c733bbcdb60ba8135375209d12649bc382e6226",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
