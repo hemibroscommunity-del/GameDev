@@ -51,13 +51,13 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { keepOnGpuOnly } from '../gpuOnly.js';
 import { swordFeelOn } from '../../game/swordFeel.js';
 import { swingElapsed } from '../../game/impactFeel.js';
+import { swordHeading } from '../combatPose.js';
+import { GS_OUTER_RADIUS, meleeRangeMult } from '../../data/gameSystems.js';
 import { staffFeelDraw } from './staffFeelFx.js';   /* v2.3.4803: the staff's drawer (the gathering orb, the push back) */
 import { bowFeelDrawer } from './bowFeelFx.js';   /* v2.3.4802: the bow's drawer -- the string's bend and the aim line */
 
 const POOL_MAX = 96;   /* sprites at most, all kinds: a sweep is 9, a burst up to 11 */
 const ARC_SEGS = 9;
-const ARC_R = 46;      /* the trail's radius round the bro's middle, px */
-const BODY_DY = -6;    /* the trail a little over his place (S.player is his body's centre; the blade swings at the chest) */
 
 const _drawers = [];
 /** A weapon's per-frame drawer: fn(fx, S, entityRenderer, now). */
@@ -199,14 +199,18 @@ export class WeaponFeelFx {
       const arc = ev.arc || { dir: 1, width: 1.6, ms: 300 };
       const dur = Math.max(60, arc.ms || 300);
       /* Only the blade in hand can pause. A previous swipe fades freely. */
-      const p = (ev.who === 'self' && e.t0 === S?.swingTimer ? swingElapsed(S, t, dur) : t) / dur;
+      const current = ev.who === 'self' && e.t0 === S?.swingTimer;
+      const p = (current ? swingElapsed(S, t, dur) : t) / dur;
       if (p > 1.6) return false;
       const P = S && S.player;
       if (!P) return false;
-      const cx = P.x, cy = P.y + BODY_DY;
-      const a0 = ev.ang - arc.dir * arc.width / 2, span = arc.dir * arc.width;
+      // v2.3.6228. The optional free-swing glints follow the live edge.
+      // Keep the last drawn heading when another swing takes over.
+      if (current && S._swordSwinging) e.aim = swordHeading(S);
+      const radius = GS_OUTER_RADIUS * meleeRangeMult(S.rpg) * .84;
+      const a0 = (e.aim ?? ev.ang) - arc.dir * arc.width / 2, span = arc.dir * arc.width;
       const k = Math.max(0.4, Math.min(1.3, ev.k || 1));
-      const segLen = (ARC_R * arc.width / (ARC_SEGS - 1)) * 1.9;
+      const segLen = (radius * arc.width / (ARC_SEGS - 1)) * 1.9;
       const color = ev.tier === 'perfect' ? 0xffe2a0 : ev.tier === 'light' ? 0xdfe8ff : 0xffffff;
       for (let i = 0; i < e.sprites.length; i++) {
         const s = e.sprites[i];
@@ -214,7 +218,7 @@ export class WeaponFeelFx {
         const age = p - f;   /* how long ago the blade's point passed this piece, in sweeps */
         if (age < 0) { s.alpha = 0; continue; }
         const th = a0 + span * f;
-        s.x = cx + Math.cos(th) * ARC_R; s.y = cy + Math.sin(th) * ARC_R;
+        s.x = P.x + Math.cos(th) * radius; s.y = P.y + Math.sin(th) * radius;
         s.rotation = th + Math.PI / 2;
         s.scale.set(Math.max(0.05, segLen / 64), (0.55 + 0.6 * k) * (1 - Math.min(0.8, age)));
         s.alpha = Math.max(0, (0.85 - age * 1.6)) * (0.55 + 0.35 * k);

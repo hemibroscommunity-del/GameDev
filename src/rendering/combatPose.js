@@ -2,27 +2,44 @@
 // attack. Only hand it over when that exact facing has a drawable body.
 // A different facing can still be loading, or a peer's first recolour
 // can be waiting on the worker.
-import { newBroSwingFacing } from './newBro.js';
+import { newBroSwingFacing, newBroSwingSweep } from './newBro.js';
+import { specialCutAngle } from '../game/impactFeel.js';
 import { SECTORS } from './tables/render.js';
 
-function direction(angle) {
+export function direction(angle) {
   return SECTORS[((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8];
 }
 
-function classicSwordDir(angle) {
+export function classicSwordDir(angle) {
   const dx = Math.cos(angle), dy = Math.sin(angle);
   return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'east' : 'west') : (dy >= 0 ? 'south' : 'north');
+}
+
+// v2.3.6228. Only the body snaps to a sheet. Monster combat publishes
+// the live sweep angle each tick, including a buffered drag after lift.
+// Before that first tick the cached angle belongs to the previous swing.
+export function swordHeading(state) {
+  const special = specialCutAngle(state);
+  if (Number.isFinite(special)) return special;
+  if (!state._swingBcastPending && Number.isFinite(state._swingAng)) return state._swingAng;
+  if (Number.isFinite(state._aimAngle)) return state._aimAngle;
+  if (Number.isFinite(state._lastAimAngle)) return state._lastAimAngle;
+  if (Number.isFinite(state._facingAngle)) return state._facingAngle;
+  const i = SECTORS.indexOf(state._renderFacing);
+  return i < 0 ? Math.PI / 2 : i * Math.PI / 4;
+}
+
+export function swordTurn(aim, painted) {
+  if (!painted) return classicSwordDir(aim) === 'west' ? 1 : -1;
+  const [src, mirror] = newBroSwingFacing(direction(aim));
+  return newBroSwingSweep(src) * (mirror ? -1 : 1);
 }
 
 export function swordPoseDirection(state, now, swordMs, shotMs, ready) {
   if (!state.isSwinging || !state.swingTimer || now - state.swingTimer >= swordMs
     || state._extraction || state._firemaking || state._farmWork
     || (state._bowShotAt > state.swingTimer && now - state._bowShotAt < shotMs)) return null;
-  let angle = state._aimAngle ?? state._lastAimAngle ?? state._swingAng;
-  if (angle == null) {
-    const i = SECTORS.indexOf(state._renderFacing);
-    angle = i < 0 ? Math.PI / 2 : i * Math.PI / 4;
-  }
+  const angle = swordHeading(state);
   return ready?.('sword', angle) === false ? null : classicSwordDir(angle);
 }
 

@@ -194,7 +194,7 @@ import { drawTelegraphShape } from './telegraphShapes.js';   /* v2.3.4011: the m
 export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
-import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, SWING_RANGE, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
+import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
 import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN, farmEarlyOn } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
 import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.2448: the sight stream ends where the arrow does (BOW_RANGE_PX x bowRangeMult); v2.3.6986: as this worker flies it (caps.shortRanged) */
 import { nodeShown } from '@/data/lifeSkills.js';   /* v2.3.7041: what is drawn, the tool's rule and the pines everyone sees (card TRE part 2) */
@@ -260,6 +260,8 @@ import { STAFF_BIG_BOLT_SCALE } from '@/data/gameSystems.js';     /* v2.3.2842: 
 import { HotArrowFx, HOT_LEN, buildHotArrowArt, hotArrowReady, hotArrowArt, smoulderHeat, smoulderLook } from '../hotArrowFx.js';   /* v2.3.2847: the bow special, white-hot */
 import { ElementAttackFx } from '../elementAttackFx.js';
 import { attackElement, ELEMENT_HEX } from '../elementAttack.js';
+import { classicSwordDir, swordHeading, swordTurn } from '../combatPose.js';
+import { CRESCENT_HEIGHT, drawCrescent } from '../swordSwipe.js';
 import { KillAftermathFx } from '../killAftermathFx.js';
 import { HitMaterialFx } from '../hitMaterialFx.js';              /* v2.3.2843: what a monster is made of, when it is hit */
 import { burnT0, burnLifeMs } from '@/game/bowVolley.js';           /* v2.3.2848: a volley's arrows smoulder on its clock; v2.3.2849: for its own length */
@@ -8411,6 +8413,8 @@ export class EffectsRenderer {
         if (isBow) {
           const _ra = rangedAimAngle(S, _beamOrigin.x, _beamOrigin.y);
           _beamAng = _ra.ang; _beamSrc = _ra.src;
+        } else if (meleeSwinging) {
+          _beamAng = swordHeading(S); _beamSrc = 'melee-swing';
         } else if (S.lockedTarget && S.lockedTarget.ref) {
           const lt = S.lockedTarget.ref;
           _beamAng = Math.atan2((lt.y || 0) - S.player.y, (lt.x || 0) - S.player.x);
@@ -14813,18 +14817,12 @@ export class EffectsRenderer {
       const elapsed = now - (o._swingTs || 0);
       if (!isMelee || elapsed < 0 || elapsed >= SWORD_SWING_MS) continue;
       if (S._peerStandGeom?.get(id)?.attackPose !== 'sword') continue;
-      const ang = (typeof o._swingAng === 'number') ? o._swingAng : 0;
-      this._weaponMatter.swing(o._swingElem, o.renderX ?? o.x, o.renderY ?? o.y, ang, elapsed, SWORD_SWING_MS, o._swingSpecial);
-      /* v2.3.1396: painted crescent for a remote SPECIAL swing — placed
-         before the facing gates below so it shows on every aim angle
-         (same rule as the local slash in _updateSwordSwing). */
-      /* v2.3.1735: ...but NOT for a Shield Bash.  It arrives on this same
-         event (one boolean beats a new privileged type) and must not draw
-         the sword crescent — the caster is seeing a shield shove, and a
-         watcher seeing a greatsword flourish for it is the exact mismatch
-         the owner reported locally. */
-      const _rSwElem = (o._swingElem && ELEMENT_HEX[o._swingElem]) ? o._swingElem : null;
-      if ((o._swingSpecial || _rSwElem) && !o._swingBash && SWORD_SLASH.frames.length) {
+      const ang = Number.isFinite(o._swingAng) ? o._swingAng : 0;
+      const sx = o.renderX ?? o.x, sy = o.renderY ?? o.y;
+      const reach = GS_OUTER_RADIUS * (o._swingSpecial ? 1.5 : 1);
+      this._weaponMatter.swing(o._swingElem, sx, sy, ang, elapsed, SWORD_SWING_MS, reach,
+        swordTurn(ang, this._newSwing), o._swingSpecial);
+      if (o._swingSpecial && SWORD_SLASH.frames.length) {
         let spx = this._remoteSlashSprites.get(id);
         if (!spx || spx.destroyed) {
           spx = new Sprite(SWORD_SLASH.frames[0]);
@@ -14832,24 +14830,12 @@ export class EffectsRenderer {
           this.nodeLayer.addChild(spx);
           this._remoteSlashSprites.set(id, spx);
         }
-        const _sp = Math.max(0, Math.min(1, elapsed / SWORD_SWING_MS));
-        const _sfr = SWORD_SLASH.frames[Math.min(3, Math.floor(_sp * 4))];
-        if (spx.texture !== _sfr) spx.texture = _sfr;
-        const _sox = (o.renderX != null) ? o.renderX : o.x;
-        const _soy = (o.renderY != null) ? o.renderY : o.y;
-        const _reach = o._swingSpecial ? GS_OUTER_RADIUS : SWING_RANGE;
-        spx.x = _sox + Math.cos(ang) * _reach * 0.85;
-        spx.y = _soy - 10 + Math.sin(ang) * _reach * 0.85;
-        spx.rotation = ang + Math.PI;
-        spx.scale.set((_reach * (o._swingSpecial ? 2.2 : 1.75)) / 128);
-        spx.tint = _rSwElem ? ELEMENT_HEX[_rSwElem] : 0xffffff;
-        spx.alpha = o._swingSpecial ? 0.95 : 0.62 * Math.sin(_sp * Math.PI);
-        spx.visible = true;
+        drawCrescent(spx, SWORD_SLASH.frames, sx, sy, ang, elapsed / SWORD_SWING_MS, reach,
+          ELEMENT_HEX[o._swingElem] || 0xffffff);
         activeSlash.add(id);
       }
       if (this._newSwing) { drawNewBroSwingPeer(this, S, id, o, elapsed / SWORD_SWING_MS, ang, active); continue; }   /* v2.3.7165: ?newbro=1 -- theirs his too (newBroSwingFx.js) */
-      const sdx = Math.cos(ang), sdy = Math.sin(ang);
-      const dir4 = Math.abs(sdx) >= Math.abs(sdy) ? (sdx >= 0 ? 'east' : 'west') : (sdy >= 0 ? 'south' : 'north');
+      const dir4 = classicSwordDir(ang);
       const fmap = this._swordFacing[dir4];
       if (!fmap) continue;
       const cfgKey = fmap[0], mirror = fmap[1];
@@ -15455,7 +15441,7 @@ export class EffectsRenderer {
     return true;
   }
 
-  _updateSwordSwing(S, now) {
+  _updateSwordSwing(S, now, portrait = false) {
     if (this.swordShieldLo) this.swordShieldLo.visible = false;
     if (this.swordShieldHi) this.swordShieldHi.visible = false;
     if (this.swordSprite) this.swordSprite.visible = false;
@@ -15472,30 +15458,18 @@ export class EffectsRenderer {
     /* v2.3.6224: the blade, its elemental trail and both character styles share a
        contact pose. The swing still ends on the original game clock. */
     const elapsed = swingElapsed(S, now - (S.swingTimer || now), SWORD_SWING_MS);
-    this._weaponMatter.localSwing(S, elapsed, SWORD_SWING_MS, _cutDir);
-    /* v2.3.1396: painted crescent over the special swing — placed before
-       the facing gate below, so the slash shows on EVERY aim direction
-       (the stand-in body only exists for its authored facings, but the
-       special's damage is all-around and the tell should be too). */
-    const _swElem = attackElement(S.rpg?.weapon, S._specialAttack);
-    if ((S._specialAttack || _swElem) && SWORD_SLASH.frames.length) {
-      const aimA = (S._aimAngle != null) ? S._aimAngle
-        : (S._facingAngle != null) ? S._facingAngle : 0;
-      const p = Math.max(0, Math.min(1, elapsed / SWORD_SWING_MS));
-      const spx = this.slashSprite;
-      const frame = SWORD_SLASH.frames[Math.min(3, Math.floor(p * 4))];
-      if (spx.texture !== frame) spx.texture = frame;
-      const reach = S._specialAttack ? GS_OUTER_RADIUS : SWING_RANGE;
-      /* crescent centered at the swing's mid-reach, leading edge (the
-         art's LEFT-facing bulge) pointed down the aim */
-      spx.x = S.player.x + Math.cos(aimA) * reach * 0.85;
-      spx.y = S.player.y - 10 + Math.sin(aimA) * reach * 0.85;
-      spx.rotation = aimA + Math.PI;
-      /* frame is 128px tall; span the swing's reach */
-      spx.scale.set((reach * (S._specialAttack ? 2.2 : 1.75)) / 128);
-      spx.tint = (_swElem && ELEMENT_HEX[_swElem]) ? ELEMENT_HEX[_swElem] : 0xffffff;
-      spx.alpha = S._specialAttack ? 0.95 : 0.65 * Math.sin(p * Math.PI);
-      spx.visible = true;
+    // v2.3.6228. The exact combat heading survives the body sheet choice.
+    const aim = swordHeading(S);
+    const element = attackElement(S.rpg?.weapon, S._specialAttack);
+    const reach = GS_OUTER_RADIUS * (S._specialAttack ? 1.5 : 1) * (portrait ? 1 : meleeRangeMult(S.rpg));
+    // Equipment previews photograph their own sprites outside the world pool.
+    if (!portrait) {
+      this._weaponMatter.swing(element, S.player.x, S.player.y, aim, elapsed, SWORD_SWING_MS, reach,
+        _cutDir || swordTurn(aim, this._newSwing), S._specialAttack);
+    }
+    if (S._specialAttack && SWORD_SLASH.frames.length) {
+      drawCrescent(this.slashSprite, SWORD_SLASH.frames, S.player.x, S.player.y, aim,
+        Math.max(0, elapsed / SWORD_SWING_MS), reach, ELEMENT_HEX[element] || 0xffffff);
     }
     if (this._newSwing) return drawNewBroSwing(this, S, elapsed / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
     /* entityRenderer published the active facing; resolve it to a sheet + mirror. */
@@ -16267,12 +16241,11 @@ export class EffectsRenderer {
     const box = new Rectangle(FAR - halfW, FAR - up, halfW * 2, up + down);
     const originY = FAR - fig.footDy * k;
     if (special) {
-      /* the crescent at its widest, due east (aim 0): centred 0.85 of the reach
-         out and 10 world px over the origin, 2.2 reaches tall, its frame's
-         own aspect wide -- the numbers _updateSwordSwing places it with */
+      // The east-facing special at the same scale and origin as drawCrescent.
       const t0 = SWORD_SLASH.frames[0];
-      const sh = GS_OUTER_RADIUS * 2.2 * k, sw = sh * ((t0.width || 128) / (t0.height || 128));
-      const cx = FAR + GS_OUTER_RADIUS * 0.85 * k, cy = originY - 10 * k;
+      const reach = GS_OUTER_RADIUS * 1.5 * k;
+      const sh = reach * CRESCENT_HEIGHT, sw = sh * (t0.width / t0.height);
+      const cx = FAR + reach * .5, cy = originY;
       const x0 = Math.min(box.x, cx - sw / 2 - 2), y0 = Math.min(box.y, cy - sh / 2 - 2);
       const x1 = Math.max(box.x + box.width, cx + sw / 2 + 2), y1 = Math.max(box.y + box.height, cy + sh / 2 + 2);
       box.x = x0; box.y = y0; box.width = x1 - x0; box.height = y1 - y0;
@@ -16295,7 +16268,7 @@ export class EffectsRenderer {
       for (let i = 0; i < n; i++) {
         const F = Object.assign({}, real, {
           player: Object.assign({}, real.player || {}, { x: FAR, y: special ? originY : FAR }),
-          rpg, _renderFacing: 'east', _aimAngle: 0, _lastAimAngle: 0, _facingAngle: 0,
+          rpg, _renderFacing: 'east', _aimAngle: 0, _lastAimAngle: 0, _facingAngle: 0, _swingAng: 0,
           _swordBodyH: bodyH, _swordFootY: FAR,
           _shieldUp: false, _bashPose: false, _blockPose: false, _specialAttack: special,
           _swordJogLegs: false, _bowJogLegs: false,
@@ -16303,7 +16276,7 @@ export class EffectsRenderer {
           _bowShowing: !sword, _bowDir: 'east', _bowShotAt: now - mids[i],
         });
         hideSkillTraits(this.skillTraits);
-        if (sword) { this._updateBowShot(null, now); this._updateSwordSwing(F, now); }
+        if (sword) { this._updateBowShot(null, now); this._updateSwordSwing(F, now, true); }
         else { this._updateSwordSwing(null, now); this._updateBowShot(F, now); }
         /* v2.3.2991: _updateBowShot publishes the teal grip's world point (the
            arrow's launch point, v2.3.937) -- kept off the last frame, the release */

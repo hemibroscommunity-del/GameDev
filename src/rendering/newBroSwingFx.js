@@ -71,16 +71,8 @@ import { releaseFrames } from './releaseCanvasTexture.js';
 import { getHeadwear } from './traits/headwearCatalog.js';
 import { getHatColor } from './traits/hatColorCatalog.js';
 
-/* the 8-way facings by the swing's angle (i x 45 degrees, y down), as the effects' SECTORS8 */
-const SECTORS = Object.freeze(['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast']);
-/* the 8-way facing of your swing: its live angle as today's sheet is chosen
-   by it (entityRenderer v2.3.1071: the aim, the last aim, the swing's own),
-   else the facing drawn */
-const sector = (a) => SECTORS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
-function swingFacing(S) {
-  const a = (S._aimAngle != null) ? S._aimAngle : (S._lastAimAngle != null) ? S._lastAimAngle : S._swingAng;
-  return (a != null && Number.isFinite(a)) ? sector(a) : S._renderFacing;
-}
+import { SECTORS } from './tables/render.js';
+import { direction as sector, swordHeading } from './combatPose.js';
 /* facing you or away, a cut the other way is the mirrored figure (it still faces the same way) */
 const FLIPS = Object.freeze({ south: true, north: true });
 
@@ -251,7 +243,8 @@ function swordOverHead(wsp, home, traits, over) {
  *  sprites; their hide at the top of the frame put everything else away. */
 export function drawNewBroSwing(r, S, p) {
   const cut = swordCutDir(S);
-  const at = pick(r._newSwing, newBroSwingFacing(swingFacing(S), S._swordSwingDir), p, cut);
+  const facing = sector(swordHeading(S));
+  const at = pick(r._newSwing, newBroSwingFacing(facing, S._swordSwingDir), p, cut);
   if (!at) return;
   /* His movement and cut may face different ways. Undo only the stance
      correction already present in bodyH before sizing the whole cut. */
@@ -287,7 +280,7 @@ export function drawNewBroSwing(r, S, p) {
       window.__btSwordCutLog.push({ painted: true, dir: cut, back: at.back, sheet: at.src, mirror: wsp.scale.x < 0, fi: at.fi, at: S.swingTimer });
     }
     window.__btNewBroSwing = {
-      facing: swingFacing(S) || null, sheet: at.src, mirror: at.mirror, back: at.back, frame: at.fi, scale: s,
+      facing, sheet: at.src, mirror: at.mirror, back: at.back, frame: at.fi, scale: s,
       chest: !!set.chest?.visible, legs: !!set.legs?.visible, shirt: !!set.shirt?.visible,
       body: !!(sp && sp.visible), sword: !!(wsp && wsp.visible), x: sp ? sp.x : null, footY,
       hat: !!(r._skillTraitsPlaced && r.skillTraits?.hat?.visible),

@@ -2,10 +2,11 @@
  * single pool above the cast shares the loading screen's ten strips across
  * the player and peers. No new projectile, simulation, or damage site. */
 import { Assets, Cache, Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { GS_OUTER_RADIUS, MELEE_CONTACT_MS, SWING_RANGE } from '../data/gameSystems.js';
+import { MELEE_CONTACT_MS } from '../data/gameSystems.js';
 import { loadSetLater } from './loadSetLater.js';
 import { whenPaletteDecided } from './p256.js';
-import { WEAPON_MATTER, attackElement, blade, flight, scatter } from './elementAttack.js';
+import { WEAPON_MATTER, blade, flight, scatter } from './elementAttack.js';
+import { drawSwordSwipe, paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H } from './swordSwipe.js';
 import { STRIKE_LIFE, drawStrike, rememberStrike, paintStrikeAtlas } from './strikeContact.js';
 import { witnessCanvas } from './canvasWitness.js';
 import { keepAsImage } from './keepAsImage.js';
@@ -13,28 +14,28 @@ import { keepAsImage } from './keepAsImage.js';
 const frames = Object.create(null);
 // Shared with material fragments. The weapon system owns these textures.
 export function matterFrame(element, cell) { return frames[element]?.[cell]; }
-let masks;
-function cutRow(tex) {
-  return [0, 1, 2, 3].map(i => new Texture({ source: tex.source,
-    frame: new Rectangle(i * 128, 0, 128, 128) }));
+let masks, swipes;
+function cutRow(tex, n = 4, w = 128, h = 128) {
+  return Array.from({ length: n }, (_, i) => new Texture({ source: tex.source,
+    frame: new Rectangle(i * w, 0, w, h) }));
 }
 
-function strikeMasks() {
+function paintedRow(paint, count, width, height, solidX) {
   const sheet = document.createElement('canvas');
-  sheet.width = 512;
-  sheet.height = 128;
+  sheet.width = width * count;
+  sheet.height = height;
   const c = sheet.getContext('2d');
   if (!c) return null;
-  paintStrikeAtlas(c);
-  // The flash has a solid white centre. Check it on a Safari restore
-  // until the four masks can share a single recoverable image.
-  witnessCanvas(sheet, 64, 64);
+  paint(c);
+  // Check an opaque pixel on Safari restores until the image is ready.
+  witnessCanvas(sheet, solidX, height / 2);
   const tex = Texture.from(sheet, true);
   keepAsImage(tex.source, Cache, { quiet: true });
-  return cutRow(tex);
+  return cutRow(tex, count, width, height);
 }
 let warming;
 export function preloadWeaponMatter() {
+  if (!swipes) swipes = paintedRow(paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H, SWIPE_W * 3 + 68);
   /* Load the indexed originals after renderer selection. A missing row
      retries independently without holding up entry or discarding peers. */
   if (warming) { warming.ensure(); return warming.start(); }
@@ -102,23 +103,22 @@ export class ElementAttackFx {
     if (s.texture !== tex) s.texture = tex;
     s.tint = tint;
     s.position.set(x, y);
-    s.scale.set(width / 128, height / 128);
+    s.scale.set(width / tex.width, height / tex.height);
     s.rotation = angle;
     s.alpha = opacity;
   }
 
-  swing(key, x, y, aim, elapsed, duration, special, turn) {
+  // v2.3.6228. One pooled swipe for every sword. The gem follows the
+  // same arc just inside it, even on a mirrored sheet or a backhand.
+  swing(key, x, y, aim, elapsed, duration, radius, turn, special) {
+    if (swipes) {
+      this.row = swipes;
+      drawSwordSwipe(this, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius, turn,
+        special && !key ? 0xffdf85 : 0xffffff);
+    }
     this.row = frames[key];
     if (!this.row || !WEAPON_MATTER[key]) return;
-    const radius = special ? GS_OUTER_RADIUS * .85 : SWING_RANGE * .86;
-    blade(this, WEAPON_MATTER[key], x, y - 10, aim, elapsed, duration, MELEE_CONTACT_MS, radius, turn || (Math.cos(aim) < 0 ? 1 : -1), key);
-  }
-
-  localSwing(S, elapsed, duration, turn) {
-    const key = attackElement(S.rpg?.weapon, S._specialAttack);
-    if (!key) return;
-    const aim = S._aimAngle ?? S._lastAimAngle ?? S._swingAng ?? S._facingAngle ?? 0;
-    this.swing(key, S.player.x, S.player.y, aim, elapsed, duration, S._specialAttack, turn);
+    blade(this, WEAPON_MATTER[key], x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .82, turn, key);
   }
 
   shot(a, angle, opacity) {
@@ -132,7 +132,7 @@ export class ElementAttackFx {
   impact(rec) {
     if (!rememberStrike(this.contacts[this.cursor], rec)) return;
     this.cursor = (this.cursor + 1) % CONTACTS;
-    if (!masks) masks = strikeMasks();
+    if (!masks) masks = paintedRow(paintStrikeAtlas, 4, 128, 128, 64);
   }
 
   end() {

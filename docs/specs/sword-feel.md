@@ -13,6 +13,18 @@ staff", below). Everything here is the phone's: the worker is not changed
 strike), so nothing here changes damage, damage a second, or what a hit on a
 player does.
 
+## Directional swipe (v2.3.6228)
+
+The steel edge reaches the sword's range at contact. Its centre glint
+follows the exact combat angle, including between the eight painted poses.
+Mirroring a backhand changes the sweep across that line. A special keeps
+its broadcast angle after release. Other players see the broadcast direction
+at base reach because the swing event carries no range multiplier.
+
+The shared eight-frame strip uses one pooled sprite per active cut. Check
+the angles, mirrors, hit pause and end of the swipe with
+`node tools/guards/sword-swipe.test.mjs`.
+
 ## What a player feels
 
 Every attack has four beats: **touch** (the weapon answers the thumb at once),
