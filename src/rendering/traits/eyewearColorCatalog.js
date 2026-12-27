@@ -1,3 +1,4 @@
+import { wardrobe } from '../../data/wardrobe.js';
 /* ═══ v2.3.2424: EYEWEAR RECOLOUR ═══
  *
  * Owner: "Do you think recolor options would work well for the glasses?  I
@@ -75,6 +76,7 @@ export const EYEWEAR_PAINTS = Object.create(null);   /* rule 4: id-keyed map */
 /* v2.3.3587: the collection's pair is ONE material (its lenses are pale gold,
    the frame's own hue), so the swatch paints the whole pair -- frame and
    lenses together, as coloured glasses -- and says so. */
+for (const {id} of wardrobe.eyewear) EYEWEAR_PAINTS[id] = 'Glasses';
 EYEWEAR_PAINTS['golden-glasses'] = 'Glasses';
 EYEWEAR_PAINTS['golden-monocle'] = 'Frame';
 EYEWEAR_PAINTS['thug-life'] = 'Frame';

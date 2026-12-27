@@ -1,3 +1,4 @@
+import { wardrobe } from './wardrobe.js';
 // Picker labels and persistent appearance IDs for the painted Bro.
 export const eyeStyles = [
   { id: 'fierce', name: 'Fierce' },
@@ -6,6 +7,7 @@ export const eyeStyles = [
   { id: 'feline', name: 'Wildcat' },
   { id: 'storm', name: 'Storm' },
   { id: 'starlit', name: 'Starlight' },
+  ...wardrobe.eyes,
 ];
 export const beardStyles = [
   { id: 'handlebar', name: 'Handlebar' },
@@ -16,6 +18,7 @@ export const beardStyles = [
   { id: 'forked', name: 'Forked' },
   { id: 'sage', name: 'Sage' },
   { id: 'braided', name: 'Braided' },
+  ...wardrobe.beards,
 ];
 export const shirtStyles = [
   { id: 'ranger', name: 'Ranger' },
@@ -30,4 +33,5 @@ export const shirtStyles = [
   { id: 'chef', name: 'Chef' },
   { id: 'bolt', name: 'Bolt' },
   { id: 'overalls', name: 'Overalls' },
+  ...wardrobe.shirts,
 ];
