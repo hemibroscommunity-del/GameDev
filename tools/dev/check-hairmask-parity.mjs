@@ -100,7 +100,7 @@ info(`shipped hats that clip hair AND float or band: ${reachable.length ? reacha
        from this; if it went neutral the rest of the test would pass while
        measuring nothing, so the case is asserted to be live first.
    ══════════════════════════════════════════════════════════════════════ */
-const { hatHairFit } = await import(pathToFileURL(join(ROOT, 'src/rendering/traits/hatHairFit.js')).href);
+const { hatHairFit, hairUnderHat, paintedHairTune, hairMaskApplies } = await import(pathToFileURL(join(ROOT, 'src/rendering/traits/hatHairFit.js')).href);
 
 const BAND_ID = BAND_IDS[0];                    /* a real band, so bandFit bites */
 const DIR = 'east';
@@ -126,6 +126,18 @@ ok('a hat that neither floats nor bands is left alone',
     return f.dy256 === 0 && f.mulX === 1; })());
 ok('a bare head still lifts a floating hat off the scalp',
   hatHairFit(BAND_ID, HAT_META, 'none', null, 'stand', DIR, DIR).dy256 < 0);
+// v2.3.7434: The restored fitted art has its own measured per-view widths.
+const { wardrobeFiles } = await import('../assets/wardrobe.mjs');
+const packed = wardrobeFiles();
+const fittedHair = JSON.parse(packed.get('/sprites/traits/hair/hair-055/meta.json'));
+ok('new fitted hair uses the same artwork-authored width in portrait and world',
+  hairUnderHat('headwear-025', 'hair-055', DIR, fittedHair) === fittedHair.underHat[DIR] &&
+  paintedHairTune('headwear-025', 'hair-055', DIR, fittedHair)?.mulX === fittedHair.underHat[DIR]);
+ok('open new bands retain full hair width and existing painted profiles stay open',
+  ['headwear-036','headwear-047','headwear-050','headwear-052','headwear-053','headwear-054','headwear-061',
+    'painted-devil-horns','painted-mickey-ears','none'].every(id => !hairMaskApplies(id, DIR) &&
+      hairUnderHat(id, 'hair-055', DIR, fittedHair) === 1));
+
 
 /* ══════════════════════════════════════════════════════════════════════
    2.  The portrait, driven for real.

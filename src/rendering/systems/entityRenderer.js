@@ -4662,7 +4662,7 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   const entry = traitFacing(baseEntry, colored, dir); /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     isPaintedItem(hairId) ? paintedHairTune(display._headwearSprite?.visible && !display._btHatBorrowed
-      ? paintedTraitId('headwear', hatId, true) : null, hairId, dir) : hairPoseTune(pose, dir));
+      ? paintedTraitId('headwear', hatId, true) : null, hairId, dir, entry?.meta) : hairPoseTune(pose, dir));
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
   _orderHairOverHat(display, hatId);
 }
@@ -4984,7 +4984,7 @@ export function placeSkillTraitsFor(sprites, worn, cwx, cwy, dir, mirror, scaleV
   const hairEntry = traitFacing(_ensureHairLoaded(looks.hair),
     getColoredHairTextures(looks.hair, looks.hairColor), dir);
   _placeStandaloneTrait(sprites.hair, hairEntry, dir, mirror, cwx, cwy, scaleVal, 0,
-    hairUnderHat(looks.headwear, looks.hair, dir));
+    hairUnderHat(looks.headwear, looks.hair, dir, hairEntry?.meta));
 
   const fhEntry = traitFacing(_ensureFacialHairLoaded(looks.facialhair),
     getColoredFacialHairTextures(looks.facialhair, looks.facialHairColor), dir);

@@ -106,10 +106,11 @@ export function hatHairFit(hatId, hatMeta, hairId, hairMeta, pose, dir, screenDi
   };
 }
 
+const openWardrobeBand = new Set(['headwear-036', 'headwear-047', 'headwear-050', 'headwear-052', 'headwear-053', 'headwear-054', 'headwear-061']);
 // v2.3.7171. Both profiles share the east sprite. These two bands
 // only cross the front of the head in profile, leaving the back open.
 export function hairMaskApplies(hatId, dir) {
-  return hatHasMask(hatId) && !(dir === 'east' &&
+  return hatHasMask(hatId) && !openWardrobeBand.has(hatId) && !(dir === 'east' &&
     (hatId === 'painted-devil-horns' || hatId === 'painted-mickey-ears'));
 }
 
@@ -125,10 +126,10 @@ const paintedTuck = {
 };
 // v2.3.7171. Sprite placement can reuse the same fixed tune across
 // players and frames. Portraits and action sprites use its width directly.
-export function paintedHairTune(hatId, hairId, dir) {
+export function paintedHairTune(hatId, hairId, dir, meta) {
   if (!isPaintedItem(hairId) || !hairMaskApplies(hatId, dir)) return null;
-  return paintedTuck[originalItemId(hairId)]?.[dir] || null;
+  return meta?.underHat?.[dir] ? { mulX: meta.underHat[dir] } : paintedTuck[originalItemId(hairId)]?.[dir] || null;
 }
-export function hairUnderHat(hatId, hairId, dir) {
-  return paintedHairTune(hatId, hairId, dir)?.mulX ?? 1;
+export function hairUnderHat(hatId, hairId, dir, meta) {
+  return paintedHairTune(hatId, hairId, dir, meta)?.mulX ?? 1;
 }

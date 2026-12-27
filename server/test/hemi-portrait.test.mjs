@@ -39,7 +39,7 @@ import { EYE_STYLE_CATALOG } from '../../src/rendering/traits/eyeStyleCatalog.js
 import { SPECIES_CATALOG } from '../../src/rendering/traits/speciesCatalog.js';
 import { FACIALHAIR_CATALOG } from '../../src/rendering/traits/facialHairCatalog.js';
 import { SHIRT_CATALOG } from '../../src/rendering/traits/shirtCatalog.js';
-import { paintedFaces } from '../../src/rendering/traits/paintedItems.js';
+import { isPaintedItem, paintedFaces } from '../../src/rendering/traits/paintedItems.js';
 import { shirtStyle } from '../../src/rendering/traits/shirtStyles.js';
 import { PATTERN_CATALOG } from '../../src/rendering/traits/patternCatalog.js';
 import { CLIENT_SAVERS } from '../../src/game/clientOff.js';
@@ -114,10 +114,12 @@ let ATL = null;
 /* ── 3. every catalog item has a portrait ────────────────────────────── */
 const BGS = HEMI_ATLAS.backgrounds;
 // Pin the exact choices independently of the renderer and catalogs.
+const fitted = (prefix, n) => Array.from({length: n}, (_, i) => prefix + '-' + String(i + 1).padStart(3,'0'));
 const gameOnly = {
-  eyeStyle: ['fierce', 'happy', 'wink', 'feline', 'storm', 'starlit'],
-  facialHair: ['handlebar', 'walrus', 'van-dyke', 'boxed', 'chops', 'forked', 'sage', 'braided'],
-  shirt: ['ranger', 'royal', 'sailor', 'smith', 'duelist', 'arena', 'outlaw', 'runic', 'chef', 'bolt', 'overalls'],
+  'hair style': fitted('hair',92), hair: fitted('hair',92), headwear: fitted('headwear',61), eyewear: fitted('eyewear',92),
+  eyeStyle: ['fierce', 'happy', 'wink', 'feline', 'storm', 'starlit', ...fitted('eyes',89)],
+  facialHair: ['handlebar', 'walrus', 'van-dyke', 'boxed', 'chops', 'forked', 'sage', 'braided', ...fitted('beards',91)],
+  shirt: ['ranger', 'royal', 'sailor', 'smith', 'duelist', 'arena', 'outlaw', 'runic', 'chef', 'bolt', 'overalls', ...fitted('shirts',88)],
 };
 const base = { skin: null, hair: 'none', headwear: 'none', facialHair: 'none', eyewear: 'none', eyeStyle: 'none', species: 'none', shirt: 'tshirt', shirtColor: null, shirtPattern: '' };
 const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.headwear.name, r.eyewear && r.eyewear.name, r.beard && 'beard', r.shirt && 'yellowshirt'].filter(Boolean);
@@ -277,7 +279,7 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
   const fn = src.match(/export (async function portraitDataUrl\([\s\S]*?\n\})/)[1];
   let requested, drawn;
   const portrait = runInNewContext('(' + fn + ')', {
-    newBroPortrait: opts => opts?.broStyle !== 'classic', paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
+    isPaintedItem, newBroPortrait: opts => opts?.broStyle !== 'classic', paintedFaces, shirtStyle, performance, DEFAULT_HEIGHT: 1, DEFAULT_FRAME: 1, HEAD_CROP: { x: 0, y: 0, s: 1 },
     hemiBustUrl: opts => { requested = opts; return hemiRecipe(opts, BGS) ? 'bust' : ''; },
     drawCharacterPortrait: (cv, opts) => { drawn = opts; },
     document: { createElement: () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'game' }) },
@@ -302,8 +304,8 @@ const layersOf = (r) => ['bro', r.eyes, r.hair && r.hair.name, r.headwear && r.h
       }
     }
   }
-  check(`7g. all 25 painted choices keep the complete game look and all ${existing} existing entries follow their original path`,
-    painted === 25 && !wrong.length, { painted, wrong });
+  check(`7g. all 538 painted choices keep the complete game look and all ${existing} existing entries follow their original path`,
+    painted === 538 && !wrong.length, { painted, wrong });
 }
 
 /* ── 8. the files are the tool's ──────────────────────────────────────── */

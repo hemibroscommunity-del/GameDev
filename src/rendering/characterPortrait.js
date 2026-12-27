@@ -1340,7 +1340,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, hairUnderHat(hwImg && hwMeta?.clipsHair ? headwear : null, hair, DIR), _hf);   /* v2.3.7165: _hf */
+    const hairCv = renderTraitCanvas(isPaintedItem(hair) ? shadePaintedItem(hairImg, hair, hairColor) : recolorHairToCanvas(hairImg, hair === 'long' ? null : hairColor), hairMeta, crown, DIR, 0, hairUnderHat(hwImg && hwMeta?.clipsHair ? headwear : null, hair, DIR, hairMeta), _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
       const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
@@ -1570,7 +1570,8 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
     // Classic shows the original standing sprite. New items without a bust
     // layer also use the game's own headshot, preserving the complete look.
     const useFigure = !newBroPortrait(opts) || paintedFaces.eyestyle.includes(opts?.eyeStyle)
-      || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt);
+      || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt)
+      || isPaintedItem(opts?.hair) || isPaintedItem(opts?.headwear) || isPaintedItem(opts?.eyewear);
     const hemi = useFigure ? '' : await hemiBustUrl(opts);
     if (hemi) return hemi;
   }
