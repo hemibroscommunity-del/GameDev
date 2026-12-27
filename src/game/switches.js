@@ -192,6 +192,7 @@ const FORMS = {
   'hudbelow': '0',
   'hudcap': '0',
   'hudflush': '0',
+  'hudjoin': '1',
   'hudring': '0',
   'hudshort': '0',
   'iconretry': '0',

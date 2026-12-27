@@ -44,6 +44,7 @@ import { composeShirt } from './playerDecal.js';
 import { artHash } from './traits/playerArt.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
 import { FACINGS as HIT_FACINGS } from './newBroHit.js';
+import { NEWBRO_RUN_REVISION } from './newBro.js';
 import { LAYERS, FACINGS, RUN_FACINGS } from './newBroGear.js';
 import { framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { loadWebpOrPng } from './webpImage.js';
@@ -112,7 +113,7 @@ export function loadNewBroGear() {
     for (const layer of LAYERS) for (const dir of FACINGS[layer] || []) files[layer + '-' + dir] = `${newBroGearUrl(layer, dir)}?v=${SPRITE_VERSION}`;
     for (const layer of LAYERS) for (const dir of RUN_FACINGS[layer] || []) {
       // v2.3.7480: refresh just the repaired hip plate, shared by east and west.
-      const revision = layer === 'legs' && dir === 'east' ? '.1' : '';
+      const revision = layer === 'arms' || dir === 'east' ? NEWBRO_RUN_REVISION : '';
       files[layer + '-run-' + dir] = `${newBroGearRunUrl(layer, dir)}?v=${SPRITE_VERSION}${revision}`;
     }
     for (const layer of LAYERS) for (const dir of HIT_FACINGS) files[layer + '-hit-' + dir] = '/sprites/newbro/gear/' + layer + '/hit-' + dir + '.png?v=' + SPRITE_VERSION;

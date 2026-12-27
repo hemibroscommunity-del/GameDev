@@ -8,7 +8,7 @@
  *      most 10% of the portrait (sampled every px), the face's centre the frame's, a real tap on the face
  *      opening Bro; folding and restoring; --bt-hudframe-bottom (the one value the cards under it read) the
  *      tab's bottom, and the minimized button's when folded;
- *   2. turned UPRIGHT (390 x 844): the joined HUD, uncapped (the review's upright rows are "Verify"); folded
+ *   2. turned UPRIGHT (390 x 844): the detached HUD, uncapped (the review's upright rows are "Verify"); folded
  *      there and turned back sideways, still folded; the plus brings back the capped frame and its tab;
  *   3. A TABLET (820 x 1180, touch), then sideways (1180 x 820): about 300 x 104 (today 418 x 144);
  *   4. `?hudcap=0` sideways: today's size (132 tall).
@@ -26,6 +26,16 @@ async function enter(browser, wsPort, webPort, name, viewport, query = '') {
   await H.waitFor(P, (s) => s.currentZone === 'wheel' && !s._zoneLoading, Boolean, { timeout: 180000, label: 'BroTown' });
   await P.page.waitForFunction(() => window.__btHudFrame && window.__btHudFrame() && document.querySelector('[data-hudframe]')
     && document.querySelectorAll('[data-hudframe-num]').length === 3, null, { timeout: 120000, polling: 250 });
+  // A new character may still be behind the welcome/tutorial overlay when
+  // the HUD first mounts. Exercise the HUD's real hit targets, not that overlay.
+  await P.page.waitForFunction(() => {
+    document.querySelector('[data-skip-tutorial]')?.click();
+    const face = document.querySelector('[data-hudframe-face]');
+    const box = face?.getBoundingClientRect();
+    const hit = box && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return hit && face.closest('[data-hudframe]')?.contains(hit) &&
+      !window.__btPace?.()?.welcomePending && !document.querySelector('[data-quest-banner="welcome"]');
+  }, null, { timeout: 30000, polling: 250 });
   return P;
 }
 
@@ -121,12 +131,65 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await page.waitForFunction(() => document.querySelectorAll('[data-hudframe-vital]').length === 3, null, { timeout: 30000 });
     const B = await look(page);
     rec.ok('sideways: the plus brings the frame back at the cap, the minus a tab under it again', B.frame?.h <= 84 && B.tab && B.fold?.y >= B.face?.b - 0.5, { frame: B.frame, fold: B.fold });
-    /* ── 2. turned upright: the joined HUD, uncapped ── */
+    /* ── 2. turned upright: the detached HUD, uncapped ── */
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(() => document.querySelector('[data-hud-joined]'), null, { timeout: 60000, polling: 250 });
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('[data-hudframe]')?.getBoundingClientRect();
+      return innerWidth === 390 && window.__btWheelMini?.h === 132 &&
+        !document.querySelector('[data-hud-joined]') && frame && frame.right <= window.__btWheelMini.left;
+    }, null, { timeout: 60000, polling: 250 });
     const U = await look(page);
     await page.screenshot({ path: join(OUT, 'hudcap-upright.png') });
-    rec.ok(`upright: the joined HUD as it was (${U.frame && U.frame.w + ' x ' + U.frame.h}), no cap, no tab`, U.joined && !U.probe?.cap && !U.tab && U.frame && U.frame.h >= 95, { frame: U.frame, cap: U.probe && U.probe.cap });
+    rec.ok(`upright: separate HUD and minimap (${U.frame && U.frame.w + ' x ' + U.frame.h}), no cap, no tab`, !U.joined && !U.probe?.cap && !U.tab && U.frame && U.frame.w <= 390 - 132, { frame: U.frame, cap: U.probe && U.probe.cap });
+    const view = page.locator('[data-zoom-toggle]');
+    const choice = page.locator('[data-zoom-preset-menu]');
+    const baseline = await view.boundingBox();
+    rec.ok('View is a 44 px target', baseline?.width === 44 && baseline?.height === 44, baseline);
+    await view.tap();
+    await choice.waitFor({ state: 'visible' });
+    const menuBoxes = await choice.locator('button').evaluateAll((nodes) => nodes.map((n) => {
+      const b = n.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height };
+    }));
+    rec.ok('three visible camera presets have >=44 px targets', menuBoxes.length === 3 && menuBoxes.every((b) => b.w >= 44 && b.h >= 44 && b.x >= 0 && b.x + b.w <= 390), menuBoxes);
+    await page.screenshot({ path: join(OUT, 'view-presets-upright.png') });
+    const heights = [];
+    for (const target of ['0.8', '0.9', '1']) {
+      if (!(await choice.isVisible())) await view.tap();
+      await choice.locator('[data-zoom-preset="' + target + '"]').tap();
+      await page.waitForFunction((z) => document.querySelector('[data-zoom-toggle]')?.dataset.zoomVal === z &&
+        localStorage.getItem('bt_view_zoom') === z && !document.querySelector('[data-zoom-preset-menu]') &&
+        window.__btWorldView?.('wheel')?.viewOut === Number(z), target);
+      heights.push(await page.evaluate(() => window.__btWorldView('wheel').H));
+      await page.screenshot({ path: join(OUT, 'view-preset-' + target + '.png') });
+      rec.ok('one tap selects and saves ' + target, true);
+    }
+    rec.ok('Wide, Normal, Close step through decreasing visible world height', heights[0] > heights[1] && heights[1] > heights[2], heights);
+    // The reduced-motion preference skips interpolation. Read the real
+    // camera on the same task as keyboard-style activation, before any RAF.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await view.tap();
+    const reduced = await page.evaluate(() => {
+      document.querySelector('[data-zoom-preset="0.8"]').click();
+      return window.__btWorldView('wheel').viewOut;
+    });
+    rec.ok('reduced motion takes the selected world zoom immediately', reduced === 0.8, reduced);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await view.tap();
+    await choice.locator('[data-zoom-preset="1"]').tap();
+    await page.waitForFunction(() => window.__btWorldView?.('wheel')?.viewOut === 1);
+    await page.setViewportSize({ width: 430, height: 932 });
+    await page.waitForFunction(() => {
+      const f = document.querySelector('[data-hudframe]')?.getBoundingClientRect();
+      return innerWidth === 430 && window.__btWheelMini?.left === 298 &&
+        window.__btWheelMini?.h === 132 && f && f.right <= 298;
+    });
+    await view.tap();
+    const at430 = await choice.boundingBox();
+    rec.ok('430px phone keeps separate HUD, minimap and accessible View menu', at430?.x >= 0 && at430.x + at430.width <= 430 && at430.y + at430.height < 932 / 2, at430);
+    await page.screenshot({ path: join(OUT, 'view-presets-430.png') });
+    await page.keyboard.press('Escape');
+    await choice.waitFor({ state: 'hidden' });
+
     /* minimize upright, turn back sideways: still folded; the plus brings back the capped frame and its tab */
     await page.locator('[data-hud-fold]').tap();
     await page.waitForFunction(() => document.querySelector('[data-hud-fold]')?.getAttribute('aria-expanded') === 'false' && !document.querySelector('[data-hudframe]'), null, { timeout: 30000 });

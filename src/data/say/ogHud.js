@@ -27,4 +27,9 @@ export const SAY = Object.freeze({
   /* v2.3.7391: tiny +/- zoom toggle beneath the compass/minimap */
   'ogHud.zoomOut': 'Zoom out',
   'ogHud.zoomIn': 'Zoom in',
+  'ogHud.view': 'View',
+  'ogHud.viewChoice': 'World view',
+  'ogHud.zoomClose': 'Close',
+  'ogHud.zoomNormal': 'Normal',
+  'ogHud.zoomWide': 'Wide',
 });

@@ -21,11 +21,12 @@
  *     as the old bell did (modalGuardBus, v2.3.3407), and redraws on the chat
  *     log's, the feed's and the list's changes only, never on a clock.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TAP_AWAY, isHidden, hiddenNow, setDisplayHidden, onHiddenChange, tapAwayLive, bellBox, bellMark, bellWindowAt, zoomBtnBox } from '@/game/ogHud.js';
-import { currentViewOut, toggleViewZoom } from '@/game/renderRes.js';
-import { winVh } from '@/ui/mobile/playViewport.js';
+import { TAP_AWAY, isHidden, hiddenNow, setDisplayHidden, onHiddenChange, tapAwayLive, bellBox, bellMark, bellWindowAt, zoomBtnBox, zoomMenuBox } from '@/game/ogHud.js';
+import { currentViewOut, setViewOut, renderDpr } from '@/game/renderRes.js';
+import { VIEW_CAP } from '@/game/viewCap.js';
+import { winVw, winVh } from '@/ui/mobile/playViewport.js';
 import { ui2FrameOn } from '@/ui/mobile/ui2Frame.js';
 import { notifBus, notifUnread } from '@/ui/mobile/notifBus.js';
 import { chatLogBus } from '@/ui/mobile/chatLogBus.js';
@@ -190,48 +191,109 @@ export function AlertsBell({ mini, plate, stateRef }) {
   );
 }
 
-/** v2.3.7391: tiny +/- toggle button right beneath the minimap/compass that
- *  switches world zoom live between 1.0 (close) and 0.8 (wide). */
+/** v2.3.7528: quick mobile camera presets, same persisted world zoom. */
+const VIEWS = [
+  [VIEW_CAP.ZOOM_IN, say(SAY, 'ogHud.zoomClose')],
+  [VIEW_CAP.ZOOM_NORMAL, say(SAY, 'ogHud.zoomNormal')],
+  [VIEW_CAP.ZOOM_OUT, say(SAY, 'ogHud.zoomWide')],
+];
 export function ZoomToggleButton({ mini, plate }) {
   const [zoom, setZoom] = useState(() => currentViewOut());
+  const [open, setOpen] = useState(false);
   const [, setGuardTick] = useState(0);
+  const anim = useRef(null);
   const sp = useSidePanels();
   useEffect(() => onGuardChange(() => setGuardTick((n) => n + 1)), []);
+  useEffect(() => () => {
+    if (anim.current) {
+      cancelAnimationFrame(anim.current.frame);
+      setViewOut(anim.current.target, false);
+    }
+  }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => {
+      if (!e.target?.closest?.('[data-zoom-toggle], [data-zoom-preset-menu]')) setOpen(false);
+    };
+    const escape = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
   const short = winVh() <= 480;
   const bell = tapAwayOn() ? ((sp.shown && sideBellBox(sp.box)) || bellBox(mini, plate, short)) : null;
   const box = zoomBtnBox(mini, plate, short, bell);
-  if (!box || chromeSilenced()) return null;
-  const zoomedOut = zoom <= 0.9;
-  const label = say(SAY, zoomedOut ? 'ogHud.zoomIn' : 'ogHud.zoomOut');
+  const hidden = !box || chromeSilenced();
+  useEffect(() => { if (hidden) setOpen(false); }, [hidden]);
+  if (hidden) return null;
+  const label = say(SAY, 'ogHud.view');
+  const menu = zoomMenuBox(box, winVw(), winVh(), short);
   const tap = (e) => {
     e.stopPropagation();
     swallowTapClick(e);
-    setZoom(toggleViewZoom());
+    setZoom(anim.current?.target ?? currentViewOut());
+    setOpen((v) => !v);
+  };
+  const choose = (e, target) => {
+    e.stopPropagation();
+    swallowTapClick(e);
+    if (anim.current) cancelAnimationFrame(anim.current.frame);
+    anim.current = null;
+    const from = currentViewOut();
+    const dpr = renderDpr();
+    setZoom(setViewOut(target));
+    setOpen(false);
+    // Never resize the canvas repeatedly during a transition, or animate
+    // for reduced-motion players. Persist once, then interpolate the live
+    // multiplier shared by aim, rendering and the world viewport.
+    if (from === target || Math.abs(renderDpr() - dpr) > 1e-6 ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+    setViewOut(from, false);
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 180));
+      setViewOut(t === 1 ? target : from + (target - from) * t * t * (3 - 2 * t), false);
+      anim.current = t < 1 ? { frame: requestAnimationFrame(tick), target } : null;
+    };
+    anim.current = { frame: requestAnimationFrame(tick), target };
   };
   return createPortal(
-    <button
-      type="button"
-      data-zoom-toggle={zoomedOut ? 'in' : 'out'}
-      data-zoom-val={String(zoom)}
-      aria-label={label}
-      title={label}
-      onPointerDown={stop}
-      onTouchStart={stop}
-      onPointerUp={tap}
-      onClick={(e) => { if (e.detail === 0) tap(e); }}
-      style={{
-        position: 'fixed', left: box.left, top: box.top, width: box.size, height: box.size, zIndex: 44,
-        borderRadius: '50%', border: '1.5px solid rgba(232,197,135,.9)', background: 'rgba(37,33,27,.84)',
-        color: '#ffe4a6', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
-        boxShadow: '0 1px 4px rgba(0,0,0,.55)', cursor: 'pointer', touchAction: 'manipulation',
-      }}
-    >
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>
-        <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        {zoomedOut ? <line x1="7" y1="2.5" x2="7" y2="11.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /> : null}
-      </svg>
-      <span aria-hidden="true" style={{ position: 'absolute', inset: -5 }} />
-    </button>,
-    document.body,
+    <>
+      <button type="button" data-zoom-toggle="picker" data-zoom-val={String(zoom)}
+        aria-label={label} title={say(SAY, 'ogHud.viewChoice')} aria-expanded={open}
+        onPointerDown={stop} onTouchStart={stop} onPointerUp={tap}
+        onClick={(e) => { if (e.detail === 0) tap(e); }}
+        style={{
+          ...BTN, position: 'fixed', left: box.left, top: box.top, width: box.size, height: box.size,
+          minWidth: 0, padding: 0, zIndex: 44, borderRadius: 12, border: '1.5px solid rgba(232,197,135,.9)',
+          background: 'rgba(37,33,27,.92)', color: '#ffe4a6', fontSize: 13,
+          boxShadow: '0 1px 4px rgba(0,0,0,.55)',
+        }}>
+        {label}
+      </button>
+      {open && <div data-zoom-preset-menu="1" role="group" aria-label={say(SAY, 'ogHud.viewChoice')}
+        onPointerDown={stop} onTouchStart={stop} onMouseDown={stop} onClick={stop}
+        style={{
+          position: 'fixed', left: menu.left, top: menu.top, width: menu.w, height: menu.h, zIndex: 60,
+          boxSizing: 'border-box', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 3, padding: 4, background: '#1b262d', border: '1px solid #a48e61', borderRadius: 12,
+          boxShadow: '0 4px 16px #0008',
+        }}>
+        {VIEWS.map(([target, name]) => {
+          const selected = Math.abs(zoom - target) < 1e-6;
+          return <button key={target} type="button" data-zoom-preset={target} aria-pressed={selected}
+            onPointerDown={stop} onTouchStart={stop} onPointerUp={(e) => choose(e, target)}
+            onClick={(e) => { if (e.detail === 0) choose(e, target); }}
+            style={{ ...BTN, width: '100%', minWidth: 0, height: 44, padding: 0, fontSize: 13,
+              background: selected ? '#ad8543' : '#2b3940', color: selected ? '#10181b' : '#f7f2e7',
+              borderColor: selected ? '#f7d88b' : 'rgba(238,242,235,.24)' }}>
+            {name}
+          </button>;
+        })}
+      </div>}
+    </>, document.body,
   );
 }

@@ -6,8 +6,10 @@ import * as H from './harness.mjs';
 export const lane = 'full';
 
 export async function run({ browser, wsPort, webPort, rec }) {
+  /* Both old housings are opt-ins now: the controller no longer mounts by
+     default (padSpot.js), and the portrait/map are detached by default. */
   const P = await H.newPlayer(browser, { name: 'Corner', wsPort, webPort, world: 'wheel',
-    viewport: { width: 430, height: 932 }, touch: true, dpr: 3, lookDefault: true });
+    viewport: { width: 430, height: 932 }, touch: true, dpr: 3, lookDefault: true, query: 'hudjoin=1&padskin=1' });
   const { page } = P;
   const out = join(H.REPO, 'tools/qa/out');
   mkdirSync(out, { recursive: true });

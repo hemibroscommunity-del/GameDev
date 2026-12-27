@@ -211,8 +211,8 @@ export function bellMark(unread) {
 }
 
 /* ═══ v2.3.7391: TINY +/- ZOOM TOGGLE BENEATH THE COMPASS / MINIMAP ═══ */
-export const ZOOM_BTN = Object.freeze({ SIZE: 30, GAP: 6 });
-/** Placement of the tiny zoom toggle button (0.8 <-> 1.0) right beneath the
+export const ZOOM_BTN = Object.freeze({ SIZE: 44, GAP: 6 });
+/** Placement of the view preset button right beneath the
  *  minimap/compass, cleanly to the left of the notification bell so they
  *  never collide in portrait or landscape. */
 export function zoomBtnBox(mini, plate, short, bellOverride) {
@@ -232,4 +232,13 @@ export function zoomBtnBox(mini, plate, short, bellOverride) {
     top: Math.round(foot + ZOOM_BTN.GAP),
     size: ZOOM_BTN.SIZE,
   };
+}
+
+/** v2.3.7528: three 44 px preset targets, beside the trigger in short
+ * windows and below it in upright windows (in fixed viewport coordinates). */
+export function zoomMenuBox(box, winW, winH, short) {
+  const w = 176, h = 54, edge = 6;
+  const left = Math.max(edge, Math.min(winW - w - edge, short ? box.left - w - edge : box.left + box.size - w));
+  const top = Math.max(edge, Math.min(winH - h - edge, short ? box.top : box.top + box.size + edge));
+  return { left, top, w, h };
 }

@@ -12,7 +12,7 @@
  * for the page's life (TRAPS §49's census), these are let go.
  */
 import { detailBody } from './newBroDetails.js';
-import { NEWBRO, newBroPose, newBroUrl } from './newBro.js';
+import { NEWBRO, newBroPose, newBroUrl, NEWBRO_RUN_REVISION } from './newBro.js';
 import { getFrame, framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { newBroLookImage, newBroLookAsk, newBroLookHeld } from './newBroLook.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
@@ -56,7 +56,7 @@ function _loadLook(key, skinT, pantsT, shoesT, detail) {
     for (const dir of DIRS) {
       const path = newBroUrl(pose, dir), sheet = path.replace(/^.*\/newbro\//, '').replace(/\.png$/, '');
       const roles = detail ? new Map() : null;
-      tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, sheet, skinT, pantsT, shoesT, roles).then((img) => {
+      tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}${pose === 'jog' ? NEWBRO_RUN_REVISION : ''}`, sheet, skinT, pantsT, shoesT, roles).then((img) => {
         if (!img || !newBroLookHeld(key, slot)) return;
         const id = pose + '-' + dir, art = detail?.forDir(dir);
         L.sheets[id] = bodyFrames(img, roles, pose, dir, detail, art, key);
@@ -86,7 +86,7 @@ function _loadLook(key, skinT, pantsT, shoesT, detail) {
   for (const [motion, pose, dirs] of motions) for (const dir of dirs) {
     const id = motion + '-' + dir;
     const path = `/sprites/newbro/gear/arms/${id}.png`;
-    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, `gear/arms/${id}`, skinT, pantsT, shoesT).then((img) => {
+    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}${motion === 'run' ? NEWBRO_RUN_REVISION : ''}`, `gear/arms/${id}`, skinT, pantsT, shoesT).then((img) => {
       const out = img ? framesOf(img, pose, dir) : null;
       if (!out || !out.length) return;
       if (!newBroLookHeld(key, slot)) { releaseFrames(out); return; }   /* dropped while it loaded */

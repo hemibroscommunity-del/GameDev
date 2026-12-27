@@ -213,12 +213,12 @@ export function currentViewOut() {
 }
 
 /** Update live world zoom multiplier and persist preference across sessions. */
-export function setViewOut(k) {
+export function setViewOut(k, persist = true) {
   const n = Number(k);
   if (!Number.isFinite(n) || n <= 0) return viewOut();
   _viewOut = Math.max(0.4, Math.min(1.5, n));
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(ZOOM_STORAGE_KEY, String(_viewOut));
+    if (persist && typeof localStorage !== 'undefined') localStorage.setItem(ZOOM_STORAGE_KEY, String(_viewOut));
   } catch (e) { /* storage blocked */ }
   return _viewOut;
 }
