@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "3c44607e41ddd424c93b6d6ec8d4cf1b9c24a069",
+  "tree": "c08384a3e12e4e3a155384a58d3c5128f690cf34",
+  "committedAt": "2026-12-27T04:06:56-08:00",
+  "subject": "Merge pull request #2740 from hemibroscommunity-del/codex/splash-matte-motion",
+  "files": 12333,
+  "bytes": 1385902297,
+  "listingSha256": "8655ed36388bfaa39e678d7ee7caaab043be31957939e3de090c33ecd3d64da8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
