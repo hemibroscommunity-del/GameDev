@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "207696c801b8ff6ac09ba0fc9e888a047b299465",
+  "tree": "26065e29852477e925a35a0bcab69b50ec0ced36",
+  "committedAt": "2026-12-27T09:18:11-08:00",
+  "subject": "Merge pull request #2741 from hemibroscommunity-del/codex/client-special-dashboard-release",
+  "files": 12337,
+  "bytes": 1385926282,
+  "listingSha256": "d50b986af6b6be76ab39c997e425e51ba999ce4ae66fe22f026d2f1601fc0081",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
