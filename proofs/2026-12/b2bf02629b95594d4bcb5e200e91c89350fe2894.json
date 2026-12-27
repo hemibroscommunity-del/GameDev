@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b2bf02629b95594d4bcb5e200e91c89350fe2894",
+  "tree": "1a789a51f68b2a29628a5cc54fe4b7b1fa31bab9",
+  "committedAt": "2026-12-27T10:26:09-08:00",
+  "subject": "Merge pull request #2743 from hemibroscommunity-del/codex/camera-hud-painted-body-release",
+  "files": 12341,
+  "bytes": 1385990321,
+  "listingSha256": "dacbf5f60d22e0fedb8056629947d9a7fda43f31b1b779e1af2312989a252a4d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
