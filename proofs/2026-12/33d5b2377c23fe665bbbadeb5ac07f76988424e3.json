@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "33d5b2377c23fe665bbbadeb5ac07f76988424e3",
+  "tree": "771eacdcc740f4ac89906327cfb044e8b0c99aa1",
+  "committedAt": "2026-12-27T09:50:01-08:00",
+  "subject": "Merge pull request #2742 from hemibroscommunity-del/codex/pet-readable-custom-names",
+  "files": 12338,
+  "bytes": 1385934556,
+  "listingSha256": "bdcebb03f0d91b7ced75d0530d7b96591fe3264ecfef0535183b77bdc671e0e2",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
