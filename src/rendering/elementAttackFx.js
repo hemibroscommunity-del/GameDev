@@ -10,23 +10,21 @@ import { drawSwordSwipe, paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H } from 
 import { STRIKE_LIFE, drawStrike, rememberStrike, paintStrikeAtlas } from './strikeContact.js';
 import { witnessCanvas } from './canvasWitness.js';
 import { keepAsImage } from './keepAsImage.js';
-import { PAINT_RECTS, CUT_STEPS, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
+import { lazyPaintedRow, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
 import { monsterContacts } from '../game/elemHits.js';
 import { motionReduced } from '../game/contactPunch.js';
+import { paintSpecialCut, paintSpecialFlight, paintSpecialField, SPECIAL_EXTRA_MAX } from './elementSpecialFx.js';
+import { elementFields, fieldDuration } from '../game/elementSpecialFields.js';
+import { WHIRL_FX_MS } from './fxStrips.js';
 
 const frames = Object.create(null);
 // v2.3.7151: two independent requests per element. Losing an overlay
 // cannot lose a missile. No per-frame cropping, masks or new canvases.
 function paintedRow(key) { return frames['paint:' + key]; }
-export function elementFrame(key, name) { return paintedRow(key)?.[name]; }
+export function elementFrame(key, name) { return paintedRow(key)?.(name); }
 function cutPaint(tex) {
-  const frame = (x, y, width, height) =>
-    new Texture({ source: tex.source, frame: new Rectangle(x, y, width, height) });
-  const row = Object.create(null);
-  for (const [name, rect] of Object.entries(PAINT_RECTS)) row[name] = frame(...rect);
-  const [x, y, w, h] = PAINT_RECTS.blade;
-  for (let n = 1; n <= CUT_STEPS; n++) row['cut' + n] = frame(x, y, w * n / CUT_STEPS, h);
-  return row;
+  return lazyPaintedRow((x, y, width, height) =>
+    new Texture({ source: tex.source, frame: new Rectangle(x, y, width, height) }));
 }
 // Shared with material fragments. The weapon system owns these textures.
 export function matterFrame(element, cell) { return frames[element]?.[cell]; }
@@ -77,7 +75,7 @@ export function preloadWeaponMatter() {
 
 /* Bound both the number of active contacts and the cost of a crowded
  * fight. Live weapon poses have priority over the remnants of old hits. */
-const PIECES = 256, CONTACTS = 16;
+const PIECES = 256, CONTACTS = 16, SPECIAL_PIECES = 60;
 export class ElementAttackFx {
   constructor(layer) {
     // Retain only the high-water mark of simultaneous weapon effects.
@@ -134,12 +132,12 @@ export class ElementAttackFx {
     if (warming) warming.ensure();
     if (zone !== this.zone) { this.clear(); this.zone = zone; }
     this.now = now;
-    this.used = 0;
+    this.used = this.specialUsed = 0;
   }
 
   place(cell, x, y, angle, width, height, opacity, tint = 0xffffff) {
     if (this.used >= PIECES || !Number.isFinite(x + y + angle + opacity)) return;
-    const tex = typeof cell === 'string' ? this.paint?.[cell] : typeof cell === 'number' ? this.row?.[cell] : cell;
+    const tex = typeof cell === 'string' ? this.paint?.(cell) : typeof cell === 'number' ? this.row?.[cell] : cell;
     if (!tex) return;
     let s = this.sprites[this.used++];
     if (!s) {
@@ -166,6 +164,11 @@ export class ElementAttackFx {
     if (!key || !Object.hasOwn(WEAPON_MATTER, key)) return false;
     if (this.select(key) && this.used < PIECES) {
       paintCut(this, key, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .92, turn);
+      if (special && this.canSpecial(SPECIAL_EXTRA_MAX)) {
+        const before = this.used;
+        paintSpecialCut(this, key, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .92, turn);
+        this.specialUsed += this.used - before;
+      }
       return true;
     }
     if (this.row) blade(this, WEAPON_MATTER[key], x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .82, turn, key);
@@ -178,8 +181,14 @@ export class ElementAttackFx {
     if (this.select(key) && this.used + 8 <= PIECES) {
       const k = a.big ? STAFF_BIG_BOLT_SCALE : a.isSpecial ? 1.35 : a._gk > 0 ? a._gk : 1;
       // The painted core is wider than the plain orb. Leave room for its wake.
-      paintFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x,
-        k * grow * (a.big ? .81 : 1), arrow.full);
+      const scale = k * grow * (a.big ? .81 : 1);
+      // Reserve the primary projectile before adding the special corona.
+      if (a.isSpecial && this.canSpecial(SPECIAL_EXTRA_MAX, 8)) {
+        const before = this.used;
+        paintSpecialFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x, scale);
+        this.specialUsed += this.used - before;
+      }
+      paintFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x, scale, arrow.full);
       return true;
     }
     return false;
@@ -192,11 +201,30 @@ export class ElementAttackFx {
     if (this.row) flight(this, WEAPON_MATTER[key], a, angle, opacity, this.now, key);
   }
 
+  canSpecial(n, reserve = 0) {
+    return this.used + reserve + n <= PIECES && this.specialUsed + n <= SPECIAL_PIECES;
+  }
+
+  specialField(field, duration) {
+    if (!field?.elem || !this.canSpecial(field.kind === 'pushback' ? 16 : SPECIAL_EXTRA_MAX) || !this.select(field.elem)) return;
+    const before = this.used;
+    paintSpecialField(this, field, this.now - field.t0, duration);
+    this.specialUsed += this.used - before;
+  }
+
   snow(sp) {
     if (this.select('frost')) paintWake(this, 'frost', sp.x, sp.y, sp.ang || 0, .82, .82, this.now);
   }
 
   blows(S) {
+    // v2.3.7152: use this existing late-frame door. The large effects
+    // renderer has no new hot-path call sites and normal combat allocates
+    // no empty tactical arrays. Only living infused casts draw here.
+    if (S._whirlFx?.elem) this.specialField(S._whirlFx, WHIRL_FX_MS);
+    const peers = S._peerWhirlFx;
+    if (peers?.length) for (const field of peers) this.specialField(field, WHIRL_FX_MS);
+    const fields = elementFields(S, this.now);
+    if (fields) for (const field of fields) this.specialField(field, fieldDuration(field));
     const q = monsterContacts(S);
     if (!q?.length) return;
     for (const hit of q) {

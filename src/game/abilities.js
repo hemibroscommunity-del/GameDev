@@ -32,6 +32,7 @@ import { isPlayerDead, pushDmgPopup, swimRefused /* v2.3.3003 */, dazeRefused /*
 import { prog3ActiveCat } from '@/data/prog3.js';   /* v2.3.2327: whirlwind is the sword's */
 import { monsterLock } from '@/game/targeting.js';  /* v2.3.2542: whirlwind wants a fight under way */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { rememberElementField } from './elementSpecialFields.js';
 import { spawnPushbackArrows } from '@/game/projectiles.js'; /* v2.3.7383: 360° 16-arrow bow pushback visuals */
 
 /* Local cooldown clocks, keyed by our OWN constant names (never a client- or
@@ -765,11 +766,17 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
     var _hMax = Math.max(1, R.maxHp || 100);
     var _hGain = Math.max(1, Math.round(_hMax * (cfg.healPct || 0.30)));
     R.hp = Math.min(_hMax, (R.hp || 0) + _hGain);
-    if (S.player) pushDmgPopup(S, S.player.x, S.player.y - 34, '+' + _hGain + ' HP', '#5EE38A', { ts: now });
+    if (S.player) {
+      pushDmgPopup(S, S.player.x, S.player.y - 34, '+' + _hGain + ' HP', '#5EE38A', { ts: now });
+      rememberElementField(S, 'heal', R.staffWeapon?.element1, S.player.x, S.player.y, 38, now);
+    }
   } else if (kind === 'pushback') {
     /* v2.3.7383 (owner): Bow 360° 16-arrow pushback burst. */
     var _pbWpn = R.rangedWeapon;
-    if (S.player) spawnPushbackArrows(S, S.player.x, S.player.y - 10, cfg.arrows || 16, cfg.radius || 180, _pbWpn && _pbWpn.element1);
+    if (S.player) {
+      spawnPushbackArrows(S, S.player.x, S.player.y - 10, cfg.arrows || 16, cfg.radius || 180, _pbWpn && _pbWpn.element1);
+      rememberElementField(S, 'pushback', _pbWpn?.element1, S.player.x, S.player.y - 10, cfg.radius || 180, now, cfg.arrows || 16);
+    }
   } else {
     S.isSwinging = true;
     S._specialAttack = true;   /* wide arc stand-in — a whirl is a big swing */
@@ -788,7 +795,8 @@ export function applyAbilityStrike(S, kind, targetId, opts) {
         bash: kind === 'bash',
         /* v2.3.2824: a whirlwind shows its vortex and edge ring on the
            watcher's screen too, at the size the worker tested. */
-        whirl: kind === 'whirl', r: kind === 'whirl' ? cfg.radius : undefined,
+        whirl: kind === 'whirl', r: kind === 'whirl' ? cfg.radius : kind === 'pushback' && R.rangedWeapon?.element1 ? cfg.radius || 180 : undefined,
+        el: kind === 'whirl' ? R.weapon?.element1 : kind === 'pushback' ? R.rangedWeapon?.element1 : undefined,
       });
     } catch (e) {}
   }

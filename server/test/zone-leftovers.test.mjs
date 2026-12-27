@@ -24,6 +24,7 @@
  * The code under test is cut from src/ and run here with stubs.
  */
 import { readFileSync } from 'node:fs';
+import { clearElementFields, rememberElementField, elementFields } from '../../src/game/elementSpecialFields.js';
 import { dungeonTo } from '../../src/game/dungeonDoor.js';   /* v2.3.5535: the respawn's run writes go through the dungeon's page door */
 import { dyingTo } from '../../src/game/dyingDoor.js';   /* v2.3.5534: the respawn's life writes go through the life's page door */
 import { runResets } from '../../src/game/resetOn.js';   /* v2.3.5203: the zone door's new call (card L) */
@@ -58,7 +59,7 @@ check('1b changeZone found in zoneTransitions.js', !!changeBody);
 /* v2.3.5219: it clears the harvest through its page door (game/harvestDoor.js,
    a module of no imports): the real one, handed in */
 const { harvestTo } = await import('../../src/game/harvestDoor.js');
-const clearZoneLocalFx = new Function('harvestTo', 'return function (S) {' + clearBody + '};')(harvestTo);
+const clearZoneLocalFx = new Function('harvestTo', 'clearElementFields', 'return function (S) {' + clearBody + '};')(harvestTo, clearElementFields);
 /* v2.3.5203: the door runs the state's resets on a real change of place
    (game/resetOn.js, card L): handed in as the rest of its scope is.  No
    system's module is loaded here, so none is registered: a no-op, as the
@@ -80,8 +81,14 @@ function leftovers() {
 const gone = (S) => S._campfire === null && S._peerCampfires.size === 0 && S._bashDash === null && S.lockedTarget === null;
 {
   const S = Object.assign({ currentZone: 'wheel' }, leftovers());
+  rememberElementField(S, 'pushback', 'frost', 100, 100, 180, 0);
+  check('1b elemental field exists before the zone door', elementFields(S, 1).length === 1);
   changeZone(S, 'farm_home');
   check('1c changeZone flips the zone', S.currentZone === 'farm_home', S.currentZone);
+  // Return to the old zone without advancing time: a stale list must not reappear.
+  S.currentZone = 'wheel';
+  check('1c elemental tactical field was cleared at the door', elementFields(S, 1) === null);
+  S.currentZone = 'farm_home';
   check('1d ...and the fire, a peer\'s fire, the lunge and the lock go with it', gone(S), S);
 }
 

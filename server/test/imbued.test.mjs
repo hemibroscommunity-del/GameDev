@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { decodePng8 } from '../../src/rendering/png8Decode.js';
 import { ELEMENTS } from '../../src/data/elements.js';
 import { applyElemHit, monsterContacts } from '../../src/game/elemHits.js';
-import { paintCut, paintBreak, paintFlight, PAINT_RECTS, CUT_STEPS, shotElement } from '../../src/rendering/imbued.js';
+import { paintCut, paintBreak, paintFlight, PAINT_RECTS, CUT_STEPS, lazyPaintedRow, shotElement } from '../../src/rendering/imbued.js';
 
 const lines = [];
 const pen = { place(cell, x, y, a, w, h, alpha) {
@@ -106,4 +106,20 @@ assert.equal(monsterContacts(S)[0].x, 40);
 assert.equal(monsterContacts(S)[1].x, 240);
 for (let i = 0; i < 64; i++) applyElemHit(S, hit, 1300);
 assert.equal(monsterContacts(S).length, 16);
+// The already loaded source gets exactly the previous per-cell geometry,
+ // but no wrapper until it is drawn. Repeated accesses keep identity.
+const created = [];
+const row = lazyPaintedRow((...rect) => { const value = { rect }; created.push(value); return value; });
+assert.equal(created.length, 0);
+for (const [name, rect] of Object.entries(PAINT_RECTS)) {
+  assert.deepEqual(row(name).rect, rect);
+  assert.equal(row(name), row(name));
+}
+for (let i = 1; i <= CUT_STEPS; i++) {
+  const [x, y, w, h] = PAINT_RECTS.blade;
+  assert.deepEqual(row('cut' + i).rect, [x, y, w * i / CUT_STEPS, h]);
+  assert.equal(row('cut' + i), row('cut' + i));
+}
+assert.equal(created.length, Object.keys(PAINT_RECTS).length + CUT_STEPS);
+for (const name of ['cut0', 'cut17', 'cut01', 'cutNaN', '__proto__', 'unknown']) assert.equal(row(name), undefined);
 console.log('PASS 60 painted cells, 160 cuts, 480 flights, release selection and direct monster contacts');

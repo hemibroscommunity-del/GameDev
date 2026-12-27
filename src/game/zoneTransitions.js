@@ -1,3 +1,4 @@
+import { clearElementFields } from './elementSpecialFields.js';
 /* ═══ ZONE TRANSITIONS — town exits, return-to-town, dungeon entrance/exit ═══ */
 /* v2.3.787: moved verbatim from the game loop in src/ui/BroTown.jsx
    (REBUILD-PLAN Phase 6, behavior-frozen). Runs once per frame after
@@ -398,6 +399,7 @@ function syncTownScenery(S) {
  * Called from every clear block instead of adding six lines to each, so the
  * next zone-change path cannot half-adopt the list. */
 export function clearZoneLocalFx(S) {
+  clearElementFields(S);
   if (!S) return;
   S._campfire = null;
   /* v2.3.1753: other players' fires are zone-local for the same reason yours

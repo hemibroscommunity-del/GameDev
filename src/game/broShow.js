@@ -65,40 +65,39 @@ import { readerFor, sw } from './switches.js';
 
 /** Wanted: not turned off by `?broshow=0` (on by default). */
 export function broShowWanted(search) { return !(typeof search === 'string' ? readerFor(search).sw('broshow') : sw('broshow')); }
-/** Horizontal weapons with levels. `?flatlevels=0` restores #2669's badges. */
+/** Illustrated weapon-level cards. `?flatlevels=0` restores #2669's badges. */
 export function flatLevelsWanted(search) { return !(typeof search === 'string' ? readerFor(search).sw('flatlevels') : sw('flatlevels')); }
 
-/* v2.3.7281: the three weapons' art turned level.  Each file (public/icons/ui/hero/*.webp, 256 px) is drawn on
-   the diagonal, point to the upper right; turned 45 degrees clockwise about its middle, its drawn part's box
-   (alpha over 40 of 255) measured once with Pillow (2026-12-16): [width, height, the box's middle from the
-   file's middle, x and y], in the file's pixels.  The bow turned is near square: its arc stands across the
-   arrow, which now points right. */
-export const FLAT_ART = Object.freeze({
-  FILE: 256,
-  sword: Object.freeze([263, 110, 3.5, 0]),
-  bow: Object.freeze([227, 245, 1.5, -0.5]),
-  staff: Object.freeze([248, 76, 2, -4]),
+/* v2.3.7283: use the familiar equipped/item artwork at its original angle, not the
+   narrow turned skill strips. Alpha bounds measured on the existing files (alpha > 40).
+   Each entry: source, file side, left, top, right, bottom. No new textures. */
+export const INFO_WEAPON_ART = Object.freeze({
+  sword: Object.freeze(['/icons/items/sword-copper.webp', 128, 3, 0, 125, 128]),
+  bow: Object.freeze(['/icons/ui/equip-bow.webp?v=2.3.3571', 256, 39, 28, 215, 228]),
+  staff: Object.freeze(['/icons/items/staff.webp', 128, 10, 0, 118, 128]),
 });
 export const FLAT = Object.freeze({
   DIGITS: 3,          /* the widest level, 100 (PROG3.LEVEL_CAP) */
   DIGIT_PER_PX: 0.62, /* a bold tabular digit's width per px of its size (the wider of the two fonts; v2.3.7116's) */
   PAD: 1,             /* space on each side of a three-digit level */
   RIM: 2,             /* the cell's inset gold rim, both sides */
-  FONT_MAX: 22,
-  BAND: 0.42,         /* the art's share of a stacked cell's height, before the number takes what it can use */
+  FONT_MAX: 14,
+  BAND: 0.50,         /* reserve at least half the stack for the art before sizing its level */
   BAND_MIN: 10,
   STACK_MIN: 26,      /* a row this tall stacks art over number; shorter, side by side */
   AIR: 1,             /* between the art and the plate */
-  EDGE: 3,            /* side gutter, rim and a pixel of clearance */
-  TOP: 2,             /* stacked art clears the top rim by a pixel */
-  ART_MIN: 24,        /* beside: the sword's length at the least before the number gives way */
+  EDGE: 2,            /* side gutter, rim and a pixel of clearance */
+  TOP: 1,             /* stacked art clears the top rim without wasting a second pixel */
+  ART_MIN: 15,        /* beside: preserve room for the icon before the number can grow */
 });
 
 export const BRO_SHOW = Object.freeze({
   PILL_H: 22,        /* the Info | Skills pill, upright (the folder tabs were 20) */
   PILL_H_SHORT: 16,  /* sideways: the folder tabs' own 16 */
   GAP: 2,
-  ROW_H: 37,         /* the three weapons, their pictures large: 22, then the heading's 13 and its gap given to it
+  ROW_H: 48,         /* v2.3.7283: deliberate weapon cards with a full painted icon and level badge.
+                        The compact card stays at 37.
+                        The three weapons, their pictures large: 22, then the heading's 13 and its gap given to it
                         (v2.3.7116, the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary
                         weapon skill icons") */
   SINK_MAX: 13,      /* the most the figure's square sinks under the stage (the heading's height, its old cap) */
@@ -143,10 +142,12 @@ const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
  *   shadow { w, h, bottom, left }   the ellipse at his feet (from the stage's bottom and left)
  *   col, font, figLeft   the column's width and its numbers' size (0 with no column), the bro's box's left
  */
-export function broShowInfo(cw, bodyH, stats = false) {
+export function broShowInfo(cw, bodyH, stats = false, fixedRow = null) {
   const w = whole(cw), h = whole(bodyH);
   const { GAP, ROW_H, SINK_MAX, HEADROOM, FIG_W, FEET, FIG_MIN } = BRO_SHOW;
-  const stage = Math.max(0, h - ROW_H - GAP);
+  /* v2.3.7283: use spare stage room for larger art, but leave the narrow/short card alone. */
+  const row = fixedRow == null ? Math.min(ROW_H, Math.max(37, h - 102)) : whole(fixedRow);
+  const stage = Math.max(0, h - row - GAP);
   /* as tall as the stage once the square's clear top rises over it and its clear bottom sinks under it; no
      wider than the card */
   const byStage = Math.floor(stage / (1 - HEADROOM - FEET));
@@ -181,7 +182,7 @@ export function broShowInfo(cw, bodyH, stats = false) {
   const shH = Math.max(4, Math.round(size * 0.07));
   const shB = 1 - Math.round(shH / 2);   /* the ellipse's middle at his soles, on the stage's bottom (the one number that may be negative) */
   const shL = Math.max(0, Math.min(w - shW, Math.round(figLeft + figW / 2 - shW / 2)));
-  return { stage, size, figW, sink, lift, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
+  return { stage, size, figW, sink, lift, row, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
 }
 
 /**
@@ -189,9 +190,9 @@ export function broShowInfo(cw, bodyH, stats = false) {
  *   stack (a row STACK_MIN tall or more: the upright card, the left side panel, a tablet, a computer, the short
  *     sideways band at 844 x 390): the band
  *     across the top, EDGE clear at each side, the plate centred under it, AIR between; the number as large as
- *     the cell's width allows three digits and the band keeps its share of the height;
+ *     the cell's width allows three digits and the near-square painted item fills the band;
  *   beside (a row under STACK_MIN: a short sideways band on a small phone): the band at the left, the plate at its right, the number
- *     as large as the row's height allows while the sword stays ART_MIN long.
+ *     as large as the row's height allows while the painted item retains its own room.
  * The size is the same at levels 1, 12 and 100 (the plate is sized for three digits), so a level-up to 100
  * never shrinks it.  Returns whole numbers:
  *   { mode, cell, font, plateW, plateH, bandW, bandH }  (plateW: three digits' plate)
@@ -202,36 +203,28 @@ export function broShowFlat(rowW, rowH, n = 3) {
   const cell = Math.floor(W / k);
   const plateOf = (f) => Math.ceil(DIGITS * DIGIT_PER_PX * f) + 2 * PAD + RIM;
   const byWidth = (w) => Math.floor((w - 2 * PAD - RIM) / (DIGITS * DIGIT_PER_PX));
-  const [sw0, sh0] = FLAT_ART.sword;
   if (H >= STACK_MIN) {
     const band0 = Math.max(BAND_MIN, Math.round(H * BAND));
-    const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(FONT_MAX, H - band0 - AIR - 2, byWidth(cell - 2)));
+    const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(FONT_MAX, H - band0 - AIR - 3, byWidth(cell - 2 * EDGE)));
     const plateH = font + 2;
-    /* the band is the sword's box: no taller than the sword at the cell's width (else the near-square bow
-       outgrows the other two on a narrow cell), no wider than the sword at the room's height (else the staff
-       outgrows the sword on a wide one); what is left is air, the cell's content centred */
     const room = Math.max(0, H - TOP - plateH - AIR);
-    const bandW = Math.max(0, Math.min(cell - 2 * EDGE, Math.floor(room * sw0 / sh0)));
-    return { mode: 'stack', cell, font, plateW: Math.min(cell, plateOf(font)), plateH, bandW, bandH: Math.min(room, Math.ceil(bandW * sh0 / sw0)) };
+    const bandW = Math.max(0, Math.min(cell - 2 * EDGE, room));
+    return { mode: 'stack', cell, font, plateW: Math.min(cell - 2 * EDGE, plateOf(font)), plateH, bandW, bandH: room };
   }
-  const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(FONT_MAX, H - 2, byWidth(cell - 2 * EDGE - AIR - ART_MIN)));
+  const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(FONT_MAX, H - 3, byWidth(cell - 2 * EDGE - AIR - ART_MIN)));
   const plateW = plateOf(font);
-  const bandW = Math.max(0, Math.min(cell - 2 * EDGE - AIR - plateW, Math.floor(H * sw0 / sh0)));
-  return { mode: 'beside', cell, font, plateW, plateH: Math.min(H, font + 2), bandW, bandH: Math.min(H, Math.ceil(bandW * sh0 / sw0)) };
+  const bandW = Math.max(0, Math.min(cell - 2 * EDGE - AIR - plateW, H - 2));
+  return { mode: 'beside', cell, font, plateW, plateH: Math.min(H, font + 2), bandW, bandH: Math.max(0, H - 2) };
 }
 
-/**
- * v2.3.7281: one weapon's art lying level, fitted to its band: the drawn part's box (`w` x `h`, centred in the
- * band), and the file's square (`size`) placed in that box (`left`, `top`) so that turned 45 degrees clockwise
- * about its middle its drawn part fills the box.  `cat` is 'sword', 'bow' or 'staff'.
- */
+/** Fit the original diagonal item's non-transparent artwork to the image region of a weapon-level card.
+ *  Its distinct inset level plate is outside this region, so even 100 cannot cover the paint. */
 export function broShowArt(cat, bandW, bandH) {
-  const a = FLAT_ART[cat] || FLAT_ART.sword;
-  const [aw, ah, dx, dy] = a;
+  const [src, file, x0, y0, x1, y1] = INFO_WEAPON_ART[cat] || INFO_WEAPON_ART.sword;
+  const aw = x1 - x0, ah = y1 - y0;
   const s = Math.min(whole(bandW) / aw, whole(bandH) / ah);
   const w = Math.round(aw * s), h = Math.round(ah * s);
-  const size = Math.round(FLAT_ART.FILE * s);
-  return { w, h, size, left: Math.round(w / 2 - size / 2 - dx * s), top: Math.round(h / 2 - size / 2 - dy * s) };
+  return { src, w, h, size: Math.round(file * s), left: Math.round(-x0 * s), top: Math.round(-y0 * s) };
 }
 
 /** v2.3.7245: one square per skill, separated by 1 px rules. The badge
@@ -259,8 +252,33 @@ export function broShowList(bodyH, n = BRO_SHOW.LIST.length) {
   const { LIST_ROW_MAX, LIST_ROW_MIN, LIST_LINE } = BRO_SHOW;
   const fit = Math.floor((h - (k - 1) * LIST_LINE) / k);
   const rowH = Math.max(Math.min(LIST_ROW_MIN, fit), Math.min(LIST_ROW_MAX, fit));
-  const icon = Math.min(Math.max(0, rowH), Math.max(12, Math.min(24, rowH - 6)));   /* never taller than its row */
+  const icon = broShowDoorSize(rowH);
   return { rowH: Math.max(0, rowH), icon };
+}
+
+/* v2.3.7283: painted content, rather than the transparent square, fills each Skills door.
+   Static alpha bounds (alpha > 40) measured on the four existing 256 px files:
+   melee, bow, magic and mining. No asset copies, runtime image scans, or new textures. */
+export const DOOR_ART = Object.freeze({
+  sword: Object.freeze([33, 30, 223, 226]),
+  bow: Object.freeze([38, 30, 218, 225]),
+  staff: Object.freeze([43, 30, 212, 225]),
+  life: Object.freeze([48, 52, 208, 223]),
+});
+export function broShowDoorSize(rowH, narrow = false) {
+  return Math.min(whole(rowH), Math.max(12, Math.min(narrow ? 22 : 30, whole(rowH) - 2)));
+}
+export function broShowDoorArt(id, side) {
+  const box = DOOR_ART[id];
+  const n = whole(side);
+  if (!box) return { size: n, left: 0, top: 0 }; // live portrait has its own framing
+  const [x0, y0, x1, y1] = box;
+  const scale = Math.max(0, n - 2) / Math.max(x1 - x0, y1 - y0);
+  return {
+    size: Math.round(256 * scale),
+    left: Math.round(n / 2 - (x0 + x1) * scale / 2),
+    top: Math.round(n / 2 - (y0 + y1) * scale / 2),
+  };
 }
 
 /**

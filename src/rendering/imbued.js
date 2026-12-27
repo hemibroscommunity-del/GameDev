@@ -10,6 +10,23 @@ export const PAINT_RECTS = Object.freeze({
   orb: [0, 88, 88, 88], burst: [88, 88, 88, 88], spray: [176, 88, 144, 88],
 });
 export const CUT_STEPS = 16;
+/* v2.3.7152: the painted page is still preloaded, but a Texture wrapper
+ * for its exact region only exists when the renderer actually asks for it.
+ * No async load or first-attack gap; a neutral weapon never makes cut cells. */
+export function lazyPaintedRow(make) {
+  const cache = Object.create(null);
+  return function frameAt(name) {
+    if (cache[name]) return cache[name];
+    const rect = Object.hasOwn(PAINT_RECTS, name) ? PAINT_RECTS[name] : null;
+    if (rect) return cache[name] = make(...rect);
+    if (typeof name !== 'string' || !name.startsWith('cut')) return undefined;
+    const n = Number(name.slice(3));
+    if (!Number.isInteger(n) || n < 1 || n > CUT_STEPS || name !== 'cut' + n) return undefined;
+    const [x, y, w, h] = PAINT_RECTS.blade;
+    return cache[name] = make(x, y, w * n / CUT_STEPS, h);
+  };
+}
+
 const { sin, cos, min, max, PI } = Math;
 const clamp = t => min(1, max(0, t));
 const TAU = 2 * PI;
