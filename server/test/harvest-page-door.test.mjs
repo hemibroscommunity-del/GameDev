@@ -33,6 +33,7 @@
  * succeedExtraction -> FAIL 2 (and the guard's §2).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { clearElementFields } from '../../src/game/elementSpecialFields.js';
 import { register } from 'node:module';
 import { findIn } from '../../tools/guards/lib/filesOf.mjs';
 
@@ -267,7 +268,7 @@ const setSearch = (s) => { globalThis.location = { search: s }; };
     if (zt[i] === '{') depth++;
     else if (zt[i] === '}' && --depth === 0) { body = zt.slice(zt.indexOf('{', at + head.length - 1) + 1, i); break; }
   }
-  const clearZoneLocalFx = body && new Function('harvestTo', 'return function (S) {' + body + '};')(harvestTo);
+  const clearZoneLocalFx = body && new Function('harvestTo', 'clearElementFields', 'return function (S) {' + body + '};')(harvestTo, clearElementFields);
   L.startExtraction(S, vein, 'mining');
   const inFlight = harvestPhase(S);
   clearZoneLocalFx && clearZoneLocalFx(S);

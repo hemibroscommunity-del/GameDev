@@ -26,6 +26,7 @@ import { prog3Live } from '@/data/prog3.js'; /* v2.3.1727: the kill-XP popup is 
 /* v2.3.1734: Element Burst paints the element's status onto the local
    monster objects (the server owns statuses and never syncs them) — see
    the element_nova case. */
+import { rememberElementField } from '@/game/elementSpecialFields.js';
 import { ELEMENTS } from '@/data/elements.js';
 import { fillWords } from '@/data/words.js';   /* v2.3.5197: the words rule (the mail's note from its template) */
 import { applyLocalRespawn } from '@/game/respawn.js'; /* v2.3.4363: the one stand-up */
@@ -2253,9 +2254,13 @@ export function processGameEvent(type, payload, S, deps) {
                   var _wy = (typeof _wo.renderY === 'number') ? _wo.renderY : (_wo.y || 0);
                   var _wr = Math.max(0, Math.min(600, Number(payload.r) || 240));
                   if (!S._peerWhirlFx) S._peerWhirlFx = [];
-                  if (S._peerWhirlFx.length < 8) S._peerWhirlFx.push({ t0: Date.now(), x: _wx, y: _wy, radius: _wr });
+                  if (S._peerWhirlFx.length < 8) S._peerWhirlFx.push({ t0: Date.now(), x: _wx, y: _wy, radius: _wr, elem: typeof payload.el === 'string' && Object.hasOwn(ELEMENTS, payload.el) ? payload.el : null });
                   pushAbilityRings(S, _wx, _wy, 'whirl', 0, _wr);
                   if (S._peerWindups) delete S._peerWindups[payload.id];
+                }
+                if (payload.special && payload.wpn === 'bow' && !payload.whirl && !payload.bash && Number.isFinite(payload.r)) {
+                  var _pb = S.others[payload.id];
+                  rememberElementField(S, 'pushback', payload.el, _pb.renderX ?? _pb.x, (_pb.renderY ?? _pb.y) - 10, payload.r, Date.now());
                 }
                 if (payload.bash) {
                   var _bo = S.others[payload.id];

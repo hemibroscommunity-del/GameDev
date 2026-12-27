@@ -1,3 +1,4 @@
+import { elementFields, fieldDuration } from '../../game/elementSpecialFields.js';
 /**
  * Effects Renderer — particles, damage numbers, screen flashes, atmosphere,
  * projectiles, telegraphs, lock-on, ambient particles, chat bubbles, building signs.
@@ -5279,6 +5280,9 @@ export class EffectsRenderer {
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
     this._updateProjectiles(S, now);
+    if (S._whirlFx) this._weaponMatter.specialField(S._whirlFx, WHIRL_FX_MS);
+    for (const field of S._peerWhirlFx || []) this._weaponMatter.specialField(field, WHIRL_FX_MS);
+    for (const field of elementFields(S, now)) this._weaponMatter.specialField(field, fieldDuration(field));
     this._weaponMatter.blows(S);
     this._weaponMatter.end();
     /* v2.3.2841: after the projectiles, so a bolt fired this frame has

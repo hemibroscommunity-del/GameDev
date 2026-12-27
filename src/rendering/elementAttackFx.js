@@ -13,6 +13,7 @@ import { keepAsImage } from './keepAsImage.js';
 import { PAINT_RECTS, CUT_STEPS, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
 import { monsterContacts } from '../game/elemHits.js';
 import { motionReduced } from '../game/contactPunch.js';
+import { paintSpecialCut, paintSpecialFlight, paintSpecialField, SPECIAL_EXTRA_MAX } from './elementSpecialFx.js';
 
 const frames = Object.create(null);
 // v2.3.7151: two independent requests per element. Losing an overlay
@@ -77,7 +78,7 @@ export function preloadWeaponMatter() {
 
 /* Bound both the number of active contacts and the cost of a crowded
  * fight. Live weapon poses have priority over the remnants of old hits. */
-const PIECES = 256, CONTACTS = 16;
+const PIECES = 256, CONTACTS = 16, SPECIAL_PIECES = 60;
 export class ElementAttackFx {
   constructor(layer) {
     // Retain only the high-water mark of simultaneous weapon effects.
@@ -134,7 +135,7 @@ export class ElementAttackFx {
     if (warming) warming.ensure();
     if (zone !== this.zone) { this.clear(); this.zone = zone; }
     this.now = now;
-    this.used = 0;
+    this.used = this.specialUsed = 0;
   }
 
   place(cell, x, y, angle, width, height, opacity, tint = 0xffffff) {
@@ -166,6 +167,11 @@ export class ElementAttackFx {
     if (!key || !Object.hasOwn(WEAPON_MATTER, key)) return false;
     if (this.select(key) && this.used < PIECES) {
       paintCut(this, key, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .92, turn);
+      if (special && this.canSpecial(SPECIAL_EXTRA_MAX)) {
+        const before = this.used;
+        paintSpecialCut(this, key, x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .92, turn);
+        this.specialUsed += this.used - before;
+      }
       return true;
     }
     if (this.row) blade(this, WEAPON_MATTER[key], x, y, aim, elapsed, duration, MELEE_CONTACT_MS, radius * .82, turn, key);
@@ -178,8 +184,14 @@ export class ElementAttackFx {
     if (this.select(key) && this.used + 8 <= PIECES) {
       const k = a.big ? STAFF_BIG_BOLT_SCALE : a.isSpecial ? 1.35 : a._gk > 0 ? a._gk : 1;
       // The painted core is wider than the plain orb. Leave room for its wake.
-      paintFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x,
-        k * grow * (a.big ? .81 : 1), arrow.full);
+      const scale = k * grow * (a.big ? .81 : 1);
+      // Reserve the primary projectile before adding the special corona.
+      if (a.isSpecial && this.canSpecial(SPECIAL_EXTRA_MAX, 8)) {
+        const before = this.used;
+        paintSpecialFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x, scale);
+        this.specialUsed += this.used - before;
+      }
+      paintFlight(this, key, a, angle, opacity, this.now, arrow.lenPx, arrow.anchor.x, scale, arrow.full);
       return true;
     }
     return false;
@@ -190,6 +202,17 @@ export class ElementAttackFx {
     if (!key) return;
     this.select(key);
     if (this.row) flight(this, WEAPON_MATTER[key], a, angle, opacity, this.now, key);
+  }
+
+  canSpecial(n, reserve = 0) {
+    return this.used + reserve + n <= PIECES && this.specialUsed + n <= SPECIAL_PIECES;
+  }
+
+  specialField(field, duration) {
+    if (!field?.elem || !this.canSpecial(field.kind === 'pushback' ? 16 : SPECIAL_EXTRA_MAX) || !this.select(field.elem)) return;
+    const before = this.used;
+    paintSpecialField(this, field, this.now - field.t0, duration);
+    this.specialUsed += this.used - before;
   }
 
   snow(sp) {
