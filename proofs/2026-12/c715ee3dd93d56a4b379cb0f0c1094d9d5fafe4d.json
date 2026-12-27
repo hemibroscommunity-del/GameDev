@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c715ee3dd93d56a4b379cb0f0c1094d9d5fafe4d",
+  "tree": "04b739bc75232b4db7542f91b7c64ef7b7cccb60",
+  "committedAt": "2026-12-27T03:23:18-08:00",
+  "subject": "Merge pull request #2738 from hemibroscommunity-del/codex/wardrobe-only-release",
+  "files": 12331,
+  "bytes": 1385883645,
+  "listingSha256": "a6e05a917bc789dabe542cfcea44505dbc929c96607f86ee1ef94b7cc1d3cb84",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
