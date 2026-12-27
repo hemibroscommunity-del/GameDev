@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VIEW_CAP } from '../../src/game/viewCap.js';
+import { readerFor } from '../../src/game/switches.js';
 import { currentViewOut, setViewOut, toggleViewZoom, _resetRenderRes } from '../../src/game/renderRes.js';
 import { bellBox, zoomBtnBox, zoomMenuBox, ZOOM_BTN } from '../../src/game/ogHud.js';
 
@@ -77,6 +78,12 @@ check('1h Normal survives reload', currentViewOut() === .9);
     Math.round(vIn.H) === 1024 && Math.round(vOut.H) === 1280 && vOut.W > vIn.W, { vIn, vOut });
   check('2b Normal is the safe middle view', Math.round(vNormal.H) === 1138 && vIn.W < vNormal.W && vNormal.W < vOut.W, vNormal);
 }
+
+/* Keep the previous joined portrait as an explicit, tested opt-in.
+   The real browser scenario mp-screencorners exercises that old housing. */
+check('default keeps the HUD detached', !readerFor('').sw('hudjoin'));
+check('explicit ?hudjoin=1 retains the joined look', readerFor('?hudjoin=1').sw('hudjoin'));
+check('explicit ?hudjoin=0 remains detached', !readerFor('?hudjoin=0').sw('hudjoin'));
 
 /* 3. Placement beneath minimap/compass, clear of bell */
 {
