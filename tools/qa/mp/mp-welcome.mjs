@@ -4,69 +4,88 @@
 import * as H from './harness.mjs';
 export const lane = 'full';
 
+/* v2.3.7500: observe every phase even if entry is instant on this device. */
+function observe() {
+  performance.setResourceTimingBufferSize(12000);
+  window.splashPhases = [];
+  new MutationObserver(records => {
+    if (records.length) {
+      const stage = document.querySelector('.bt-splash[data-phase]');
+      if (stage && window.splashPhases.at(-1) !== stage.dataset.phase) window.splashPhases.push(stage.dataset.phase);
+    }
+  }).observe(document, { attributes: true, attributeFilter: ['data-phase'], childList: true, subtree: true });
+}
 async function layout(page, rec, width, height) {
   await page.setViewportSize({ width, height });
-  await page.locator('.bt-login-modal .bt-login-logo').evaluate(img => img.decode());
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.bt-splash canvas[data-hero][data-feet]');
+    return c && Math.abs(c.width / c.height - innerWidth / innerHeight) < .01;
+  });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
   const view = await page.evaluate(() => {
-    const panel = document.querySelector('.bt-login-modal');
-    const box = sel => panel.querySelector(sel).getBoundingClientRect();
+    const box = sel => document.querySelector(sel).getBoundingClientRect();
     const logo = box('.bt-login-logo'), key = box('[data-tut=login-key]'), create = box('[data-tut=login-create]');
     const note = box('.bt-login-note'), version = box('.bt-login-ver');
-    // v2.3.7479: a portrait with Safari's bars and one without. With the
-    // footer holding the buttons down both plates used to pass centring.
-    const phone = innerWidth === 430 && (innerHeight === 774 || innerHeight === 932);
+    const scene = document.querySelector('.bt-splash');
+    const button = b => b.left >= 0 && b.right <= innerWidth + 1 && b.height >= 44 && b.bottom <= note.top + 1 &&
+      !!document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('button:enabled');
+    const feet = Number(scene.querySelector('canvas').dataset.feet);
     return {
-      original: getComputedStyle(panel).backgroundImage.includes('/ui/welcome/bg.webp'),
-      still: !panel.querySelector('video,canvas,.bt-title-switch'),
-      centered: [logo, key, create].every(r => Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2),
-      accessible: logo.top >= 0 && logo.bottom <= key.top && key.bottom <= create.top && create.bottom <= note.top && version.bottom <= innerHeight + 1,
-      originalPlates: !phone || (Math.abs(key.width - 360) < 1 && Math.abs(key.height - 95.5) < 1
-        && Math.abs(key.top + key.height / 2 - (innerHeight === 774 ? 423 : 437)) < 3
-        && Math.abs(create.top - key.bottom - innerHeight * 0.016) < 1),
+      painting: scene.dataset.layers === '5' && scene.dataset.painted === 'true',
+      visible: getComputedStyle(document.querySelector('.bt-login-shell')).opacity === '1',
+      hero: feet > innerHeight * .35 && feet < key.top,
+      corner: logo.left >= 0 && logo.left < 45 && logo.top >= 0 && logo.top < 65 && logo.right < innerWidth / 2,
+      plates: button(key) && button(create) && (innerWidth > innerHeight
+        ? key.right < create.left && Math.abs(create.top - key.top) < 2
+        : key.bottom < create.top && Math.abs(key.left - create.left) < 2),
+      footer: version.bottom <= innerHeight + 1,
     };
   });
-  rec.ok(width + '×' + height + ' keeps the original painting and centered controls',
-    Object.values(view).every(Boolean) && await page.locator('[data-tut=login-key]').isEnabled() && await page.locator('[data-tut=login-create]').isEnabled(), view);
+  rec.ok(width + '×' + height + ' keeps hero, logo, both plates and footer in reach', Object.values(view).every(Boolean), view);
+}
+
+async function enter(page, rec, action, reduce = false) {
+  const prompt = page.locator('[data-tut=splash-tap]');
+  await prompt.waitFor();
+  const logo = page.locator('.bt-login-logo');
+  const first = await logo.boundingBox();
+  const errors = await page.locator('.bt-splash img').evaluateAll(imgs => imgs.filter(i => !i.complete || !i.naturalWidth).length);
+  rec.ok('five paintings decoded before the entry gesture', !errors && await page.locator('.bt-splash[data-layers="5"] img').count() === 5);
+  if (action === 'tap') await page.touchscreen.tap(30, 140);
+  else await prompt.press(action);
+  await page.locator('.bt-splash[data-phase=MainMenu]').waitFor();
+  const phases = await page.evaluate(() => window.splashPhases);
+  const after = await logo.boundingBox();
+  rec.ok(action + ' goes through the door exactly once', phases.join() === 'SplashLoading,TapToStart,Transitioning,MainMenu'
+    && Math.abs(after.width / first.width - .4) < .01, { phases, first, after });
+  if (reduce) {
+    const scene = page.locator('.bt-splash');
+    const still = await scene.evaluate(s => s.getAnimations({ subtree: true }).length === 0);
+    rec.ok('reduced motion has no looping animations', still);
+  }
 }
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Welcome', world: 'wheel', wsPort, webPort,
     viewport: { width: 430, height: 932 }, touch: true, dpr: 2,
     query: 'login=1&noresume=1&menus3=1', lookDefault: true,
-    init: () => performance.setResourceTimingBufferSize(12000) });
+    init: observe });
   const page = P.page;
   const tut = (name) => page.locator('[data-tut="' + name + '"]');
   const back = () => tut('char-back').tap();
   try {
-    await tut('login-create').waitFor();
-    await H.uncoverDoor(page);
-    // v2.3.7222. Fresh installs and devices that had selected the runner
-    // must both get the owner's original painting, including on rotation.
-    const art = () => page.evaluate(() => performance.getEntriesByType('resource')
-      .map(e => new URL(e.name).pathname).filter(p => p.startsWith('/ui/welcome/')));
-    const originalArt = paths => paths.filter(p => p === '/ui/welcome/bg.webp').length === 1
-      && !paths.some(p => /\/run\/|realms-|journey\.webp|market-workshop|\.mp4$/.test(p));
-    await layout(page, rec, 430, 932);
-    const first = await art();
-    rec.ok('only the original kingdoms at login, no journey or creator art', originalArt(first), first);
-    await page.evaluate(() => localStorage.setItem('bt_title_scene', 'run'));
-    const requests = [];
-    page.on('request', r => requests.push(new URL(r.url()).pathname));
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await tut('login-create').waitFor();
-    await H.uncoverDoor(page);
-    const opened = Date.now();
-    for (const [width, height] of [[430,774], [320,568], [568,320], [844,390], [820,1180], [1024,768]]) {
+    await enter(page, rec, 'tap');
+    for (const [width, height] of [[430,932],[430,774],[320,568],[390,844],[568,320],[844,390],[820,1180],[1024,768]]) {
       await layout(page, rec, width, height);
     }
+    const art = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname));
+    rec.ok('no retired intro art in the first paint', !art.some(p => /welcome\/(run\/|journey\.webp|bg\.webp)/.test(p)));
+    await page.setViewportSize({width:430,height:932});
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enter(page, rec, 'Space', true);
     await layout(page, rec, 430, 932);
     await page.emulateMedia({ reducedMotion: null });
-    // Include the old 2.5 second prewarm, even if all the layouts were fast.
-    await page.waitForTimeout(Math.max(0, 3000 - (Date.now() - opened)));
-    const again = await art();
-    rec.ok('an old run preference never warms runner art', originalArt(again)
-      && !requests.some(p => p.startsWith('/ui/welcome/run/') || p === '/ui/welcome/journey.webp'), again);
     await page.route('**/NameModal-*.js*', async route => {
       await new Promise(resolve => setTimeout(resolve, 350));
       await route.continue();
@@ -108,6 +127,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tut('cc-randomize').tap();
     rec.ok('a character is still drawn after randomizing', await painted());
     await page.locator('.bt-cc-back').tap();
+    await page.locator('.bt-splash[data-phase=MainMenu]').waitFor();
+    rec.ok('creator Back opens Main Menu directly', await tut('splash-tap').count() === 0);
     await tut('login-key').tap();
     await tut('char-usekey').waitFor();
     rec.ok('an empty device offers a key without any placeholder characters', await tut('char-row').count() === 0);
@@ -119,7 +140,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }));
       localStorage.setItem('bt_chars', JSON.stringify({ v: 1, list }));
     });
-    await tut('login-key').tap();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await H.enterSplash(page);
+    await page.locator('.bt-splash canvas[data-hero="saved"]').waitFor();
+    await tut('login-create').tap();
+    rec.ok('full roster keeps all ten bros and offers the picker', await tut('login-full-warn').isVisible());
+    await tut('login-full-manage').tap();
     await tut('char-row').last().waitFor();
     rec.ok('Choose Your Bro remembers Classic', await selected('classic'));
     await style('default').tap();
@@ -163,10 +189,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   }
 
   const desktop = await H.newPlayer(browser, { name: 'DeskWelcome', world: 'wheel', wsPort, webPort,
-    viewport: { width: 1440, height: 900 }, wide: true, query: 'login=1&noresume=1&menus3=1' });
+    viewport: { width: 1440, height: 900 }, wide: true, init: observe, query: 'login=1&noresume=1&menus3=1' });
   try {
-    await desktop.page.locator('[data-tut=login-create]').waitFor();
-    await H.uncoverDoor(desktop.page);
+    await enter(desktop.page, rec, 'Enter');
     await layout(desktop.page, rec, 1440, 900);
   } finally {
     await desktop.ctx.close();

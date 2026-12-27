@@ -38,7 +38,7 @@ const PHONE = { width: 390, height: 844 };
 /* Same entry as mp-ccshades/mp-ccstand: the creator is behind the login
    screen's Create button, and the stage canvas is the signal it is up. */
 async function openCreator(P) {
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('.bt-cc-stage canvas', { timeout: 30000 });
   await P.page.waitForTimeout(2500);

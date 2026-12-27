@@ -6,9 +6,9 @@ const browser = await H.launch();
 
 const SIZES = [{ w: 390, h: 844 }, { w: 390, h: 664 }];
 for (const S of SIZES) {
-  const P = await H.newPlayer(browser, { name: 'Probe', wsPort: WS, webPort: WEB,
+  const P = await H.newPlayer(browser, { name: 'Probe', world: 'wheel', wsPort: WS, webPort: WEB,
     viewport: { width: S.w, height: S.h }, touch: true, dpr: 3 });
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('input.bt-cc-name', { timeout: 30000 });
   await P.page.waitForTimeout(2200);

@@ -39,7 +39,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Sizer', wsPort, webPort,
     viewport: { width: 390, height: 844 }, touch: true, world: 'wheel' });
 
-  await P.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(P.page);
   await P.page.click('[data-tut="login-create"]');
   await P.page.waitForSelector('input.bt-cc-name', { timeout: 30000 });
   await P.page.waitForTimeout(1200);

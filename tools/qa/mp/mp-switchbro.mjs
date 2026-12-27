@@ -139,6 +139,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   });
   rec.ok('the Log Out button is pressable (guard)', acted === true, { acted });
   await P.page.waitForTimeout(3500);
+  await H.enterSplash(P.page);
   const landed = await P.page.evaluate(() => ({
     url: location.search,
     picker: !!document.querySelector('[data-tut="char-picker"]'),

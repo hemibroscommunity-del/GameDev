@@ -1,4 +1,7 @@
 import React from 'react';
+import { BT_AUDIO } from '@/data/index.js';
+import { nextSplashPhase } from '@/game/splashScene.js';
+import { MainBackgroundScene, requestSplashTilt } from '../splash/MainBackgroundScene.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
@@ -74,7 +77,7 @@ import { say, sayPieces } from '@/game/say.js';
  * at ten, Create says why it cannot and points at the picker, where deleting
  * a character is how a slot is freed.
  */
-export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
+export const LoginScreen = ({ onCreateNew, onPlay, checking, fromCreator, onMenuMounted }) => {
   /* ═══ v2.3.2111: IF THIS DEVICE HAS CHARACTERS, THE LIST IS THE DOOR ═══
      Owner: "Can you actually provide a list of characters like you did before
      when people try to join the game ... People will probably have a bunch of
@@ -179,22 +182,54 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
     return () => { cancelled = true; };
   }, []);
 
-  /* Share the kingdoms, wordmark and genre with the first HTML paint. */
+  /* v2.3.7500: the roster, portrait and animation are independent. Only
+     settling the five plates and the boot check exposes the entry tap. */
+  const [phase, dispatch] = React.useReducer(nextSplashPhase, fromCreator || showPicker
+    ? nextSplashPhase('SplashLoading', 'back') : 'SplashLoading');
+  const [{ decoded, settled }, setProgress] = React.useState({ decoded: 0, settled: 0 });
+  const hudRef = React.useRef(null);
+  const keyboard = React.useRef(false);
+  const inMenu = phase === 'MainMenu';
+  React.useEffect(() => {
+    if (fromCreator) onMenuMounted?.();
+  }, [fromCreator, onMenuMounted]);
+  React.useEffect(() => {
+    if (!checking && settled === 5) dispatch('ready');
+  }, [checking, settled]);
+  React.useEffect(() => {
+    if (inMenu && keyboard.current) hudRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [inMenu]);
+  function enter(e) {
+    keyboard.current = e.detail === 0;
+    try { BT_AUDIO.init(); BT_AUDIO.unlock(); } catch { /* v2.3.7500: silent play */ }
+    requestSplashTilt();
+    dispatch('enter');
+  }
   return (
     <div className="bt-name-modal bt-login-modal">
-      <div className="bt-login-shell" aria-hidden={showPicker || undefined} inert={showPicker ? '' : undefined}>
-        <div className="bt-login-title">
-          <span className="bt-login-brand">{say(SAY, 'loginScreen.brand')}</span>
-          <span className="bt-login-wordmark"><img className="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453"
-            alt={say(SAY, 'loginScreen.logoAlt')} draggable={false} /></span>
-          <span className="bt-login-genre">{say(SAY, 'loginScreen.genre')}</span>
+      <MainBackgroundScene phase={phase} dispatch={dispatch} onProgress={setProgress}
+        hudRef={hudRef} checking={checking} picker={showPicker} />
+      {phase === 'SplashLoading' && (
+        <div className="bt-splash-loading" role="status">
+          {say(SAY, checking && decoded === 5 ? 'loginScreen.checking' : 'loginScreen.booting')}
+          <progress max={5} value={decoded} aria-label={say(SAY, 'loginScreen.booting')} />
         </div>
+      )}
+      {phase === 'TapToStart' && (
+        <button className="bt-splash-enter" type="button" data-tut="splash-tap" autoFocus onClick={enter}>
+          <span>{say(SAY, 'loginScreen.tapToEnter')}</span>
+        </button>
+      )}
+      {(phase === 'Transitioning' || inMenu) && (
+      <div className="bt-login-shell" ref={hudRef}
+        aria-hidden={showPicker || warnFull || !inMenu || undefined}
+        inert={showPicker || warnFull || !inMenu ? '' : undefined}>
         <div className="bt-login-actions">
           <button
             type="button"
             className="bt-login-btn bt-login-btn--key"
             data-tut="login-key"
-            disabled={checking}
+            disabled={checking || !inMenu}
             onClick={() => setShowPicker(true)}
           >
             <span>{say(SAY, 'loginScreen.continue')}</span>
@@ -204,7 +239,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
             type="button"
             className="bt-login-btn bt-login-btn--new"
             data-tut="login-create"
-            disabled={checking}
+            disabled={checking || !inMenu}
             /* v2.3.1923: the cap, not the overwrite warning.  Creating a
                character costs nothing you already have until the tenth one,
                and at that point the answer is a real refusal with a way
@@ -214,79 +249,6 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
             <span>{say(SAY, 'loginScreen.create')}</span>
           </button>
         </div>
-
-        {warnFull && (
-          <div
-            className="bt-login-warn-scrim"
-            data-tut="login-full-warn"
-            onPointerDown={() => setWarnFull(false)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 9600,
-              background: 'rgba(5, 9, 12, 0.62)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: 24,
-            }}
-          >
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              style={{
-                width: 'min(320px, 100%)',
-                background: '#1E2E34',
-                border: '1px solid rgba(229, 237, 233, 0.16)',
-                borderRadius: 12,
-                padding: '16px 16px 14px',
-                boxShadow: '0 16px 34px rgba(4,7,9,.45)',
-                fontFamily: 'Source Sans 3, sans-serif',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#F4F0E7' }}>
-                {say(SAY, 'loginScreen.fullTitle')}
-              </div>
-              <div style={{ fontSize: 13, color: '#B6C1BE', marginTop: 6, lineHeight: 1.35 }}>
-                {/* v2.3.2193b: this used to say "Delete one under Continue to
-                    make room", and the owner has since removed delete from that
-                    window ("Remove the delete character button from this
-                    menu").  Nothing else in the game deletes a character, so
-                    the sentence was pointing at a control that no longer
-                    exists — the one thing a dead end must not do is give
-                    directions.  Says the cap plainly instead, until delete has
-                    a home again.
-                    v2.3.3481 (the 2026-10-19 UI review): it has one -- each
-                    card's ••• menu holds "Remove from this device" (CharacterPicker,
-                    v2.3.2194, behind a typed "yes"), which frees a slot and keeps
-                    the bro behind their Login Key.  So the card gives the way
-                    there in the menu's own words (not "Delete", which it does not
-                    say); "Choose a bro" below opens that very list. */}
-                {sayPieces(SAY, 'loginScreen.fullHow', { max: <b key="max" style={{ color: '#F4F0E7' }}>{ROSTER_MAX}</b> })}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-                {/* Somewhere to GO, not just a refusal.  It used to say
-                    "Manage characters", because the picker was where a slot got
-                    freed; since v2.3.2193b it cannot free one, so the button
-                    offers the thing that screen CAN still do.  Same target, an
-                    honest label. */}
-                <button
-                  type="button"
-                  data-tut="login-full-manage"
-                  className="bt-chisel bt-chisel--chip"
-                  style={{ minHeight: 44, fontSize: 14, fontWeight: 800, color: '#F4F0E7' }}
-                  onClick={() => { setWarnFull(false); setShowPicker(true); }}
-                >
-                  {say(SAY, 'loginScreen.fullChoose')}
-                </button>
-                <button
-                  type="button"
-                  className="bt-chisel bt-chisel--chip"
-                  style={{ minHeight: 44, fontSize: 13, fontWeight: 800, color: '#B6C1BE' }}
-                  onClick={() => setWarnFull(false)}
-                >
-                  {say(SAY, 'loginScreen.fullNeverMind')}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Said once, HERE, rather than after the fact: the key is the
             account, and a player who does not know that loses a character
@@ -330,6 +292,81 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking }) => {
           {say(SAY, 'loginScreen.version', { game: BUILD_INFO.game, sha: BUILD_INFO.sha })}
         </div>
       </div>
+
+      )}
+
+      {warnFull && (
+        <div
+          className="bt-login-warn-scrim"
+          data-tut="login-full-warn"
+          onPointerDown={() => setWarnFull(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 9600,
+            background: 'rgba(5, 9, 12, 0.62)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: 24,
+          }}
+        >
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(320px, 100%)',
+              background: '#1E2E34',
+              border: '1px solid rgba(229, 237, 233, 0.16)',
+              borderRadius: 12,
+              padding: '16px 16px 14px',
+              boxShadow: '0 16px 34px rgba(4,7,9,.45)',
+              fontFamily: 'Source Sans 3, sans-serif',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#F4F0E7' }}>
+              {say(SAY, 'loginScreen.fullTitle')}
+            </div>
+            <div style={{ fontSize: 13, color: '#B6C1BE', marginTop: 6, lineHeight: 1.35 }}>
+              {/* v2.3.2193b: this used to say "Delete one under Continue to
+                  make room", and the owner has since removed delete from that
+                  window ("Remove the delete character button from this
+                  menu").  Nothing else in the game deletes a character, so
+                  the sentence was pointing at a control that no longer
+                  exists — the one thing a dead end must not do is give
+                  directions.  Says the cap plainly instead, until delete has
+                  a home again.
+                  v2.3.3481 (the 2026-10-19 UI review): it has one -- each
+                  card's ••• menu holds "Remove from this device" (CharacterPicker,
+                  v2.3.2194, behind a typed "yes"), which frees a slot and keeps
+                  the bro behind their Login Key.  So the card gives the way
+                  there in the menu's own words (not "Delete", which it does not
+                  say); "Choose a bro" below opens that very list. */}
+              {sayPieces(SAY, 'loginScreen.fullHow', { max: <b key="max" style={{ color: '#F4F0E7' }}>{ROSTER_MAX}</b> })}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+              {/* Somewhere to GO, not just a refusal.  It used to say
+                  "Manage characters", because the picker was where a slot got
+                  freed; since v2.3.2193b it cannot free one, so the button
+                  offers the thing that screen CAN still do.  Same target, an
+                  honest label. */}
+              <button
+                type="button"
+                data-tut="login-full-manage"
+                className="bt-chisel bt-chisel--chip"
+                style={{ minHeight: 44, fontSize: 14, fontWeight: 800, color: '#F4F0E7' }}
+                onClick={() => { setWarnFull(false); setShowPicker(true); }}
+              >
+                {say(SAY, 'loginScreen.fullChoose')}
+              </button>
+              <button
+                type="button"
+                className="bt-chisel bt-chisel--chip"
+                style={{ minHeight: 44, fontSize: 13, fontWeight: 800, color: '#B6C1BE' }}
+                onClick={() => setWarnFull(false)}
+              >
+                {say(SAY, 'loginScreen.fullNeverMind')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showPicker && (
         <CharacterPicker

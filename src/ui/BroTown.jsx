@@ -2403,7 +2403,11 @@ export var BroTown = function BroTown(_ref0) {
      straight back to the door (v2.3.1861).  Left in place, a reload from the
      main menu would land in the creator again -- the screen the player just
      backed out of. */
+  /* v2.3.7500: the creator may have loaded via ?create=1. Only its Back
+     action skips the tap, and only on this mount of the door. */
+  const returningFromCreator = useRef(false);
   var backToMenu = function backToMenu() {
+    returningFromCreator.current = true;
     try {
       if (sw('create')) {   /* v2.3.5342: the page's one reader */
         var _u = new URL(window.location.href);
@@ -12448,6 +12452,8 @@ export var BroTown = function BroTown(_ref0) {
   if (bootPhase === 'checking' || bootPhase === 'login') {
     return /*#__PURE__*/React.createElement(LoginScreen, {
       checking: bootPhase === 'checking',
+      fromCreator: returningFromCreator.current,
+      onMenuMounted: () => { returningFromCreator.current = false; },
       /* ═══ v2.3.1923: PLAYING A ROW FROM THE PICKER ═══
          Two roads, and which one is taken is decided by activateChar rather
          than by this handler: it returns true only when the ACTIVE key

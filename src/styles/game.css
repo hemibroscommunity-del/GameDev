@@ -6910,65 +6910,102 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-coach-ring{ animation: none; opacity: 1; transform: none }
 }
 
-/* v2.3.7222. Keep the original two kingdoms in view on first paint
-   and at login. Shade the edges for text, leaving the castles
-   on either side of the river clear. */
+/* v2.3.7500: the static HTML and booting client share these sizes and
+   URLs. The opaque sky covers. Each cutout keeps its own horizon. */
 #bt-loading,.bt-login-modal{
-  background:
-    linear-gradient(180deg,#060d2699,transparent 33% 60%,#0610206b 75%,#061020f5),
-    url('/ui/welcome/bg.webp') center 46%/cover no-repeat,#0b1532
+  background:#0b1532;position:fixed;inset:0;height:100dvh;z-index:9999;
+  display:block;overflow:hidden;box-sizing:border-box;padding:0
 }
-#bt-loading,.bt-login-modal{
-  position:fixed;inset:0;height:100dvh;z-index:9999;box-sizing:border-box;
-  display:flex;flex-direction:column;overflow:hidden;
-  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
-    max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+html.bt-desk-wide .bt-name-modal.bt-login-modal > *{max-width:none}
+.bt-splash,.bt-splash-plates,.bt-splash canvas{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden
 }
+.bt-splash{background:#0b1532}
+.bt-splash-plates img{position:absolute;max-width:none;left:50%;transform:translate(-50%,-50%)}
+.bt-splash-plates{isolation:isolate}
+.bt-splash-plates [data-layer=sky]{z-index:-1;top:50%;width:106%;height:106%;object-fit:cover}
+.bt-splash-plates [data-layer=castles]{top:51.5%;width:108%;height:min(100dvh,80vw)}
+.bt-splash-plates [data-layer=valley]{top:49.8%;width:max(110vw,84dvh);height:min(110dvh,max(98dvh,88vw))}
+.bt-splash-plates [data-layer=stage]{top:84%;width:max(112vw,96dvh);height:112%;transform:translate(-50%,-85%)}
+/* v2.3.7500: extend the cliffs through the gaps between the valley and the ledge. */
+.bt-splash-plates:before{
+  content:"";position:absolute;inset:61% 0 0;
+  background:linear-gradient(#0d0a1a2b,#0d0a1aad 42%),
+    url('/ui/welcome/splash/layer3-valley.webp') center -271.4dvh / max(110vw,84dvh) 460dvh no-repeat
+}
+.bt-splash-plates:after{content:"";position:absolute;inset:84% 0 0;background:linear-gradient(transparent,#060c1b)}
+.bt-splash canvas,.bt-splash[data-painted] .bt-splash-plates{visibility:hidden}
+.bt-splash[data-painted] canvas{visibility:visible}
+.bt-splash-logo{
+  --home:1;--scale:1;--drift:0px;
+  --left:max(12px,env(safe-area-inset-left));--top:max(10px,env(safe-area-inset-top));
+  position:absolute;z-index:40;left:var(--left);top:var(--top);
+  width:min(94vw,76dvh,650px);transform-origin:top left;
+  transform:translate3d(calc((50vw - 50% - var(--left)) * var(--home) + var(--drift)),
+    calc((21dvh - 50% - var(--top)) * var(--home)),0) scale(var(--scale))
+}
+.bt-splash-mark{position:relative;filter:drop-shadow(0 3px 6px #120820aa)}
+.bt-login-logo{display:block;width:100%;height:auto}
+.bt-splash[data-phase] .bt-splash-mark{animation:bt-logo-bob 5.8s ease-in-out infinite}
+.bt-splash[data-phase=MainMenu] .bt-splash-mark{animation:none}
+.bt-splash[data-phase] .bt-splash-mark:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 41%,#fff6bd55 47%,#fffcebcc 50%,transparent 56%) 135% 0 / 300% 100% no-repeat;
+  -webkit-mask:url('/ui/welcome/splash/layer5-logo-mask.webp') center/100% 100% no-repeat;
+  mask:url('/ui/welcome/splash/layer5-logo-mask.webp') center/100% 100% no-repeat;
+  animation:bt-logo-glint 4s linear infinite
+}
+@keyframes bt-logo-glint{0%,73%{background-position:130% 0}100%{background-position:-30% 0}}
+@keyframes bt-logo-bob{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(6px * var(--home)))}75%{transform:translateY(calc(-6px * var(--home)))}}
+.bt-splash-loading,.bt-splash-enter span{
+  position:absolute;left:50%;top:min(86dvh,100dvh - 45px - env(safe-area-inset-bottom));
+  transform:translate(-50%,-50%);white-space:nowrap;text-align:center;
+  font:700 clamp(17px,2.7dvh,26px)/1.3 Georgia,serif;color:#fff4cd;
+  text-shadow:0 2px 2px #120923,0 0 5px #16101d,0 0 14px #110719;letter-spacing:.025em
+}
+#bt-loading>.bt-login-ver{
+  position:absolute;left:0;right:0;bottom:max(5px,env(safe-area-inset-bottom));text-align:center
+}
+.bt-splash-loading progress{
+  display:block;appearance:none;-webkit-appearance:none;width:min(64vw,338px);height:10px;
+  margin:9px auto 0;background:#150f17;border:1px solid #eace92;border-radius:6px;overflow:hidden;
+  box-shadow:0 2px 6px #030917
+}
+.bt-splash-loading progress::-webkit-progress-bar{background:#150f17}
+.bt-splash-loading progress::-webkit-progress-value{background:linear-gradient(#fff4a3,#dc8b28)}
+.bt-splash-loading progress::-moz-progress-bar{background:linear-gradient(#fff4a3,#dc8b28)}
+.bt-splash-enter{
+  position:absolute;inset:0;cursor:pointer;padding:0;border:none;background:transparent;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none
+}
+.bt-splash-enter span{
+  font-size:clamp(17px,min(5.9vw,4.8dvh),32px);padding:11px 4px;
+  background:radial-gradient(ellipse,#130d19ab,transparent 72%);animation:bt-enter-pulse 2.4s ease-in-out infinite
+}
+.bt-splash-enter span:before,.bt-splash-enter span:after{
+  content:"";display:inline-block;width:7px;height:7px;transform:rotate(45deg);vertical-align:middle;
+  margin:0 .65em .15em;background:#ffd574;border:1px solid #fff1ba;box-shadow:0 0 6px #1f0c10
+}
+.bt-splash-enter:focus-visible span:before,.bt-splash-enter:focus-visible span:after{box-shadow:0 0 4px #180b08,0 0 10px #ffda88}
+@keyframes bt-enter-pulse{0%,100%{opacity:1}50%{opacity:.76}}
 .bt-login-shell{
-  position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;
-  flex-direction:column;align-items:center;text-align:center;
+  --reveal:1;
+  position:absolute;z-index:1;inset:auto 0 0;display:flex;box-sizing:border-box;
+  flex-direction:column;align-items:center;text-align:center;opacity:var(--reveal);
+  transform:translateY(calc(34px * (1 - var(--reveal))));
   font-family:'Source Sans 3',sans-serif;color:#fff;
-  padding:clamp(4px,2dvh,24px) 0 0;
+  padding:0 max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:linear-gradient(transparent,#060c1bef 85%)
 }
-.bt-login-title{position:relative;flex:none}
-.bt-login-wordmark{position:relative;display:block;margin:auto;width:fit-content}
-.bt-login-brand{
-  display:block;font:700 clamp(10px,1.5dvh,15px)/1.25 Georgia,"Times New Roman",serif;
-  text-transform:uppercase;letter-spacing:.32em;padding-left:.32em;
-  color:#ffdfa1;text-shadow:0 1px 4px #051027;margin-bottom:.24em
-}
-.bt-login-logo{
-  position:relative;z-index:1;display:block;
-  width:min(90vw,44dvh,540px);height:auto;
-  filter:drop-shadow(0 4px 7px rgba(4,12,28,.55))
-}
-.bt-login-start{
-  margin:auto 0 clamp(10px,6dvh,66px);font-size:16px;font-weight:700;
-  letter-spacing:.05em;color:#ffe5a7;text-shadow:0 2px 5px #000
-}
-.bt-login-genre{
-  display:block;
-  font:700 clamp(14px,2.25dvh,23px)/1.25 Georgia,"Times New Roman",serif;
-  letter-spacing:.105em;text-transform:uppercase;color:#ffedbe;
-  text-shadow:0 1px 3px #030811,0 0 10px #c5793559;
-  margin:.16em auto 0;white-space:nowrap
-}
-/* v2.3.7479: keep the original 760 x 628 title's place above the
-   buttons while the shorter gold wordmark stays at the top. The spare
-   height below the buttons belongs to the footer. Short screens can
-   shrink the space under the wordmark before any control is clipped. */
-.bt-login-title:has(+ .bt-login-actions){
-  flex:0 1 calc(min(66.1053vw,314px,46dvh) + clamp(10px,4dvh,44px) - clamp(4px,2dvh,24px));
-  min-height:min-content
-}
+.bt-splash[data-phase=Transitioning] ~ .bt-login-shell{--reveal:0}
 .bt-login-actions{
-  flex:none;display:flex;flex-direction:column;
-  gap:clamp(8px,1.6dvh,16px);width:min(100% - 32px,360px);margin-top:clamp(18px,6.5dvh,58px)
+  display:flex;flex-direction:column;align-items:stretch;gap:clamp(4px,.75dvh,10px);
+  width:min(100%,34dvh,334px)
 }
 .bt-login-btn{
   display:block;width:100%;position:relative;
   padding:0;border:0;background:transparent center/contain no-repeat;
-  aspect-ratio:799/212;min-height:44px;cursor:pointer;
+  aspect-ratio:799/212;min-height:44px;cursor:pointer;touch-action:manipulation;
   filter:drop-shadow(0 3px 8px rgba(3,6,10,.5));
   -webkit-tap-highlight-color:transparent;transition:filter .16s ease-out,transform .09s ease-out
 }
@@ -6985,40 +7022,25 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
 @media(hover:hover){.bt-login-btn:enabled:hover{filter:brightness(1.13)}}
 .bt-login-btn:enabled:active{filter:brightness(.83);transform:translateY(1px) scale(.995)}
 .bt-login-note,.bt-login-tag,.bt-login-ver{
-  text-wrap:balance;line-height:1.3;text-shadow:0 1px 4px #020814;
-  font-size:clamp(12px,1.5dvh,14px);max-width:100%;flex:none
+  text-wrap:balance;line-height:1.25;text-shadow:0 1px 4px #020814;
+  font-size:clamp(12px,1.62dvh,16px);max-width:100%;flex:none
 }
-.bt-login-note{margin-top:auto;color:#fff1cf;padding:clamp(3px,.8dvh,10px) 0;max-width:min(100%,32em)}
-.bt-login-tag{font-size:clamp(11.5px,1.45dvh,14px);color:#d2deeb}
+.bt-login-note{color:#fff1cf;margin:clamp(3px,.75dvh,10px) auto 4px;max-width:min(100%,36em)}
+.bt-login-tag{font-size:clamp(11.5px,1.47dvh,14px);color:#dbe5f3}
 .bt-login-ver{
   padding-top:3px;font-size:11px;letter-spacing:.05em;
-  font-variant-numeric:tabular-nums;color:#9baec7
+  font-variant-numeric:tabular-nums;color:#afc1d6
 }
 .bt-login-modal:has([data-tut="char-picker"]) .bt-login-shell{visibility:hidden}
-@media (min-aspect-ratio:2/3) and (max-aspect-ratio:6/5){
-  .bt-login-logo{width:min(36dvh,53vw)}
+@media(orientation:landscape){
+  .bt-login-actions{flex-direction:row;gap:clamp(10px,2vw,28px);width:min(100%,max(370px,86dvh),720px)}
+  .bt-login-btn{width:auto;flex:1 1 0;min-width:0}
+  .bt-splash-logo{width:min(52vw,79dvh,650px)}
 }
-@media (min-aspect-ratio:6/5){
-  .bt-login-logo{width:min(36vw,49dvh,500px)}
-  .bt-login-actions{width:min(100%,44dvh,360px);gap:1dvh}
-}
-@media (max-height:600px){
-  .bt-login-title:has(+ .bt-login-actions){flex-basis:33dvh}
-  .bt-login-actions{margin-top:6px;gap:6px;max-width:300px}
-}
-@media (min-aspect-ratio:6/5) and (max-height:500px){
-  .bt-login-logo{width:min(34vw,54dvh)}
-  .bt-login-actions{width:min(98%,60dvh);gap:3px}
-  .bt-login-genre{font-size:clamp(10px,3dvh,14px)}
-  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0;line-height:1.2}
-  .bt-login-ver{padding-top:1px;font-size:10.5px}
-}
-@media (max-height:360px) and (min-aspect-ratio:6/5){
-  .bt-login-logo{width:46dvh}
-  .bt-login-actions{width:min(100%,59dvh)}
-}
-@media (max-height:650px) and (max-aspect-ratio:2/3){
-  .bt-login-note,.bt-login-tag{font-size:11.5px;padding:2px 0}
+@media(max-height:500px){
+  .bt-login-shell{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .bt-login-note,.bt-login-tag,.bt-login-ver{font-size:11px;line-height:1.1;margin:2px auto 0;padding:0}
+  .bt-login-ver{font-size:10px}
 }
 /* v2.3.7172: the list alone scrolls. Keep the two ways into an
    existing character, and the way back, visible in short windows too. */
@@ -7088,65 +7110,35 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-picker-row + .bt-picker-row{margin:0}
   .bt-picker-list > :only-child{grid-column:1/-1}
 }
-html.bt-desk-wide .bt-intro.bt-intro--journey::before{content:none}
-/* v2.3.7222. Use the still illustration only when joining the world.
-   Preserve the sword on tall phones and leave the sky for the logo. */
-.bt-intro--journey .bt-intro-fallback{
-  background:
-    linear-gradient(#090e24,transparent 25% 65%,#070c20 91%),
-    url('/ui/welcome/journey.webp') center / cover no-repeat,#090e24
+/* v2.3.7500: the real bar and any connection message form one column.
+   Long messages move the meter up. The baked beach clip keeps its rules. */
+html.bt-desk-wide .bt-intro.bt-intro--scene::before{content:none}
+.bt-intro--scene{
+  background:#0b1532;flex-direction:column;justify-content:flex-end;gap:6px;
+  box-sizing:border-box;padding:0 0 max(8dvh,env(safe-area-inset-bottom))
 }
-@media (max-aspect-ratio:11/20){
-  .bt-intro--journey .bt-intro-fallback{
-    background-size:100% 100%,184vw auto;
-    background-image:linear-gradient(#090e24 12%,transparent 30% 69%,#070c20 88%),url('/ui/welcome/journey.webp')
-  }
+.bt-intro--scene .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--scene .bt-ldb-frame{
+  position:relative;inset:auto;container-type:normal;width:min(78vw,380px);height:auto;flex:none
 }
-/* v2.3.7221: flow the real progress and server wait together. The long
-   connection message can wrap without climbing on top of the byte count.
-   The legacy video with baked progress retains its own status position. */
-.bt-intro--journey{
-  flex-direction:column;justify-content:flex-start;gap:12px;
-  padding:max(4dvh,env(safe-area-inset-top)) 0 max(22px,env(safe-area-inset-bottom))
+.bt-intro--scene .bt-ldb-card{position:relative;inset:auto;aspect-ratio:auto;transform:none;width:100%}
+.bt-intro--scene .bt-ldb{position:relative;left:0;bottom:0;width:100%;white-space:normal}
+.bt-intro--scene .bt-ldb .bt-ldb-words,.bt-intro--scene .bt-ldb .bt-ldb-mb{
+  font-family:'Source Sans 3',sans-serif;font-weight:800;font-size:clamp(13px,4cqw,16px);
+  color:#fff1ce;text-shadow:0 1px 2px #100c18,0 0 5px #000,0 0 12px #000
 }
-.bt-journey-logo{position:relative;z-index:1;width:min(78vw,49dvh,410px);height:auto;flex:none;filter:drop-shadow(0 3px 9px #031421aa)}
-/* WebKit can stretch an image sized in the flex column itself. */
-.bt-journey-logo img{display:block;width:100%;height:auto}
-.bt-intro--journey .bt-intro-fallback-text{position:relative;z-index:1;margin-top:auto}
-.bt-intro--journey .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{
-  position:relative;inset:auto;container-type:normal;width:min(84vw,400px);height:auto;flex:none;margin-top:auto
-}
-.bt-intro--journey .bt-ldb-frame:last-child{margin-bottom:36px}
-.bt-intro--journey .bt-ldb-card{position:relative;inset:auto;aspect-ratio:auto;transform:none;width:100%}
-.bt-intro--journey .bt-ldb{position:relative;left:0;bottom:0;width:100%;white-space:normal}
-.bt-intro--journey .bt-ldb .bt-ldb-words,.bt-intro--journey .bt-ldb .bt-ldb-mb{font-size:clamp(12px,3.5cqw,14px)}
-.bt-intro--journey .bt-ldb .bt-ldb-track{height:22px}
-.bt-intro--journey .bt-ldb-pct{font-size:13px}
-.bt-intro--journey .bt-intro-status{position:static;z-index:1;flex:none}
-/* In landscape the loading column sits beside the painted figure. */
-@media (min-aspect-ratio:4/3){
-  .bt-intro--journey{
-    justify-content:center;gap:clamp(6px,3dvh,32px);
-    padding:max(6px,env(safe-area-inset-top)) 59% max(6px,env(safe-area-inset-bottom)) max(3%,env(safe-area-inset-left))
-  }
-  .bt-intro--journey .bt-intro-fallback{
-    background:
-      linear-gradient(90deg,#090e24 max(26vw,100vw - 188dvh),transparent max(48vw,100vw - 140dvh)),
-      url('/ui/welcome/journey.webp') right center / min(76vw,190dvh) auto no-repeat,#090e24
-  }
-  .bt-journey-logo{width:min(100%,67dvh,480px)}
-  .bt-intro--journey .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--journey .bt-ldb-frame{
-    width:min(100%,400px);margin:0
-  }
-  .bt-intro--journey .bt-ldb-frame:last-child,.bt-intro--journey .bt-intro-fallback-text{margin:0}
-  .bt-intro--journey .bt-intro-status{max-width:400px;padding:0}
+.bt-intro--scene .bt-ldb .bt-ldb-track{height:22px}
+.bt-intro--scene .bt-ldb-pct{font-size:14px}
+.bt-intro--scene .bt-intro-status,.bt-intro--scene .bt-intro-fallback-text{position:relative;z-index:1;flex:none;bottom:auto;max-width:600px}
+html.bt-desk-wide .bt-intro.bt-intro--scene .bt-intro-status{bottom:auto}
+@media(max-height:500px){
+  .bt-intro--scene{padding-bottom:max(3dvh,env(safe-area-inset-bottom))}
+  .bt-intro--scene .bt-ldb-frame,html.bt-desk-wide .bt-intro.bt-intro--scene .bt-ldb-frame{width:min(50vw,300px)}
 }
 @media (prefers-reduced-motion:reduce){
-  .bt-intro--journey{transition:none}
+  .bt-intro--scene,.bt-login-btn{transition:none}
+  .bt-splash-enter span,.bt-splash[data-phase] .bt-splash-mark,.bt-splash[data-phase] .bt-splash-mark:after{animation:none}
   .bt-name-modal:not(.bt-login-modal) .bt-cc-stage *{animation:none!important}
 }
-
-
 /* ═══ v2.3.1820: THE NPC MESSAGE WINDOW AND THE OFFER THAT FOLLOWS ═══
    Owner: "an NPC message window that has a larger picture of him on the left
    side of the window and just the text of what he's saying in sequential

@@ -109,7 +109,7 @@ function countTan(cap) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const A = await H.newPlayer(browser, { name: 'Alien', wsPort, webPort, viewport: PHONE, touch: true, dpr: 2, world: 'wheel' });
-  await A.page.waitForSelector('[data-tut="login-create"]', { timeout: 30000 });
+  await H.enterSplash(A.page);
   await A.page.click('[data-tut="login-create"]');
   await A.page.waitForSelector('.bt-cc-stage canvas', { timeout: 30000 });
   await A.page.waitForTimeout(2500);

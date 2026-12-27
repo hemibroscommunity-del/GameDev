@@ -68,24 +68,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Press+Start+2P&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Press+Start+2P&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap"></noscript>
-<!-- v2.3.7222. Use the original kingdoms on first paint and at login. -->
-<link rel="preload" as="image" href="/ui/welcome/bg.webp">
-<link rel="preload" as="image" href="/ui/welcome/title/gold.webp">
+<!-- v2.3.7500: shared first paint. Only the sheen has a separate, unpreloaded mask. -->
+<link rel="preload" as="image" href="/ui/welcome/splash/layer1-sky.webp">
+<link rel="preload" as="image" href="/ui/welcome/splash/layer2-castles.webp">
+<link rel="preload" as="image" href="/ui/welcome/splash/layer3-valley.webp">
+<link rel="preload" as="image" href="/ui/welcome/splash/layer4-stage.webp">
+<link rel="preload" as="image" href="/ui/welcome/splash/layer5-logo.webp">
 </head>
 <body>
 <div id="root">
-  <!-- v2.3.7172: no timer or pretend percentage before the client starts.
-       React mounts the real buttons in the same scene when it is ready. -->
   <div id="bt-loading" class="bt-login-modal" role="status">
-    <div class="bt-login-shell">
-      <div class="bt-login-title">
-        <span class="bt-login-brand">Hemi Bros</span>
-        <img class="bt-login-logo" src="/ui/welcome/title/gold.webp" width="1080" height="453" alt="BroTown">
-        <span class="bt-login-genre">Multiplayer RPG</span>
+    <div class="bt-splash">
+      <div class="bt-splash-plates" aria-hidden="true">
+        <img data-layer="sky" src="/ui/welcome/splash/layer1-sky.webp" alt="">
+        <img data-layer="castles" src="/ui/welcome/splash/layer2-castles.webp" alt="">
+        <img data-layer="valley" src="/ui/welcome/splash/layer3-valley.webp" alt="">
+        <img data-layer="stage" src="/ui/welcome/splash/layer4-stage.webp" alt="">
       </div>
-      <div class="bt-login-start">Loading BroTown…</div>
-      <div class="bt-login-ver">v__GAME_VERSION__ (__BUILD_SHA__)</div>
+      <div class="bt-splash-logo">
+        <div class="bt-splash-mark">
+          <img class="bt-login-logo" src="/ui/welcome/splash/layer5-logo.webp" width="1200" height="400" alt="BroTown">
+        </div>
+      </div>
     </div>
+    <div class="bt-splash-loading">Loading…<progress max="5" value="0" aria-label="Loading…"></progress></div>
+    <div class="bt-login-ver">v__GAME_VERSION__ (__BUILD_SHA__)</div>
   </div>
 </div>
 <script type="module" src="./main.jsx"></script>

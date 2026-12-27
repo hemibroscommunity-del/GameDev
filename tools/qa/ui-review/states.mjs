@@ -451,8 +451,7 @@ export const STATES = [
     id: 'login-door', group: 'Before the game', pre: true, title: 'The login door',
     about: 'The first screen of the game: create a new character, or continue with a Login Key on a device that already has one.',
     run: async ({ P }) => {
-      await P.page.waitForFunction(() => !!(document.querySelector('[data-tut="login-create"]') || document.querySelector('input.bt-cc-name')),
-        null, { timeout: 45000, polling: 250 });
+      await H.enterSplash(P.page);
       await wait(P, 1500);
     },
   },
@@ -460,6 +459,7 @@ export const STATES = [
     id: 'creator', group: 'Before the game', pre: true, title: 'Character creator',
     about: 'Making a new character: the bro on the left, the Trait Picker on the right (a wide Bro type button over tabs for hair, hats, skin, eyes, eyewear, beard, clothes), the name field and ENTER BRO TOWN.',
     run: async ({ P }) => {
+      await H.enterSplash(P.page);
       if (await has(P, '[data-tut="login-create"]')) {
         await H.uncoverDoor(P.page);
         await P.page.click('[data-tut="login-create"]');
