@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "787b6991f13c075e0e7d6dc6483e07e98d5f0856",
+  "tree": "bf512da51eb38de719f3f2c287063e96d2199b02",
+  "committedAt": "2026-12-27T03:57:40-08:00",
+  "subject": "Merge pull request #2739 from hemibroscommunity-del/codex/town-ground-attendants",
+  "files": 12332,
+  "bytes": 1385892607,
+  "listingSha256": "a098c9bcfc65be224a58622ba8ef496513e10e61c5bba83c226b2148f8498451",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
