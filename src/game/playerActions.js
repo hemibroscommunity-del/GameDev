@@ -20,6 +20,7 @@ import { BOW_VOLLEY, newVolley, volleyDelayMs } from '@/game/bowVolley.js';   /*
 import { SWING_COOLDOWN, weaponSwingMult, specialAtkMultFor, BT_AUDIO, meleeSwingSfx, getActiveWeapon, calcSpecialDmg, calcWeaponDmg, swingCooldownMult, specialManaCost, burstRefusal, burstWeapon, ELEMENTS, LEGACY_BURST_MIN_CHAR_LEVEL } from '@/data/index.js';
 import { addBuildUse, clearSwingHitFlags, pushDmgPopup, isPlayerDead, lockShotPoint, swimRefused /* v2.3.3003 */, dazeRefused /* v2.3.3014 */, staggerRefused /* v2.3.3264 */, airRefused /* v2.3.3017 */, shotGroundDy /* v2.3.3206 */ } from '@/game/combatHelpers.js';   /* v2.3.2845: lockShotPoint, the torso; v2.3.3206: shotGroundDy, a shot's ground under the boots */
 import { swordFeelSwing } from '@/game/swordFeel.js';   /* v2.3.4800: the sword's feel */
+import { rememberSpecialCut } from './impactFeel.js';
 import { accShot } from './accuracy.js';   /* v2.3.4545: a basic swing is a shot (accuracy) */
 import { dropShield } from '@/game/shieldToggle.js'; /* v2.3.2248: attacking breaks the hold */
 import { guardTo } from '@/game/guardDoor.js'; /* v2.3.5521: the one writer of S._shieldUp (card L PR 5) */
@@ -689,6 +690,7 @@ export function specialAttack(S) {
       S.swingTimer = now;
       S.isSwinging = true;
       S._specialAttack = true;
+      rememberSpecialCut(S, aimAng);
       clearSwingHitFlags(S); /* v2.3.1421: the special is a NEW swing — without this a special fired <450ms after a normal swing inherited its "already hit" flags and never registered (owner report) */
       if (hasElement) S._iceAttack = true;
       /* Broadcast the special swing so peers render the wider arc +

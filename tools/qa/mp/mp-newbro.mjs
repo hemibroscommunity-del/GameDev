@@ -258,7 +258,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
           window.__nbNow = window.__nbNow || Date.now;
           const T = window.__nbNow.call(Date), S = window._gameState.current;
           window.__btNewBroSwing = null;
-          S._aimAngle = a; S.isSwinging = true; S.swingTimer = T;
+          // v2.3.6228. Reproduce a released, directed cut so the next
+          // combat tick keeps the diagonal even after the keys are up.
+          S._directedSwordAt = T; S._directedSwordAngle = a;
+          S._swingAng = a; S.isSwinging = true; S.swingTimer = T;
           return T;
         }, deg * Math.PI / 180);
         const frames = [];
@@ -271,10 +274,28 @@ export async function run({ browser, wsPort, webPort, rec }) {
             window.__btSetGear('chest', plate ? 'steelplate' : 'none');
           }, { t: T + Math.round((i + 0.5) * 300 / 8), plate });
           await P.page.waitForTimeout(450);
-          frames.push(await P.page.evaluate(() => (window.__btNewBroSwing ? { ...window.__btNewBroSwing } : null)));
+          frames.push(await P.page.evaluate(async (plate) => {
+            // v2.3.6228. As in the standing check, a server snapshot can
+            // undo the test outfit. Only restore a changed input. Always
+            // check the sprites actually drawn at the held instant.
+            const chest = plate ? 'steelplate' : 'none';
+            if (window.__btGetGear('legs') !== 'steelgreaves' || window.__btGetGear('chest') !== chest) {
+              window.__btSetGear('legs', 'steelgreaves');
+              window.__btSetGear('chest', chest);
+              await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            }
+            return window.__btNewBroSwing ? {
+              ...window.__btNewBroSwing, ray: window.__btSightBeam?.()?.angle, pieces: window.__btWeaponMatter?.()?.pieces,
+            } : null;
+          }, plate));
           await shoot(P, `swing-${dir}-${i}.png`);
         }
-        await P.page.evaluate(() => { Date.now = window.__nbNow; const S = window._gameState.current; S._aimAngle = null; S.isSwinging = false; });
+        await P.page.evaluate(() => {
+          Date.now = window.__nbNow;
+          const S = window._gameState.current;
+          S._directedSwordAt = S._directedSwordAngle = null;
+          S._aimAngle = null; S.isSwinging = false;
+        });
         await P.page.waitForTimeout(400);
         swings.push({ dir, frames, plate });
       }
@@ -476,6 +497,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
           ? i : (f ? `${f.sheet}${f.mirror ? '/m' : ''}/${f.frame}/${f.body ? 'b' : '-'}${f.sword ? 's' : '-'}${f.swordAbove ? '^' : 'v'}` : 'none'))) };
       });
       rec.ok(`11. swinging, the frames drawn are his, one by one, from the facing's sheet, the sword over him (${drawn.map((d) => d.dir).join(', ')})`, drawn.length === 8 && drawn.every((d) => d.got.every((g, i) => g === i)), drawn);
+      const contacts = swings.map(({ dir, frames }) => {
+        const aim = SWING8.find(([name]) => name === dir)[2] * Math.PI / 180;
+        const f = frames[3];
+        return { dir, aim, ray: f?.ray, pieces: f?.pieces };
+      });
+      rec.ok('11. a visible weapon effect and the correct aim marker at contact after lift in all eight directions',
+        contacts.length === 8 && contacts.every(c => c.pieces > 0 && Number.isFinite(c.ray) && Math.cos(c.ray - c.aim) > .99999), contacts);
       const worn = swings.map((w) => ({ dir: w.dir, hat: w.frames.filter((f) => f && f.hat).length, beard: w.frames.filter((f) => f && f.beard).length }));
       rec.ok(`11. his hat on in every frame of every swing, his beard where it has a facing (${worn.map((w) => w.dir + ' ' + w.hat + '/' + w.beard).join(', ')})`,
         worn.every((w) => w.hat === 8 && (BEARD_FACINGS.includes(SWING8.find((r) => r[0] === w.dir)[3]) ? w.beard === 8 : true)), worn);
@@ -496,7 +524,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else {
       const hitArt = got.filter((u) => /^\/sprites\/newbro\/hit-[a-z]+\.png$/.test(u));
       rec.ok(`9. his getting hit's sheets fetched (${hitArt.length} of 5)`, new Set(hitArt).size === 5, hitArt);
-      const oldHit = got.filter((u) => /\/sprites\/player\/hit-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?hit-/.test(u) || /\/gearwalk\/.*-hit-/.test(u) || /\/gear\/[^?]*\/hit-/.test(u));
+      // v2.3.6228. The 20 newbro/gear hit sheets are required by check 12.
+      const oldHit = got.filter((u) => /\/sprites\/player\/hit-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?hit-/.test(u) || /\/gearwalk\/.*-hit-/.test(u) || /\/sprites\/gear\/[^?]*\/hit-/.test(u));
       rec.ok(`9. today's hit not fetched (${oldHit.length} of its sheets)`, oldHit.length === 0, oldHit.slice(0, 12));
       const drawn = seen.map((s) => ({ dir: s.dir, got: (s.hits || []).map((h, i) => (h && h.pose === 'hit' && h.frame === i && h.body === `hit-${s.dir}` ? i : `${h && h.pose}/${h && h.frame}/${h && h.body}`)) }));
       rec.ok(`9. getting hit, the frames drawn are his, one by one (${drawn.map((d) => d.dir).join(', ')})`, drawn.every((d) => d.got.every((g, i) => g === i)), drawn);

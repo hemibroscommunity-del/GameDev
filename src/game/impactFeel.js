@@ -7,7 +7,20 @@ import { MONSTER_MATTER } from './monsterMatter.js';
 
 const bodies = new WeakMap();
 const swings = new WeakMap();
+const specialCuts = new WeakMap();
 const SKID = 148;
+
+// v2.3.6228. The special sends its angle immediately. Its all-around
+// hit test can fall back to a cardinal facing after the thumb lifts.
+// Keep the same picture as the other players for this swing only.
+export function rememberSpecialCut(S, angle) {
+  specialCuts.set(S, { at: S.swingTimer, angle });
+}
+
+export function specialCutAngle(S) {
+  const cut = S._specialAttack && specialCuts.get(S);
+  return cut && cut.at === S.swingTimer ? cut.angle : null;
+}
 
 // The weight is locked at contact. A late server crit grows the sparks,
 // but must never rewind a pose or start a second stop.
