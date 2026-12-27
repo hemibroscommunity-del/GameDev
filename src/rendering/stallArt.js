@@ -6,7 +6,7 @@ import { MARKET_VIEWS } from '../data/marketViews.js';
 import { makeMarketLife, quietMarket } from './marketJay.js';
 import { Assets, Sprite, Rectangle, Texture } from 'pixi.js';
 import { shopBus } from '../ui/mobile/shopBus.js';
-import { stallTownOn } from '../game/stallTownPage.js';
+import { stallTownOn, folkShowsStructure } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
 import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
 import { loadSetLater } from './loadSetLater.js';
@@ -35,7 +35,8 @@ function stallFiles() {
     booths: page('/world/objects/market-stalls.png'),
     courier: page('/world/objects/market-jay.png'),
   };
-  for (const a of Object.values(STALL_ART)) {
+  for (const [name, a] of Object.entries(STALL_ART)) {
+    if (!folkShowsStructure(name)) continue;
     if (halls[a.key]) files[a.key] = page(halls[a.key]);
     if (a.banner) files[a.key + '-banner'] = assetUrl(a.banner.src);
   }
@@ -92,6 +93,7 @@ export function updateMarket(life, displays, S, now, wind, cues) {
 /** His stall behind him, once its picture is in (entityRenderer _updateNPCs);
  *  and his banner's sway, each frame after (its rotation only). */
 export function npcStall(layer, display, npc) {
+  if (!folkShowsStructure(npc?.name)) return;
   if (display._stall) {
     if (display._stallBanner) swayBanner(display._stallBanner);
     else if (display._pendingBanner) hangBanner(display, npc, display._pendingBanner);

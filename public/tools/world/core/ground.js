@@ -108,6 +108,29 @@ export const WATER = 'water';
    still one material: these only say how a water pixel looks (waterLook).
    The foam at the shore stays the game's own. */
 export const WATER_SWATCHES = ['sea', 'shallows', 'fresh'];
+/* v2.3.7064: the live market's flat, quietly coloured ground. The square
+   borrows the existing packed dirt street painting rather than its old
+   overhead flagstones. Ground is a plane: compress relief/detail along y,
+   and mute saturation/contrast without flattening the distinct lands.
+   Nothing here changes a material's identity, path, or footstep sound. */
+export function groundArtProfile(id) {
+  if (WATER_SWATCHES.includes(id) || id === 'lava' || id === 'boardwalk') return null;
+  if (id === 'plaza') return { source: 'street', x: 1, y: 1, sat: .70, contrast: .86, light: 16 };
+  if (id === 'street' || id === 'town-yard' || id === 'road') return { source: id, x: 1, y: 1, sat: .76, contrast: .91, light: 0 };
+  if (id === 'commons' || id.startsWith('verdant')) return { source: id, x: 1, y: 2, sat: .72, contrast: .86, light: 0 };
+  return { source: id, x: 1, y: 2, sat: .81, contrast: .91, light: 0 };
+}
+/* A deterministic map of an existing picture's own colours: no additional
+   palette entries, canvas, texture, shader or per-frame work. */
+export function gradeGroundPixels(data, profile) {
+  if (!profile) return;
+  const { sat, contrast, light } = profile;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const grey = .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
+    for (let c = 0; c < 3; c++) data[i + c] = 128 + contrast * (grey + sat * (data[i + c] - grey) - 128) + light;
+  }
+}
 /* v2.3.2984: a look whose picture is not made yet borrows one that is, in
    this order.  The owner made the sea and the shallows first ("Is this what
    you need for water?"), and two real pictures beside the plan's flat blue

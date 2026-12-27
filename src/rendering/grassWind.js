@@ -11,7 +11,7 @@ export const GRASS_W = 152, GRASS_H = 132;
 /* v2.3.7485: match the ground's shaded blades and midtones. Only a
    few tips catch full sun, both in the wind and at the feet of props. */
 export const GRASS_COLOURS = [
-  ['#263d0b', '#566e20', '#90a545', '#b9bf6d'],  /* pasture and wildflowers */
+  ['#394928', '#68784a', '#929d65', '#b0b17b'],  /* pasture and wildflowers */
   ['#362e1d', '#645637', '#917e50', '#b9a373'],  /* marsh sedges */
   ['#2b201b', '#61432d', '#946b45', '#bc935f'],  /* the dry flame fields */
 ];
@@ -74,8 +74,9 @@ export function grassRoots(m, info, i, j) {
     if (!ok) continue;
     if (!data) data = new Float32Array(30 * STRIDE);
     data[p++] = i * cs + x; data[p++] = j * cs + y;
-    data[p++] = (rand() < 0.5 ? -1 : 1) * (11 + rand() * 9);
-    data[p++] = 14 + rand() * 12;
+    /* v2.3.7064: short ankle-height grass, not a second layer of tall props. */
+    data[p++] = (rand() < 0.5 ? -1 : 1) * (6 + rand() * 5);
+    data[p++] = 5 + rand() * 5;
     data[p++] = rand() * 6.283;
     data[p++] = row * 2 + (rand() < 0.5 ? 0 : 1);
   }

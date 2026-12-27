@@ -8,7 +8,7 @@
  */
 import { PAINTED_WORLD } from './paintedWorld.js';
 import { swHas } from './switches.js';
-import { stallSpots, STALL_MAYOR_NAME, hasStall } from './stallTown.js';
+import { stallSpots, STALL_MAYOR_NAME, STALL_EDGE, hasStall } from './stallTown.js';
 
 const ON = (() => { try { return swHas('stalltown') || PAINTED_WORLD; } catch (e) { return false; } })();
 
@@ -37,4 +37,12 @@ export function folkSpotAt(f, doors, mid, on = ON) {
  *  hasStall). */
 export function folkHasStall(name, on = ON) {
   return !!on && hasStall(name);
+}
+
+/* v2.3.7064: the live market keeps the keepers and their door interactions,
+   but not the tall placeholder buildings or tents. Keep the older explicit
+   stall preview available for comparing the art. `stall` itself still means
+   the NPC stands at the counter, including the talk/prompt clearance. */
+export function folkShowsStructure(name, bare = PAINTED_WORLD) {
+  return !bare || !STALL_EDGE.some((entry) => entry.keeper === name);
 }
