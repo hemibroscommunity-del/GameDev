@@ -6,7 +6,7 @@ export const SPLASH_LAYERS = {
   valley:  { z: 20, overscan: 1.10, parallax: .65, src: '/ui/welcome/splash/layer3-valley.webp' },
   stage:   { z: 30, overscan: 1.12, parallax: 1,   src: '/ui/welcome/splash/layer4-stage.webp' },
   hero:    { z: 35, overscan: 1, parallax: 1 },
-  logo:    { z: 40, overscan: 1, parallax: .20, src: '/ui/welcome/splash/layer5-logo.webp' },
+  logo:    { z: 40, overscan: 1, parallax: .20, src: '/ui/welcome/splash/layer5-logo.webp?v=2.3.7501' },
 };
 export const PUSH_MS = 900;
 export const TOUCHDOWN_MS = 610;

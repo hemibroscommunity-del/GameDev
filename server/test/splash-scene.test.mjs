@@ -73,6 +73,15 @@ const door = read('src/ui/panels/LoginScreen.jsx'), intro = read('src/ui/IntroVi
 assert.match(door, /<MainBackgroundScene phase=/);
 assert.match(door, /!checking && settled === 5/);
 assert.match(door, /data-tut="splash-tap"/);
+/* v2.3.7501: entering must unlock audio but not ask for motion permission.
+   Neither the entry handler nor the shared scene may touch a sensor API. */
+const scene = read('src/ui/splash/MainBackgroundScene.jsx');
+for (const src of [door, scene]) {
+  assert.doesNotMatch(src, /requestSplashTilt|requestPermission\s*\(|Device(?:Orientation|Motion)Event|['"]device(?:orientation|motion)['"]/);
+}
+assert.match(door, /BT_AUDIO\.init\(\); BT_AUDIO\.unlock\(\)/);
+assert.match(door, /dispatch\('enter'\)/);
+assert.match(scene, /computePanVector\(sec, 0, 0, px, py, s\.reduced, pan\)/);
 assert.match(intro, /<MainBackgroundScene mode="worldLoading"/);
 assert.match(intro, /const bar = startLoadWatch\(\)/);
 assert.doesNotMatch(intro, /journey\.webp/);

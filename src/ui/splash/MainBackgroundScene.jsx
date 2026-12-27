@@ -10,17 +10,8 @@ import { createPainter } from './splashPaint.js';
 
 const plates = ['sky', 'castles', 'valley', 'stage'];
 const motionQuery = '(prefers-reduced-motion: reduce)';
-let granted = false;
-export function requestSplashTilt() {
-  if (granted || !window.DeviceOrientationEvent?.requestPermission || window.matchMedia(motionQuery).matches) return;
-  try {
-    return window.DeviceOrientationEvent.requestPermission().then(answer => {
-      granted = answer === 'granted';
-      if (granted) window.dispatchEvent(new Event('bt-splash-tilt'));
-      return granted;
-    }).catch(() => false);
-  } catch { return false; }
-}
+/* v2.3.7501: opening BroTown is not consent to access motion sensors.
+   Use ambient drift and desktop pointer parallax, never ask for device tilt. */
 
 function runScene(root, artwork, live, world, onProgress, dispatch) {
   const canvas = root.querySelector('canvas');
@@ -31,30 +22,17 @@ function runScene(root, artwork, live, world, onProgress, dispatch) {
   const pan = {}, mark = {};
   const s = live.current;
   let raf = 0, stopped = false, settled = 0, decoded = 0, last = 0, start = 0;
-  let gx = 0, gy = 0, px = 0, py = 0, neutral = null, tiltX = 0, tiltY = 0;
+  let px = 0, py = 0;
   let paint = ctx ? createPainter(ctx, images, world) : null;
   const pointer = e => {
     if (e.pointerType === 'touch' || !s.w || !s.h) return;
     px = 2 * e.clientX / s.w - 1;
     py = 2 * e.clientY / s.h - 1;
   };
-  const tilt = e => {
-    if (e.beta == null || e.gamma == null) return;
-    if (neutral == null) neutral = e.beta;
-    const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
-    const a = angle * Math.PI / 180;
-    const x = e.gamma, y = e.beta - neutral;
-    tiltX = Math.max(-18, Math.min(18, x * Math.cos(a) + y * Math.sin(a)));
-    tiltY = Math.max(-18, Math.min(18, y * Math.cos(a) - x * Math.sin(a)));
-  };
   function listen() {
     window.removeEventListener('pointermove', pointer);
-    window.removeEventListener('deviceorientation', tilt);
     if (stopped || s.reduced) return;
     window.addEventListener('pointermove', pointer, { passive: true });
-    if (granted || !window.DeviceOrientationEvent?.requestPermission) {
-      window.addEventListener('deviceorientation', tilt, { passive: true });
-    }
   }
   function queue() {
     if (!stopped && !raf && !document.hidden) raf = requestAnimationFrame(frame);
@@ -73,10 +51,7 @@ function runScene(root, artwork, live, world, onProgress, dispatch) {
     s.dirty = false;
     if (!start) start = now;
     const sec = (now - start) / 1000;
-    const smooth = 1 - Math.exp(-dt * 5);
-    gx += (tiltX - gx) * smooth;
-    gy += (tiltY - gy) * smooth;
-    computePanVector(sec, gx, gy, px, py, s.reduced, pan);
+    computePanVector(sec, 0, 0, px, py, s.reduced, pan);
     const vfx = s.reduced || s.phase === 'SplashLoading' || settled < 5 ? 0 :
       Math.min(1, Math.max(0, (now - s.lit) / 500));
     const heroMs = !menu && !transitioning ? 0 : s.reduced || !s.entered ? PUSH_MS :
@@ -117,7 +92,6 @@ function runScene(root, artwork, live, world, onProgress, dispatch) {
     queue();
   }
   s.queue = queue;
-  s.listen = listen;
   motionChanged();
   motion.addEventListener('change', motionChanged);
   document.addEventListener('visibilitychange', visibility);
@@ -125,7 +99,6 @@ function runScene(root, artwork, live, world, onProgress, dispatch) {
     const { width: w, height: h } = entries[0].contentRect;
     if (!w || !h) return;
     s.w = w; s.h = h;
-    neutral = null;
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3600000 / (w * h)));
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -165,7 +138,7 @@ function runScene(root, artwork, live, world, onProgress, dispatch) {
     canvas.width = canvas.height = 0;
     for (const name of Object.keys(images)) delete images[name];
     paint = null;
-    s.hero = s.queue = s.listen = s.hudNode = null;
+    s.hero = s.queue = s.hudNode = null;
   };
 }
 
@@ -218,14 +191,6 @@ export function MainBackgroundScene({ mode, phase, dispatch, onProgress, hudRef,
     });
     return () => { release(); s.hero = null; delete el.dataset.hero; delete el.dataset.feet; };
   }, [world, broStyle, checking, picker]);
-  useEffect(() => {
-    if (!menu || world) return;
-    const s = live.current;
-    const allowed = () => s.listen?.();
-    window.addEventListener('bt-splash-tilt', allowed);
-    s.listen();
-    return () => window.removeEventListener('bt-splash-tilt', allowed);
-  }, [menu, world]);
   return (
     <div ref={host} className="bt-splash" data-phase={current}>
       <div className="bt-splash-plates" aria-hidden="true">

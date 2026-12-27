@@ -1,7 +1,7 @@
 import React from 'react';
 import { BT_AUDIO } from '@/data/index.js';
 import { nextSplashPhase } from '@/game/splashScene.js';
-import { MainBackgroundScene, requestSplashTilt } from '../splash/MainBackgroundScene.jsx';
+import { MainBackgroundScene } from '../splash/MainBackgroundScene.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
 import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
@@ -202,7 +202,6 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking, fromCreator, onMenu
   function enter(e) {
     keyboard.current = e.detail === 0;
     try { BT_AUDIO.init(); BT_AUDIO.unlock(); } catch { /* v2.3.7500: silent play */ }
-    requestSplashTilt();
     dispatch('enter');
   }
   return (
