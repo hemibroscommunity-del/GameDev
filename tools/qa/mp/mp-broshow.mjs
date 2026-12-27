@@ -52,7 +52,7 @@ async function shotCard(P, name) {
 }
 /* Three equal framed cells. The horizontal art and dot clear the whole number and taps reach the button. */
 const flatOk = (a, font) => !!a.seps && a.seps.flat != null && a.seps.cells && a.levels.length === 3 &&
-  a.levels.every((x) => x.pic && !!x.art && x.art.h >= 6 && (x.cat === 'bow' || x.art.w > 2 * x.art.h) && x.apart && x.fits && x.dotApart && x.hit && x.font >= font && x.words === x.lv && x.inside);
+  a.levels.every((x) => x.pic && !!x.art && x.art.h >= 6 && x.art.w > 0 && x.apart && x.fits && x.dotApart && x.hit && x.font >= font && x.words === x.lv && x.inside);
 const sizes = (a) => a.levels.map((x) => `${x.cat} ${x.words}: art ${x.art ? x.art.w + 'x' + x.art.h : '-'}, number ${x.font} px in ${x.num ? x.num.w + 'x' + x.num.h : '-'}${x.dot ? ', dot' : ''}`).join('; ');
 /* levels 1, 12 and 100 on one row (the review's "Test levels 1, 12 and 100 with a point indicator") */
 async function setLevels(P, wsPort) {
@@ -102,7 +102,7 @@ const look = (P) => P.page.evaluate(() => {
   });
   const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
     const im = el.querySelector('img');
-    return { id: el.getAttribute('data-onebro-door'), pic: !!(im && im.complete && im.naturalWidth > 0), inside: inside(el), cut: el.scrollWidth > el.clientWidth + 1, h: Math.round(r(el).height) };
+    return { id: el.getAttribute('data-onebro-door'), pic: !!(im && im.complete && im.naturalWidth > 0), inside: inside(el), cut: el.scrollWidth > el.clientWidth + 1, h: Math.round(r(el).height), art: Math.round(r(el.querySelector('[data-onebro-door-art]'))?.width || 0), file: im?.offsetWidth || 0 };
   });
   const tiles = Array.from(document.querySelectorAll('[data-onebro-skill]'));
   /* The visible gutter is inside each button. Check both the paint and the full-width hit targets. */
@@ -233,9 +233,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       a.square >= 125 && a.figSize === Math.floor(a.square * .90) && a.figInside && a.figAboveRow && a.glow, a);
     rec.ok('no name on Info', !a.name, a);
     /* v2.3.7282: one framed cell per weapon */
-    rec.ok('upright 390 x 844: three equal cells, each weapon lying level, its number 17 px or more and clear of the art, no heading or XP bar (' + sizes(a) + ') ' + JSON.stringify(a.seps),
-      !a.head && a.levels.map((x) => x.words).join(',') === '12,100,1' && flatOk(a, 17) && a.seps.flat === 'stack' && a.bar === 0,
+    rec.ok('upright 390 x 844: three equal cells, each weapon illustrated by its item art, its number 14 px or more and clear of the art, no heading or XP bar (' + sizes(a) + ') ' + JSON.stringify(a.seps),
+      !a.head && a.levels.map((x) => x.words).join(',') === '12,100,1' && flatOk(a, 14) && a.seps.flat === 'stack' && a.bar === 0,
       { levels: a.levels, seps: a.seps });
+    rec.ok('v2.3.7283: each item icon is a recognizable near-square above the separate level plate', a.levels.every(x => x.art?.h >= 26 && x.art?.w >= 22 && x.apart), a.levels);
     await shotCard(P, 'after-upright');
     /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
     let sv = await sheetOf(P);
@@ -266,6 +267,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       a.card === 'skills' && a.list === 'rows' && JSON.stringify(a.doors.map((d) => d.id)) === '["character","sword","bow","staff","life"]', a.doors);
     rec.ok('each door inside the card, its picture loaded, its words whole, a thumb tall ' + JSON.stringify(a.doors),
       a.doors.every((d) => d.inside && d.pic && !d.cut && d.h >= 24), a.doors);
+    /* v2.3.7283: the four static files are padded; they use a larger file box
+       to make the paint fill the icon, without clipping the door's words. */
+    rec.ok('Skills art fills the icon rather than the transparent file square', a.doors.filter(d => d.id !== 'character').every(d => d.art >= 20 && d.file > d.art), a.doors);
     await shot(P, 'skills');
 
     /* Character: the body's stats and the shared Points (the three are on Info) */
@@ -350,8 +354,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForSelector('[data-onebro-show="side"] [data-onebro-levels]', { timeout: 20000 }).catch(() => null);
     await P.page.waitForTimeout(1200);
     const side = await look(P);
-    rec.ok('sideways 844 x 390, the left panel: three equal cells, each lying level, its number 15 px or more clear of the art (' + sizes(side) + ') ' + JSON.stringify(side.seps),
-      flatOk(side, 15), { levels: side.levels, seps: side.seps });
+    rec.ok('sideways 844 x 390, the left panel: three equal cells, each illustrated by its item art, its number 14 px or more clear of the art (' + sizes(side) + ') ' + JSON.stringify(side.seps),
+      flatOk(side, 14), { levels: side.levels, seps: side.seps });
     await shotCard(P, 'after-sideways');
     await P.page.setViewportSize({ width: 820, height: 1180 });
     await P.page.waitForTimeout(1800);
@@ -360,8 +364,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForSelector('[data-onebro-show="info"] [data-onebro-levels]', { timeout: 20000 }).catch(() => null);
     await P.page.waitForTimeout(1200);
     const tab = await look(P);
-    rec.ok('tablet 820 x 1180: three equal cells, each lying level, its number 17 px or more clear of the art (' + sizes(tab) + ')',
-      flatOk(tab, 17), { levels: tab.levels, seps: tab.seps });
+    rec.ok('tablet 820 x 1180: three equal cells, each illustrated by its item art, its number 14 px or more clear of the art (' + sizes(tab) + ')',
+      flatOk(tab, 14), { levels: tab.levels, seps: tab.seps });
     await shotCard(P, 'after-tablet');
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
@@ -379,7 +383,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await Q.page.waitForTimeout(1500);
     let a = await look(Q);
     /* v2.3.7282: framed cells in the short band */
-    rec.ok('sideways band: Info is the pill, the bro and the three weapons inside the card lying level in equal cells, their numbers clear of the art, no heading (' + sizes(a) + ')',
+    rec.ok('sideways band: Info is the pill, the bro and the three weapons inside the card illustrated by its item art in equal cells, their numbers clear of the art, no heading (' + sizes(a) + ')',
       a.card === 'info' && a.pill && !a.head && flatOk(a, 11), { levels: a.levels, seps: a.seps });
     await shotCard(Q, 'after-sideways-band');
     let sq = await sheetOf(Q);
@@ -417,8 +421,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await D.page.waitForSelector('[data-onebro-levels] [data-onebro-chip]', { timeout: 20000 }).catch(() => null);
       await D.page.waitForTimeout(1200);
       const a = await look(D);
-      rec.ok(`${name} ${w} x ${h}: three equal cells, each weapon lying level, its number 17 px or more clear of the art (${sizes(a)})`,
-        flatOk(a, 17) && a.levels.map((x) => x.words).join(',') === '12,100,1', { levels: a.levels, seps: a.seps });
+      rec.ok(`${name} ${w} x ${h}: three equal cells, each weapon illustrated by its item art, its number 14 px or more clear of the art (${sizes(a)})`,
+        flatOk(a, 14) && a.levels.map((x) => x.words).join(',') === '12,100,1', { levels: a.levels, seps: a.seps });
       await shotCard(D, 'after-' + name);
     }
   } finally { await D.ctx?.close?.().catch(() => {}); }

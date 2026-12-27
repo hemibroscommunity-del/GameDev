@@ -140,7 +140,8 @@ export function sideBroInfo(cw, bodyH) {
   if (h - rest() < S.STAGE_MIN) lev = Math.max(S.LEV_MIN, lev - (S.STAGE_MIN - (h - rest())));
   const stage = Math.max(0, h - rest());
   /* broShowInfo's stage is its body less the weapons' row and a gap: hand it that much more */
-  const m = broShowInfo(w, stage + BRO_SHOW.ROW_H + BRO_SHOW.GAP, false);
+  /* v2.3.7283: sideways already apportions its own weapon row and stage. Keep that box exact. */
+  const m = broShowInfo(w, stage + BRO_SHOW.ROW_H + BRO_SHOW.GAP, false, BRO_SHOW.ROW_H);
   const words = sideRowWords(w);
   return Object.freeze({
     ...m, stage, bars, rows, line, lev, gap: S.GAP,

@@ -58,6 +58,7 @@
  * under it, as before). */
 import React from 'react';
 import { sw } from '@/game/switches.js';
+import { assetUrl } from '@/game/assetUrl.js';
 import { fineInput } from '@/game/deviceProfile.js';
 import { touchView } from '@/game/touchFloor.js';
 import { winVw, winVh } from '../playViewport.js';
@@ -80,7 +81,7 @@ import { ownRow, SHARED_LANE_KEY } from '@/game/sheetDraw.js';   /* v2.3.7116: +
 import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
 import { StatBadges, StatColumn, StatStack, StatRows, LitPoints } from './StatBadges.jsx';   /* v2.3.7116: + StatStack, the showcase's left column */
 import { midCardWanted, midCardBox } from '@/game/midCard.js';   /* v2.3.7113: the owner's mockup (2026-12-08) */
-import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW, flatLevelsWanted, broShowFlat, broShowArt, FLAT as BRO_FLAT } from '@/game/broShow.js';
+import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, broShowDoorSize, broShowDoorArt, BRO_SHOW, flatLevelsWanted, broShowFlat, broShowArt, FLAT as BRO_FLAT } from '@/game/broShow.js';
 import { sideBroInfo, SIDE_PANELS } from '@/game/sidePanels.js';   /* v2.3.7117: the card standing up in the sideways phone's left panel (card OG part 43) */   /* v2.3.7116: the showcase mockup (2026-12-11) */
 import { portraitStore, portraitSrc } from '../sheet/portraitStore.js';
 import { charLevel } from './gearStats.js';
@@ -523,14 +524,14 @@ function Pill({ st, skillsDot, h, roomy }) {
   );
 }
 
-/* v2.3.7282 (card UIF): frame each weapon and level as one cell. The transparent side borders give
-   two pixels of visible space between cells without taking any width away from the tap targets. */
+/* v2.3.7283: each class now gets its recognizable item illustration at its original angle,
+   filling a dedicated framed card with a separate inset level plate. */
 function FlatLevels({ R, h, w }) {
   const L = broShowFlat(w, h, ONE_BRO_CHIPS.length);
   const stack = L.mode === 'stack';
   return (
     <div data-onebro-chips="" data-onebro-levels="1" data-onebro-show="1" data-onebro-flat={L.mode} style={{ flex: 'none', display: 'flex', alignItems: 'center', height: h, minWidth: 0 }}>
-      {chipStates(R).map(({ cat, w: wp, s, k }) => {
+      {chipStates(R).map(({ cat, w: wp, k }) => {
         const lvl = k ? k.lvl : 1;
         const dot = !!(k && k.unspent > 0);
         const a = broShowArt(cat, L.bandW, L.bandH);
@@ -542,21 +543,22 @@ function FlatLevels({ R, h, w }) {
             style={{
               ...btn, position: 'relative', flex: '1 1 0', height: h, padding: stack ? `${BRO_FLAT.TOP}px 0 0` : 0,
               borderStyle: 'solid', borderWidth: '0 1px', borderColor: 'transparent', borderRadius: 7,
-              background: 'linear-gradient(#283E55, #0C1929) padding-box', boxShadow: 'inset 0 0 0 1px #B39762',
+              background: 'radial-gradient(ellipse at 50% 26%, #36536C 0%, #1B3044 54%, #0C1929 100%) padding-box', boxShadow: 'inset 0 0 0 1px #B39762',
               display: 'flex', flexDirection: stack ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: BRO_FLAT.AIR,
             }}>
-            {/* the band: the turned art's drawn part fills its box (a pixel of slack each side for rounding) */}
+            {/* The original item's painted part fills the icon area above the separate level plate. */}
             <span style={{ flex: 'none', width: L.bandW, height: L.bandH, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
               <span data-onebro-pic={cat} data-onebro-art={cat} style={{ position: 'relative', flex: 'none', width: a.w, height: a.h, filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }}>
                 <span style={{ position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, overflow: 'hidden' }}>
-                  {s && s.iconSrc ? <img src={s.iconSrc} alt="" draggable={false} style={{
-                    position: 'absolute', left: a.left + 1, top: a.top + 1, width: a.size, height: a.size, maxWidth: 'none', transform: 'rotate(45deg)',
-                  }} /> : null}
+                  <img src={assetUrl(a.src)} alt="" draggable={false} style={{
+                    position: 'absolute', left: a.left + 1, top: a.top + 1, width: a.size, height: a.size, maxWidth: 'none',
+                  }} />
                 </span>
               </span>
             </span>
             <span data-onebro-lvtag="" style={{
-              flex: 'none', display: 'grid', placeItems: 'center', minWidth: L.plateH, maxWidth: L.plateW, height: L.plateH,
+              flex: 'none', display: 'grid', placeItems: 'center', width: L.plateW, height: L.plateH, borderRadius: 4,
+              background: 'linear-gradient(#182A3D, #09131F)', boxShadow: 'inset 0 0 0 1px rgba(185, 155, 94, 0.62)',
               color: SHOW.cream, textShadow: '0 1px 2px #000',
               fontSize: L.font, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', pointerEvents: 'none',
             }}>{lvl}</span>
@@ -663,6 +665,19 @@ function listDoors(R, S, face, lifeDot) {
       go: { open: { kind: 'weapon', cat: id, tab: 'skills' } } };
   });
 }
+/* v2.3.7283: enlarge the visible paint in the middle card, not its transparent borders.
+   Character portraits stay in their native crop; the other four use measured alpha bounds. */
+function DoorPicture({ d, side }) {
+  const art = broShowDoorArt(d.id, side);
+  return (
+    <span data-onebro-door-art={d.id} style={{ position: 'relative', flex: 'none', width: side, height: side, borderRadius: d.face ? 6 : 0, overflow: 'hidden', pointerEvents: 'none' }}>
+      {d.pic ? <img src={d.pic} alt="" draggable={false} style={{
+        position: 'absolute', left: art.left, top: art.top, width: art.size, height: art.size, maxWidth: 'none',
+        objectFit: d.face ? 'cover' : 'contain', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))',
+      }} /> : null}
+    </span>
+  );
+}
 function SkillList({ R, S, h, short, w, lifeDot, fit }) {
   const face = usePortrait(S);
   const doors = listDoors(R, S, face, lifeDot);
@@ -676,7 +691,7 @@ function SkillList({ R, S, h, short, w, lifeDot, fit }) {
           <button key={d.id} type="button" data-onebro-door={d.id} title={d.word} aria-label={d.aria}
             onClick={stop(() => oneBroBus.go(d.go))}
             style={{ ...btn, position: 'relative', flex: 'none', width: f.side, height: f.side, padding: 0, borderRadius: 6, border: `1px solid ${SHOW.trackEdge}`, background: SHOW.track, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {d.pic ? <img src={d.pic} alt="" draggable={false} style={{ width: d.face ? '100%' : '80%', height: d.face ? '100%' : '80%', objectFit: d.face ? 'cover' : 'contain', pointerEvents: 'none' }} /> : null}
+            <DoorPicture d={d} side={Math.max(0, f.side - 2)} />
             {d.lv != null ? <span className="bt-item-qty" style={{ bottom: 1, right: 1, minWidth: 11, height: 11, padding: '0 2px', fontSize: 9, borderRadius: 5 }}>{d.lv}</span> : null}
             {dotEl(d)}
           </button>
@@ -689,7 +704,7 @@ function SkillList({ R, S, h, short, w, lifeDot, fit }) {
   if (fit) {
     const available = Math.floor((h - (doors.length - 1) * BRO_SHOW.LIST_LINE) / doors.length);
     L.rowH = Math.min(fit.row, available);
-    L.icon = Math.max(0, Math.min(narrow ? 18 : 26, L.rowH - 5));
+    L.icon = broShowDoorSize(L.rowH, narrow);
   }
   return (
     <div data-onebro-list="rows" data-onebro-rowh={L.rowH} style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -699,9 +714,7 @@ function SkillList({ R, S, h, short, w, lifeDot, fit }) {
           <button type="button" data-onebro-door={d.id} aria-label={d.aria}
             onClick={stop(() => oneBroBus.go(d.go))}
             style={{ ...btn, position: 'relative', flex: 'none', height: L.rowH, width: '100%', padding: '0 2px', border: 'none', background: 'transparent', borderRadius: 6, display: 'flex', alignItems: 'center', gap: narrow ? 2 : 5 }}>
-            <span style={{ flex: 'none', width: L.icon, height: L.icon, borderRadius: d.face ? 6 : 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {d.pic ? <img src={d.pic} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: d.face ? 'cover' : 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} /> : null}
-            </span>
+            <DoorPicture d={d} side={L.icon} />
             <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: narrow ? FONT : 12, fontWeight: 900, color: SHOW.cream, lineHeight: 1.1, overflowWrap: 'anywhere', textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{d.word}</span>
             {d.lv != null ? <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{narrow ? d.lv : say(SAY, 'oneBro.lv', { n: d.lv })}</span> : null}
             {!narrow && <span aria-hidden="true" style={{ flex: 'none', fontSize: 14, fontWeight: 900, color: SHOW.cream, lineHeight: 1 }}>{'›'}</span>}
