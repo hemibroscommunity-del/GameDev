@@ -86,7 +86,7 @@ fields over them, so every `{ ...BASE, ... }` style is drawn with the base's
 
 - `{ ...NAME_STYLE, fontSize: 9 }` is drawn at NAME_STYLE's size;
 - the stun timer's amber `fill` comes out in NAME_STYLE's colour;
-- the pet's name, meant to be 22 px, is NAME_STYLE's size;
+- the pet's name, meant to be 22 px, was NAME_STYLE's size until v2.3.6699: it now has an explicit 22 px outlined style;
 - the loot labels' 7 px gold (`{ ...LABEL_STYLE, fontSize: 7, fill: '#f5c542' }`)
   are LABEL_STYLE's size and colour.
 

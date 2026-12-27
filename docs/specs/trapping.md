@@ -71,7 +71,7 @@ section) once real rates are measured; the phone's copy must move with it.
 - **Names**: 2-16 letters (any alphabet), numbers, spaces, `-` or `'`; spaces
   collapsed; at least one letter or number; no emoji (an emoji in the world's
   outlined text is a known iPhone Safari crash). The same rule on both sides
-  (mirror-audit).
+  (mirror-audit). v2.3.6699: exactly empty nickname on the existing action resets to the kind name; omitted or invalid text is not a reset. Rename is visible on the active companion page.
 - **The pet out with you** follows you, drawn from the pet sheet, and widens
   your loot pickup to 240 px (the v2.3.1200 vacuum, which now reads the record's
   active pet). Pets don't fight: the old "pet combat" (fake bites on your screen

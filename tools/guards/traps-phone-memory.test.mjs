@@ -184,7 +184,7 @@ const CANVAS_KNOWN = {
 
 const SPREAD_KNOWN = {
   _renderCoinOverlay: 1, prewarmDmgFontPipe: 1,   /* the effects renderer (v2.3.7180: _updateDamageNumbers + _updateGroundLoot fixed) */
-  _updateNPCs: 1, _updatePet: 1, createOtherPlayerDisplay: 1, createPlayerDisplay: 2, drawNodeHpBar: 1,   /* the entity renderer */
+  _updateNPCs: 1, createOtherPlayerDisplay: 1, createPlayerDisplay: 2, drawNodeHpBar: 1,   /* the entity renderer */
 };
 {
   const found = new Map();

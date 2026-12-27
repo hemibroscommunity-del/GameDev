@@ -89,7 +89,7 @@ function verdict(M) {
   const o = tryIt(() => M.petsLanding(base([A, B], A)));
   say('R3', () => (!!o && o.state === 'pet' && o.pet && o.pet.id === 'p1' && o.pet.out === true && o.pet.level.words === 'Lv 10'
     && !!o.pet.xp && o.pet.xp.words === '3 / ' + o.pet.xp.need + ' XP' && !!o.pet.ward && /Softens chills \d+%/.test(o.pet.ward.words)
-    && o.actions.length === 1 && o.actions[0].id === 'away' && o.actions[0].check() == null
+    && o.actions.length === 2 && o.actions[1].id === 'rename' && o.actions[0].id === 'away' && o.actions[0].check() == null
     && o.doors[0].summary === '2 of 30'));
   const noCaps = tryIt(() => M.petsLanding(base([A], A, { levels: false, wards: false })));
   say('R3', () => (!!noCaps && noCaps.pet && noCaps.pet.xp === null && noCaps.pet.ward === null));

@@ -40,6 +40,7 @@ export const SAY = Object.freeze({
   /* a pet's actions */
   'pets.heldNote': 'Works at Lv {lv} until your Trapping reaches {own}.',
   'pets.nameSave': 'Save',
+  'pets.nameReset': 'Reset name',
   'pets.releaseAsk': 'Release {name} for good?',
   'pets.releaseYes': 'Release',
   'pets.releaseKeep': 'Keep',

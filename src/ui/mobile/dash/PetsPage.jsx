@@ -125,12 +125,15 @@ const trapWord = () => <b key="trap" className="u2-pets-trap">{say(SAY, 'pets.tr
 /* ── the landing (page `pets`) ── */
 export function PetsPage({ getS, who, wire }) {
   petsKeepGetter(getS);
-  useClock(() => clockKey(getS, [PET_HOLDS.active]), POLL_MS);
+  useClock(() => clockKey(getS, [PET_HOLDS.active, PET_HOLDS.name(activePet(getS())?.id)]), POLL_MS);
   const [ref, room] = useRoom();
   const press = usePress(getS);
+  const [renameId, setRenameId] = useState(null);
+  const [renameText, setRenameText] = useState('');
   const S = getS();
   const m = petsLanding(readS(S, { who, wire }));
-  const marks = petsMarks(revOf(S), [PET_HOLDS.active]);
+  const renameHold = PET_HOLDS.name(m.pet?.id);
+  const marks = petsMarks(revOf(S), [PET_HOLDS.active, renameHold]);
   const short = room.short;
   const px = short ? 56 : deskWideActive() ? 120 : 96;
   const doors = m.doors.map((d) => ({ id: d.id, label: d.label,
@@ -168,13 +171,28 @@ export function PetsPage({ getS, who, wire }) {
   /* sideways (about 63 px of page) the companion, its level and its two doors take the row: Put away is on the
      pet's own page, one tap on the pet (what cannot fit becomes a door, never smaller words) */
   const starterOpen = starterPetAvailable(S);
-  const actions = starterOpen ? (
+  const editing = m.state === 'pet' && renameId === m.pet?.id;
+  const clean = cleanPetName(renameText);
+  const reset = renameText === '' && !!m.pet?.pet.name;
+  const actions = editing ? (
+    <div className="u2-pets-input" data-pets-naming={renameId}>
+      <input data-pet-name-input={renameId} autoFocus value={renameText} maxLength={PET_NAME.MAX + 4}
+        placeholder={petKindName(m.pet.kind, m.pet.stage)} onChange={(e) => setRenameText(e.target.value)}
+        aria-invalid={renameText && !clean ? 'true' : undefined} />
+      <Ui2Action intent="commit" c="gold" label={say(SAY, reset ? 'pets.nameReset' : 'pets.nameSave')} data-pet-name-save={renameId}
+        disabled={!clean && !reset} data-enter="" onClick={() => { if ((clean || reset) && press(PET_HOLDS.name(renameId), () => sendPetName(S, renameId, reset ? '' : clean))) { setRenameId(null); setRenameText(''); } }} />
+      <Ui2Action intent="adjust" c="silver" label={say(SAY, 'pets.houseKeep')} data-esc="" onClick={() => { setRenameId(null); setRenameText(''); }} />
+      {renameText && !clean ? <span className="u2-why">{say(SAY, 'pets.nameRule')}</span> : null}
+    </div>
+  ) : starterOpen ? (
     <Ui2Actions actions={[{ id: 'starter', label: say(SAY, 'pets.chooseStarter'), c: 'gold', onPress: () => starterPetBus.open(S) }]} />
   ) : (m.actions.length && !short ? (
-    <Ui2Actions marks={{ away: marks[PET_HOLDS.active], ward: marks[PET_HOLDS.active] }}
+    <Ui2Actions marks={{ away: marks[PET_HOLDS.active], ward: marks[PET_HOLDS.active], rename: marks[renameHold] }}
       actions={m.actions.map((a) => a.id === 'ward'
         ? { ...a, label: <WardLabel v={m.local} />, c: 'gold',
           onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, a.target)) }
+        : a.id === 'rename' ? ({ ...a, intent: 'adjust', label: say(SAY, 'pets.rename'), c: 'silver',
+          onPress: () => { setRenameId(m.pet.id); setRenameText(m.pet.pet.name || ''); } })
         : ({ ...a, label: say(SAY, 'pets.putAway'), c: 'silver',
         onPress: () => press(PET_HOLDS.active, () => sendPetActive(S, null)) }))} />
   ) : null);
@@ -291,14 +309,15 @@ function One({ getS, id }) {
   if (m.trade && !sellOn) notes.push(<span key="trade" className="u2-pets-note" data-pet-trade={m.trade.ok ? 'ok' : m.trade.why}>{m.trade.words}</span>);
   if (sellMsg && !sellMsg.ok) notes.push(<span key="sell" className="u2-pets-note is-bad" data-pet-sell-msg="">{sellMsg.text}</span>);
   const clean = cleanPetName(text);
+  const resetName = text === '' && !!v.pet.name;
   let actions = null;
   if (mode === 'name') {
     actions = (
       <div className="u2-pets-input" data-pets-naming={id}>
         <input data-pet-name-input={id} autoFocus value={text} maxLength={PET_NAME.MAX + 4} placeholder={petKindName(v.kind, v.stage)}
           onChange={(e) => setText(e.target.value)} aria-invalid={text && !clean ? 'true' : undefined} />
-        <Ui2Action c="gold" label={say(SAY, 'pets.nameSave')} data-pet-name-save={id} data-enter="" disabled={!clean}
-          onClick={() => { if (clean && press(PET_HOLDS.name(id), () => sendPetName(S, id, clean))) { setMode(null); setText(''); } }} />
+        <Ui2Action c="gold" label={say(SAY, resetName ? 'pets.nameReset' : 'pets.nameSave')} data-pet-name-save={id} data-enter="" disabled={!clean && !resetName}
+          onClick={() => { if ((clean || resetName) && press(PET_HOLDS.name(id), () => sendPetName(S, id, resetName ? '' : clean))) { setMode(null); setText(''); } }} />
         <Ui2Action c="silver" label={say(SAY, 'pets.houseKeep')} data-esc="" onClick={() => { setMode(null); setText(''); }} />
         {text && !clean ? <span className="u2-why" data-u2-why="name">{say(SAY, 'pets.nameRule')}</span> : null}
       </div>

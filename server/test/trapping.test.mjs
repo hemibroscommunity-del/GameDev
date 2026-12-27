@@ -28,7 +28,7 @@
  *   9. XP: every roll pays, deeper pays more, far below pays less; a broken
  *      Trapping shape never throws.
  *  10. THE PETS PAGE: set active (and put away), name (an emoji, too long,
- *      empty refused), release (only with confirm); '__proto__' as an id;
+ *      blank reset, whitespace refused), release (only with confirm); '__proto__' as an id;
  *      the rate limit; the switch leaves pets where they are.
  *  11. OLD PETS MOVE IN ONCE, from the STORED blob, as legacy, capped at the
  *      Trapping level; an old basic_trap is a box trap.
@@ -476,10 +476,20 @@ const B = room.playerState['bp_trap_b'];
   check('pets: \'__proto__\' as a pet id is no pet', lastPets().error === 'no-pet' && rec().active === pid);
   await send(wsA, 'pet_name', { id: pid, name: '  Sir   Sparks ' });
   check('pets: a name, spaces collapsed and trimmed', rec().list[0].name === 'Sir Sparks' && lastPets().list[0].name === 'Sir Sparks');
-  for (const bad of ['🔥Blaze', 'x', 'A name far too long!!', '', '   ', '--', 'Zap‍', 42, null]) {
+  for (const bad of ['🔥Blaze', 'x', 'A name far too long!!', 'a'.repeat(17), '   ', '--', 'Zap‍', 42, null]) {
     await send(wsA, 'pet_name', { id: pid, name: bad });
     check(`pets: the name ${JSON.stringify(bad)} is refused`, lastPets().error === 'bad-name' && rec().list[0].name === 'Sir Sparks', lastPets());
   }
+  check('pets: nickname survives storage normalization', normalizePetbook(state._store.get('pets:bp_trap_a')).rec.list[0].name === 'Sir Sparks');
+  await send(wsB, 'pet_name', { id: pid, name: 'Stolen' });
+  check('pets: another session cannot name this pet', last(wsB, 'pets_state').error === 'no-pet' && rec().list[0].name === 'Sir Sparks');
+  await send(wsB, 'pet_name', { id: pid, name: '' });
+  check('pets: another session cannot reset this pet', last(wsB, 'pets_state').error === 'no-pet' && rec().list[0].name === 'Sir Sparks');
+  await send(wsA, 'pet_name', { id: '__proto__', name: '' });
+  check('pets: cannot reset a pet not owned', lastPets().error === 'no-pet' && rec().list[0].name === 'Sir Sparks');
+  await send(wsA, 'pet_name', { id: pid, name: '' });
+  check('pets: explicit empty name resets to its species and is stored', rec().list[0].name === null && lastPets().list[0].name === null && state._store.get('pets:bp_trap_a').list[0].name === null
+    && normalizePetbook(state._store.get('pets:bp_trap_a')).rec.list[0].name === null);
   check('pets: letters of any alphabet are letters', cleanPetName('Zoë') === 'Zoë' && cleanPetName("O'Neil-2") === "O'Neil-2" && cleanPetName('ポチ') === 'ポチ');
   await send(wsA, 'pet_release', { id: pid });
   check('pets: release without confirm is a no-op', lastPets().error === 'confirm' && rec().list.length === 1);

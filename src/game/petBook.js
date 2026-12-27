@@ -45,8 +45,8 @@ function ask(S, type, payload) {
 export function sendPetActive(S, id) { return ask(S, 'pet_active', { id: id || null }); }
 /** Name a pet -- refused here, unsent, when the worker would refuse it. */
 export function sendPetName(S, id, name) {
-  const clean = cleanPetName(name);
-  if (!clean) return false;
+  const clean = name === '' ? '' : cleanPetName(name);
+  if (clean == null) return false;
   return ask(S, 'pet_name', { id, name: clean });
 }
 /** Release a pet for good (the page asks first; the worker wants `confirm`). */

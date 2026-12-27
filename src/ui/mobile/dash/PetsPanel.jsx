@@ -254,6 +254,13 @@ const PetsWas = ({ getS }) => {
                   );
                 })()}
               </div>
+              {/* v2.3.6699: the default dashboard opens this list from the
+                 equipped pet bar. Put Rename right on the closed row. */}
+              {live && !isOpen ? <button type="button" data-pet-rename={p.id}
+                onClick={(e) => { e.stopPropagation(); setOpen(p.id); setReleaseAsk(null); setSelling(null); setNaming(true); setRenaming(p.name || ''); }}
+                style={{ flex: 'none', minHeight: 44, padding: '0 10px', borderRadius: 10, fontSize: 13,
+                  fontWeight: 800, fontFamily: 'inherit', color: COL.text, background: COL.raised,
+                  border: '1px solid ' + COL.borderStrong }}>{say(SAY, 'pets.rename')}</button> : null}
             </div>
             {isOpen && live && (
               <div onClick={(e) => e.stopPropagation()} style={{ marginTop: 8 }}>
@@ -264,7 +271,7 @@ const PetsWas = ({ getS }) => {
                       placeholder={petKindName(kind, p.stage)} onChange={(e) => setRenaming(e.target.value)}
                       style={{ flex: 1, minWidth: 0, minHeight: 40, padding: '0 10px', borderRadius: 10, fontSize: 15, fontFamily: 'inherit',
                         background: COL.well, color: COL.text, border: '1px solid ' + (renaming && !clean ? COL.danger : COL.borderStrong) }} />
-                    <Btn on={!!clean} primary data-pet-name-save={p.id} onClick={() => { if (sendPetName(S, p.id, clean)) { setNaming(false); setRenaming(''); } }}>{say(SAY, 'pets.nameSave')}</Btn>
+                    <Btn on={!!clean || (renaming === '' && !!p.name)} primary data-pet-name-save={p.id} onClick={() => { if ((clean || (renaming === '' && p.name)) && sendPetName(S, p.id, renaming === '' ? '' : clean)) { setNaming(false); setRenaming(''); } }}>{say(SAY, renaming === '' && p.name ? 'pets.nameReset' : 'pets.nameSave')}</Btn>
                   </div>
                 ) : releaseAsk === p.id ? (
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

@@ -212,6 +212,7 @@ export function petsLanding(o) {
   const local = localWard(f, list, T);
   const actions = f.live && out ? [Object.freeze({ id: 'away', slot: 0, cost: 'routine', check: () => null })] : [];
   if (local && !local.out) actions.push(Object.freeze({ id: 'ward', target: local.id, slot: actions.length, cost: 'routine', check: () => null }));
+  if (f.live && out) actions.push(Object.freeze({ id: 'rename', slot: actions.length, cost: 'routine', check: () => null }));
   if (!out) {
     return Object.freeze({ state: 'none', pet: null, doors, local, actions: Object.freeze(actions),
       empty: Object.freeze({ kind: 'absent', title: say(SAY, 'pets.noneOut'), why: say(SAY, 'pets.noneOutWhy'), how: null }) });
