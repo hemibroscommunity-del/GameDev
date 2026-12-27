@@ -80,7 +80,7 @@ import { decodePlaced } from './placedfile.js';
 import { startFetch } from './startFetch.js';   /* v2.3.4370: the start lists, a time limit and a retry */
 import { objectCatalog } from '../../objects/catalog.js';   /* v2.3.3315: emptyObjects */
 import { PLACED_SETS } from './placed.js';
-import { materialMap, composeGround, swatchesUnder, overviewPixels, overviewLands, EDGE_CLEAR, edgePiecesOn, blendsOn, blendPair, blendsUnder, waterRivers, wavesOn, calmWater, WATER_SWATCHES } from './ground.js';
+import { materialMap, composeGround, swatchesUnder, overviewPixels, overviewLands, EDGE_CLEAR, edgePiecesOn, blendsOn, blendPair, blendsUnder, waterRivers, wavesOn, calmWater, WATER_SWATCHES, groundArtProfile, gradeGroundPixels } from './ground.js';
 import { PIXEL } from '../../style/bible.js';
 import { piecePalette } from './piecePalette.js';   /* v2.3.3190: a piece as colour numbers */
 import { mapPixels, nearestIn, ownPalette, coloursOf, secondVersionIndexed } from '../../style/process.js';
@@ -97,6 +97,7 @@ import { joinCommonsFences, fitFenceFeet } from './commonsFences.js';
 import { encloseTown, fitTownRails } from './townPerimeter.js';
 import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
+let liveArt = false;  /* v2.3.7064: the live painted market, not the Ground Studio */
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
 const WPA = PLAN.worldPxPerArtPx;                                 /* 1.5 game px a plan art px */
 const CHUNK = 128;          /* plan art px a piece: 192 game px, 384 ground px */
@@ -768,6 +769,7 @@ async function init(m) {
      -- v2.3.3315: of the size the room plays (caps.wheelsize, worldTrial.js) */
   const base = planFor(search, (m && m.size) | 0 || 1);
   PLAN = marketPlan(base, search, m && m.painted);
+  liveArt = !!(m && m.painted);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */
   lean = !/(^|[?&])groundlean=(0|off|false)(&|$)/.test(search);
@@ -1078,7 +1080,11 @@ async function findSwatches(mm, pieces, withBlends) {
         if (!known.has(s.id)) continue;
         const vers = Object.create(null);
         /* v2.3.2947: E, the swatch's edge pieces (see-through round them) */
-        for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) vers[v] = { url: `${GAME_BASE}${s.id}-${v}.png${ver}` };
+        for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) {
+          const profile = liveArt && v !== 'E' ? groundArtProfile(s.id) : null;
+          const source = profile && (man.swatches || []).some((entry) => entry.id === profile.source && entry.versions?.includes(v)) ? profile.source : s.id;
+          vers[v] = { url: `${GAME_BASE}${source}-${v}.png${ver}` };
+        }
         // Only the Studio marks a mirrored A. Keep B's own address for
         // failed downloads and unindexed pictures. Untagged and local images
         // are independent artwork, even if their file names match.
@@ -1225,9 +1231,21 @@ async function tileOf(id, ver, wait) {
     const c = new OffscreenCanvas(TILE, TILE);
     const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
-    g.drawImage(bm, 0, 0, TILE, TILE);        /* the same size: a straight copy */
+    const profile = liveArt && s.from === 'game' && (ver === 'A' || ver === 'B') ? groundArtProfile(id) : null;
+    if (profile && (profile.x > 1 || profile.y > 1)) {
+      // Repeat the seamless painting at a shorter vertical scale. Nearest
+      // sampling preserves its indexed palette; Pixi filters the finished
+      // ground smoothly. Never mirror: that makes a kaleidoscope in rock.
+      g.imageSmoothingEnabled = false;
+      for (let row = 0; row < profile.y; row++) for (let col = 0; col < profile.x; col++) {
+        const l = Math.round(col * TILE / profile.x), r = Math.round((col + 1) * TILE / profile.x);
+        const t = Math.round(row * TILE / profile.y), b = Math.round((row + 1) * TILE / profile.y);
+        g.drawImage(bm, l, t, r - l, b - t);
+      }
+    } else g.drawImage(bm, 0, 0, TILE, TILE);        /* the same size: a straight copy */
     if (bm.close) bm.close();
     const d = g.getImageData(0, 0, TILE, TILE).data;
+    gradeGroundPixels(d, profile);
     c.width = c.height = 1;
     /* the studio's finalize, verbatim -- v2.3.2961: onto the picture's own
        colours (PIXEL.ownColours), not the palette all the ground shared */

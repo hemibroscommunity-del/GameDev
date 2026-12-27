@@ -240,6 +240,22 @@ ok('6. the page: a stall behind a keeper in the stall town only, never behind th
   SP.folkHasStall('Ace', true) === true && SP.folkHasStall('Ace', false) === false && SP.folkHasStall('Bean', true) === false
     && SP.folkHasStall('Mayor Bro', true) === true
     && findIn('ui', /stall: folkHasStall\(f\.name\)/).length === 1 && findIn('ui', /stall: folkHasStall\(npc\.name\)/).length === 1);
+/* v2.3.7064: hiding the placeholder architecture changes only paint. Every
+   keeper still occupies the very same service door, including preview art. */
+const hidden = ST.STALL_EDGE.map((e) => e.keeper);
+ok('6. live market hides every exterior building/tent but no NPC or service door',
+  hidden.every((name) => !SP.folkShowsStructure(name) && SP.folkShowsStructure(name, false) && spots.has(name))
+    && SP.folkShowsStructure('Blacksmith Bro') && ST.stallDoors(C).some((d) => d.id === 'bank')
+    && SP.folkHasStall('Sterling', true));
+const { groundArtProfile, gradeGroundPixels, WATER_SWATCHES } = await import(new URL('public/tools/world/core/ground.js', ROOT).href);
+const dirt = groundArtProfile('plaza'), grass = groundArtProfile('commons');
+ok('6. square reuses the packed ground painting; grass is finer and less saturated; liquids and decking keep their own palette',
+  dirt.source === 'street' && dirt.x === 1 && dirt.light > 0 && grass.y > grass.x && grass.sat < 1
+    && [...WATER_SWATCHES, 'lava', 'boardwalk'].every((id) => groundArtProfile(id) === null));
+const pixels = new Uint8ClampedArray([30, 170, 20, 255, 30, 170, 20, 255, 1, 2, 3, 0]);
+gradeGroundPixels(pixels, grass);
+ok('6. ground colour map lowers contrast and preserves original alpha and repeated palette entries',
+  pixels[1] - pixels[2] < 150 && pixels[3] === 255 && pixels.slice(0, 4).every((v, i) => v === pixels[i + 4]) && pixels[8] === 1 && pixels[11] === 0);
 const day = src('src/game/townsfolkDay.js');
 ok('6. ...and their day\'s walk is off there: folkWalkWanted is false in the stall town (they stand still)',
   /const _off = sw\('folkwalk'\) \|\| stallTownOn\(\);/.test(day) && /export function folkWalkWanted\(\) \{ return !_off; \}/.test(day));
