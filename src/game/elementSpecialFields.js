@@ -12,10 +12,11 @@ export function rememberElementField(S, kind, elem, x, y, radius, t0, count = 16
 }
 export function elementFields(S, now) {
   const list = fields.get(S);
-  if (!list) return [];
+  if (!list) return null;
   for (let i = list.length - 1; i >= 0; i--) {
     if (list[i].zone !== S.currentZone || now - list[i].t0 >= fieldDuration(list[i])) list.splice(i, 1);
   }
+  if (!list.length) { fields.delete(S); return null; }
   return list;
 }
 export function fieldDuration(f) { return f.kind === 'heal' ? 650 : 460; }

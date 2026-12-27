@@ -87,7 +87,7 @@ const gone = (S) => S._campfire === null && S._peerCampfires.size === 0 && S._ba
   check('1c changeZone flips the zone', S.currentZone === 'farm_home', S.currentZone);
   // Return to the old zone without advancing time: a stale list must not reappear.
   S.currentZone = 'wheel';
-  check('1c elemental tactical field was cleared at the door', elementFields(S, 1).length === 0);
+  check('1c elemental tactical field was cleared at the door', elementFields(S, 1) === null);
   S.currentZone = 'farm_home';
   check('1d ...and the fire, a peer\'s fire, the lunge and the lock go with it', gone(S), S);
 }

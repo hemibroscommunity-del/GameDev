@@ -52,7 +52,7 @@ test('neutral, ordinary and blocked/held shots draw no extras; reduced motion is
 test('tactical fields only accent actual cast radius and expire independently', () => {
   const S = { currentZone: 'town' };
   rememberElementField(S, 'pushback', null, 0, 0, 180, 0);
-  assert.equal(elementFields(S, 1).length, 0);
+  assert.equal(elementFields(S, 1), null);
   for (const elem of elements) for (const kind of ['pushback', 'heal', 'whirl']) {
     const field = { kind, elem, x: 0, y: 0, radius: 180, t0: 0 };
     const a = draws(fx => paintSpecialField(fx, field, 230, 460, false));
@@ -66,10 +66,10 @@ test('tactical fields only accent actual cast radius and expire independently', 
   assert.equal(a.length, 8);
   assert.equal(a[0].radius, 600); assert.equal(a[0].count, 16);
   assert.equal(fieldDuration(a[0]), 460);
-  assert.equal(elementFields(S, 480).length, 0);
+  assert.equal(elementFields(S, 480), null);
   rememberElementField(S, 'heal', 'water', 0, 0, 38, 500);
   S.currentZone = 'other';
-  assert.equal(elementFields(S, 501).length, 0);
+  assert.equal(elementFields(S, 501), null);
   rememberElementField(S, 'heal', 'water', 0, 0, 38, 500);
-  clearElementFields(S); assert.equal(elementFields(S, 501).length, 0);
+  clearElementFields(S); assert.equal(elementFields(S, 501), null);
 });

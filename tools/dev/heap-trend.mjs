@@ -33,8 +33,10 @@ export const RISE_MB = 1.0;
    (three days' compiled code and the fast runners' reading; memory-budget.mjs's
    header); it only falls from here again.
    v2.3.7185: 44.0 -> 42.0, LOWERED with the iPhone memory trim (CI measured
-   41.1 -> 39.0 MB, -2.1 MB; memory-budget.mjs's header). */
-export const HEAP_LINE = 42.0;
+   41.1 -> 39.0 MB, -2.1 MB; memory-budget.mjs's header).
+   v2.3.7152: 42.0 -> 43.0, owner-authorized heap-only allowance after
+   baseline and candidate measurements (2026-12-27). Total remains 210. */
+export const HEAP_LINE = 43.0;
 export const HEADING = '## The heap at each sitting';
 
 /* the middle of three readings (never their mean: one slow run moves a mean) */

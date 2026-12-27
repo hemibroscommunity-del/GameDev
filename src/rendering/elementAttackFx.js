@@ -10,24 +10,21 @@ import { drawSwordSwipe, paintSwordSwipe, SWIPE_FRAMES, SWIPE_W, SWIPE_H } from 
 import { STRIKE_LIFE, drawStrike, rememberStrike, paintStrikeAtlas } from './strikeContact.js';
 import { witnessCanvas } from './canvasWitness.js';
 import { keepAsImage } from './keepAsImage.js';
-import { PAINT_RECTS, CUT_STEPS, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
+import { lazyPaintedRow, paintCut, paintFlight, paintBreak, paintWake, shotElement } from './imbued.js';
 import { monsterContacts } from '../game/elemHits.js';
 import { motionReduced } from '../game/contactPunch.js';
 import { paintSpecialCut, paintSpecialFlight, paintSpecialField, SPECIAL_EXTRA_MAX } from './elementSpecialFx.js';
+import { elementFields, fieldDuration } from '../game/elementSpecialFields.js';
+import { WHIRL_FX_MS } from './fxStrips.js';
 
 const frames = Object.create(null);
 // v2.3.7151: two independent requests per element. Losing an overlay
 // cannot lose a missile. No per-frame cropping, masks or new canvases.
 function paintedRow(key) { return frames['paint:' + key]; }
-export function elementFrame(key, name) { return paintedRow(key)?.[name]; }
+export function elementFrame(key, name) { return paintedRow(key)?.(name); }
 function cutPaint(tex) {
-  const frame = (x, y, width, height) =>
-    new Texture({ source: tex.source, frame: new Rectangle(x, y, width, height) });
-  const row = Object.create(null);
-  for (const [name, rect] of Object.entries(PAINT_RECTS)) row[name] = frame(...rect);
-  const [x, y, w, h] = PAINT_RECTS.blade;
-  for (let n = 1; n <= CUT_STEPS; n++) row['cut' + n] = frame(x, y, w * n / CUT_STEPS, h);
-  return row;
+  return lazyPaintedRow((x, y, width, height) =>
+    new Texture({ source: tex.source, frame: new Rectangle(x, y, width, height) }));
 }
 // Shared with material fragments. The weapon system owns these textures.
 export function matterFrame(element, cell) { return frames[element]?.[cell]; }
@@ -140,7 +137,7 @@ export class ElementAttackFx {
 
   place(cell, x, y, angle, width, height, opacity, tint = 0xffffff) {
     if (this.used >= PIECES || !Number.isFinite(x + y + angle + opacity)) return;
-    const tex = typeof cell === 'string' ? this.paint?.[cell] : typeof cell === 'number' ? this.row?.[cell] : cell;
+    const tex = typeof cell === 'string' ? this.paint?.(cell) : typeof cell === 'number' ? this.row?.[cell] : cell;
     if (!tex) return;
     let s = this.sprites[this.used++];
     if (!s) {
@@ -220,6 +217,14 @@ export class ElementAttackFx {
   }
 
   blows(S) {
+    // v2.3.7152: use this existing late-frame door. The large effects
+    // renderer has no new hot-path call sites and normal combat allocates
+    // no empty tactical arrays. Only living infused casts draw here.
+    if (S._whirlFx?.elem) this.specialField(S._whirlFx, WHIRL_FX_MS);
+    const peers = S._peerWhirlFx;
+    if (peers?.length) for (const field of peers) this.specialField(field, WHIRL_FX_MS);
+    const fields = elementFields(S, this.now);
+    if (fields) for (const field of fields) this.specialField(field, fieldDuration(field));
     const q = monsterContacts(S);
     if (!q?.length) return;
     for (const hit of q) {
