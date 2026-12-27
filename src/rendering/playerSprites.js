@@ -27,7 +27,7 @@ import { loadWebpOrPng } from './webpImage.js'; /* v2.3.1122: prefer lossless We
 import { recolorToolKeyCanvas, recordFishRodMask, TOOL_SPECS } from './toolRecolor.js'; /* v2.3.2761: the fishing rod's pine */
 import { jogPace, legSyncOn, jogStridePx, LEG_WALK_SPEED } from '../game/legSync.js';   /* v2.3.4077: the legs keep pace with the feet */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
-import { NEWBRO, newBroRun, newBroPose, newBroUrl, newBroLoopMs } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { NEWBRO, newBroRun, newBroPose, newBroUrl, newBroLoopMs, NEWBRO_RUN_REVISION } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 
 /* v2.3.166: bumped from 128 to 256 per user request.  256 source +
    plain Lanczos (no outline overlay) gives a more naturally-rendered
@@ -191,7 +191,7 @@ const manifest = {
 let loadPromise = null;
 
 function spriteUrl(pose, dir) {
-  if (newBroPose(pose)) return `${newBroUrl(pose, dir)}?v=${VERSION}`;   /* v2.3.7165: ?newbro=1 -- his run and standing IN PLACE of today's, never beside them */
+  if (newBroPose(pose)) return `${newBroUrl(pose, dir)}?v=${VERSION}${newBroRun(pose) ? NEWBRO_RUN_REVISION : ''}`;   /* v2.3.7165: ?newbro=1 -- his run and standing IN PLACE of today's, never beside them */
   return `/sprites/player/${pose}-${dir}.png?v=${VERSION}`;
 }
 

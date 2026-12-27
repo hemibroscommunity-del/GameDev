@@ -60,6 +60,8 @@ export function lockBroStyle() { stopPickerChanges(); }
 export const newBroRun = (pose) => NEWBRO && pose === 'jog';
 /** His run's sheet for a source facing (west, north-west and south-east are
  *  the game's mirrors, as today's). */
+// v2.3.7083: invalidate painted run sheets only; stand and combat assets stay cached.
+export const NEWBRO_RUN_REVISION = ".7083";
 export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
 /* ═══ v2.3.7165: HIS STANDING ═══
    The owner, after his run: "yes let's do standing next"; then Gemini's
