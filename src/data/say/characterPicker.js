@@ -21,6 +21,7 @@ export const SAY = Object.freeze({
   'characterPicker.unnamed': 'Unnamed bro',
   'characterPicker.rowLevel': 'LEVEL {level}',
   'characterPicker.rowLevelPending': '· · ·',
+  'characterPicker.play': 'PLAY',
   'characterPicker.optionsFor': 'Options for {name}',
   'characterPicker.optionsForUnnamed': 'this character',
   'characterPicker.keyAsk': 'Playing on another device?',

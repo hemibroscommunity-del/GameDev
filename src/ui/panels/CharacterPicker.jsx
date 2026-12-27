@@ -409,7 +409,7 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                 >
                   <Portrait entry={e} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ fontSize: 18, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span className="bt-picker-name" title={e.name || say(SAY, 'characterPicker.unnamed')}>
                       {e.name || say(SAY, 'characterPicker.unnamed')}
                     </span>
                     {/* The level is the sort key, so it reads as one: its own
@@ -427,9 +427,13 @@ export const CharacterPicker = ({ onPlay, onClose }) => {
                       {ago(e.at)}
                     </span>
                   </span>
-                  <span className="bt-picker-arrow" aria-hidden="true" />
+                  {/* v2.3.7501: the full row still plays; the gold plate makes that action explicit. */}
+                  <span className="bt-picker-cta">
+                    <span className="bt-picker-arrow" aria-hidden="true" />
+                    {say(SAY, 'characterPicker.play')}
+                  </span>
                 </button>
-                {/* v2.3.7172: a separate full-height target. The old 34 by
+                {/* v2.3.7172: a separate touch target. The old 34 by
                     30 hit box was on top of Play. A near miss started play. */}
                 <button
                   type="button"
