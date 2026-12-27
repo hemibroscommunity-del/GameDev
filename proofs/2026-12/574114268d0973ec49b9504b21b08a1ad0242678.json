@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "574114268d0973ec49b9504b21b08a1ad0242678",
+  "tree": "a08f0c7c7bdb53a30f9be2877429b7648082605e",
+  "committedAt": "2026-12-27T02:37:31-08:00",
+  "subject": "Merge pull request #2736 from hemibroscommunity-del/codex/directional-sword-swipe",
+  "files": 12271,
+  "bytes": 1369188942,
+  "listingSha256": "16f4c9ae51335f47f95a53ee0cf3449ef431fce2ff74aa1b776b5fce1e3b4883",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
