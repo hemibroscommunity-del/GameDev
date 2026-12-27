@@ -170,7 +170,7 @@ html[data-hudflush="1"] .bt-hud-fold { top: env(safe-area-inset-top,0px); left: 
 .bt-hud-fold[data-hud-fold-tab] .bt-hud-fold__tab img { display: block; margin: 0; }
 /* Pixi's map and its DOM buttons update on different clocks. Drop the
    hit areas immediately, including a rules button over the location. */
-html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-alerts-bell], [data-zoom-toggle], [data-menus3-gear], [data-star-cue]) {
+html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-alerts-bell], [data-zoom-toggle], [data-zoom-preset-menu], [data-menus3-gear], [data-star-cue]) {
   display: none !important;
 }
 .bt-ring__rail {

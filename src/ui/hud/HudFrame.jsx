@@ -186,10 +186,11 @@ export default function HudFrame({ live, rpg, hud }) {
   /* v2.3.7240: one footprint for the button, the status chips and QA. Keep
      geometry stable while the game changes a value or the portrait. */
   const [minimized, setMinimized] = React.useState(false);
-  /* v2.3.7244: only the upright phone's full map meets the portrait.
+  /* v2.3.7528: detached HUD by default; ?hudjoin=1 keeps v2.3.7244.
+     Only the upright phone's full map meets the portrait when enabled.
      Side panels, desktop and the smaller indoor map keep their own fit. */
   const flush = hudFlushLive();
-  const joinedWidth = ring && flush && sc.big && !sc.short && sc.worldW >= 300 && sc.worldW <= 540
+  const joinedWidth = sw('hudjoin') && ring && flush && sc.big && !sc.short && sc.worldW >= 300 && sc.worldW <= 540
     && sc.worldW < winVh() && isWheelTrialZone(live?.currentZone) ? Math.round(sc.worldW) - WHEEL_MINI_PX : 0;
   React.useLayoutEffect(() => {
     setHudLayout(joinedWidth, minimized);
