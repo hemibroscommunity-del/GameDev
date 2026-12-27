@@ -146,7 +146,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`2. the companion large (${v2.figPx} px): "${v2.name}", ${fact(v2, 'level')}, ${fact(v2, 'xp')}, ${fact(v2, 'ward')}`,
       v2.state === 'pet' && v2.figure === ids.a && v2.figPx >= 56 && /Snowling/.test(v2.name) && /Lv 20/.test(fact(v2, 'level'))
         && /XP/.test(fact(v2, 'xp')) && /Softens chills 34%/.test(fact(v2, 'ward')) && /2 of 30/.test(v2.doors[0].text) && /2 of 18 caught/.test(v2.doors[1].text)
-        && v2.actions.length === 1 && v2.actions[0].id === 'away' && !/rarity|attack|health|ability/i.test(v2.rootText), { v2, ids });
+        && v2.actions.length === 2 && v2.actions[1].id === 'rename' && v2.actions[0].id === 'away' && !/rarity|attack|health|ability/i.test(v2.rootText), { v2, ids });
     rec.ok('2b. it fits', fits(v2), fitWhy(v2));
     await bandShot(P, 'ui2-pets-companion.png');
 

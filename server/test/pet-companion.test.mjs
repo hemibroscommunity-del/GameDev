@@ -18,12 +18,13 @@ assert.equal(m.local.ward.what, 'poison');
 assert.equal(petsOwned(f).local.id, spore.id);
 assert.equal(m.actions[1].target, spore.id);
 assert.equal(m.actions[0].id, 'away');
+assert.equal(m.actions[2].id, 'rename');
 assert.equal(f.book.active, snow.id);
 assert.equal(petsLanding({ ...f, hiddenId: spore.id }).local.id, cap.id);
 assert.equal(petsLanding({ ...f, active: null }).actions[0].target, spore.id);
 const tie = petsLanding({ ...f, list: [spore, cap], active: cap, T: 8 });
 assert.equal(tie.local.id, cap.id);
-assert.deepEqual(tie.actions.map(a => a.id), ['away']);
+assert.deepEqual(tie.actions.map(a => a.id), ['away', 'rename']);
 for (const extra of [{ land: 'town' }, { land: 'frost' }, { land: 'tidal' }, { who: 'Ana' },
   { wards: false }, { live: false }, { book: null }, { book: { unavailable: true } }]) {
   assert.ok(!petsLanding({ ...f, ...extra }).actions.some(a => a.id === 'ward'));

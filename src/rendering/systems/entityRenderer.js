@@ -15209,7 +15209,12 @@ export class EntityRenderer {
       body.anchor.set(0.5, 1);
       this.petDisplay.addChild(body);
       this.petDisplay._sprite = body;
-      const petName = new Text({ text: '', style: { ...NAME_STYLE, fontSize: 22 } });   /* about the height of a nameplate's small type on the phone */
+      /* v2.3.6699: Pixi TextStyle's private base fields win over spread
+         overrides (text-release.md): the pet was actually 10px, not 22.
+         Give it its own explicit style, with a dark edge on pale terrain. */
+      const petName = new Text({ text: '', style: { fontFamily: 'Source Sans 3, sans-serif',
+        fontSize: 22, fontWeight: '700', fill: '#ffffff', align: 'center',
+        stroke: {color: '#17232d', width: 2.5, join: 'round'} } });
       petName.anchor.set(0.5, 1);
       this.petDisplay.addChild(petName);
       this.petDisplay._nameText = petName;
@@ -15402,6 +15407,7 @@ export class EntityRenderer {
       scale: d._sprite ? Math.abs(d._sprite.scale.x) : null,
       tex: !!(d._sprite && d._sprite.texture && d._sprite.texture.source),
       name: d._nameText ? d._nameText.text : null,
+      nameFontSize: d._nameText ? d._nameText.style.fontSize : null,
       /* v2.3.3123: how many softened hits its ring has shown */
       wards: d._wardShown || 0 };
   }
