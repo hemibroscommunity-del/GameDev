@@ -81,13 +81,13 @@ export const FLAT = Object.freeze({
   DIGIT_PER_PX: 0.62, /* a bold tabular digit's width per px of its size (the wider of the two fonts; v2.3.7116's) */
   PAD: 1,             /* space on each side of a three-digit level */
   RIM: 2,             /* the cell's inset gold rim, both sides */
-  FONT_MAX: 15,
+  FONT_MAX: 14,
   BAND: 0.50,         /* reserve at least half the stack for the art before sizing its level */
   BAND_MIN: 10,
   STACK_MIN: 26,      /* a row this tall stacks art over number; shorter, side by side */
   AIR: 1,             /* between the art and the plate */
   EDGE: 2,            /* side gutter, rim and a pixel of clearance */
-  TOP: 2,             /* stacked art clears the top rim by a pixel */
+  TOP: 1,             /* stacked art clears the top rim without wasting a second pixel */
   ART_MIN: 15,        /* beside: preserve room for the icon before the number can grow */
 });
 
@@ -207,7 +207,7 @@ export function broShowFlat(rowW, rowH, n = 3) {
     const band0 = Math.max(BAND_MIN, Math.round(H * BAND));
     const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(FONT_MAX, H - band0 - AIR - 3, byWidth(cell - 2 * EDGE)));
     const plateH = font + 2;
-    const room = Math.max(0, H - TOP - plateH - AIR - 1);
+    const room = Math.max(0, H - TOP - plateH - AIR);
     const bandW = Math.max(0, Math.min(cell - 2 * EDGE, room));
     return { mode: 'stack', cell, font, plateW: Math.min(cell - 2 * EDGE, plateOf(font)), plateH, bandW, bandH: room };
   }

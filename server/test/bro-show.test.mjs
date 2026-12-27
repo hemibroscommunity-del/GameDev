@@ -194,7 +194,7 @@ for (const [w, h] of ROWS) {
   if (!w) continue;
   if (L.mode === 'stack') {
     check(`7e ${w}x${h}: stacked, the band over the plate, the two apart, inside the cell`,
-      h >= FLAT.STACK_MIN && FLAT.TOP + L.bandH + FLAT.AIR + L.plateH + 1 <= h && L.bandW <= cell - 2 * FLAT.EDGE && L.plateW <= cell, L);
+      h >= FLAT.STACK_MIN && FLAT.TOP + L.bandH + FLAT.AIR + L.plateH <= h && L.bandW <= cell - 2 * FLAT.EDGE && L.plateW <= cell, L);
   } else {
     check(`7e ${w}x${h}: side by side, the band left of the plate, the two apart, inside the cell`,
       h < FLAT.STACK_MIN && L.bandW + FLAT.AIR + L.plateW + 2 * FLAT.EDGE <= cell && L.bandH <= h && L.plateH <= h, L);
