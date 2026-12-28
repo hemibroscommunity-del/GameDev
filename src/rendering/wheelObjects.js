@@ -69,12 +69,16 @@ import { glowOf, hotArt, litOn, litShapeUrl, noteShape } from './litShape.js';  
 import { objectDaylight } from './objectDaylight.js';
 import { drawSourceRect } from './paletteDraw.js';              /* v2.3.3190: a page kept as colour numbers, read on the CPU */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: ...and drawn so */
+import { materialObjectModes, applyMaterialObjectRoutes } from './hybridGround.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 import { assetUrl } from '../game/assetUrl.js';                  /* v2.3.6744: each sheet and page at its file's version (card KEEP) */
 import { loadSheetPage, freeSheetPage, forgetSheet } from './sheetPage.js';   /* v2.3.6744: ...the page at its OWN version, not the sheet's */
 import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): pre-upload object pages smoothly ahead of first draw */
 
 const BASE = '/world/objects/';
+// v2.3.7540: quiet painted ground plus rooted material contacts.
+const MATERIAL_MODE = materialObjectModes(pageAddress());
+const MATERIAL_HYBRID = MATERIAL_MODE.hybrid;
 const CACHE_PREFIX = 'wheel-object/';
 const LOAD_MARGIN = 480;     /* game px past the view: a page loads when one of its objects stands this near */
 const DROP_MARGIN = 1000;    /* ...and is let go once none is within this, */
@@ -182,6 +186,7 @@ function index() {
   _idx = { sites: commonsSites(info), creekPage: pageOf['creek-1'], src: o, o, n: o.n, ...grid, page, w, h, ax, reach, scl, frame, pageNames, pageMB, palette,
     sheets: man.atlases.map((a) => assetUrl(BASE + a.sheet)),
     images: man.atlases.map((a) => assetUrl(BASE + (a.image || a.sheet.replace(/\.json$/, '.png')))) };
+  applyMaterialObjectRoutes(_idx, man.atlases, MATERIAL_MODE, assetUrl);
   return _idx;
 }
 /* ═══ v2.3.7004: WHAT STANDS UNDER A TOWN PLOT, UNDRAWN (card FRM PR 4) ═══
@@ -282,7 +287,7 @@ async function loadPalettePage(url, image) {
   const rgba = new Uint8Array(1024);
   // v2.3.7483: only the lit renderer grades the props. Flat pages must
   // still match the original pictures on devices without palette support.
-  objectDaylight(m.rgb, m.alpha, m.n, rgba, litOn() ? m.data.meta.image : '', hotArt(m.image) ? glowOf : null);
+  objectDaylight(m.rgb, m.alpha, m.n, rgba, litOn() && !(/\/material-(?:preview|hybrid)\//.test(String(m.image))) ? m.data.meta.image : '', hotArt(m.image) ? glowOf : null);
   let label = m.image;
   try { const u = new URL(m.image); label = u.pathname + u.search; } catch (e) { /* as it came */ }
   /* (a picture from a file is collected off the chip when idle, and comes
@@ -537,7 +542,9 @@ wheelOnStop(() => { wheelObjectsFree(); freeWheelNpcArt(); });
 /* ── the renderer ── */
 export class WheelObjects {
   constructor(layer, renderer, ground, front) {
-    this.footing = new PropFooting(ground, layer, renderer);
+    this.footing = new PropFooting(ground, layer, renderer, MATERIAL_HYBRID
+      ? (ix, biome) => _pages.get(ix.pageNames.indexOf(biome + '-1'))?.sheet?.textures
+      : null);
     this.guide = new RailGuide(front);
     this.crossings = new CommonsCrossings(ground, layer);
     this.layer = layer;
@@ -740,7 +747,8 @@ export class WheelObjects {
     }
     /* v2.3.2999: ...and a tree you stand behind, see-through */
     this._seeThrough(ix, S, now);
-    this.footing.update(ix, this.sprites);
+    this.footing.update(ix, this.sprites, _pageRev);
+    if (MATERIAL_HYBRID) wheelObjectStats.hybridFooting = this.footing.hybridUsed;
     /* v2.3.2983: the buildings' life, for the ones drawn */
     if (this.life) {
       const dt = this._lifeT != null ? Math.min(0.1, (now - this._lifeT) / 1000) : 0;

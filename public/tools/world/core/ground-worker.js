@@ -97,6 +97,10 @@ import { joinCommonsFences, fitFenceFeet } from './commonsFences.js';
 import { encloseTown, fitTownRails } from './townPerimeter.js';
 import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
+/* v2.3.7540: land art only, with an explicit original-art comparator. */
+import { groundMaterialPaintEnabled, groundMaterialPaintId, groundMaterialAddress } from './groundMaterialPaint.js';
+let materialPaint = false;
+function useMaterialPaint(id) { return groundMaterialPaintId(materialPaint, id); }
 let liveArt = false;  /* v2.3.7064: the live painted market, not the Ground Studio */
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
 const WPA = PLAN.worldPxPerArtPx;                                 /* 1.5 game px a plan art px */
@@ -770,6 +774,7 @@ async function init(m) {
   const base = planFor(search, (m && m.size) | 0 || 1);
   PLAN = marketPlan(base, search, m && m.painted);
   liveArt = !!(m && m.painted);
+  materialPaint = groundMaterialPaintEnabled(search, liveArt);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */
   lean = !/(^|[?&])groundlean=(0|off|false)(&|$)/.test(search);
@@ -1083,7 +1088,8 @@ async function findSwatches(mm, pieces, withBlends) {
         for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) {
           const profile = liveArt && v !== 'E' ? groundArtProfile(s.id) : null;
           const source = profile && (man.swatches || []).some((entry) => entry.id === profile.source && entry.versions?.includes(v)) ? profile.source : s.id;
-          vers[v] = { url: `${GAME_BASE}${source}-${v}.png${ver}` };
+          // Grounded material paint keeps original swatch identity, blend and mirror rules.
+          vers[v] = { url: groundMaterialAddress(materialPaint, s.id, v, `${GAME_BASE}${source}-${v}.png${ver}`) };
         }
         // Only the Studio marks a mirrored A. Keep B's own address for
         // failed downloads and unindexed pictures. Untagged and local images
@@ -1231,7 +1237,7 @@ async function tileOf(id, ver, wait) {
     const c = new OffscreenCanvas(TILE, TILE);
     const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
-    const profile = liveArt && s.from === 'game' && (ver === 'A' || ver === 'B') ? groundArtProfile(id) : null;
+    const profile = liveArt && s.from === 'game' && (ver === 'A' || ver === 'B') && !useMaterialPaint(id) ? groundArtProfile(id) : null;
     if (profile && (profile.x > 1 || profile.y > 1)) {
       // Repeat the seamless painting at a shorter vertical scale. Nearest
       // sampling preserves its indexed palette; Pixi filters the finished

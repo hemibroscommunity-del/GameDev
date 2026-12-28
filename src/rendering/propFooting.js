@@ -7,6 +7,7 @@ import { witnessCanvas } from './canvasWitness.js';
 import { keepOnGpuOnly } from './gpuOnly.js';
 import { destroyTextures } from './bulkTexDestroy.js';
 import { GRASS_COLOURS } from './grassWind.js';
+import { HYBRID_CAP, hybridBiome, hybridMaterialFits, hybridFootprint, hybridFootingPlan } from './hybridGround.js';
 
 /* One small page made when the world opens. Nothing is painted as an
    object streams in. Every cell is transparent around its edges. */
@@ -132,6 +133,26 @@ function terrain(rec) {
   const { x, y, width, shape, seed, add } = rec;
   const mat = wheelGroundAt(x, y - 3);
   if (!mat) return false;
+  if (rec.hybrid) {
+    const h = rec.hybrid, tex = h.view.hybridResolve(h.ix, h.biome);
+    // Only reuse already resident primary art; never load another texture
+    // specifically for decoration when the primary page isn't in view.
+    if (tex && hybridMaterialFits(mat, h.biome)) {
+      const plan = hybridFootingPlan({ x, y, width, shape, seed, biome: h.biome });
+      for (const item of plan) {
+        if (h.view.hybridUsed >= HYBRID_CAP) break;
+        const t = tex['hybrid-' + item.kind + '-' + item.variant];
+        if (!t) continue;
+        const l = wheelGroundAt(item.x - item.w * .34, item.y);
+        const r = wheelGroundAt(item.x + item.w * .34, item.y);
+        const c = wheelGroundAt(item.x, item.y);
+        if (!l || !r || !c || l.id !== mat.id || r.id !== mat.id || c.id !== mat.id
+            || l.water || r.water || c.water) continue;
+        h.add(t, item);
+      }
+      return true;
+    }
+  }
   if (mat.water || mat.id === 'boardwalk') return true;
   const grass = mat.id === 'commons' || mat.id === 'verdant-1';
   const yard = mat.id === 'town-yard' || mat.id === 'street' || mat.id === 'road' || mat.id === 'gravel';
@@ -157,9 +178,14 @@ function terrain(rec) {
 
 function attach(host, ix, i, view) {
   const o = ix.o, k = ix.pk[i], scale = ix.scl[k];
-  const id = o.kinds[o.kind[i]], shape = footprint(id, o.piece[i], ix.w[k] / scale);
+  const id = o.kinds[o.kind[i]], biome = view.hybridResolve ? hybridBiome(ix.pageNames[ix.page[k]]) : null;
+  const oldShape = footprint(id, o.piece[i], ix.w[k] / scale);
+  const newShape = biome && hybridFootprint(id, ix.w[k] / scale);
+  const hybridShape = newShape && { ...oldShape, ...newShape };
+  const shape = hybridShape || oldShape;
   const parts = [];
-  const rec = { host, parts, pending: false, alpha: 1 };
+  const rec = { host, parts, pending: false, alpha: 1, hybridCount: 0,
+    hybridBiome: hybridShape ? biome : null, hybridRef: hybridShape ? view.hybridResolve(ix, biome) ?? null : null };
   if (!shape) return rec;
   const seed = ((Math.imul(Math.floor(o.x[i]), 4439) ^ Math.imul(Math.floor(o.y[i]), 2141)) >>> 0) % 997;
   const x = o.x[i] + (shape.dx || 0) * (o.flip[i] ? -scale : scale), y = o.y[i], width = shape.width * scale;
@@ -175,8 +201,21 @@ function attach(host, ix, i, view) {
     parts.push(p);
   };
   const shade = (px, py, w, a) => add(0, px + 1, py - w * 0.06, w * 1.58, w * 0.37 + 6, a);
+  const addHybrid = (texture, item) => {
+    if (view.hybridUsed >= HYBRID_CAP) return;
+    const p = new Sprite(texture);
+    p.anchor.set(0.5);
+    p.position.set(item.x, item.y);
+    p.scale.set(item.w / texture.orig.width, item.h / texture.orig.height);
+    p.label = 'hybridFooting';
+    p.alpha = p._baseAlpha = item.alpha;
+    if (item.front) p._ridesOn = host;
+    (item.front ? view.layer : view.ground).addChild(p);
+    parts.push(p); rec.hybridCount++; view.hybridUsed++;
+  };
   const dress = (cx, cy) => {
-    const site = { x: cx, y: cy, width, shape, seed, add };
+    const site = { x: cx, y: cy, width, shape, seed, add,
+      hybrid: hybridShape ? { ix, biome, view, add: addHybrid } : null };
     if (!terrain(site)) { rec.pending = true; rec.site = site; }
   };
   if (shape.post) {
@@ -195,8 +234,8 @@ function attach(host, ix, i, view) {
     shade(near, y, width, a);
     shade(far, down ? y - span : y, width, a);
   } else {
-    if (!shape.low) dress(x, y);
-    if (shape.pair) {
+    if (!shape.low || hybridShape) dress(x, y);
+    if (shape.pair || shape.hybridPair) {
       shade(x - width * 0.45, y, width * 0.24, 0.75);
       shade(x + width * 0.45, y, width * 0.24, 0.75);
     } else shade(x, y, width, shape.low ? 0.44 : 0.89);
@@ -204,24 +243,30 @@ function attach(host, ix, i, view) {
   return rec;
 }
 
-function remove(rec) {
+function remove(rec, view) {
+  view.hybridUsed = Math.max(0, view.hybridUsed - rec.hybridCount);
   for (const p of rec.parts) if (!p.destroyed) p.destroy();
 }
 
 export class PropFooting {
-  constructor(ground, layer, renderer) {
+  constructor(ground, layer, renderer, hybridResolve = null) {
+    this.hybridResolve = hybridResolve;
+    this.hybridUsed = 0;
     this.ground = ground;
     this.layer = layer;
     this.live = new Map();
     this.frame = 0;
     this.page = ground && layer ? footingPage(renderer) : null;
   }
-  update(ix, sprites) {
+  update(ix, sprites, pageRev = 0) {
     if (!this.page) return;
     this.frame++;
+    const pagesChanged = !!this.hybridResolve && this._hybridRev !== pageRev;
+    this._hybridRev = pageRev;
     for (const [i, rec] of this.live) {
-      if (rec.host !== sprites.get(i) || rec.host.destroyed) {
-        remove(rec);
+      if (rec.host !== sprites.get(i) || rec.host.destroyed ||
+          (pagesChanged && rec.hybridBiome && (this.hybridResolve(ix, rec.hybridBiome) ?? null) !== rec.hybridRef)) {
+        remove(rec, this);
         this.live.delete(i);
       }
     }
@@ -243,7 +288,7 @@ export class PropFooting {
     }
   }
   clear() {
-    for (const rec of this.live.values()) remove(rec);
+    for (const rec of this.live.values()) remove(rec, this);
     this.live.clear();
   }
   destroy() {

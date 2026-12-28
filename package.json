@@ -10,6 +10,7 @@
     "lint": "eslint src server/src",
     "qa": "node tools/qa/run-all.mjs",
     "precheck": "node tools/dev/precheck.mjs",
+    "test:client": "node --test tools/qa/client/*.test.mjs",
     "test:focus": "node tools/dev/agent-eval/focus.mjs",
     "eval:agents": "node tools/guards/agent-eval.test.mjs",
     "eval:history": "node tools/dev/agent-eval/replay.mjs",

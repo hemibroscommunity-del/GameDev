@@ -577,6 +577,8 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?lootbeam` | page | switch | v2.3.3805 | 2026-10-29 | =0 | logic |  | no | No beam over a loot pile. |
 | `?lootpop` | page | switch | v2.3.4124 | 2026-11-03 | =0 | logic |  | no | Loot falls the v2.3.2771 way, no hop and bounce. |
 | `?magicburst` | page | switch | v2.3.3892 | 2026-10-30 | =0 | logic |  | no | The staff's crash is the old small burst. |
+| `?materialhybrid` | page | switch | v2.3.7540 | 2026-12-27 | =0 | logic |  | no | Compare the digitally painted land and objects without the spare-cell grounded contact and ankle-low visual details. No gameplay changes either way. |
+| `?materialpaint` | page | switch | v2.3.7540 | 2026-12-27 | =0 | logic |  | no | Compare the original eight-land terrain and object pages, with no hybrid contact parts. The hub, water, layout, collisions and camera never change. |
 | `?noauras` | page | switch | v2.3.3402 | 2026-10-18 | present | logic |  | no | No land auras. |
 | `?nobuildingfire` | page | switch | v2.3.3230 | 2026-10-14 | present | logic |  | no | No building burns. |
 | `?nofade` | page | switch | v2.3.2999 | 2026-10-03 | present | logic |  | no | Tree canopies do not fade over you. |
