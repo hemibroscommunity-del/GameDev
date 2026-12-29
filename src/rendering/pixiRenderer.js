@@ -8,6 +8,7 @@ import { lockBroStyle } from './newBro.js';
 import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's batches' id tables kept their size */
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
 import { installGfxRelease, sweepGraphicsContexts } from './gfxLean.js';   /* v2.3.7192: Pixi GraphicsContext/BigPool/GCManagedHash heap lifecycle */
+import { clearTextMetricsCache } from './textRelease.js';   /* v2.3.7192: drop stale CanvasTextMetrics on zone/renderer transitions */
 import { renderDpr } from '../game/renderRes.js'; /* v2.3.3339 */
 import { screenImpulse } from '../game/contactPunch.js';
 import { applyDepthBuckets } from './depthSort.js'; /* v2.3.2635: one depth pass per frame */
@@ -363,6 +364,9 @@ function _sweepPools(renderer, now, maxAge) {
   if (now !== undefined) { try { sweepTexturePool(now, maxAge); } catch (e) { /* the pool as it was */ } }
   try { sweepGraphicsContexts(renderer); } catch (e) { /* best-effort */ }
 }
+function _clearTextCache() {
+  try { clearTextMetricsCache(); } catch (e) { /* best-effort */ }
+}
 
 export async function initPixiRenderer(canvas) {
   const qaDelay = qaPixiDelay();
@@ -616,6 +620,7 @@ export async function initPixiRenderer(canvas) {
        plates and filter scratch, handed back by the clears above
        (texturePoolTrim.js); behind the zone's loading screen */
     _sweepPools(app.renderer, performance.now(), 0);
+    _clearTextCache();
     ambientFx.setZone(zoneId);   /* v2.3.2762 */
     /* ═══ v2.3.2596: THE ZONE-ENTRY BANNER'S ONE TRIGGER ═══
        This function is the single place in the client that observes every zone
@@ -1080,6 +1085,7 @@ export async function initPixiRenderer(canvas) {
     } catch (e) { /* a pixi without the map: nothing to cut */ }
     app.destroy(false, { children: true });
     _sweepPools(null);
+    _clearTextCache();
   }
 
   return {

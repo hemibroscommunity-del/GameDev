@@ -38,11 +38,11 @@
  *    nothing on screen changes.
  *
  * `?textkeep` in the address is Pixi as it ships, to compare. */
-import { AbstractText, Text, TextStyle } from 'pixi.js';
+import { AbstractText, CanvasTextMetrics, Text, TextStyle } from 'pixi.js';
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
 
 let _installed = false;
-const _stats = { released: 0, unshared: 0 };
+const _stats = { released: 0, unshared: 0, cacheClears: 0 };
 
 function urlOff() {
   return swHas('textkeep');
@@ -91,8 +91,28 @@ export function installTextRelease() {
     set(style) { set.call(this, withoutRegistry(style)); },
   });
 
+  /* v2.3.7192 (card PERF): cap Pixi's CanvasTextMetrics._measurementCache LRU
+     from 1000 -> 64.  Each entry retains a CanvasTextMetrics + TextStyle (~360 B),
+     and Wheel/combat trips without a zone change accumulate 400+ stale entries
+     (~150-400 KB).  Clear first if size > 64 because tiny-lru checks `size === max`. */
+  const mc = CanvasTextMetrics && CanvasTextMetrics._measurementCache;
+  if (mc && typeof mc.clear === 'function') {
+    if (mc.size > 64) mc.clear();
+    mc.max = 64;
+  }
+
   _installed = true;
   return true;
+}
+
+export function clearTextMetricsCache() {
+  if (!_installed) return 0;
+  const mc = CanvasTextMetrics && CanvasTextMetrics._measurementCache;
+  if (!mc || typeof mc.clear !== 'function' || !mc.size) return 0;
+  const n = mc.size;
+  mc.clear();
+  _stats.cacheClears += n;
+  return n;
 }
 
 export function textReleaseOn() { return _installed; }
