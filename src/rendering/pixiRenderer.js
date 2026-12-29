@@ -7,6 +7,7 @@ import { combatPoseReady } from './combatPose.js';
 import { lockBroStyle } from './newBro.js';
 import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's batches' id tables kept their size */
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
+import { installGfxRelease, sweepGraphicsContexts } from './gfxLean.js';   /* v2.3.7192: Pixi GraphicsContext/BigPool/GCManagedHash heap lifecycle */
 import { renderDpr } from '../game/renderRes.js'; /* v2.3.3339 */
 import { screenImpulse } from '../game/contactPunch.js';
 import { applyDepthBuckets } from './depthSort.js'; /* v2.3.2635: one depth pass per frame */
@@ -91,6 +92,7 @@ import { broChain } from '../game/spareLater.js';   /* v2.3.6763: the chain's or
 import { spareLaterOn, openSpareTime, whenSpareSetsBaked } from '../game/spareTime.js';   /* v2.3.6763: the spare sets' gate */
 installBatchIdsLean();   /* v2.3.5007: once, as the renderer loads (batchIdsLean.js) */
 installFieldLean();   /* v2.3.5007: and fieldLean.js */
+installGfxRelease();   /* v2.3.7192: GraphicsContext/BigPool/GCManagedHash lifecycle */
 
 /* v2.3.778: decode ALL textures to <img>-backed sources, never ImageBitmap.
    On iOS, ImageBitmaps are GPU-backed: the memory purge that kills the WebGL
@@ -357,6 +359,10 @@ function _fillCam(c, cx, cy, viewW, viewH, cssW, cssH) {
   if (cssW !== undefined) { c.cssW = cssW; c.cssH = cssH; }
   return c;
 }
+function _sweepPools(renderer, now, maxAge) {
+  if (now !== undefined) { try { sweepTexturePool(now, maxAge); } catch (e) { /* the pool as it was */ } }
+  try { sweepGraphicsContexts(renderer); } catch (e) { /* best-effort */ }
+}
 
 export async function initPixiRenderer(canvas) {
   const qaDelay = qaPixiDelay();
@@ -609,7 +615,7 @@ export async function initPixiRenderer(canvas) {
     /* v2.3.3152: and every texture in Pixi's pool -- the last zone's name
        plates and filter scratch, handed back by the clears above
        (texturePoolTrim.js); behind the zone's loading screen */
-    try { sweepTexturePool(performance.now(), 0); } catch (e) { /* the pool as it was */ }
+    _sweepPools(app.renderer, performance.now(), 0);
     ambientFx.setZone(zoneId);   /* v2.3.2762 */
     /* ═══ v2.3.2596: THE ZONE-ENTRY BANNER'S ONE TRIGGER ═══
        This function is the single place in the client that observes every zone
@@ -996,7 +1002,7 @@ export async function initPixiRenderer(canvas) {
     try { flushGpuUploads(app.renderer, elapsed); } catch (e) { /* best-effort */ }
     /* v2.3.3152: every few seconds, Pixi's texture pool lets go of what has
        sat unused for 30 s (texturePoolTrim.js) */
-    if (!(_t5 - (update._poolSweepAt || 0) < 5000)) { update._poolSweepAt = _t5; try { sweepTexturePool(_t5); } catch (e) { /* the pool as it was */ } }
+    if (!(_t5 - (update._poolSweepAt || 0) < 5000)) { update._poolSweepAt = _t5; _sweepPools(app.renderer, _t5); }
 
     const _renderTotal = _t5 - _t0;
     if (!update._pp) update._pp = { lastT: 0, worst: 0, tile: 0, entity: 0, effects: 0, fps: 0, render: 0, monsters: 0 };
@@ -1073,6 +1079,7 @@ export async function initPixiRenderer(canvas) {
       }
     } catch (e) { /* a pixi without the map: nothing to cut */ }
     app.destroy(false, { children: true });
+    _sweepPools(null);
   }
 
   return {
