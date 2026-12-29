@@ -2062,3 +2062,40 @@ FAST LANE READ (condition 1 holds for each; no bug in behaviour):
   only: a worn weapon or shield under the ELO/ATK/DEF numbers (no
   background) is unchecked. `docs/plan/cards/OG.md` part 41's box is
   still `[ ]`.
+
+## The PRs of sitting 89 (card ARW's pair CLEARED; the merge the orchestrator's) (v2.3.6893)
+
+ARW #2644 (e43722be) and #2646 (55c8035d) clear: every hold of sittings 87
+and 88 planted again RED, the card's ten dodges RED, no bug in behaviour.
+These are ARW's NEXT JOBS (not holds):
+- ARW `server/src/arrows.js`:237 says "the extras are never rolled as
+  ordinary hits", but on monsters an honest 3 arrows through 2 lands 3
+  SPECIAL and 3 ORDINARY rolls: hitproof's three a window
+  (`hitproof.js`:202, unchanged, main's v2.3.3334) demotes claims 4-6.
+  On players there is no such cap (each takes 3 specials). arrows.test §4
+  counts only the hp drop. Say so in the comment and the spec, or count
+  the special window per target too (the owner's call: damage only).
+- ARW `server/src/arrows.js`:240 / `combat.js`:1366: the count is per
+  target with no line: a script pays 1 arrow and claims a special on 3
+  scattered monsters (reach 3600 px in a volley's window): 3 through the
+  arrows gate where part 3 let 1 (hitproof's three still caps it; with
+  `hitproof: false` each monster in range takes `vol`).
+- ARW `server/src/arrows.js`:187: `vol` and `volHit` reset only when the
+  window lapses: a second volley within 4.5 s on a fresh monster B gets
+  B's allowance at the sum of both volleys' arrows (6 claims on B for 3).
+- ARW `server/src/combat.js`:2512: the PvP gate of a bow's ordinary shot
+  written `kind === 'bow'` alone stays GREEN in arrows, pvp-balance, duel,
+  nomansland, hit-proof, anticheat (only refusal-door's text list sees
+  it): send a real ordinary claim, empty bag, no relay, through
+  `_resolvePvPAttack` (sitting 87's, narrowed: at both lines it is RED).
+- ARW `server/src/arrows.js` `_arrowsWelcomeWaited`: no guard of its own
+  against a player state the join has not filled yet (join.js 1070 to
+  ~1218); today the input gate shuts it (every await in that window is a
+  storage call). Skip a state with no record copied in.
+- `tools/guards/player-words.test.mjs`: one new word in place stays green
+  (2708 against its 2710 line): the line has room of three by design.
+- Carried from 88 and still owed: `bowshot.js`:279 (a credited shot's two
+  hits for one arrow), `bowshot.js`:235 (ordinary claims in a paid
+  volley's window), the relay-bucket drop (`index.js`) and the
+  `payload.ammo` field, case 6's literal `'arrows'`, `src/game/arrows.js`
+  :141, `wsClient.js` ~:2411.
