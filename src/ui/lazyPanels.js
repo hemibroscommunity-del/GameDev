@@ -15,6 +15,7 @@ import { controlsTutorialBus } from './mobile/controlsTutorialBus.js';
 import { gestureTutorialBus } from './mobile/gestureTutorialBus.js';
 import { starterPetBus } from './mobile/starterPetBus.js';
 import { infoPopupBus } from './mobile/infoPopupBus.js';
+import { spendConfirmBus } from './mobile/dash/spendConfirmBus.js';
 import { dailyRewardsBus } from '../game/dailyRewards.js';
 
 /* the old windows, BroTown.jsx */
@@ -29,6 +30,7 @@ export const StatScreenPanel = lazyPanel(() => import('./panels/StatScreenPanel.
 export const TradeWindowPanel = lazyPanel(() => import('./panels/TradeWindowPanel.jsx'), 'TradeWindowPanel', (p) => p.setTrade2(null));
 /* v2.3.7199: character creator and rarely opened panels. Menus3Host handles the alternate dashboard. */
 export const NameModal = lazyPanel(() => import('./panels/NameModal.jsx'), 'NameModal');
+export const CharacterPicker = lazyPanel(() => import('./panels/CharacterPicker.jsx'), 'CharacterPicker', (p) => p.onClose && p.onClose());
 export const InfoPanel = lazyPanel(() => import('./panels/InfoPanel.jsx'), 'InfoPanel', (p) => p.setShowInfo && p.setShowInfo(false));
 export const GuildPanel = lazyPanel(() => import('./panels/GuildPanel.jsx'), 'GuildPanel', (p) => p.setShowGuildPanel(false));
 export const SocialPanel = lazyPanel(() => import('./panels/SocialPanel.jsx'), 'SocialPanel', (p) => p.setShowSocialPanel(false));
@@ -70,6 +72,7 @@ export const LandOfficePanel = lazyPanel(() => import('./panels/buildings/LandOf
    its stage, CodexStage.jsx, with it), achievements, ranks, the clan,
    feedback, settings */
 export const DashHeroExpanded = lazyPanel(() => import('./mobile/sheet/HeroExpanded.jsx'), 'HeroExpanded');
+export const DashBroDoorPage = lazyPanel(() => import('./mobile/sheet/BroCard.jsx'), 'BroDoorPage');
 export const DashAchievementsPanel = lazyPanel(() => import('./mobile/dash/AchievementsPanel.jsx'), 'AchievementsPanel');
 export const DashAchievementsHead = lazyPanel(() => import('./mobile/dash/AchievementsPanel.jsx'), 'AchievementsHead', null, true);   /* v2.3.3736: quiet: its page says it */
 export const DashEncyclopediaPanel = lazyPanel(() => import('./mobile/dash/EncyclopediaPanel.jsx'), 'EncyclopediaPanel');
@@ -79,6 +82,26 @@ export const DashLeaderboardPanel = lazyPanel(() => import('./mobile/dash/Leader
 export const DashClanPanel = lazyPanel(() => import('./mobile/dash/ClanPanel.jsx'), 'ClanPanel');
 export const DashFeedbackPanel = lazyPanel(() => import('./mobile/dash/FeedbackPanel.jsx'), 'FeedbackPanel');
 export const DashSettingsPanel = lazyPanel(() => import('./mobile/dash/SettingsPanel.jsx'), 'SettingsPanel');
+/* v2.3.7192 (card PERF): remaining unopened dashboard pages, sheets and pickers (?codelazy=0 eager) */
+export const DashPetsPanel = lazyPanel(() => import('./mobile/dash/PetsPanel.jsx'), 'PetsPanel');
+export const DashPetsFramePage = lazyPanel(() => import('./mobile/dash/PetsPanel.jsx'), 'PetsFramePage');
+export const DashQuestsPanel = lazyPanel(() => import('./mobile/dash/QuestsPanel.jsx'), 'QuestsPanel');
+export const DashQuestDetailPanel = lazyPanel(() => import('./mobile/dash/QuestDetailPanel.jsx'), 'QuestDetailPanel');
+export const DashQuestFramePage = lazyPanel(() => import('./mobile/dash/QuestPage.jsx'), 'QuestFramePage');
+export const DashSocialPanel = lazyPanel(() => import('./mobile/dash/SocialPanel.jsx'), 'SocialPanel');
+export const DashMorePanel = lazyPanel(() => import('./mobile/dash/MorePanel.jsx'), 'MorePanel');
+export const DashGuildPanel = lazyPanel(() => import('./mobile/dash/GuildPanel.jsx'), 'GuildPanel');
+export const DashStatsPanel = lazyPanel(() => import('./mobile/dash/StatsPanel.jsx'), 'StatsPanel');
+export const DashLifeSkillsDoor = lazyPanel(() => import('./mobile/dash/SkillsPanel.jsx'), 'LifeSkillsDoor');
+export const DashAboutPanel = lazyPanel(() => import('./mobile/dash/AboutPanel.jsx'), 'AboutPanel');
+export const DashAccountPanel = lazyPanel(() => import('./mobile/dash/AccountPanel.jsx'), 'AccountPanel');
+export const DashNotificationsPanel = lazyPanel(() => import('./mobile/dash/NotificationsPanel.jsx'), 'NotificationsPanel');
+export const DashSelfPanel = lazyPanel(() => import('./mobile/dash/SelfPanel.jsx'), 'SelfPanel');
+export const DashJourneyPanel = lazyPanel(() => import('./mobile/dash/JourneyPanel.jsx'), 'JourneyPanel');
+export const DashMapPanel = lazyPanel(() => import('./mobile/dash/MapPanel.jsx'), 'MapPanel');
+export const DashT2Panel = lazyPanel(() => import('./mobile/dash/T2Panel.jsx'), 'T2Panel');
+export const DashInspectPanel = lazyPanel(() => import('./mobile/dash/DashInspect.jsx'), 'DashInspect');
+export const DashSpendPointConfirm = lazyBusPanel(spendConfirmBus, (b) => b.state.open, () => import('./mobile/dash/SpendPointConfirm.jsx'), 'SpendPointConfirm');
 /* v2.3.6869 (card MN step 12): the new menus' Settings, the rail of five (with today's Settings page's shared part, settingsParts.jsx) */
 export const Menus3SettingsLazy = lazyPanel(() => import('./menus3/Menus3Settings.jsx'), 'Menus3Settings');
 /* v2.3.6865 (card MN step 6): the new menus' Skills, the ten and a skill's page with its guild */

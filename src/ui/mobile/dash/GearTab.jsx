@@ -30,7 +30,7 @@ import { AFTER_PAINT } from '@/ui/afterPaint.js';   /* v2.3.6281: the first meas
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 import { OneBroCard, PetBar } from './OneBroCard.jsx';   /* v2.3.6924: the one Bro tab's middle card and Pet bar (card OG part 3) */
 import { oneBroLive } from '@/game/oneBro.js';
-import { DashInspect } from './DashInspect.jsx';   /* v2.3.6926: another player's panels in this tab's place (card OG part 5) */
+import { DashInspectPanel as DashInspect } from '../../lazyPanels.js';   /* v2.3.6926 / v2.3.7192: another player's panels, lazy-loaded when inspecting */
 import { dashInspectBus } from '@/game/dashInspect.js';
 import { wornMarks } from '@/game/wornLook.js';   /* v2.3.6929: green for worn (card OG part 8); v2.3.6935: the green ground only (card OG part 15) */
 import { statTapBus, statFeeds, cellLight } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */

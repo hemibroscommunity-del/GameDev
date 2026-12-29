@@ -27,13 +27,14 @@ import {
   PROG3_FADE_NOTE, PROG3_SKILL_META, prog3ActiveCat, prog3AtkPts, prog3Pts, prog3SharedSpendCat, prog3StatCap, prog3StatFrac,
   isStamBlockOn /* v2.3.6988 */, prog3FreeBy /* v2.3.6995: the one pot's weapons (sharedTabLabel) */,
 } from '../../../data/prog3.js';
-import { POINTS_ART_DIR, POINTS_ART_V } from '../../../data/pointsHeadArt.js';
 import { firstSpendHint } from '../../../game/pointsTips.js';
 import { pointsResetOn } from '../../../game/pointsReset.js';
 import { potTabCats } from '../../../game/sixPoints.js';   /* v2.3.6995: the one pot's weapons (sharedTabLabel) */
 import { SAY } from '@/data/say/heroExpanded.js';
 import { say } from '@/game/say.js';
-import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
+
+import { POINTS_ICONS } from './pointsMeta.js';
+export { POINTS_ICONS };
 
 /* the Points window's lanes and their pictures (moved with the window: both read them) */
 export const SHARED_LANE = { key: 'shared', label: say(SAY, 'heroExpanded.sharedLane'), shared: true };
@@ -41,12 +42,6 @@ export const POINT_LANES = ['sword', 'staff', 'bow']
   .map((k) => PROG3_SKILL_META.find((m) => m.key === k))
   .filter(Boolean)
   .concat([SHARED_LANE]);
-export const POINTS_ICONS = Object.freeze({
-  sword: assetUrl(`${POINTS_ART_DIR}sword.png?v=${POINTS_ART_V}`),
-  staff: assetUrl(`${POINTS_ART_DIR}staff.png?v=${POINTS_ART_V}`),
-  bow: assetUrl(`${POINTS_ART_DIR}bow.png?v=${POINTS_ART_V}`),
-  shared: assetUrl(`${POINTS_ART_DIR}character.png?v=${POINTS_ART_V}`),
-});
 
 /* v2.3.3522: the points a stat holds -- a weapon stat in its lane, a shared
    stat in the shared pool -- as the Points window's spend reads them (the

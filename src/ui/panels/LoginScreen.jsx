@@ -3,7 +3,7 @@ import { BT_AUDIO } from '@/data/index.js';
 import { nextSplashPhase } from '@/game/splashScene.js';
 import { MainBackgroundScene } from '../splash/MainBackgroundScene.jsx';
 import { BUILD_INFO } from '../BuildBadge.jsx';
-import { CharacterPicker } from './CharacterPicker.jsx';                 /* v2.3.1923 */
+import { CharacterPicker } from '../lazyPanels.js';                 /* v2.3.1923 / v2.3.7192: lazy-loaded */
 import { rosterFull, rosterCount, ROSTER_MAX } from '@/networking/charRoster.js';  /* v2.3.1923, v2.3.2111 */
 import { SAY } from '@/data/say/loginScreen.js';   /* v2.3.6331: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say, sayPieces } from '@/game/say.js';

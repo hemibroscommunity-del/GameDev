@@ -8,8 +8,7 @@ import { say } from '@/game/say.js';
 import { SAY } from '@/data/say/pointsTraining.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { openPoints } from './pointsRoute.js';
-import { POINTS_ICONS } from './statWindow.jsx';
-import { pointNames } from './PointsTraining.jsx';
+import { POINTS_ICONS, pointNames } from './pointsMeta.js';
 
 export function PointReminder({ stateRef }) {
   const [award, setAward] = useState(null);
