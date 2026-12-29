@@ -45,6 +45,7 @@ import { runResets, resetOn } from '@/game/resetOn.js'; /* v2.3.5203: the zone e
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5525: the loading door, the veils' one writer (card L) */
 import { dungeonTo } from '@/game/dungeonDoor.js';   /* v2.3.5535: the dungeon's page door (card L) */
 import { act } from '@/game/actions.js';   /* v2.3.5188: the page's requests leave through the action door (card K PR 7) */
+import { ensureZoneWalkGrid, dropOtherPropGrids } from '@/game/spriteSheets.js';   /* v2.3.7192: lazy prop-only walk grids */
 
 /* ═══ v2.3.2272: FREE THE ZONE YOU LEFT, ONE BEAT LATE ═══
  *
@@ -150,6 +151,7 @@ var PLAYER_HS = 10;
    world-pixel extent. */
 function nudgeSpawnToWalkable(S, zoneId, zone) {
   var P = S.player;
+  ensureZoneWalkGrid(S, zoneId);
   var grid = (S._tiledWalkable && S._tiledWalkable[zoneId]) || null;
   if (!grid || !grid.length || !grid[0] || !grid[0].length) return;
   var gh = grid.length, gw = grid[0].length;
@@ -332,6 +334,7 @@ function syncTownScenery(S) {
        answers), `trip` goes false and the ordinary path below loads town
        behind its own veil, as before. */
     if (trip && !_townArtReady()) return;
+    if (!trip) ensureZoneWalkGrid(S, 'town');
     if (_townArtReady()) {
       if (trip) return;                                   /* v2.3.3025: held for the Wheel */
       if (hold || S._wheelTripVeil) _liftTownVeil(S);
@@ -449,11 +452,14 @@ export function clearZoneLocalFx(S) {
    `?worldreset=0` leaves them to the blocks, as before.  Not in
    clearZoneLocalFx: that is the door's own list, and the plan's resets live
    beside their state, each under its system's switch. */
-function leavePlaceDebris(S) {
+function leavePlaceDebris(S, info) {
   S.arrows = [];
   S.hitParticles = [];
   S.deathExplosions = [];
   S._ambientParticles = [];
+  const to = (info && info.to) || S.currentZone;
+  dropOtherPropGrids(S, to);
+  if (to && (to !== 'town' || !wheelTripVeiled(S))) ensureZoneWalkGrid(S, to);
 }
 resetOn('zone', leavePlaceDebris, 'world');
 
