@@ -1,28 +1,42 @@
-MIT License
+BroTown — Proprietary Source-Available Notice
 
-Copyright (c) 2026 Hemi Bros Community
+Copyright (c) 2026 Hemi Bros Community. All rights reserved,
+to the extent of rights owned by Hemi Bros Community.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope and permitted access
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The repository is publicly viewable for transparency. Permission to play the
+game as made available by its operator, and to view and fork this repository
+on GitHub to the extent permitted by GitHub's Terms of Service, is retained.
+No other license is granted by this notice to reproduce, modify, redistribute,
+publish, host, sell, sublicense, or create derivative works from newly
+released copyrightable project materials owned by Hemi Bros Community,
+except as otherwise expressly authorized in writing or permitted by law.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This notice is not an open-source software license.
 
----
+2. Previously licensed materials
 
-NOTE ON SCOPE: this MIT license covers the SOURCE CODE of this repository.
-Art, audio, music and font assets may be covered by separate third-party
-licenses — see CREDITS.md for their terms. Where an asset's license differs
-from MIT, that asset's own license governs it.
+This change is prospective only. It does not revoke or alter permissions
+already granted under the MIT License or another license. In particular,
+source code released under MIT through commit
+b2bf02629b95594d4bcb5e200e91c89350fe2894
+remains subject to the MIT grant for that material, including unchanged
+MIT-covered portions in subsequent releases. The prior repository license
+is preserved verbatim in docs/licenses/MIT-HISTORICAL.txt. This notice applies
+to new project-owned contributions and original project-owned materials
+to the extent they were not already licensed under other terms.
+
+3. Third-party materials and ownership
+
+Third-party code, assets, fonts, audio, motion data and dependencies retain
+their respective licenses and notices. See CREDITS.md and the relevant
+license files and headers. Nothing here claims exclusive rights in
+public-domain material, material not owned by Hemi Bros Community, or
+material that is not protected by applicable intellectual property law.
+Nothing here grants rights to use the BroTown or Hemi Bros names, logos,
+or other marks beyond existing permissions or applicable law.
+
+4. Permission
+
+For permission beyond the above, contact the repository owner.

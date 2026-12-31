@@ -1,18 +1,21 @@
 # Credits and third-party licenses
 
-BroTown's **source code** is MIT licensed — see [LICENSE](./LICENSE).
+BroTown's newly released, project-owned **source code and original materials**
+are subject to the [proprietary source-available notice](./LICENSE).
+Earlier MIT grants remain intact; the prior license is preserved in
+[MIT-HISTORICAL.txt](./docs/licenses/MIT-HISTORICAL.txt).
 
 This file records everything in the repository that the project did not write
 itself, and the terms it arrives under. Where an asset carries its own
-license, that license governs the asset regardless of the MIT terms on the
-code.
+license, that license governs the asset regardless of the repository's
+project-owned material notice.
 
 ## Code
 
 | What | Where | License | Notes |
 |---|---|---|---|
 | **noble-secp256k1** (Paul Miller) | `server/src/vendor/noble-secp256k1.js` | MIT | Vendored verbatim with its license header. Used to sign on-chain score attestations in the Cloudflare Worker — Web Crypto does not implement secp256k1, and vendoring keeps the server test suite dependency-free. Upstream: https://github.com/paulmillr/noble-secp256k1 |
-| **keccak-256** | `server/src/onchain.js` | MIT (this project) | Written for this project; verified against the canonical private-key-1 → `0x7E5F…95BdF` address vector. |
+| **keccak-256** | `server/src/onchain.js` | Previously MIT (existing grant preserved); later project-owned changes reserved | Written for this project; verified against the canonical private-key-1 → `0x7E5F…95BdF` address vector. |
 | **EFF Long Wordlist** (Electronic Frontier Foundation, 2016) | `server/src/keywords.js` | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) | The words a new Login Key is made of (v2.3.3355): the list's 1,477 words of five letters or fewer, with 55 removed (brand names, illness and body words, insults, and one containing a dash). Source: https://www.eff.org/dice |
 | React, PixiJS, Vite, Wrangler | `package.json`, `server/package.json` | MIT / respective | Standard dependencies, unmodified, installed from npm. |
 
