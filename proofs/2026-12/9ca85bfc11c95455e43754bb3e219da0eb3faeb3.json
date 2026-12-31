@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9ca85bfc11c95455e43754bb3e219da0eb3faeb3",
+  "tree": "6708b841f66b0dc14800c50d7a5a42a5ece58b48",
+  "committedAt": "2026-12-30T21:30:11-08:00",
+  "subject": "Make BroTown's prospective proprietary license effective (#2748)",
+  "files": 12342,
+  "bytes": 1385992647,
+  "listingSha256": "b9479b27565f02f14cd4b7b203990a2d5fd10551f015d2d53d8498166708322d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
