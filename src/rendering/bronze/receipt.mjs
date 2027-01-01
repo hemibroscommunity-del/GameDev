@@ -1,3 +1,4 @@
+import {plainLook} from './plain.mjs'
 import {extended} from './look.mjs'
 import { solo } from './core146.mjs';
 import { gear } from '../../data/bronze/gear.mjs';
@@ -100,5 +101,13 @@ export function receipts(retire) {
     const proof = Object.freeze({self:j.self, owner:j.id, epoch, look, kit:plan(manifest,key,0,extended(key)?'flow':false).kit});
     return select(manifest,true,key,proof,proof) ? {key, proof, refs:shown.map(k => r[k])} : null;
   }
-  return { message, intent, close, inspect, choice:()=>joined?.key };
+  function unarmed(state,ws,look) {
+    const j=joined,r=state?.rpg
+    if(!j || j.key!=='none' || look!==plainLook || state!==j.state || r!==j.rpg ||
+       state.myId!==j.id || ws!==j.socket || ws.readyState!==1 || j.pending ||
+       state.currentZone!=='wheel' || r.activeSlot!=='melee' || j.echo.activeSlot!=='melee' ||
+       r.gloves || j.echo.gloves) return false
+    return [...parts,'shield'].every(k=>j.echo[k]===null && r[k]===null)
+  }
+  return { unarmed, message, intent, close, inspect, choice:()=>joined?.key };
 }

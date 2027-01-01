@@ -1,3 +1,4 @@
+import {plainPortrait, portraitHeading} from '../rendering/bronze/plain.mjs';
 import { drawCharacterPortrait, prewarmPortraitDirs } from '@/rendering/characterPortrait.js';
 import { prewarmBaseSheets } from '@/rendering/pixiRenderer.js';
 import { preloadTraitThumbs } from '@/rendering/traitThumbs.js';
@@ -313,7 +314,10 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   /* v2.3.1938: the draw is a closure so the shirt-drawing subscription below
      can re-run just the DRAW.  Calling wireCharacterPortrait itself would
      re-subscribe on every stroke and pile up listeners. */
+  let portraitRequest;
   function draw() {
+  portraitRequest?.abort();
+  const request = portraitRequest = sel.plainAllowed?.() && portraitHeading(sel) ? new AbortController() : null;
   return drawCharacterPortrait(off, Object.assign(portraitLook(sel), {
     /* v2.3.1300: baked contact shadow — login preview only (exports and
        headshots keep a clean figure). */
@@ -329,6 +333,17 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
        because portraitDataUrl's headshot crop uses raw pixel coords. */
     scale: Math.round(window.devicePixelRatio || 1),
   })).then(function () {
+    if (request?.signal.aborted) return;
+    if (request && portraitHeading(sel)) {
+      _figBounds = measureFigure(off);
+      blit();
+      return plainPortrait(sel,off,request.signal).then(painted => {
+        if (painted && !request.signal.aborted) {
+          _figBounds = measureFigure(off);
+          blit();
+        }
+      }).catch(() => {}); // The normal portrait is already on the canvas.
+    }
     /* v2.3.715: warm the other 7 angles for whatever is selected NOW, so
        rotating never waits on the network. */
     prewarmPortraitDirs({ broStyle: sel.broStyle, hair: hairSel, facialHair: facialHairSel, headwear: headwearSel, eyewear: eyewearSel, eyeStyle: eyeStyleSel, species: speciesSel });   /* v2.3.2643: + the eye style; v2.3.2682: + the species */
@@ -510,6 +525,7 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   var _onResize = function () { try { blit(); } catch (e) { /* ignore */ } };
   window.addEventListener('resize', _onResize);
   return function () {
+    portraitRequest?.abort();
     if (raf) cancelAnimationFrame(raf);
     window.removeEventListener('resize', _onResize);
     try { _offArt(); } catch (e) { /* ignore */ }

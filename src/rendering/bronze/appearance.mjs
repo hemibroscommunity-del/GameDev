@@ -1,3 +1,4 @@
+import {plainSource} from './plain.mjs';
 import { NEWBRO } from '../newBro.js';
 import { getSkin, getPants, getShoes, localBodyArt } from '../playerSkins.js';
 import { getShirtArt, artHasInk } from '../traits/playerArt.js';
@@ -20,11 +21,13 @@ import {getFacialHairColor} from '../traits/facialHairColorCatalog.js';
 import {gearArtSafe, gearTint} from '../gearVariants.js';
 
 export function currentLook() {
+  const unarmored=plainSource && getEquip('chest')==='none' && getEquip('legs')==='none';
   if (!NEWBRO || TRYON !== null || getBuildHeight()!=='average' || getBuildFrame()!=='medium' ||
       localBodyArt(false) || artHasInk(getShirtArt('front')) || artHasInk(getShirtArt('back')) ||
       [getHairColor(),getHatColor(),getEyewearColor(),getFacialHairColor()].some(v=>v!=='default') ||
+      (!unarmored && (
       gearArtSafe('chest',getEquip('chest'))!=='steelplate' || gearArtSafe('legs',getEquip('legs'))!=='steelgreaves' ||
-      gearTint(getEquip('chest'))!==0xff9e58 || gearTint(getEquip('legs'))!==0xff9e58) return null;
+      gearTint(getEquip('chest'))!==0xff9e58 || gearTint(getEquip('legs'))!==0xff9e58))) return null;
   return [getSkin(),getPants(),getShoes(),getEyeColor(),getShirtColor(),getShirt(),getEyeStyle(),getEyewear(),
     getHeadwear(),getHair(),getFacialHair(),getCape(),getSpecies(),getEquip('shirt'),getEquip('legs'),getEquip('chest'),getEquip('shoulders')].join('/');
 }

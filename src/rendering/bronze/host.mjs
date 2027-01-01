@@ -62,7 +62,7 @@ function upload(image,renderer,hash,bank) {
   try {
     sheet.source.label=hash;
     renderer.texture.initSource(sheet);
-    const texture=new Texture({source:sheet.source,frame:new Rectangle(0,0,1,1),dynamic:true});
+    const texture=new Texture({source:sheet.source,frame:new Rectangle(0,0,1,1),orig:new Rectangle(0,0,1,1),dynamic:true});
     report('upload',hash);
     return {texture,destroy(){localShadowView(texture,true);texture.destroy(false);sheet.destroy(true);report('retired',hash);}};
   } catch(e) {sheet.destroy(true);throw e;}
