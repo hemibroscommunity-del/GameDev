@@ -102,6 +102,8 @@ const TWIN = 'tools/optimize-sprites.mjs';   /* the bot's .webp twins (.github/w
 const FALLBACK = 'fetched only if its .webp twin fails (webpImage.js loadWebpOrPng): the twin is what is drawn';
 
 export const ASSET_FAMILIES = Object.freeze([
+  fam('plain-movement', 'made', 'public/bank/plain188/plain-*.webp', {tool:'unknown', draw:'strip', loader:'src/rendering/bronze/plain.mjs', note:'unarmed starter, one 27-cell atlas per heading'}),
+  fam('plain-portrait', 'made', 'public/bank/plain188/idle-*.webp', {tool:'unknown', draw:'dom', loader:'src/game/characterCreatorEffects.js', note:'unarmed starter, native south and southwest portraits'}),
   fam('bronze-motion', 'data', 'public/bank/**/*.{bin,json,z,pft}', {draw:'data', loader:'src/rendering/bronze/read.mjs', note:'pinned metadata, spans and upper body motion streams'}),
   fam('bronze-preview', 'made', 'public/creator130/*.webp', {tool:'unknown', draw:'dom', loader:'src/ui/panels/BronzePreview.jsx', note:'registered standalone portrait'}),
   /* ── the bro: public/sprites/player/ ── */
