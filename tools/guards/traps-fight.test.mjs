@@ -106,6 +106,7 @@ function literalKeys(m, open, c) {
 
   /* the readers of S._engaged: a new one is a question for the trap first */
   const READERS = {
+    'compass.mjs': 'read only, compare tapped target identity during the same accepted melee swing, never infer combat',
     'targeting.js': 'its owner: _updateEngagement writes and clears it',
     'monsterCombat.js': 'the auto-engage swing, gated !S.autoAttack: a tapped fight with the thumb up',
   };

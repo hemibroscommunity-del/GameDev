@@ -857,6 +857,14 @@ export const gearMethods = {
          (persistence.js PS_FLUSH; suite perf-hotpaths 1k) */
       if (this._playerStateOwed) this._playerStateOwed(ps);
       this._saveRpgPaced(session.id, ps);
+      // v2.3.7529: owner-only visual receipt. A coalesced v2 delta can omit the entire round trip.
+      // Only the still-current owner may receive the accepted hand.
+      if (this.env?.BRONZE_SLOT_ECHO === '1' && session.protocolVersion === 2) {
+        const owner = this._wsBySessionId(session.id);
+        if (owner && this.sessions.get(owner) === session) {
+          this._resendPlayerState(owner, session.id, ['activeSlot']);
+        }
+      }
     }
   },
 };

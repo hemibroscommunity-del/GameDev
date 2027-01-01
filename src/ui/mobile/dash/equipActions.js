@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../../../rendering/bronze/feed.mjs';
 /* v2.3.1330 (owner: one-tap Unequip in the Equipped tab's display
    pane): the four unequip flows, hoisted OUT of ItemDetailPopup's
    component closure into this shared module so the pane button and
@@ -108,7 +109,7 @@ export function unequipWeaponSlot(slot /* 'weapon' | 'ranged' | 'staff' */) {
   syncWeaponSlot({ type: 'unequip_request', payload: { slot: slotProp } });
   if ((slotProp === 'rangedWeapon' && R.activeSlot === 'ranged')
       || (slotProp === 'staffWeapon' && R.activeSlot === 'staff')) {
-    R.activeSlot = 'melee';
+    if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(R, 'melee'); R.activeSlot = 'melee';
     syncWeaponSlot({ type: 'set_active_slot', payload: { slot: 'melee' } });
   }
   persist(R);
@@ -437,7 +438,7 @@ export function equipStashWeapon(wpn, hintIdx, opts) {
      lookup by place would name the NEXT weapon */
   syncWeaponSlot({ type: 'equip_request', payload: { stashIdx: idx, slot, ...(live && typeof live.gid === 'string' ? { gid: live.gid } : {}) } });
   if (activate || handEmpty) {
-    R.activeSlot = ACTIVE_FOR[slot];
+    if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(R, ACTIVE_FOR[slot]); R.activeSlot = ACTIVE_FOR[slot];
     syncWeaponSlot({ type: 'set_active_slot', payload: { slot: R.activeSlot } });
   }
   persist(R);

@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../rendering/bronze/feed.mjs';
 import { paintedTraitId } from '@/rendering/traits/paintedItems.js';
 import { NEWBRO as paintedBroOn } from '@/rendering/newBro.js';
 import { bindStyleRejoin } from '@/game/broStyle.js';
@@ -9660,7 +9661,7 @@ export var BroTown = function BroTown(_ref0) {
     /* Nowhere to go — one weapon, one slot.  Returning early keeps the beep
        and the name popup for a swap that did not happen off the screen. */
     if (nextSlot === (S2.rpg.activeSlot || 'melee')) return;
-    S2.rpg.activeSlot = nextSlot;
+    if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(S2.rpg, nextSlot); S2.rpg.activeSlot = nextSlot;
     /* v2.3.2472: the guard SURVIVES the swap now.  v2.3.2446 dropped it on the
        way to a bow or a staff because it had just taken the shield button away
        on those weapons, so a raised guard would have stranded with nothing on
@@ -9702,7 +9703,7 @@ export var BroTown = function BroTown(_ref0) {
     if (!pickSlot(S2.rpg, slot)) return;
     /* v2.3.2472: and the desktop's direct pick keeps the guard too -- same
        rule as the cycle above. */
-    S2.rpg.activeSlot = slot;
+    if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(S2.rpg, slot); S2.rpg.activeSlot = slot;
     /* v2.3.4151: ...and tells the worker, latched, as the cycle above does.
        The 1/2/3 keys never sent set_active_slot, so the next player_state
        carrying the worker's activeSlot put the old weapon back in the hand;

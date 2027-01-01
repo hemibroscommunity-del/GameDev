@@ -1,3 +1,4 @@
+import { start as startBronze } from './bronze/host.mjs';
 /**
  * PixiJS Renderer — replaces canvasRenderer.js.
  * Manages the PixiJS application and orchestrates all render systems.
@@ -125,6 +126,7 @@ function _preStep(k) {
      the game really loads; rendering/loadWatch.js) */
   if (k !== 'start') loadBarStep(k);
 }
+const bronze = (import.meta.env.VITE_FIRST_LAND === '1' || import.meta.env.VITE_BRONZE_LOCAL==='1') ? startBronze() : null;
 export function preloadPlayerAssets() {
   lockBroStyle();
   _preStep('start');
@@ -159,6 +161,7 @@ export function preloadPlayerAssets() {
        behind the loading overlay on entry (zoneTransitions.js).  Only the
        starting-zone (town) map is warmed here, above. */
     preloadWorldAnimations(),
+    bronze?.warm(),
   ]).then((results) => (_preStep('loads'), results)).then((results) =>
     /* Bake the armored-body masked frames while the intro overlay is still
        up (needs the body + gear sheets above resolved first), so the
@@ -603,6 +606,7 @@ export async function initPixiRenderer(canvas) {
       const _az = zoneId && Object.prototype.hasOwnProperty.call(ZONES, zoneId) ? ZONES[zoneId] : null;
       if (!arenaWorld && _az && _az._instance && _az.arenaArt) arenaWorld = new ArenaWorld(layers, zoneId, _az.arenaArt);
     }
+    fitted?.reset();
     entityRenderer.clear();
     effectsRenderer.clear();
     lightFx.clear();   /* v2.3.2710: last zone's shadows and glints go with its figures */
@@ -658,6 +662,7 @@ export async function initPixiRenderer(canvas) {
    * @param {number} viewH - Logical viewport height
    * @param {Array} nfts - NFT catalogue
    */
+  const fitted=bronze?.bind(canvas,app.renderer);
   function update(S, viewW, viewH, nfts, frameStart) {
     const now = Date.now();
     /* v2.3.3469: `let` -- moved onto whole device pixels below, before
@@ -814,10 +819,12 @@ export async function initPixiRenderer(canvas) {
     }
     const _t1 = performance.now();
     update._lastStages.tileMs = _t1 - _t0;
-    try { entityRenderer.update(S, now); }
+    let updated=false;
+    try { entityRenderer.update(S, now); updated=true; }
     catch (e) { if (!update._entityErr) { update._entityErr = true; console.error('[pixi-render] entityRenderer threw', e && e.message, e && e.stack); } }
     const _t2 = performance.now();
     update._lastStages.entityMs = _t2 - _t1;
+    if(updated)fitted?.pine(S,entityRenderer,now);
     try { effectsRenderer.update(S, cssW, cssH, now); }
     catch (e) { if (!update._effectsErr) { update._effectsErr = true; console.error('[pixi-render] effectsRenderer threw', e && e.message, e && e.stack); } }
     /* v2.3.2811: the world's small motions -- after both renderers have put
@@ -920,6 +927,9 @@ export async function initPixiRenderer(canvas) {
     /* v2.3.3449: a figure whose span moved has its pieces packed again
        (formShade.js; each layer keeps its own draw list, drawLists.js) */
     try { refreshFigureShades(); } catch (e) { /* never break a frame */ }
+    let _t4, painted=false;
+    try {
+    if (updated) fitted?.before(S,entityRenderer,effectsRenderer,now,(import.meta.env.VITE_FIRST_LAND === '1' || import.meta.env.VITE_EAST_STATIONARY==='1') && selfP && selfP===S.player && selfP.x===selfX+selfDX && selfP.y===selfY+selfDY ? {bodyRef:selfP,x:selfX,y:selfY}:null);
     try { lightFx.update(S, now, entityRenderer, effectsRenderer); }
     catch (e) { if (!update._lightErr) { update._lightErr = true; console.error('[pixi-render] lightFx threw', e && e.message, e && e.stack); } }
     /* v2.3.4885: the pictures that changed are painted now, after every pass
@@ -935,14 +945,14 @@ export async function initPixiRenderer(canvas) {
     catch (e) { if (!update._miniErr) { update._miniErr = true; console.error('[pixi-render] minimap threw', e && e.message, e && e.stack); } }
 
     if (fpsOverlay) fpsOverlay.update(now);
-    const _t4 = performance.now();
+    _t4 = performance.now();
     update._lastStages.fpsMs = _t4 - _t3;
 
     /* v2.3.3860: QA (`?headframes`): each worn head piece on screen this frame? */
     if (_headFrames) try { _headFrames.othersFrameTick(entityRenderer, app.stage, now); } catch (e) { /* QA only */ }
     if (_headFrames) try { _headFrames.headFrameTick(entityRenderer, effectsRenderer, app.stage, { headwear: getHeadwear(), hair: getHair(), facialhair: getFacialHair(), eyewear: getEyewear(), eyestyle: getEyeStyle() }); } catch (e) { /* QA only */ }
     // Manual render
-    try { app.render(); update._renderStreak = 0; if (_headFrames) _headFrames.headPixelsTick(entityRenderer, effectsRenderer, app.renderer); }
+    try { app.render(); painted=true; update._renderStreak = 0; if (_headFrames) _headFrames.headPixelsTick(entityRenderer, effectsRenderer, app.renderer); }
     catch (e) {
       update._renderStreak = (update._renderStreak || 0) + 1;
       /* v2.3.3152: Pixi's masks and filters put back to "nothing open", or the
@@ -951,34 +961,7 @@ export async function initPixiRenderer(canvas) {
       try { healAfterRenderThrow(app.renderer); } catch (eh) { /* never */ }
       if (!update._renderErr) {
         update._renderErr = true;
-        /* v2.3.2975: and WHAT it tripped on -- "reading 'alphaMode'" is a
-           sprite drawing a texture whose source was freed, and the stack
-           never says whose.  Only on the first throw, so it costs nothing. */
-        let dead = [];
-        try {
-          const walk = (c, depth) => {
-            if (!c || dead.length >= 6 || depth > 12) return;
-            const t = c.texture;
-            /* textured things only (a Sprite's texture has a frame; a
-               Graphics answers here with no source and is not one) */
-            if (t && t.frame && typeof t.frame === 'object' && !c.context && (t.destroyed || !t.source || t.source.destroyed)) {
-              dead.push({ label: c.label || null, parent: c.parent ? c.parent.label || null : null, x: Math.round(c.x || 0), y: Math.round(c.y || 0),
-                tex: t.label || null, src: t.source ? t.source.label || null : null, wheelObject: c._wheelObject != null ? c._wheelObject : null });
-            }
-            const k = c.children || [];
-            for (let i = 0; i < k.length; i++) walk(k[i], depth + 1);
-          };
-          walk(app.stage, 0);
-        } catch (e2) { dead = ['(walk failed)']; }
-        console.error('[pixi-render] app.render threw', e && e.message, JSON.stringify(dead), e && e.stack);
-        /* ═══ v2.3.3017: ...AND INTO THE CRASH LOG ═══
-           This throw is caught here, so it never reached the frame's own
-           catch (game/renderFrame.js): a world that stopped drawing at this
-           line -- a sprite on a freed picture, every frame -- stayed dark
-           with nothing in the field telemetry and no rebuild.  Found looking
-           for the owner's black screen fighting fire goblins (2026-10-04),
-           which left no trace at all. */
-        try { recordCrash('pixi-render-err', String((e && e.message) || e).slice(0, 160) + ' | dead: ' + JSON.stringify(dead).slice(0, 300)); } catch (e3) { /* never */ }
+        reportFirstRenderError(app, e);
       }
       /* ...and rebuilt, as a throwing update() is (renderFrame.js): 90 frames
          in a row (~1.5 s of a dark world) -> one rebuild, a fresh renderer
@@ -987,6 +970,7 @@ export async function initPixiRenderer(canvas) {
         try { window._rebuildRenderer('app.render threw 90 consecutive frames'); } catch (e4) { /* never */ }
       }
     }
+    } finally { fitted?.after(entityRenderer,painted); }
     const _t5 = performance.now();
     update._lastStages.appMs = _t5 - _t4;
     /* v2.3.7186 (card PERF): drain at most 1-2 queued GPU texture pre-uploads
@@ -1030,6 +1014,7 @@ export async function initPixiRenderer(canvas) {
   }
 
   function destroy() {
+    fitted?.dispose();
     setUploadRenderer(null);   /* v2.3.7186 (card PERF): drop stale uploads on renderer teardown */
     try { silhouettes.destroy(); } catch (e) { /* ignore */ }   /* v2.3.3707 */
     if (wheelObjects) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
@@ -2045,4 +2030,35 @@ export async function initPixiRenderer(canvas) {
        remnants or coin piles could still render. */
     flushAllLoot: () => effectsRenderer.flushAllLoot(),
   };
+}
+
+function reportFirstRenderError(app, e) {
+  /* v2.3.2975: and WHAT it tripped on -- "reading 'alphaMode'" is a
+     sprite drawing a texture whose source was freed, and the stack
+     never says whose.  Only on the first throw, so it costs nothing. */
+  let dead = [];
+  try {
+    const walk = (c, depth) => {
+      if (!c || dead.length >= 6 || depth > 12) return;
+      const t = c.texture;
+      /* textured things only (a Sprite's texture has a frame; a
+         Graphics answers here with no source and is not one) */
+      if (t && t.frame && typeof t.frame === 'object' && !c.context && (t.destroyed || !t.source || t.source.destroyed)) {
+        dead.push({ label: c.label || null, parent: c.parent ? c.parent.label || null : null, x: Math.round(c.x || 0), y: Math.round(c.y || 0),
+          tex: t.label || null, src: t.source ? t.source.label || null : null, wheelObject: c._wheelObject != null ? c._wheelObject : null });
+      }
+      const k = c.children || [];
+      for (let i = 0; i < k.length; i++) walk(k[i], depth + 1);
+    };
+    walk(app.stage, 0);
+  } catch (e2) { dead = ['(walk failed)']; }
+  console.error('[pixi-render] app.render threw', e && e.message, JSON.stringify(dead), e && e.stack);
+  /* ═══ v2.3.3017: ...AND INTO THE CRASH LOG ═══
+     This throw is caught here, so it never reached the frame's own
+     catch (game/renderFrame.js): a world that stopped drawing at this
+     line -- a sprite on a freed picture, every frame -- stayed dark
+     with nothing in the field telemetry and no rebuild.  Found looking
+     for the owner's black screen fighting fire goblins (2026-10-04),
+     which left no trace at all. */
+  try { recordCrash('pixi-render-err', String((e && e.message) || e).slice(0, 160) + ' | dead: ' + JSON.stringify(dead).slice(0, 300)); } catch (e3) { /* never */ }
 }

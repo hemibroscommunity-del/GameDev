@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../rendering/bronze/feed.mjs';
 /* ═══ DURABLE OBJECTS WEBSOCKET CLIENT — connection lifecycle ═══ */
 /* v2.3.784: the LIVE inline WebSocket client moved here verbatim from
    src/ui/BroTown.jsx (REBUILD-PLAN Phase 5, behavior-frozen), replacing the
@@ -1002,6 +1003,9 @@ export function setupWebSocket(ctx) {
           }
         };
         try {
+        if (bronzeObserver && evt.isTrusted && (msg.type === 'player_projectile' || msg.type === 'state_sync' || msg.type === 'player_state')) {
+          bronzeObserver.message(S, sock, msg);
+        }
         switch (msg.type) {
           case 'tick':
             {
@@ -3031,7 +3035,7 @@ export function setupWebSocket(ctx) {
                    and the worker told, once, so the save heals too. */
                 var _healSlot = healedSlot(S.rpg);
                 if (_healSlot !== S.rpg.activeSlot) {
-                  S.rpg.activeSlot = _healSlot;
+                  if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(S.rpg, _healSlot); S.rpg.activeSlot = _healSlot;
                   if (S.channel) {
                     try { act('set_active_slot', { slot: _healSlot }); } catch (e) { /* the next join heals it again */ }   /* v2.3.5189: through the action door (actions.js) */
                   }

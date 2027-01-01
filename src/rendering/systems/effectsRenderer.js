@@ -1,3 +1,4 @@
+import {bronzeObserver} from '../bronze/feed.mjs';
 /**
  * Effects Renderer — particles, damage numbers, screen flashes, atmosphere,
  * projectiles, telegraphs, lock-on, ambient particles, chat bubbles, building signs.
@@ -6369,6 +6370,7 @@ export class EffectsRenderer {
         /* v2.3.1915: a PLANTED arrow draws under the player. `planting` is
            still falling — in the air, so it stays in front until it lands. */
         this._drawArrow(gfx, a._renderX, a._renderY, _angB, elemColor, fadeA, 1, _headless, !!a.planted);
+        if(!a._released&&a.fromGrip&&ARROW_PINE.full)bronzeObserver?.pine('held',S,a,now,this,this.arrowSprites[this._arrowSpriteN-1]);
         if (_shotLook) _shotLook.push({ who: 'self', kind: 'arrow', color: elemColor, alpha: +fadeA.toFixed(3), life: a.life });   /* v2.3.2919 */
         /* v2.3.2287 QA probe, house style (__btChopFigure, __btStandInCape).
            A screenshot cannot tell "the arrow shrank" from "the arrow was never
@@ -15465,8 +15467,16 @@ export class EffectsRenderer {
     const element = attackElement(S.rpg?.weapon, S._specialAttack);
     const reach = GS_OUTER_RADIUS * (S._specialAttack ? 1.5 : 1) * (portrait ? 1 : meleeRangeMult(S.rpg));
     // Equipment previews photograph their own sprites outside the world pool.
+    // Only the neutral local weapon contributes just a swipe here.
+    const trackSwipe = typeof bronzeObserver !== 'undefined' && !!bronzeObserver && !portrait && !element && !S._specialAttack;
+    const firstSwipe = trackSwipe ? this._weaponMatter.used : -1;
     const paintedArc = !portrait && this._weaponMatter.swing(element, S.player.x, S.player.y, aim,
       elapsed, SWORD_SWING_MS, reach, _cutDir || swordTurn(aim, this._newSwing), S._specialAttack);
+    if (trackSwipe) {
+      this._heroSwipeNow = now;
+      this._heroSwipeEpoch = S.swingTimer;
+      this._heroSwipe = this._weaponMatter.used === firstSwipe + 1 ? this._weaponMatter.sprites[firstSwipe] : null;
+    }
     if (!paintedArc && S._specialAttack && SWORD_SLASH.frames.length) {
       drawCrescent(this.slashSprite, SWORD_SLASH.frames, S.player.x, S.player.y, aim,
         Math.max(0, elapsed / SWORD_SWING_MS), reach, ELEMENT_HEX[element] || 0xffffff);

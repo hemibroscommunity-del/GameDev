@@ -1,3 +1,4 @@
+import {bronzeObserver} from './bronze/feed.mjs';
 /* ═══ v2.3.2841: THE STAFF CAST — CHARGE, RELEASE, A LIVING BOLT, A HOT HIT ═══
  *
  * Owner: asked whether an X "pixel-art wizard casting a spell" prompt could
@@ -362,6 +363,7 @@ export class StaffCastFx {
     const sp = (painted ? this.glowN : front ? this.glowF : this.glowB).take();
     if (!sp) return;
     sp.x = x; sp.y = y;
+    bronzeObserver?.pine('glow',sp,x,y);
     sp.scale.set((r * 2) / 64);
     if (sp.tint !== tint) sp.tint = tint;
     sp.alpha = Math.min(1, alpha);
@@ -391,6 +393,7 @@ export class StaffCastFx {
   _tipOf(owner, S, out) {
     if (owner === 'self') {
       if (!(S._staffTipAt && this._lastNow - S._staffTipAt < TIP_FRESH_MS)) return null;
+      const socket=bronzeObserver?.pine('tip',S);if(socket)return socket;
       out.x = S._staffTipX; out.y = S._staffTipY;
       return out;
     }
@@ -480,10 +483,11 @@ export class StaffCastFx {
   bolt(p, x, y, ang, pk, now, S, alpha = 1, painted = false) {
     const k1 = pk || 1;
     if (p._fxSeen == null) {
+      const origin=bronzeObserver?.pine('first',S,p,x,y);
       p._fxSeen = now;
       p._fxOx = 0; p._fxOy = 0; p._fxSpan = 0; p._fxD0 = p.dist || 0;
       const owner = p.ownerId != null ? p.ownerId : 'self';
-      const tip = this._tipOf(owner, S, _tipA);
+      const tip = origin||this._tipOf(owner, S, _tipA);
       if (tip && isFinite(x) && isFinite(y)) {
         const ox = tip.x - x, oy = tip.y - y;
         if (ox * ox + oy * oy <= MAX_LAUNCH_OFFSET * MAX_LAUNCH_OFFSET * k1 * k1) {
@@ -595,7 +599,8 @@ export class StaffCastFx {
     this._charge = 0; this._rhythm = 0;
     if (staffOut) {
       const tip = _tipA;
-      tip.x = S._staffTipX; tip.y = S._staffTipY;
+      const socket=bronzeObserver?.pine('tip',S);
+      tip.x = socket?.x??S._staffTipX; tip.y = socket?.y??S._staffTipY;
       this._pk = 1;
       const elem = R.staffWeapon?.element1 || null;
       const ramp = rampFor(elem);
