@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "02a79dcbaa20b7e2f6197f00bf1c8e38ac03c34d",
+  "tree": "b7350cfda3928d9c349297ec8d2369f579984dcf",
+  "committedAt": "2027-01-01T13:57:17-08:00",
+  "subject": "Merge pull request #2752 from hemibroscommunity-del/codex/plain-asset-census",
+  "files": 12615,
+  "bytes": 1431624511,
+  "listingSha256": "fde0ab8006702016151cf92dcda4f3074ad17c0548b307bb26c78361224e867a",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
