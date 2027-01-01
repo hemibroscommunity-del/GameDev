@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c0b106ae732501f3fbab8f580ce8243bf69575ca",
+  "tree": "b4241eb80323aabd8aaa44811430c8e9ead0f596",
+  "committedAt": "2027-01-01T11:30:56-08:00",
+  "subject": "Merge pull request #2750 from hemibroscommunity-del/codex/activate-bronze-core-7529",
+  "files": 12595,
+  "bytes": 1427754120,
+  "listingSha256": "72dc92285f0842c73cd70e351a427be9b0c014148c789da587de5b25f2f47b27",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
