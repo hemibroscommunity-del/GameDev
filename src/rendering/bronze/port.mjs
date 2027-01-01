@@ -27,6 +27,7 @@ import {idle,swing,selectAction,slot} from './compass.mjs'
 import {held} from './east.mjs'
 import { subscribe } from './feed.mjs';
 import { receipts } from './receipt.mjs';
+import {plainSource,plainOwner} from './plain.mjs'
 import { motion } from './motion.mjs';
 import { index, localFile, descriptor, plan } from './adapter.mjs';
 import { owner } from './owner.mjs';
@@ -36,6 +37,7 @@ import { owner } from './owner.mjs';
 // A frame only borrows a resident texture. It never starts network or decode work.
 export function createPort({enabled=false, context, look, upload, staged=false, report=()=>{}}={}) {
   if (enabled!==true) return null;
+  const plain=plainSource && plainOwner(plainSource,upload)
   let observedSwing, page, stride, previous, ticket, worker, serial=0, stopped=false;
   let eastFailed=false;
   const failed=new Set(),retry=new Set(),used=new Set();
@@ -138,6 +140,7 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
     report('turn',[Date.now(),'decoded',q.k])
   }
   function retire() {
+    plain?.retire()
     bow.clear();pine.reset();
     cancelTurn('retire')
     observedSwing=null;
@@ -297,6 +300,17 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
     } catch { invalidate(); return null; }
   }
   function select(display,now,fx,world) {
+    if(plain){
+      const view=context()
+      const id=look()
+      if(import.meta.env.VITE_BRONZE_TRACE==='1')report('plain199',[room.choice(),id,room.unarmed(view?.S,socket,id)])
+      if(!stopped && view?.live && view.socket===socket && room.unarmed(view.S,socket,id)){
+        if(ticket||page||turn)retire()
+        if(page||turn)return null
+        return plain.select(view,display,now,stride)
+      }
+      plain.retire()
+    }
     if (!manifest || !worker || blocked) return null;
     const c=context();
     if(c.live&&c.S.rpg?.activeSlot==='ranged'){

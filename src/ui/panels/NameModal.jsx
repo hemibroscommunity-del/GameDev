@@ -794,6 +794,7 @@ export function NameModal(props) {
   const previewCanvasRef = React.useRef(null);
   React.useEffect(function () {
     return wireCharacterPortrait(previewCanvasRef, {
+      plainAllowed: () => paintedBroOn && eyewearSel === 'none' && !Object.keys(_INK_SOURCES).some(_wearsInk),
       broStyle,
       previewDir: previewDir,
       skinSel: skinSel, pantsSel: pantsSel, shoesSel: shoesSel,
