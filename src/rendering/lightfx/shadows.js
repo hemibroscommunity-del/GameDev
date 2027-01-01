@@ -411,6 +411,22 @@ function castPiecePoint(T, px, py, V, fw, fh, P, v, i) {
    a sheet go, and every shadow pool drops every texture; the pieces still
    wanted are placed again on the next frame. */
 const _systems = new Set();
+// One local figure can lend a cropped texture to the ordinary sprite pool.
+// Retire only that view and its own remembered silhouette, never other casters.
+export function localShadowView(texture, release=false) {
+  let count=0;
+  for (const sys of _systems) {
+    for (const piece of sys.pools[0]) {
+      if (piece.texture!==texture) continue;
+      if (piece.visible) count++;
+      if (release) {piece.visible=false;piece.texture=Texture.EMPTY;}
+    }
+    if (release && sys._held.get('self')?.pool.some(slot=>slot.tex===texture)) {
+      sys._held.delete('self');
+    }
+  }
+  return count;
+}
 export function releaseShadowTextures() {
   for (const sys of _systems) { try { sys.clear(); } catch (e) { /* one pool's trouble */ } }
 }

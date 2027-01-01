@@ -60,7 +60,7 @@
    spelled `jpeg` (public/intro/mayor-welcome-poster.jpg). */
 export const ASSET_REACH = Object.freeze({
   under: 'public/',
-  ext: Object.freeze(['png', 'webp', 'jpeg', 'jpg', 'svg', 'mp3', 'm4a', 'mp4', 'json', 'bin', 'tmx']),
+  ext: Object.freeze(['png', 'webp', 'jpeg', 'jpg', 'svg', 'mp3', 'm4a', 'mp4', 'json', 'bin', 'tmx', 'z', 'pft']),
 });
 
 export const ASSET_KINDS = Object.freeze(['supplied', 'made', 'data']);
@@ -102,6 +102,8 @@ const TWIN = 'tools/optimize-sprites.mjs';   /* the bot's .webp twins (.github/w
 const FALLBACK = 'fetched only if its .webp twin fails (webpImage.js loadWebpOrPng): the twin is what is drawn';
 
 export const ASSET_FAMILIES = Object.freeze([
+  fam('bronze-motion', 'data', 'public/bank/**/*.{bin,json,z,pft}', {draw:'data', loader:'src/rendering/bronze/read.mjs', note:'pinned metadata, spans and upper body motion streams'}),
+  fam('bronze-preview', 'made', 'public/creator130/*.webp', {tool:'unknown', draw:'dom', loader:'src/ui/panels/BronzePreview.jsx', note:'registered standalone portrait'}),
   /* ── the bro: public/sprites/player/ ── */
   fam('player-sheets', 'supplied', 'public/sprites/player/{stand,jog,hit,dodge,mine,fish,pickup,attack}-{east,north,northeast,south,southwest}.png',
     { draw: 'none', px: 'frame 256x256', note: `the bro's sheets (attack-* via tools/build_player_attack_sheets.py, dodge-* via tools/repack-dodge-grid.mjs, from uploads not kept); ${FALLBACK}; the source of look/*.png` }),

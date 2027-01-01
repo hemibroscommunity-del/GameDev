@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../bronze/feed.mjs';
 /**
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
@@ -12743,6 +12744,7 @@ export class EntityRenderer {
            unsped, so a test can see the legs keep up */
         if (typeof window !== 'undefined' && window.__btProbe) window.__btJogCyc = { cyc: effectiveCycle, base: baseCycle, aim: !!useAimDirection };
         const _jt = now + (display._jogOff || 0);
+        bronzeObserver?.stride(S, display, now, _jt, effectiveCycle, isMovingBackward);
         const rawIdx = Math.floor((_jt / effectiveCycle) * fc) % fc;
         frameIdx = isMovingBackward ? ((fc - 1) - rawIdx) : rawIdx;
         frameIdx = newBroFrameAt(dir, (isMovingBackward ? -_jt : _jt) / effectiveCycle, fc, frameIdx);   /* v2.3.7165: ?newbro=1 -- a facing's own frame times (running right: the heel strike quick) */

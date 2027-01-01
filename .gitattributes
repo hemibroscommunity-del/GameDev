@@ -1,0 +1,3 @@
+public/bank/**/*.bin binary
+public/bank/**/*.pft binary
+public/bank/**/*.z binary

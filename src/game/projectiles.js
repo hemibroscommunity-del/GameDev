@@ -1,3 +1,4 @@
+import {bronzeObserver} from '../rendering/bronze/feed.mjs';
 /* ═══ PROJECTILES — arrow + slime projectile simulation ═══ */
 /* ═══════════════════════════════════════════════════════════════════════════
    v2.3.2426: A PROJECTILE HITS WHAT ITS PATH CROSSES, NOT WHAT IT LANDS ON
@@ -1574,6 +1575,7 @@ export function updateArrows(S, deps) {
                 else if (freeAim !== null) { a.ang = freeAim; a._aimAt = null; }
                 a._pathX = P.x + _ox;
                 a._pathY = P.y + _oy;
+                if(a.fromGrip)bronzeObserver?.pine('launch',S,a);
                 releaseRelay(a);   /* v2.3.5905: the relay held for release goes now, on this line */
                 if (a.volley) a.volley.path = { x: a._pathX, y: a._pathY, ang: a.ang, aimAt: a._aimAt };
               }

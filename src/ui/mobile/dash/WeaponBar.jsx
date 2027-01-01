@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../../../rendering/bronze/feed.mjs';
 import React from 'react';
 import { COL } from './common.js';
 import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
@@ -61,7 +62,7 @@ export const WeaponBar = ({ R, w, row }) => {
                 /* the game is not mounted: the pick, told to the worker, alone */
                 const S = getState();
                 if (S && S.rpg) {
-                  S.rpg.activeSlot = cell.active;
+                  if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(S.rpg, cell.active); S.rpg.activeSlot = cell.active;
                   try { if (S.channel) act('set_active_slot', { slot: cell.active }); } catch (err) { /* offline */ }   /* v2.3.5191: through the action door (actions.js) */
                 }
               }

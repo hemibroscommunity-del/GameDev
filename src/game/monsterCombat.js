@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../rendering/bronze/feed.mjs';
 import { swordAngle, swordNearest, swordSweep } from './swordStick.js';
 /* ═══ MONSTER AI + COMBAT — the per-monster simulation + player melee ═══ */
 /* v2.3.811: moved verbatim from the game loop in src/ui/BroTown.jsx
@@ -1991,13 +1992,15 @@ export function updateMonsterCombat(S, deps) {
                   S._staffCastAt = Date.now();
                   S._staffCastAng = arrAngle;
                   S._staffCadenceMs = effectiveSwingCd + _staffCdExtra;
-                  if (_sfShot && _sfShot.stage === 2) S._staffCastBig = S._staffCastAt;   /* v2.3.4803: a sphere kicks the staff and flashes as the big bolt does */
+                  if (_sfShot && _sfShot.stage === 2) S._staffCastBig = S._staffCastAt;
+                  bronzeObserver?.pine('fire', S, _sfShot);   /* v2.3.4803: a sphere kicks the staff and flashes as the big bolt does */
                 } else {
                   /* v2.3.925: drive the bow-shoot stand-in (entityRenderer reads
                      these to play the load/draw/release frames for the shot). */
                   S._bowShotAt = Date.now();
                   S._bowShotAng = arrAngle;
-                  bowFeelLoosed(S, arrAngle);   /* v2.3.4802: a drawn bow's arrow leaves now -- the twang, the streak, the recoil */
+                  bowFeelLoosed(S, arrAngle);
+                  bronzeObserver?.pine('shot',S,S.arrows.at(-1),_shotTs,arrAngle);   /* v2.3.4802: a drawn bow's arrow leaves now -- the twang, the streak, the recoil */
                   /* v2.3.3343: the arrow's whoosh on the release frame
                      (entityRenderer BOW_RELEASE_MS, 110 ms), where the arrow
                      leaves the grip.  v2.3.3523: as the jump's rush of air
@@ -2073,7 +2076,8 @@ export function updateMonsterCombat(S, deps) {
                 /* v2.3.5187: through the action door (actions.js) */
                 try { act('player_swing', {
                   id: S.myId, ts: Date.now(), wpn: (_bcWpn && _bcWpn.type) || 'sword', ang: baseAngle, el: _bcWpn?.element1 || undefined
-                }); } catch (e) {}
+                });
+                if (typeof bronzeObserver !== 'undefined') bronzeObserver?.sentSword(S,_bcWpn,baseAngle); } catch (e) {}
               }
             }
             /* ═══ v2.3.1747: THE COMBO CHAIN IS GONE (owner: "I think I want

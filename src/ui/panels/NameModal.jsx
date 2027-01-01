@@ -1,3 +1,4 @@
+import {bronzePreview} from './BronzePreview.jsx';
 import { paintedBroStyle } from '@/rendering/newBro.js';
 import React from 'react';
 import { BroStylePicker } from '../BroStylePicker.jsx';
@@ -1130,7 +1131,12 @@ export function NameModal(props) {
     className: "bt-cc-stage",
     ref: _stageRef,
     style: { position: 'relative', width: '100%', boxSizing: 'border-box' }
-  }, /*#__PURE__*/React.createElement("div", {
+  },
+  (import.meta.env.VITE_FIRST_LAND === '1' || import.meta.env.VITE_BRONZE_LOCAL === '1') && (import.meta.env.VITE_FIRST_LAND === '1' ? location.origin === 'https://brotown.net' : ['localhost','127.0.0.1'].includes(location.hostname)) &&
+    paintedBroOn && speciesSel === 'none' && !Object.keys(_INK_SOURCES).some(_wearsInk) &&
+    bronzePreview([skinSel,pantsSel,shoesSel,eyeColorSel,shirtColorSel,shirtSel,eyeStyleSel,eyewearSel,headwearSel,hairSel,facialHairSel],
+      [hairColorSel,hatColorSel,beardColorSel,eyewearColorSel],heightSel,frameSel),
+  /*#__PURE__*/React.createElement("div", {
     /* Pedestal GROUP (v2.3.802): platform + braziers scale together off
        stage height; DOM order keeps them behind the character canvas. */
     style: { position: 'absolute', bottom: '3%', left: '50%', height: '34%', aspectRatio: '480 / 165', transform: 'translateX(-50%)', pointerEvents: 'none' }

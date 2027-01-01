@@ -1,3 +1,4 @@
+import { bronzeObserver } from '../../../rendering/bronze/feed.mjs';
 import { shieldIconFor } from '@/rendering/metalShield.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BT_AUDIO, COOKING_RECIPES } from '@/data/index.js'; /* v2.3.2637: ui-equip tick; v2.3.3130: the recipe rows (caps.cookRows) */
@@ -983,7 +984,7 @@ export const ItemDetailPopup = ({ stateRef }) => {
               : ownProp === 'staffWeapon' ? 'staff' : 'melee';
             const isEquipped = R2[ownProp] === w;
             if (isEquipped && ownActive !== active) {
-              R2.activeSlot = ownActive;
+              if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(R2, ownActive); R2.activeSlot = ownActive;
               syncWeaponSlot({ type: 'set_active_slot', payload: { slot: ownActive } });
               persist(R2); refresh();
               return;
@@ -1000,7 +1001,7 @@ export const ItemDetailPopup = ({ stateRef }) => {
                  character isn't left swinging a phantom weapon. */
               syncWeaponSlot({ type: 'unequip_request', payload: { slot: prop } });
               if (active !== 'melee') {
-                R2.activeSlot = 'melee';
+                if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(R2, 'melee'); R2.activeSlot = 'melee';
                 syncWeaponSlot({ type: 'set_active_slot', payload: { slot: 'melee' } });
               }
             }
@@ -1025,7 +1026,7 @@ export const ItemDetailPopup = ({ stateRef }) => {
               const live = R2.weaponStash[i];
               R2.weaponStash.splice(i, 1);
               if (R2[destProp]) R2.weaponStash.push(R2[destProp]);
-              R2[destProp] = live; R2.activeSlot = destActive;
+              R2[destProp] = live; if (typeof bronzeObserver !== 'undefined') bronzeObserver?.intent(R2, destActive); R2.activeSlot = destActive;
               /* v2.3.1159: pre-splice stash index, InventoryPanel's
                  equip_request convention — the worker swaps its own
                  stash entry and the player_state echo reconciles any
