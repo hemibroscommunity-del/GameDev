@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "dd0247412ed028556636de905c9f3b800c2be9a7",
+  "tree": "528eeecf0de53a96bdb4f8d5ae3b80abd9b0ae02",
+  "committedAt": "2027-01-02T09:27:02-08:00",
+  "subject": "v2.3.7539 · Restore the 35° Copper Great Sword on the white tee and full copper hero (#2760)",
+  "files": 12726,
+  "bytes": 1450175980,
+  "listingSha256": "609f403f57c1cdafcc70aba558f1da4f8773e92bbc0145a4e4e709d5afa6ffe4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
