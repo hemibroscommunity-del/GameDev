@@ -1297,7 +1297,9 @@ function composeFine(plan, bp, mm, rect, tiles, opts, K) {
   const bSel = (ax, ay) => fbm(ax / 1100, ay / 1100, seed + 11, 2) + 0.18 * (hash2(ax >> 2, ay >> 2, seed + 13) - 0.5) > 0;
   const tA = new Array(256).fill(null), tB = new Array(256).fill(null);
   for (const q of here) {
-    const t = q !== water && cat[q] && tiles && tiles[cat[q].id];
+    // Cutoff materials are visual only. Do not let their luminance
+    // move the plan's edge, water or underfoot classification.
+    const t = !opts.flame && q !== water && cat[q] && tiles && tiles[cat[q].id];
     if (t && t.A) { tA[q] = t.A; tB[q] = t.B || t.A; }
   }
   const tileFor = (q, useB) => (useB ? tB[q] : tA[q]);
@@ -1719,7 +1721,7 @@ function composeFine(plan, bp, mm, rect, tiles, opts, K) {
   let wlx = null, wly = null, wlt = null, wlFresh = false;
   for (let oy = 0; oy < OH; oy++) {
     const aoy = OY0 + oy, ay = Math.floor(aoy / K);
-    let lastAx = null, bsel = 0;
+    let lastAx = null, bsel = 0, fieldMix = 0;
     let ax = Math.floor(OX0 / K), sub = OX0 - ax * K;
     for (let ox = 0; ox < OW; ox++, sub++) {
       if (sub === K) { sub = 0; ax++; }
@@ -1772,6 +1774,20 @@ function composeFine(plan, bp, mm, rect, tiles, opts, K) {
           continue;
         }
         if (L.A) {
+          // Fold the Studio B shift within the registered half. Both views
+          // sample one indexed source. Material and step maps stay untouched.
+          if (opts.flame && L.A.h === 512 && L.A.w === 1024) {
+            if (lastAx !== ax) { lastAx = ax; fieldMix = fbm(ax / 1100, ay / 1100, seed + 11, 2); }
+            const mix = fieldMix;
+            const t = Math.min(1, Math.max(0, .5 + 4 * mix));
+            const alt = mm.ids[m] === 'ember-1'
+              ? mix + .18 * (hash2(ax >> 2, ay >> 2, seed + 13) - .5) > 0
+              : hash2(aox, aoy, seed + 13) < t * t * (3 - 2 * t);
+            const u = (alt ? 511 - aox : aox) & 1023;
+            const v = (alt ? aoy + 379 : aoy) & 511;
+            putTexel(data, o, L.A, v * 1024 + u);
+            continue;
+          }
           if (L.B && ax !== lastAx) { lastAx = ax; bsel = fbm(ax / 1100, ay / 1100, seed + 11, 2) + 0.18 * (hash2(ax >> 2, ay >> 2, seed + 13) - 0.5); }
           const tile = L.B && bsel > 0 ? L.B : L.A, T = tile.w;
           let u = aox % T, v = aoy % T;

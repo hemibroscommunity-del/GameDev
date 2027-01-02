@@ -98,6 +98,13 @@ import { encloseTown, fitTownRails } from './townPerimeter.js';
 import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
 let worldCutoff = false;
+// Only the lower half carries the converted relief. Never request a legacy B.
+const FLAME = Object.freeze({
+  'ember-1': 'e0095e16618ad1e495a1d4471eb037c764a2db50cdd81e7ed3ffebd80443210e',
+  'ember-2': 'fb1ab85ab67da895e49c5caec01e0212f331112ff3b99609fda5ba00706b099a',
+  'ember-3': '47b5a500bc8f52a68bc7ee1556e80cfbbdf0437179e6d9101544f20aa1c24518',
+  'ember-4': 'f7f5d9ab54a8f9a9bc6093e6aef9e9bb570fe5c67adcbd7fedf2b4ac85552914',
+});
 let liveArt = false;  /* v2.3.7064: the live painted market, not the Ground Studio */
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
 const WPA = PLAN.worldPxPerArtPx;                                 /* 1.5 game px a plan art px */
@@ -1129,6 +1136,14 @@ async function findSwatches(mm, pieces, withBlends) {
   // Keep step metadata and the real plan. Do not schedule any picture
   // requests or partial retries for surfaces represented by plan colours.
   swatches = worldCutoff ? Object.create(null) : out;
+  if (worldCutoff && liveArt && K === 3 && TILE === 1024) {
+    for (const [id, sha] of Object.entries(FLAME)) {
+      const source = out[id];
+      if (source?.from !== 'game' || !source.vers.A || !source.vers.B?.fromA) continue;
+      const url = '/world/ground/flame35/ground/' + id + '-A.png?v=' + sha.slice(0, 16);
+      swatches[id] = { from: 'game', mapped: true, vers: { A: { url, sha } } };
+    }
+  }
   stepChoices = Object.assign(Object.create(null), gameSteps, studioSteps);
 }
 
@@ -1231,12 +1246,18 @@ async function tileOf(id, ver, wait) {
   let tile = null;
   const td = performance.now();
   try {
+    if (src.sha) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+      if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== src.sha) throw Error('Flame version');
+    }
     const bm = await createImageBitmap(blob);
+    if (src.sha && (bm.width !== TILE || bm.height !== TILE)) { bm.close(); throw Error('Flame dimensions'); }
     const c = new OffscreenCanvas(TILE, TILE);
     const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
     const profile = liveArt && s.from === 'game' && (ver === 'A' || ver === 'B') ? groundArtProfile(id) : null;
-    if (profile && (profile.x > 1 || profile.y > 1)) {
+    if (src.sha) g.drawImage(bm, 0, -TILE / 2);
+    else if (profile && (profile.x > 1 || profile.y > 1)) {
       // Repeat the seamless painting at a shorter vertical scale. Nearest
       // sampling preserves its indexed palette; Pixi filters the finished
       // ground smoothly. Never mirror: that makes a kaleidoscope in rock.
@@ -1248,8 +1269,8 @@ async function tileOf(id, ver, wait) {
       }
     } else g.drawImage(bm, 0, 0, TILE, TILE);        /* the same size: a straight copy */
     if (bm.close) bm.close();
-    const d = g.getImageData(0, 0, TILE, TILE).data;
-    gradeGroundPixels(d, profile);
+    const d = g.getImageData(0, 0, TILE, src.sha ? TILE / 2 : TILE).data;
+    if (!src.sha) gradeGroundPixels(d, profile);
     c.width = c.height = 1;
     /* the studio's finalize, verbatim -- v2.3.2961: onto the picture's own
        colours (PIXEL.ownColours), not the palette all the ground shared */
@@ -1258,6 +1279,7 @@ async function tileOf(id, ver, wait) {
        is a see-through pixel's, so 255 at most); a game picture made on the
        old shared palette has fewer, and comes out the same */
     tile = indexed(d, TILE, coloursOf(d, 255) || s.pal);
+    if (src.sha && (!tile.idx || tile.idx.includes(EDGE_CLEAR))) throw Error('Flame palette');
     /* v2.3.3021: a water picture without its frozen web of light, where the
        game draws its own, moving (ground.js CALM WATER) */
     if (W && W.calm && WATER_SWATCHES.includes(id) && tile.idx) {
@@ -1316,7 +1338,7 @@ function indexed(d, T, pal) {
     if (!at.has(key)) at.set(key, i);
   });
   const near = nearestIn(pal);
-  const idx = new Uint8Array(T * T);
+  const idx = new Uint8Array(d.length / 4);
   let lastKey = -1, last = 0;
   for (let i = 0, p = 0; p < idx.length; i += 4, p++) {
     if (d[i + 3] < 128) { idx[p] = EDGE_CLEAR; continue; }
@@ -1332,7 +1354,7 @@ function indexed(d, T, pal) {
     }
     idx[p] = last;
   }
-  return { w: T, h: T, idx, pal: P };
+  return { w: T, h: idx.length / T, idx, pal: P };
 }
 
 /* ── one piece ── */
@@ -1383,11 +1405,11 @@ async function chunk(m) {
   let late = worldCutoff ? Object.fromEntries(Array.from(ids, id => [id, true])) : null;
   for (const id of ids) if (swatches[id] && !tiles[id]) (late || (late = Object.create(null)))[id] = true;
   /* v2.3.3019: and the piece's water field, for the water's motion */
-  const out = composeGround(PLAN, bp, mm, rect, tiles, { scale: K, blends, late, waterField: W.waves ? { rivers: W.rivers, shelf: true } : null });
+  const out = composeGround(PLAN, bp, mm, rect, tiles, { scale: K, blends, late, flame: worldCutoff, waterField: W.waves ? { rivers: W.rivers, shelf: true } : null });
   /* v2.3.3994: the rises painted over it (`?climb=1`: core/rises.js) */
   if (W.climb) risePaint(PLAN, out.data, out.w, out.h, Math.round(rect.x), Math.round(rect.y), K);
   const under = underOf(out.mat, out.w);
-  if (worldCutoff && (m.i & 1) === 0 && (m.j & 1) === 0) labelPlan(out, mm);
+  if (worldCutoff && (m.i & 1) === 0 && (m.j & 1) === 0) labelPlan(out, mm, tiles);
   /* v2.3.3717: how many pictures this piece kept (DIET) */
   let kept = 0;
   /* v2.3.5005: and each of them used as of now (a piece that waited for a
@@ -1436,7 +1458,7 @@ function underOf(mat, ow) {
 
 // A small stamp in the existing chunk, never another world layer or texture.
 let stamp;
-function labelPlan(out, mm) {
+function labelPlan(out, mm, tiles) {
   if (typeof OffscreenCanvas === 'undefined') return;
   stamp ||= new OffscreenCanvas(212, 44);
   const g = stamp.getContext('2d', { willReadFrequently: true });
@@ -1444,6 +1466,7 @@ function labelPlan(out, mm) {
   const x = (out.w - stamp.width) >> 1, y = (out.h - stamp.height) >> 1;
   if (x < 0 || y < 0) return;
   const id = mm.ids[out.mat[(out.h >> 1) * out.w + (out.w >> 1)]];
+  if (tiles[id]?.A) return;
   g.fillStyle = '#203839';
   g.fillRect(0, 0, stamp.width, stamp.height);
   g.font = 'bold 32px sans-serif';
