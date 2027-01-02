@@ -41,7 +41,7 @@ function validStarter(){
 }
 export async function starterFigure(canvas,dir,signal,scale){
   if(!validStarter())return false
-  if(starterShown()!=='plain')return starterSnapshot(canvas,256*scale)
+  if(starterShown()!=='plain')return starterSnapshot(canvas,256*scale,false,signal)
   const h=plainSource.headings[dir==='southwest'?6:4]
   if(dir!=='southwest'&&dir!=='south')return false
   // Reuse the panel canvas. Keep its registered idle if the portrait read times out.

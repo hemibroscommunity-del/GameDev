@@ -168,7 +168,7 @@ function Portrait({ entry }) {
     if (plainSource) {
       if (!plainRecord(look)) return undefined;
       const read = new AbortController();
-      savedFace(read.signal).then(u => { if (u && !read.signal.aborted) setUrl(u); })
+      savedFace(document.createElement('canvas'), read.signal).then(u => { if (u && !read.signal.aborted) setUrl(u); })
         .catch(() => { /* letter fallback */ });
       return () => read.abort();
     }

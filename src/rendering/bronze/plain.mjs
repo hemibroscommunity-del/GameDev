@@ -147,11 +147,10 @@ export function plainRecord(look){
     (look.hg??'average')==='average'&&(look.fr??'medium')==='medium'
 }
 
-export async function savedFace(signal){
+export async function savedFace(cv,signal){
   const p=plainSource?.headings[4]?.portrait
   if(!p||p.w!==336||p.h!==910)return null
   const image=await bitmap(p,signal)
-  const cv=document.createElement('canvas')
   try{
     if(signal.aborted)return null
     cv.width=cv.height=144

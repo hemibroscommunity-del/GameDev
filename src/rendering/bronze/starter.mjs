@@ -17,7 +17,7 @@ export function showStarter(value){
 
 // Paint the registered idle from the active page into the existing panel.
 // Temporary CPU scratch never touches the gameplay upload or loads a second heading.
-function equippedSnapshot(canvas,size,bank){
+async function equippedSnapshot(canvas,size,bank,signal){
   if(!bank)return false
   const {width,height}=bank
   const raw=new Uint8ClampedArray(width*height*4)
@@ -26,21 +26,19 @@ function equippedSnapshot(canvas,size,bank){
     const a=raw[i+3]
     if(a&&a<255)for(let c=0;c<3;c++)raw[i+c]=Math.round(raw[i+c]*255/a)
   }
-  const source=document.createElement('canvas')
-  source.width=width
-  source.height=height
+  const token=canvas.__pseq=(canvas.__pseq||0)+1
+  const source=await createImageBitmap(new ImageData(raw,width,height))
   try{
-    source.getContext('2d').putImageData(new ImageData(raw,width,height),0,0)
+    if(signal?.aborted||token!==canvas.__pseq||shown?.read?.()!==bank)return false
     const scale=.80*size/Math.max(w,h)
-    canvas.__pseq=(canvas.__pseq||0)+1
     canvas.width=canvas.height=size
     canvas.getContext('2d').drawImage(source,x,y,w,h,(size-w*scale)/2,.96*size-h*scale,w*scale,h*scale)
     canvas.__btPainted=true
     return true
-  }finally{source.width=source.height=0}
+  }finally{source.close()}
 }
-export function starterSnapshot(canvas,size,face=false){
-  if(shown?.read)return !face&&equippedSnapshot(canvas,size,shown.read())
+export function starterSnapshot(canvas,size,face=false,signal){
+  if(shown?.read)return !face&&equippedSnapshot(canvas,size,shown.read(),signal)
   const {h,image,resource}=shown||{}
   if(!image?.width || resource.texture.destroyed || !resource.texture.source ||
      resource.texture.source.destroyed || (face && h.k!==4))return false

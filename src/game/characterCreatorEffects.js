@@ -321,7 +321,7 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   const request = portraitRequest = sel.plainAllowed?.() && portraitHeading(sel) ? new AbortController() : null;
   // v2.3.7534: route the registered portrait directly to the picker.
   // The old composer must never paint a different body while it decodes.
-  if (plainSource) {
+  if (typeof plainSource !== 'undefined' && plainSource) {
     const size = 256 * Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
     off.width = off.height = size;
     const placeholder = label => {
@@ -561,7 +561,7 @@ export function wireSplashPrewarm(showNameModal) {
      there is no town ground to flash, and this was the last thing loading its
      11.3 MB map on the way in (mp-gpuaudit found it). */
   try { if (!townSkippedOnTheWay()) import('@/rendering/tiledMaps.js').then((m) => m.preloadStartZoneMap('town')).catch(function () {}); } catch (e) {}
-  if (plainSource) return; // The fixed mannequin uses its own signed portrait.
+  if (typeof plainSource !== 'undefined' && plainSource) return; // The fixed mannequin uses its own signed portrait.
   /* v2.3.1023: warm the trait thumbnails (hair/hat/beard/shirt) up front so the
      customizer's category tiles appear instantly instead of fetching on tab
      open.  Cheap now that the thumbs are shrunk to 128px (~191KB total). */

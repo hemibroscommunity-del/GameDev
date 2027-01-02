@@ -3739,7 +3739,7 @@ export class EffectsRenderer {
     };
     const _loadRecoloredBody = (target, dir, url, cfg, ver, mirrored) => {
       target[dir] = [];
-      if (plainSource) return;
+      if (typeof plainSource !== 'undefined' && plainSource) return;
       const rec = { target, dir, url, cfg, ver, mirrored: !!mirrored };
       this._bodyStrips.push(rec);
       if (this._bodyImgCache[url]) { this._bakeBodyStrip(rec); return; }
@@ -14072,7 +14072,7 @@ export class EffectsRenderer {
   }
 
   _gearStripFrame(slot, item, pose, dir, fw, fi) {
-    if (plainSource) return null;
+    if (typeof plainSource !== 'undefined' && plainSource) return null;
     if (!item || item === 'none') return null;
     /* ═══ v2.3.1772: A RECOLOURED SET HAS NO SHEETS OF ITS OWN ═══
        Owner: "the animations while using the sword and bow revert to the iron

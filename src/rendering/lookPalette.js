@@ -139,6 +139,8 @@ const _atlasWanted = (() => { try { return !/(^|[?&])lookatlas=0(&|$)/.test(page
    Metal inlines too; nothing measured it before the judges) */
 let _why = 'default';
 function wantedByAddress() {
+  // v2.3.7534: signed hero pages carry their own materials.
+  if (plainSource) return false;
   try {
     /* v2.3.5228: this page's device, asked of game/deviceProfile.js by the
        choice itself (the lanes' `look` knob and its overrides: card O PR 8);
@@ -149,8 +151,7 @@ function wantedByAddress() {
     return c.on;
   } catch (e) { return true; }
 }
-// v2.3.7534. The signed actor pages already carry their own materials.
-const _wanted = !plainSource && wantedByAddress();
+const _wanted = wantedByAddress();
 /** The body's stand and jog drawn from the numbers (`?lookpalette=0`: not). */
 export function lookPaletteWanted() { return _wanted; }
 
