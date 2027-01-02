@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "99e8838598c10f5219aef7a59697b69280cf0213",
+  "tree": "7d94c1588666a7abb321691f8b455d8c19c2ee82",
+  "committedAt": "2027-01-02T02:26:44-08:00",
+  "subject": "v2.3.7534 · Admit registered Flame Fields terrain and props under the world cutoff (#2756)",
+  "files": 12627,
+  "bytes": 1433215127,
+  "listingSha256": "2e63b80c84847d5370504411ea914d61d28255e7e77be9f1a723660177f25956",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
