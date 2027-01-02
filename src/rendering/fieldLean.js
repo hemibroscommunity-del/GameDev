@@ -21,11 +21,24 @@
  *
  * `?heaptrim=0` leaves the engine's own choice (rendering/heapTrim.js).
  */
-import { Rectangle, Matrix, ObservablePoint, Bounds, Texture, Container, Sprite, Graphics } from 'pixi.js';
+import { Rectangle, Matrix, ObservablePoint, Bounds, Texture, TextureSource, ImageSource, BufferImageSource, GlTexture, Container, Sprite, Graphics, Text } from 'pixi.js';
 import { heapTrimOn } from './heapTrim.js';
 
-const _stats = { on: false, classes: 0 };
-try { if (typeof window !== 'undefined') window.__btFieldLean = _stats; } catch (e) { /* no page */ }
+const _stats = { on: false, classes: 0, anchors: 0 };
+/* v2.3.7192 (card PERF): V8 hidden-class transition edges are weak. Holding
+   one tiny anchor per generalized shape prevents GC on the login/creator
+   screen from sweeping the Tagged maps for Matrix, Sprite, Container,
+   Graphics, Text, TextureSource, and _visualBounds before the scene builds.
+   Attached to window.__btFieldLeanAnchors so Rollup never tree-shakes it. */
+const _anchors = [];
+try {
+  if (typeof window !== 'undefined') {
+    window.__btFieldLean = _stats;
+    window.__btFieldLeanAnchors = _anchors;
+  }
+} catch (e) { /* no page */ }
+
+export function fieldLeanAnchors() { return _anchors; }
 
 function generalize(obj, fields) {
   for (const f of fields) {
@@ -33,14 +46,28 @@ function generalize(obj, fields) {
     obj[f] = null;   /* not a number: the field is now "tagged" for the class */
     obj[f] = v;
   }
+  _anchors.push(obj);
   _stats.classes++;
+  _stats.anchors = _anchors.length;
 }
 
-const VIEW_NUM_FIELDS = ['_cx', '_sx', '_cy', '_sy', '_rotation', 'localAlpha', 'groupAlpha'];
+const VIEW_NUM_FIELDS = ['_cx', '_sx', '_cy', '_sy', '_rotation', 'localAlpha', 'groupAlpha', 'groupColorAlpha'];
 const UV_FIELDS = ['x0', 'y0', 'x1', 'y1', 'x2', 'y2', 'x3', 'y3'];
+const TEX_SRC_FIELDS = ['_resolution', 'width', 'height', 'pixelWidth', 'pixelHeight', '_gcLastUsed'];
 function generalizeView(v) {
-  v.alpha = 0.5; v.rotation = 0.2; v.updateLocalTransform(); v.groupAlpha = 0.5;
-  generalize(v, VIEW_NUM_FIELDS);
+  v.alpha = 0.5; v.rotation = 0.2; v.updateLocalTransform();
+  v.groupAlpha = 0.5; v.groupColorAlpha = 0.5;
+  if ('_gcLastUsed' in v) {
+    v._gcLastUsed = 0.5;
+    generalize(v, [...VIEW_NUM_FIELDS, '_gcLastUsed']);
+  } else {
+    generalize(v, VIEW_NUM_FIELDS);
+  }
+}
+function generalizeTexSource(ts) {
+  ts._resolution = 1.5; ts.width = 1.5; ts.height = 1.5;
+  ts.pixelWidth = 1.5; ts.pixelHeight = 1.5; ts._gcLastUsed = 0.5;
+  generalize(ts, TEX_SRC_FIELDS);
 }
 
 let _done = false;
@@ -75,6 +102,17 @@ export function installFieldLean() {
       generalize(spr._visualBounds, ['minX', 'maxX', 'minY', 'maxY']);
     }
     generalizeView(new Graphics());
+    /* v2.3.7192 (card PERF): Text (Container subclass), TextureSource subclasses,
+       and GlTexture also boxed whole-number fields in Stop 5 heap snapshots. */
+    try { generalizeView(new Text()); } catch (e) { /* optional */ }
+    try { generalizeTexSource(new TextureSource()); } catch (e) { /* optional */ }
+    try { generalizeTexSource(new ImageSource()); } catch (e) { /* optional */ }
+    try { generalizeTexSource(new BufferImageSource({ resource: new Uint8Array(4), width: 1, height: 1 })); } catch (e) { /* optional */ }
+    try {
+      const glt = new GlTexture();
+      glt.width = 1.5; glt.height = 1.5;
+      generalize(glt, ['width', 'height']);
+    } catch (e) { /* optional */ }
     _stats.on = true;
   } catch (e) { /* a Pixi without one of them: the engine's own choice */ }
   return _stats.on;

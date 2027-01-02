@@ -73,8 +73,14 @@ export function wireSpriteSheets(stateRef) {
          Owner: "only make the objects (like each house and NPC) unwalkable
          areas.  Everything else walkable again in the brotown area."  So the
          terrain contributes nothing and the props table is the whole of
-         collision — an open field with solid buildings standing on it. */
-      installPropOnlyGrids(S);
+         collision — an open field with solid buildings standing on it.
+         v2.3.7192 (card PERF): build lazily for the active non-town zone only
+         (syncTownScenery builds town's grid once the player actually stays in
+         town rather than routing straight into the Wheel), saving ~100-185 KB
+         of unused town (136x144) and frost (64x64) walkability arrays at boot. */
+      if (S.currentZone && S.currentZone !== 'town') {
+        ensureZoneWalkGrid(S, S.currentZone);
+      }
     });
 }
 
@@ -91,28 +97,48 @@ export function wireSpriteSheets(stateRef) {
    player's own half-width and so cannot be felt.  Finer would cost memory for
    accuracy the art does not have — these footprints are hand-declared boxes,
    not pixel outlines. */
-function installPropOnlyGrids(S) {
-  Object.keys(ZONES).forEach(function (zid) {
-    if (S._tiledWalkable[zid]) return;                 /* a real mask wins */
-    var props = propsForZone(zid).filter(function (p) { return propFootprint(p); });
-    var zone = ZONES[zid];
-    var CELL = 16;
-    var gw = Math.max(1, Math.round(zone.w * TILE / CELL));
-    var gh = Math.max(1, Math.round(zone.h * TILE / CELL));
-    /* v2.3.2896: town's rock ring is terrain too -- see townRimFor. */
-    var rim = townRimFor(zid, zone, gw, gh);
-    if (!props.length && !rim) return;
-    var open = rim;
-    if (!open) {
-      open = [];
-      for (var gy = 0; gy < gh; gy++) {
-        var row = new Array(gw);
-        for (var gx = 0; gx < gw; gx++) row[gx] = true;
-        open.push(row);
-      }
+export function ensureZoneWalkGrid(S, zid) {
+  if (!S || !zid) return null;
+  S._tiledWalkable = S._tiledWalkable || {};
+  if (S._tiledWalkable[zid]) return S._tiledWalkable[zid];   /* a real mask or existing grid wins */
+  var zone = ZONES[zid];
+  if (!zone) return null;
+  var props = propsForZone(zid).filter(function (p) { return propFootprint(p); });
+  var CELL = 16;
+  var gw = Math.max(1, Math.round(zone.w * TILE / CELL));
+  var gh = Math.max(1, Math.round(zone.h * TILE / CELL));
+  /* v2.3.2896: town's rock ring is terrain too -- see townRimFor. */
+  var rim = townRimFor(zid, zone, gw, gh);
+  if (!props.length && !rim) return null;
+  var open = rim;
+  if (!open) {
+    open = [];
+    for (var gy = 0; gy < gh; gy++) {
+      var row = new Array(gw);
+      for (var gx = 0; gx < gw; gx++) row[gx] = true;
+      open.push(row);
     }
-    S._tiledWalkable[zid] = stampPropFootprints(zid, open);
+  }
+  var stamped = stampPropFootprints(zid, open, true);
+  stamped._btPropOnly = true;
+  S._tiledWalkable[zid] = stamped;
+  return stamped;
+}
+
+/** Drop lazily-built prop-only walkability grids for zones other than `keepZoneId`.
+ *  Never touches Wheel/worldTrial grids or loaded walk-mask grids. */
+export function dropOtherPropGrids(S, keepZoneId) {
+  if (!S || !S._tiledWalkable) return 0;
+  var dropped = 0;
+  Object.keys(S._tiledWalkable).forEach(function (zid) {
+    if (zid === keepZoneId) return;
+    var g = S._tiledWalkable[zid];
+    if (g && g._btPropOnly) {
+      delete S._tiledWalkable[zid];
+      dropped++;
+    }
   });
+  return dropped;
 }
 
 /* ═══ v2.3.2896: THE TOWN'S ROCK RING ═══
@@ -152,14 +178,14 @@ function townRimFor(zid, zone, gw, gh) {
    makes the sentence true and the copy load-bearing for the reason it always
    should have been: stamping a shared grid in place would compound every
    footprint again on a re-entry until the town was solid. */
-function stampPropFootprints(zoneId, grid) {
+function stampPropFootprints(zoneId, grid, inPlace) {
   if (!grid || !grid.length) return grid;
   var zone = ZONES[zoneId];
   var props = propsForZone(zoneId).filter(function (p) { return propFootprint(p); });
   if (!zone || !props.length) return grid;
   var gh = grid.length, gw = grid[0].length;
   var mw = zone.w * TILE, mh = zone.h * TILE;
-  var out = grid.map(function (row) { return row.slice(); });
+  var out = inPlace ? grid : grid.map(function (row) { return row.slice(); });
   props.forEach(function (p) {
     var f = propFootprint(p);
     var gx0 = Math.max(0, Math.floor(f.x0 * gw / mw));

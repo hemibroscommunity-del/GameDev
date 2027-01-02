@@ -27,11 +27,11 @@ import { getEquip } from '../../rendering/gearCatalog.js';
 import { dashboardPanelBus } from './dashboardPanelBus.js';
 import { expandedSheetHeight, drillSheetHeight, dashPanelWidths, DASH_GAP, bandFootprint, LAND_NAV_BTN_W, landscapeNavGroupW, landscapeSheetW, identityRowHeight, LAND_FOLD_CHIP_W, landDockFootprint, deskFoldStripW, DESK_NAV_BTN_H, DESK_NAV_ICON, DESK_FOLD_CHIP_W, navButtonSize, navRowFills } from './sheet/sheetGeometry.js'; /* v2.3.1283; v2.3.1350 two-state; v2.3.1311e drill height; v2.3.2197 barHeight left with the --sheet-h formula; v2.3.2157 the sideways band; v2.3.2166 the nav dock; v2.3.2168 the barless landscape */
 import { DashColumns, DeskRailWeapons } from './dash/DashColumns.jsx';           /* v2.3.1636; v2.3.3769 the folded rail's weapons */
-import { ItemPage, itemPageTitle } from './dash/ItemPage.jsx';   /* v2.3.6687: the one item page, a page of Gear's stack (card UI2-gear) */
+import { ItemPage, itemPageTitle } from './dash/ItemPage.jsx';   /* v2.3.6687 (card UI2-gear): the one item page, kept eager (3 KB) for instant first-tap Details */
 import { pointsShortcut, openPoints } from './sheet/pointsRoute.js';
 import { PointReminder } from './sheet/PointReminder.jsx';
 import { SAY as POINTS } from '@/data/say/pointsTraining.js';
-import { POINTS_ICONS } from './sheet/statWindow.jsx';
+import { POINTS_ICONS } from './sheet/pointsMeta.js';
 import { NavRail } from './dash/NavRail.jsx';                   /* v2.3.1637 */
 import { OneBandColumns } from './dash/OneBandColumns.jsx';    /* v2.3.4072 */
 import { oneBandActive } from '../oneBand.js';                  /* v2.3.4072 */
@@ -80,37 +80,34 @@ import { ItemDetailPopup }             from './dash/ItemDetailPopup.jsx';
 import { itemDetailBus }               from './dash/itemDetailBus.js';
 import { subscribe as subscribeInvLocks, lockedKeysInOrder /* v2.3.7191: the pinned squares' order, for the beat's key */ } from './dash/inventoryLocks.js';
 import { getBagEntries }               from './dash/bagModel.js';
-import { SelfPanel }         from './dash/SelfPanel.jsx';
-import { JourneyPanel }      from './dash/JourneyPanel.jsx';
-import { MapPanel }          from './dash/MapPanel.jsx';
-import { SocialPanel }       from './dash/SocialPanel.jsx';
-import { MorePanel }         from './dash/MorePanel.jsx';
-import { PetsPanel, PetsFramePage } from './dash/PetsPanel.jsx'; /* v2.3.3120; v2.3.6696: Pets' frame pages */
 import { petsPageTitle }     from './dash/petsPageOpen.js';   /* v2.3.6696 (card UI2-pets) */
-/* v2.3.3717: the pages opened now and then, each its own script, loaded when first opened with `?codelazy` (ui/lazyPanels.js) */
-import { DashHeroExpanded as HeroExpanded, DashAchievementsPanel as AchievementsPanel, DashAchievementsHead as AchievementsHead, DashEncyclopediaPanel as EncyclopediaPanel,
-  DashLeaderboardPanel as LeaderboardPanel, DashClanPanel as ClanPanel, DashFeedbackPanel as FeedbackPanel, DashSettingsPanel as SettingsPanel } from '../lazyPanels.js'; /* v2.3.3527: achievements */
-import { DashCodexDoorPage as CodexDoorPage } from '../lazyPanels.js';   /* v2.3.6693: the Codex's frame pages (card UI2-codex) */
+import { QUEST_FRAME_PAGES } from '@/game/questPages.js';
+/* v2.3.3717 / v2.3.7192 (card PERF): unopened dashboard pages loaded when first opened (`?codelazy=0` eager) */
+import {
+  DashHeroExpanded as HeroExpanded, DashBroDoorPage as BroDoorPage,
+  DashAchievementsPanel as AchievementsPanel, DashAchievementsHead as AchievementsHead,
+  DashEncyclopediaPanel as EncyclopediaPanel, DashCodexDoorPage as CodexDoorPage,
+  DashLeaderboardPanel as LeaderboardPanel, DashClanPanel as ClanPanel,
+  DashFeedbackPanel as FeedbackPanel, DashSettingsPanel as SettingsPanel,
+  DashFeatsPages,
+  DashPetsPanel as PetsPanel, DashPetsFramePage as PetsFramePage,
+  DashQuestsPanel as QuestsPanel, DashQuestDetailPanel as QuestDetailPanel,
+  DashQuestFramePage as QuestFramePage,
+  DashSocialPanel as SocialPanel, DashMorePanel as MorePanel, DashGuildPanel as GuildPanel,
+  DashStatsPanel as StatsPanel, DashLifeSkillsDoor as LifeSkillsDoor,
+  DashAboutPanel as AboutPanel, DashAccountPanel as AccountPanel,
+  DashNotificationsPanel as NotificationsPanel, DashSelfPanel as SelfPanel,
+  DashJourneyPanel as JourneyPanel, DashMapPanel as MapPanel,
+  DashT2Panel as T2Panel,
+  DashSpendPointConfirm as SpendPointConfirm,
+} from '../lazyPanels.js';
 import { codexPageTitle } from './dash/codexPageOpen.js';
-import { DashFeatsPages } from '../lazyPanels.js';   /* v2.3.6695 (card UI2-feats): Feats' deeper pages, in the Achievements script */
-import { StatsPanel }        from './dash/StatsPanel.jsx';
-import { LifeSkillsDoor }    from './dash/SkillsPanel.jsx';   /* v2.3.6694 (card UI2-life) */
-import { GuildPanel }        from './dash/GuildPanel.jsx';
-import { AboutPanel }        from './dash/AboutPanel.jsx';   /* v2.3.2820 */
-/* v2.3.1143: account panel -- Login Key display + device transfer. */
-import { AccountPanel }      from './dash/AccountPanel.jsx';
-import { NotificationsPanel } from './dash/NotificationsPanel.jsx';   /* v2.3.4172: the bell's page */
 import { notifUnread } from './notifBus.js';                         /* v2.3.4172: the bell's unread count on More */
 import { spinOnMore } from '../../game/topBar.js';   /* v2.3.6930: a ready spin on More's badge, with no top bar (card OG part 9) */
 import { loginSpinBus } from '../../game/loginSpinWheel.js';
 import { ui2FrameOn } from './ui2Frame.js';
 import { BandGrip, BandClose } from './dash/BandGrip.jsx';           /* v2.3.4172: the slim handle on the band's edge, and CLOSE at the row's left */
 import { bandGripOn, foldHook } from './dash/bandGripSwitch.js';  /* v2.3.6697: the handle gone (?bandgrip=1 brings it back); the fold's hook on the row's own control */
-import { QuestsPanel }        from './dash/QuestsPanel.jsx';
-import { QuestDetailPanel }   from './dash/QuestDetailPanel.jsx'; /* v2.3.1298 */
-import { QuestFramePage, isQuestFramePage } from './dash/QuestPage.jsx'; /* v2.3.6691 (card UI2-quests) */
-import { T2Panel, requestT2Category } from './dash/T2Panel.jsx';
-import { SpendPointConfirm }   from './dash/SpendPointConfirm.jsx';
 import { playVw, playVh, playIsLandscape, winVh } from './playViewport.js'; /* v2.3.2157: the band has a sideways shape; v2.3.6241: + winVh */
 import { dashMinBus } from './dashMinBus.js';
 /* v2.3.6681: the new frame (card UI2-frame): the one header, the Menu's directory, its hubs */
@@ -118,9 +115,9 @@ import { DashHeader } from './dash/DashHeader.jsx';
 import { MenuGrid, HomesteadPage, doorWord, openDoor, farmPlots, hubWordFor } from './dash/MenuGrid.jsx';
 import { MENU_DESTS, DASH_HUBS, FRAME_PAGES, frameMarks } from '@/game/dashDests.js';
 import { isBroHubPage } from '@/game/broHub.js';   /* v2.3.6683 (card UI2-bro): Bro's own frame pages */
-import { BroDoorPage } from './sheet/BroCard.jsx';
 import { featsWord } from '@/game/feats.js';
 import { ranksTitle } from './dash/rankWords.js';   /* v2.3.6692 (card UI2-ranks): a Ranks group's or board's name in the header */
+const isQuestFramePage = (id) => QUEST_FRAME_PAGES.indexOf(String(id)) >= 0;
 import { dashScrollBox, useDashScrollBack } from './dash/dashScroll.js';
 import { DashGrowBox } from './dash/DashGrowBox.jsx';   /* v2.3.6682: the page grows out of the tile tapped (card UI2-frame PR 2) */
 import { ui2RootClass } from '@/ui/kit/index.js';
@@ -880,6 +877,22 @@ function bandFacts(S0, shape, ident) {
   return f;
 }
 
+/* v2.3.7192 (card PERF): mount ItemDetailPopup only after itemDetailBus first
+   opens so idle sessions do not execute its hooks on every dashboard render or
+   compile ~76 KB of V8 InstructionStream; stays mounted once opened so late
+   listing answers (sellCard) and bus transitions work identically. */
+function ItemDetailGate({ stateRef }) {
+  const [everOpen, setEverOpen] = useState(() => !!itemDetailBus.state.open);
+  useEffect(() => {
+    if (everOpen) return undefined;
+    if (itemDetailBus.state.open) { setEverOpen(true); return undefined; }
+    return itemDetailBus.subscribe(() => {
+      if (itemDetailBus.state.open) setEverOpen(true);
+    });
+  }, [everOpen]);
+  return everOpen ? <ItemDetailPopup stateRef={stateRef} /> : null;
+}
+
 export const BottomDashboard = () => {
   /* v2.3.3049: OPEN, then the sword and the shield (then the bow and the
      staff) flash until worn -- the owner's first-quest flashes (gearFlash.js).
@@ -1439,7 +1452,7 @@ export const BottomDashboard = () => {
       {/* v2.3.177 (F3): item-detail popup mounts here so it inherits the
           dashboard's React tree but its position:fixed inset:0 makes it
           float above the entire app at zIndex 50. */}
-      <ItemDetailPopup stateRef={stateSnapRef} />
+      <ItemDetailGate stateRef={stateSnapRef} />
       {pointsShortcut && !ui2 && <PointReminder stateRef={stateSnapRef} />}
       {/* v2.3.911: build-skill point-spend confirmation window (floats above
           the dashboard at zIndex 60, over the Builds menu). */}

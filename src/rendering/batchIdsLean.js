@@ -25,6 +25,17 @@ import { heapTrimOn } from './heapTrim.js';
 const _stats = { on: false, cleared: 0, fresh: 0 };
 try { if (typeof window !== 'undefined') window.__btBatchIdsLean = _stats; } catch (e) { /* no page */ }
 
+/* v2.3.7192 (card PERF): forcing V8 DICTIONARY_ELEMENTS on fresh ids maps
+   prevents ramping texture uids (50 -> 500 -> 1500 -> 3000) from growing a
+   flat HOLEY_SMI_ELEMENTS array up to ~12 KB per pooled BatchTextureArray
+   (Pixi only indexes ids by positive integer source.uid). */
+function freshIds() {
+  const o = {};
+  o[0x100000] = 0;
+  delete o[0x100000];
+  return o;
+}
+
 export function installBatchIdsLean() {
   const P = BatchTextureArray && BatchTextureArray.prototype;
   if (!P || P.__btLean || !heapTrimOn()) return false;
@@ -37,10 +48,15 @@ export function installBatchIdsLean() {
       if (t) delete ids[t.uid];
     }
     /* a removed key leaves its room in the engine's table (a dictionary
-       never shrinks on delete): every 512 ids let go, a fresh table, empty
-       as this one now is (each id is set again by break() before it is read) */
+       never shrinks on delete): convert Pixi's initial object on first clear
+       and replace with a fresh sparse-mode dictionary every 64 deletions */
     this._btGone = (this._btGone || 0) + this.count;
-    if (this._btGone > 512) { this.ids = Object.create(null); this._btGone = 0; _stats.fresh++; }
+    if (!this._btDict || this._btGone >= 64) {
+      this.ids = freshIds();
+      this._btDict = true;
+      this._btGone = 0;
+      _stats.fresh++;
+    }
     this.count = 0;
     _stats.cleared++;
   };

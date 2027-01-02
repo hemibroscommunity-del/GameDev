@@ -43,6 +43,7 @@ check('0. @babel/parser and @babel/traverse load (npm install in the root or ser
 if (!B) process.exit(1);
 
 const DASH = 'src/ui/mobile/BottomDashboard.jsx';
+const LAZY = 'src/ui/lazyPanels.js';
 const PANEL = 'src/ui/mobile/dash/PetsPanel.jsx';
 const MARKS = ['data-pets-page', 'data-pets-panel', 'data-pets-owned', 'data-pets-one', 'data-pets-all'];
 const parse = (src) => B.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
@@ -51,6 +52,22 @@ const fileOf = (fromRel, source) => {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), source));
   return /\.(jsx|js)$/.test(base) ? base : [base + '.jsx', base + '.js'].find((f) => fs.existsSync(path.join(ROOT, f))) || null;
 };
+function lazyStart(name, over) {
+  let out = null;
+  B.traverse(parse(read(LAZY, over)), {
+    VariableDeclarator(p) {
+      if (p.node.id.name !== name) return;
+      const c = p.node.init;
+      if (!c || c.type !== 'CallExpression' || c.callee.name !== 'lazyPanel') return;
+      const fn = c.arguments[0];
+      const imp = fn && fn.body && fn.body.type === 'CallExpression' && fn.body.callee.type === 'Import' ? fn.body.arguments[0] : null;
+      const nm = c.arguments[1];
+      if (imp && imp.type === 'StringLiteral' && nm && nm.type === 'StringLiteral') out = { file: fileOf(LAZY, imp.value), name: nm.value };
+      p.stop();
+    },
+  });
+  return out;
+}
 
 /* PANELS[row].Component -> { file, name }, read from BottomDashboard's own tree */
 function panelStart(row, over) {
@@ -74,6 +91,7 @@ function panelStart(row, over) {
   });
   if (!comp || !imports[comp]) return null;
   const file = fileOf(DASH, imports[comp].source);
+  if (file === LAZY) return lazyStart(imports[comp].name, over);
   return file ? { file, name: imports[comp].name } : null;
 }
 

@@ -45,6 +45,7 @@ check('0. @babel/parser and @babel/traverse load (npm install in the root or ser
 if (!B) process.exit(1);
 
 const DASH = 'src/ui/mobile/BottomDashboard.jsx';
+const LAZY = 'src/ui/lazyPanels.js';
 const PANEL = 'src/ui/mobile/dash/QuestsPanel.jsx';
 const DETAIL = 'src/ui/mobile/dash/QuestDetailPanel.jsx';
 const MARKS = ['data-quests-ui2', 'data-quests-page', 'data-quest-ui2-page', 'data-journal-page'];
@@ -52,9 +53,30 @@ const WANT = {
   quests: { neu: 'data-quests-ui2', old: 'data-quests-page' },
   questDetail: { neu: 'data-quest-ui2-page', old: 'data-journal-page' },
 };
+const fileOf = (from, source) => {
+  const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), source));
+  return /\.(jsx|js)$/.test(base) ? base : [base + '.jsx', base + '.js'].find((f) => fs.existsSync(path.join(ROOT, f)));
+};
+function lazyStart(name, over) {
+  let out = null;
+  const src = (over && over[LAZY]) || fs.readFileSync(path.join(ROOT, LAZY), 'utf8');
+  B.traverse(B.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true }), {
+    VariableDeclarator(p) {
+      if (p.node.id.name !== name) return;
+      const c = p.node.init;
+      if (!c || c.type !== 'CallExpression' || c.callee.name !== 'lazyPanel') return;
+      const fn = c.arguments[0];
+      const imp = fn && fn.body && fn.body.type === 'CallExpression' && fn.body.callee.type === 'Import' ? fn.body.arguments[0] : null;
+      const nm = c.arguments[1];
+      if (imp && imp.type === 'StringLiteral' && nm && nm.type === 'StringLiteral') out = { file: fileOf(LAZY, imp.value), name: nm.value };
+      p.stop();
+    },
+  });
+  return out;
+}
 
 /* PANELS[row].Component -> { file, name }, read from BottomDashboard's own tree */
-function panelStart(src, row) {
+function panelStart(src, row, over) {
   const ast = B.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
   let comp = null;
   const imports = Object.create(null);
@@ -78,8 +100,8 @@ function panelStart(src, row) {
   });
   if (!comp || !imports[comp]) return null;
   const im = imports[comp];
-  const base = path.posix.normalize(path.posix.join(path.posix.dirname(DASH), im.source));
-  const file = /\.(jsx|js)$/.test(base) ? base : [base + '.jsx', base + '.js'].find((f) => fs.existsSync(path.join(ROOT, f)));
+  const file = fileOf(DASH, im.source);
+  if (file === LAZY) return lazyStart(im.name, over);
   return file ? { file, name: im.name } : null;
 }
 
@@ -87,7 +109,7 @@ function analyse(over) {
   const dash = (over && over[DASH]) || fs.readFileSync(path.join(ROOT, DASH), 'utf8');
   const out = Object.create(null);
   for (const row of Object.keys(WANT)) {
-    const start = panelStart(dash, row);
+    const start = panelStart(dash, row, over);
     if (!start) { out[row] = { error: 'PANELS.' + row + ' has no Component imported' }; continue; }
     out[row] = mountReach({ B, root: ROOT, start, switchFile: 'src/ui/mobile/ui2Frame.js', switchName: 'ui2FrameOn', marks: MARKS, over });
   }

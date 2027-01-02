@@ -15,16 +15,12 @@ import { firstPointTab, planPoints, pointCount, pointSource, removePoint, samePl
 import { pointsTipCalm, pointsWaiting } from '@/game/pointsTips.js';
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '@/game/pointsReset.js';
 import { slimeDamagePreview } from './statSim.js';
-import { POINTS_ICONS } from './statWindow.jsx';
+import { POINTS_ICONS, pointNames } from './pointsMeta.js';
 import { previewStatPoint } from './statPreview.js';
 import { StatDemo } from './StatDemo.jsx';
 import './pointsTraining.css';
 
-export const pointNames = {
-  sword: say(SAY, 'pointsTraining.sword'), bow: say(SAY, 'pointsTraining.bow'),
-  staff: say(SAY, 'pointsTraining.staff'), shared: say(SAY, 'pointsTraining.body'),
-  any: say(SAY, 'pointsTraining.any'),
-};
+export { pointNames };
 
 function title(st) {
   if (st.key === 'luck') return say(SAY, 'pointsTraining.chance');

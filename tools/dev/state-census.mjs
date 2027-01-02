@@ -1631,7 +1631,7 @@ const SUGGESTED = {
     'rendering/dropIcons.js': { never: 'icons' },
     'rendering/elemWindup.js': { never: '_cells' },
     'rendering/farmWorld.js': { never: '_gen farmArtStats', zone: '_tex _sheets _loadP _ready _live' },
-    'rendering/fieldLean.js': { never: '_stats _done' },
+    'rendering/fieldLean.js': { never: '_anchors _stats _done' },
     'rendering/fighterCapture.js': { never: '_effects _entities _films' },
     'rendering/fillBatch.js': { never: '_on _urlOff _pinned _built _shader _maxTex' },
     'rendering/fireGoblinSprites.js': {
