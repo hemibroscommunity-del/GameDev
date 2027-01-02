@@ -1,0 +1,748 @@
+key,name,sourceType,libraryID,evidenceID,scope,dyeCount,review,combinations,next
+height/average,Average,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+frame/medium,Medium,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+cape/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+cape/crimson,Crimson Cape,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/amber,Amber,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/ice,Ice,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/violet,Violet,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_1d967b5fd27c8191955a41f13ed0ea58,iris,0,False,,"Native readability limited, requires owner and approved body projection"
+eye_style/none,Normal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style/sleepy,Sleepy Eyes,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/one-eye,One Eye,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/demon,Demon Eyes,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/wtf,WTF Eyes,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/alien,Alien Eyes,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/fierce,Fierce,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/happy,Happy,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/wink,Wink,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/feline,Wildcat,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/storm,Storm,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/starlit,Starlight,directional masks only,libfile_938d547a026881919937090dc6357b47,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-001,Home Team,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-002,Open Road,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-003,Up Top,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-004,Say What,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-005,Long Day,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-006,Good One,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-007,No Way,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-008,Early Train,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-009,Over There,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-010,Bring It,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-011,Watch Right,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-012,Old Timer,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-013,Cracked Up,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-014,On Patrol,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-015,Cross Up,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-016,Look Down,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-017,Steel Blue,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-018,Fresh Start,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-019,Skyward,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-020,In Focus,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-021,Inside Joke,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-022,Late Start,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-023,Jump Scare,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-024,Big Smile,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-025,Eye On You,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-026,Eye Roll,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-027,Wide Awake,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-028,Second Guess,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-029,Need Coffee,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-030,Beach Day,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-031,Nose to Nose,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-032,Old Captain,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-033,Mellow,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-034,Oops,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-035,Brick House,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-036,Heads Left,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-037,Good Mood,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-038,Lit Up,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-039,Hold On,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-040,Closing Time,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-041,Union Jack,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-042,Hatchet,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-043,Who Me,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-044,Check Left,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-045,High Roller,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-046,Grin,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-047,All Nighter,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-048,Heads Up,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-049,Quick Wink,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-050,First Mate,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-051,Timber Wolf,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-052,Black Eye,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-053,Rake,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-054,Gold Rush,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-055,Big Laugh,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-056,Old Guard,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-057,Labyrinth,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-058,Bounty Hunter,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-059,Cutlass,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-060,First Light,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-061,Caught Out,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-062,Point Blank,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-063,High Note,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-064,Tax Day,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-065,Puppy Dog,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-066,Pinball,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-067,Haywire,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-068,Brush Cut,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-069,Lopsided,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-070,Double Take,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-071,Crossed Up,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-072,Stare Down,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-073,Hot Coal,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-074,Black Ice,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-075,Gale,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-076,Tiger Stripe,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-077,Specter,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-078,Wildfire,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-079,Gecko,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-080,Hoot,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-081,Raptor,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-082,Bog Boss,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-083,Croc,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-084,Low Res,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-085,Grizzly,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-086,Swamp Fire,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-087,Slimeball,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-088,Tusk,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eye_style/eyes-089,Snow Owl,directional masks only,libfile_3d0d2833c1a08191ad244ffd0be36e2f,,,0,False,,Need legible L1 style fit without changing pupil or expression
+eyewear/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear/3d-glasses,3D Glasses,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,SE red/blue identity conflict
+eyewear/goggles,Goggles,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_0fe94d08192c8191ad51de5b554b23bc,historical only,12,False,hair/wavy+eyewear/goggles,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+eyewear/laser-glasses,Laser Glasses,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_0fe94d08192c8191ad51de5b554b23bc,historical only,12,False,hair/wavy+eyewear/laser-glasses,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+eyewear/thug-life,Thug Life,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_0fe94d08192c8191ad51de5b554b23bc,historical only,12,False,hair/wavy+eyewear/thug-life,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+eyewear/white-glass,White Glass,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_0fe94d08192c8191ad51de5b554b23bc,historical only,12,False,hair/wavy+eyewear/white-glass,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+eyewear/golden-monocle,Golden Monocle,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/golden-glasses,Golden Glasses,partial fit,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Complete exact geometry and per-direction occlusion
+eyewear/eye-patch,Eye Patch,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-001,Field Scope,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-002,Grape Jam,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-003,Last Round,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-004,Dead Center,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-005,Shutters,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-006,Double Cross,"stock only, specialized fit",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Needs dedicated source-specific mount
+eyewear/eyewear-007,Copper Valve,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-008,Arcade Boss,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-009,Headset,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-010,Weld Shield,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-011,Steel Grin,"stock only, specialized fit",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Needs dedicated source-specific mount
+eyewear/eyewear-012,Pit Crew,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-013,Night Watch,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-014,Watchmaker,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-015,Penalty Box,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-016,Off Gear,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-017,Ice Fangs,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-018,Ruby Royale,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-019,Vital Signs,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-020,Top Billing,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-021,Red Zone,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-022,Lookout,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-023,Green Peaks,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-024,Single Signal,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-025,Live Current,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-026,Gold Wings,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-027,Lucky Shoes,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-028,Flight Deck,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-029,Flashbulb,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-030,Blue Bolt,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-031,Port Window,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-032,Bullseyes,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-033,Echo Sweep,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-034,Iron Slit,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-035,Pineapple Pair,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-036,Cheers,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-037,Lockdown,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-038,Space Bug,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-039,Spin Cycle,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-040,Undercover,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-041,Party Bro,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-042,Disco Balls,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-043,Swamp Runner,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-044,Zoom Lens,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-045,Blackwater,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-046,Grill Guard,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-047,Thorn Patch,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-048,Live Wire,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-049,Night Ops,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-050,Gear Shift,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-051,Target Lock,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-052,Lab Partner,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-053,Shipwreck,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-054,Stone Beak,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-055,Twin Hammers,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-056,Bronze Guard,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-057,Dojo Wrap,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-058,Orc Guard,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-059,Kraken Sight,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-060,Pincer Vice,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-061,Bone Chain,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-062,Ram Raider,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-063,Reef Scout,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-064,Paper Peaks,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-065,Sonar,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-066,Jelly Cap,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-067,Eight Arms,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-068,Shark Bait,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-069,Night Lure,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-070,High Pass,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-071,Manta Ray,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-072,Shell Diver,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-073,Blue Bandit,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-074,Silent Star,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-075,Shield Oath,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-076,Shadow Cat,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-077,Leaf Bandit,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-078,Frost Teeth,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-079,Circuit Mask,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-080,Goo Spill,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-081,Violet Flame,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-082,Red Drake,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-083,Cinder Patch,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-084,War Stripes,"stock only, specialized fit",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Needs dedicated source-specific mount
+eyewear/eyewear-085,Outback,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-086,Doubloons,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-087,Briar Bind,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-088,Potion Pair,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-089,Moon Watch,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-090,Frost Runes,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-091,Skull Curse,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+eyewear/eyewear-092,Shard Clash,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair/beard,Beard,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/handlebar,Handlebar,geometry draft,libfile_938d547a026881919937090dc6357b47,libfile_621b17c544488191bb740851a5a60d90,historical only,8,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+facialhair/walrus,Walrus,geometry draft,libfile_938d547a026881919937090dc6357b47,libfile_621b17c544488191bb740851a5a60d90,historical only,8,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+facialhair/van-dyke,Van Dyke,geometry draft,libfile_938d547a026881919937090dc6357b47,,,0,False,,attack k4 gaps 8–12 and 37–40
+facialhair/boxed,Short Box,geometry draft,libfile_938d547a026881919937090dc6357b47,libfile_621b17c544488191bb740851a5a60d90,historical only,8,False,hair/hair-001+facialhair/boxed,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+facialhair/chops,Mutton Chops,geometry draft,libfile_938d547a026881919937090dc6357b47,libfile_621b17c544488191bb740851a5a60d90,historical only,8,False,hair/hair-001+facialhair/chops,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+facialhair/forked,Forked,geometry draft,libfile_938d547a026881919937090dc6357b47,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/sage,Sage,geometry draft,libfile_938d547a026881919937090dc6357b47,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/braided,Braided,geometry draft,libfile_938d547a026881919937090dc6357b47,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-001,Spear Tip,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-002,Corkscrew,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-003,Thunderjaw,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-004,Gold Tassel,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_a66e23c25958819198f94e1e086b574d,isolated review,8,False,,profile detail loss
+facialhair/beards-005,Knuckle Knot,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-006,Petal Stache,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-007,Twin Tusks,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-008,Lucky Shoe,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-009,Chin Knot,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-010,Anvil Cut,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-011,Chestnut Puff,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_a66e23c25958819198f94e1e086b574d,isolated review,8,True,,"Review with approved body, owner, stacked layers and action masks"
+facialhair/beards-012,Axe Edge,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-013,Wing Tips,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-014,Open Ring,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-015,Buckle Stack,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-016,Sawtooth,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-017,Square Logger,geometry draft,libfile_bddf007fa494819195ec916763e407c3,libfile_a66e23c25958819198f94e1e086b574d,isolated review,8,False,,six projected nose touches
+facialhair/beards-018,Woodcutter,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,direction boundary fit held
+facialhair/beards-019,Brass Hooks,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-020,Split Peaks,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-021,Spike Trap,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-022,Snow Shelf,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_a66e23c25958819198f94e1e086b574d,isolated review,8,True,,"Review with approved body, owner, stacked layers and action masks"
+facialhair/beards-023,Lion Crest,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-024,Tail Hook,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-025,Crosscut,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_a66e23c25958819198f94e1e086b574d,isolated review,8,False,,crossed silhouette loss
+facialhair/beards-026,Lockjaw,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-027,West Wind,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-028,Golden Tines,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-029,Red Bindings,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-030,White Anchor,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-031,Undertow,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-032,Tidal Curl,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-033,Smoke Wisps,"stock only, specialized fit",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Needs dedicated source-specific mount
+facialhair/beards-034,Bolt Tip,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-035,Fishtail Braid,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-036,Twin Totems,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-037,Diamond Seal,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-038,Sword Catch,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-039,Gear Lock,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-040,Iron Helix,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-041,Crosspins,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-042,Tusk King,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-043,Pretzel Knot,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-044,Mountain King,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-045,Icicle,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-046,Scrollwork,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-047,Amethyst,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-048,Wizard Curls,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-049,Saber Fangs,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-050,Stonecut,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-051,Ghost Whiskers,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-052,Slime Drip,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-053,Hourglass,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-054,Shell Haul,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-055,Bonfire,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-056,Thorn Weave,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-057,Hooked,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-058,Squid Grip,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-059,Magma Cracks,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-060,Bolted,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-061,Ship's Helm,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-062,Diamond Cut,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-063,Peace Knot,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-064,Minnow,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-065,Zigzag,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-066,Push Broom,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-067,Studded,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-068,Dog Bone,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-069,Twin Puffs,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-070,Horseshoe,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-071,White Blaze,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-072,Lure,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-073,Feather Dart,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-074,Half Curl,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-075,Twin Sickles,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-076,Knotwork,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-077,Hawk Wings,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-078,Snow Drift,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-079,Figure Eight,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-080,Wire Tips,"stock only, specialized fit",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Needs dedicated source-specific mount
+facialhair/beards-081,Deputy,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-082,Vulture Wings,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-083,Razor Stripes,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-084,Zigzag Bristle,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-085,Chin Bun,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-086,Bolt Chops,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-087,Storm Chops,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-088,Twin Braids,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-089,Spiral Chops,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-090,Gold Hoops,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair/beards-091,Fire Hooks,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+facialhair_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/auburn,Auburn,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/blonde,Blonde,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+facialhair_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair/wavy,Wavy,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_0fe94d08192c8191ad51de5b554b23bc,historical only,14,False,hair/wavy+eyewear/goggles|hair/wavy+eyewear/laser-glasses|hair/wavy+eyewear/thug-life|hair/wavy+eyewear/white-glass,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+hair/long,Long,partial fit,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Complete exact geometry and per-direction occlusion
+hair/split-hair,Split Hair,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/dirty-blonde,Dirty Blonde,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/slick-back-hair,Slick Back Hair,partial fit,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Complete exact geometry and per-direction occlusion
+hair/afro,Afro,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/blonde-hair,Blonde Hair,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,libfile_07f6deb81eb08191b26d80a8a42b8f1a,historical only,14,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+hair/flat-top,Flat Top,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-001,Pebble Fade,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,libfile_07f6deb81eb08191b26d80a8a42b8f1a,historical only,14,False,hair/hair-001+facialhair/boxed|hair/hair-001+facialhair/chops,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+hair/hair-002,Bonfire Cut,geometry draft,libfile_bddf007fa494819195ec916763e407c3,libfile_603057d066d881918efcf58d7e4b60da,isolated review,14,False,,nine eye overlaps
+hair/hair-003,Clifftop,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_6a8e86e783b88191b395db7b63e9883f,historical only,2,False,,24 linear eye hits. Hold for corrected source fit
+hair/hair-004,Acorn Fringe,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_dab2d5e11de081918b280c502f161264,isolated review,14,False,,eye rays blocked
+hair/hair-005,Rookie Ruffle,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-006,Razor Tracks,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_dab2d5e11de081918b280c502f161264,isolated review,14,True,,"Review with approved body, owner, stacked layers and action masks"
+hair/hair-007,Coil Fade,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-008,Mayor's Part,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,diagonal eye edge
+hair/hair-009,Whiplash,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-010,Rolling Curls,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-011,Cloud Puff,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-012,Hook Curls,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-013,Tidal Wave,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-014,Wild Whorl,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-015,Zigzag Fro,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,zigzag lost
+hair/hair-016,Briar Coils,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-017,Rockslide,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-018,Sunday Wave,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-019,High Roller,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_dab2d5e11de081918b280c502f161264,isolated review,14,True,,"Review with approved body, owner, stacked layers and action masks"
+hair/hair-020,Lucky Curl,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-021,Swirl Roll,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-022,Forge Flame,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-023,Barrel Roll,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-024,High Tide,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-025,Sky Hook,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-026,Firecrest,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-027,Trail Braids,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-028,Sunrise Rows,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-029,Side Ropes,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-030,Field Crop,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-031,Drill Sergeant,geometry draft,libfile_bddf007fa494819195ec916763e407c3,libfile_603057d066d881918efcf58d7e4b60da,isolated review,14,True,,"Review with approved body, owner, stacked layers and action masks"
+hair/hair-032,Tavern Sweep,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-033,Raider Rope,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-034,Flash Fade,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_6a8e86e783b88191b395db7b63e9883f,historical only,2,False,,46 linear eye hits. Hold for corrected source fit
+hair/hair-035,Twin Slash,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,slash details lost
+hair/hair-036,Silver Temples,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-037,Crosswind,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-038,Swing Part,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-039,Bard's Crest,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-040,Long Swoop,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-041,Harbor Sweep,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-042,Falcon Fringe,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-043,Silver Streak,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_dab2d5e11de081918b280c502f161264,isolated review,14,True,,"Review with approved body, owner, stacked layers and action masks"
+hair/hair-044,Gust Cut,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-045,Silk Fringe,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-046,Blast Back,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-047,Bull Horns,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-048,Falling Star,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-049,Scorch Hawk,geometry draft,libfile_bddf007fa494819195ec916763e407c3,libfile_603057d066d881918efcf58d7e4b60da,isolated review,14,True,,"Review with approved body, owner, stacked layers and action masks"
+hair/hair-050,Sunburst,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-051,Quick Sparks,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-052,Fire Fox,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-053,Rogue Braid,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-054,Goldbound Locs,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-055,Wild Mane,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-056,Twin Ties,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-057,Palm Locs,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-058,Gold Rush,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-059,Redbelt Ronin,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-060,Ring Hawk,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-061,Peak Rush,geometry draft,libfile_bddf007fa494819195ec916763e407c3,libfile_603057d066d881918efcf58d7e4b60da,isolated review,14,False,,thirteen eye overlaps
+hair/hair-062,Iron Spikes,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-063,Rogue Quiff,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-064,Huntsman,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-065,Wild Break,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-066,Fox Shag,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-067,Close Twists,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-068,Winged Part,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-069,Smoke Fade,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-070,Side Curtain,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-071,Feather Shag,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-072,Boulder Fro,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-073,Camp Hair,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-074,Sidelocks,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-075,Fight Rows,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-076,Heavy Ropes,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-077,Pack Leader,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-078,North Braid,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-079,Blademaster,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-080,Raid Captain,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-081,Wolf Mantle,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-082,Beast Peak,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-083,Sea Spray,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-084,South Wind,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-085,Reef Fins,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-086,Glove Curl,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-087,Big Kahuna,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-088,Storm Surge,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-089,Rising Flame,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-090,Cinder Curl,geometry draft,libfile_954ef2f658ec819186ad4e2c3a01536e,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-091,Bolt Cut,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair/hair-092,Static Locs,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+hair_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/auburn,Auburn,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/blonde,Blonde,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/teal,Teal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hair_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/yellow,Yellow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/teal,Teal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+hat_color/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+headwear/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+headwear/old-school-helmet,Old School Helmet,excluded helmet,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Excluded by design
+headwear/top-hat,Top Hat,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/purple-hat,Purple Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/beanie,Beanie,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/red-cap,Red Cap,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Wavy combination occlusion held
+headwear/shark-hat,Shark Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/bandana,Bandana,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_09e213e904f88191a59fb063aca69e55,historical only,12,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+headwear/sombrero,Sombrero,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/bucket-hat,Bucket Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/fedora,Derby,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/crown,Crown,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/wizard-hat,Wizard Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/mickey-ears,Mickey Ears,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/evil-crown,Evil Crown,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/barbarian-helmet,Barbarian Helmet,excluded helmet,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Excluded by design
+headwear/army-helmet,Army Helmet,excluded helmet,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Excluded by design
+headwear/axe-head,Axe On Head,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/golden-bucket,Golden Bucket,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/arabian-robe,Arabian Robe,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headphones,Headphones,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_09e213e904f88191a59fb063aca69e55,historical only,12,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+headwear/devil-horns,Devil Horns,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_9452aa35fbd48191954cf3b422d4f172,isolated review,12,True,,"Review with approved body, owner, stacked layers and action masks"
+headwear/cat-ears,Cat Ears,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_9452aa35fbd48191954cf3b422d4f172,isolated review,12,True,,"Review with approved body, owner, stacked layers and action masks"
+headwear/new-idea,New Idea,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_9452aa35fbd48191954cf3b422d4f172,isolated review,12,True,,"Review with approved body, owner, stacked layers and action masks"
+headwear/bucket-hat-2,Dark Bucket Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/bandana-2,Red Bandana,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_09e213e904f88191a59fb063aca69e55,historical only,12,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+headwear/asian-hat,Asian Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/fez-hat,Fez Hat,geometry draft,libfile_9bf3f43c7ab481918a1999184e570d51,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/russian-hat,Russian Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/cowboy-hat,Brown Cowboy Hat,partial fit,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Complete exact geometry and per-direction occlusion
+headwear/folded-brim,Folded Brim,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/gray-hat,Gray Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/safety-helmet,Safety Helmet,excluded helmet,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Excluded by design
+headwear/naruto-headband,Naruto Headband,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/cowboy-hat-2,Sheriff Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/chinese-hat,Chinese Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/spartan-helmet,Spartan Helmet,excluded helmet,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Excluded by design
+headwear/bandana-blue,Blue Bandana,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_09e213e904f88191a59fb063aca69e55,historical only,12,False,,"Revalidate independent of historical body and retest owner, visibility and occlusion"
+headwear/kermit-hat,Kermit Hat,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/halo,Halo,geometry draft,libfile_e092acd02bd88191a57f55d5d44a1311,libfile_9452aa35fbd48191954cf3b422d4f172,isolated review,12,True,,"Review with approved body, owner, stacked layers and action masks"
+headwear/headwear-001,Rain Patrol,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-002,Captain Bro,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-003,Bobber Brim,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-004,Fishbone Knit,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-005,Surf Knot,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_4a3e03098544819186c58388289ec6c8,isolated review,12,False,,knot loss
+headwear/headwear-006,Hook Keeper,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-007,Reed Weaver,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-008,Polar Scout,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-009,Copper Crew,"stock only, helmet-like hold",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Hold for non-helmet classification
+headwear/headwear-010,Grill Master,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_4a3e03098544819186c58388289ec6c8,isolated review,12,True,,"Review with approved body, owner, stacked layers and action masks"
+headwear/headwear-011,Steel Shutter,"stock only, helmet-like hold",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Hold for non-helmet classification
+headwear/headwear-012,Forge Foreman,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-013,Night Shift,"stock only, helmet-like hold",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Hold for non-helmet classification
+headwear/headwear-014,Quick Sketch,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_4a3e03098544819186c58388289ec6c8,isolated review,12,False,,visor masks eyes
+headwear/headwear-015,Cloud Pilot,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-016,Rail Boss,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_4a3e03098544819186c58388289ec6c8,isolated review,12,False,,visor masks eyes
+headwear/headwear-017,Octo Hug,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-018,Crabby,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-019,Bite Light,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-020,Highway Bro,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-021,Reef Dragon,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-022,Ram Guard,"stock only, helmet-like hold",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Hold for non-helmet classification
+headwear/headwear-023,Marsh Angler,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-024,Jelly Drift,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-025,Stray Cat,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-026,Fox Trot,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-027,Wolf Pup,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-028,Trail Ranger,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-029,Bear Hugs,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-030,Ice Waddle,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-031,Pond Prince,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-032,Bin Bandit,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-033,Court King,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-034,Paint Splash,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-035,Lumberjack,geometry draft,libfile_2d352bb140e48191a492516bf52cd642,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-036,Bass Boost,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-037,Snow Day,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,libfile_4a3e03098544819186c58388289ec6c8,isolated review,12,False,,eye pixel overlap
+headwear/headwear-038,Hoop Dreams,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-039,Burnout,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-040,Toadstool,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-041,Grotto Glow,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-042,Golden Caps,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-043,Lucky Morel,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-044,Dust Rider,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-045,Black Beret,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-046,Siege Crown,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-047,Champion Laurel,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-048,Hot Head,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-049,Moss Peak,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-050,Cloud Curl,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-051,Glacier Spikes,geometry draft,libfile_bddf007fa494819195ec916763e407c3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-052,Thunder Crown,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-053,Void Eye,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-054,Grove Antlers,geometry draft,libfile_acc782fe41fc8191b6c89b77b1b4cc45,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-055,Ruby Reign,geometry draft,libfile_2e9866f99b5481919b70397e22c70af3,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-056,Gem Miner,"stock only, helmet-like hold",libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Hold for non-helmet classification
+headwear/headwear-057,Brawl Wrap,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-058,Sail Away,geometry draft,libfile_b8df6a277ea88191adda5ce2567e547c,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-059,Backwards Cap,geometry draft,libfile_fbe358ddb11c81919bdfbbc702dcc040,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-060,Black Flag,geometry draft,libfile_c85d25f2483c81918db435daa8ebc357,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+headwear/headwear-061,Orbit Keeper,geometry draft,libfile_a146eba074948191a91eb57ee3344507,,,0,False,,"Validate isolated L1 identity, eye clearance, dyes, pose visibility and creator fields"
+pattern/stripe-v,Stripes,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/stripe-h,Bands,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/check,Checks,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/dots,Polka,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/diag,Diagonal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/grid,Windowpane,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/chevron,Chevron,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/camo,Camo,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pattern/diamond,Diamonds,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/none,None,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/tshirt,T-Shirt,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/ranger,Ranger,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/royal,Royal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/sailor,Sailor,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/smith,Smith,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/duelist,Duelist,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/arena,Arena,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/outlaw,Outlaw,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/runic,Runic,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/chef,Chef,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/bolt,Bolt,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/overalls,Overalls,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-001,Gym Break,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-002,Trail Courier,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-003,Patch Job,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-004,Lifeguard,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-005,Market Stall,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-006,Grand Tour,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-007,Pocket Stash,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-008,Leaf Runner,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-009,Dock Stripes,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-010,Thunder Team,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-011,Raptor Tracks,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-012,Bandit Skull,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-013,Tide Riders,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-014,Finish Line,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-015,Court Jester,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-016,Double Wrench,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-017,Shipshape,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-018,Tiger Roar,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-019,Crab Claw,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-020,Pine Chopper,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-021,Pine Puffer,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-022,Bobber Buddy,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-023,Scrap Denim,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-024,Commodore,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-025,Road Crew,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-026,Bandolier,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-027,Bush Scout,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-028,Shearling,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-029,Sabertooth,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-030,Blue Bib,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-031,Steakhouse,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-032,Shark Attack,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-033,Cook’s Apron,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-034,Gold Panner,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-035,Iron Forge,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-036,Bellhop,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-037,Studio Apron,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-038,Fire Chief,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-039,Winter Pine,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-040,Campfire Tee,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-041,Touchdown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-042,Pin Setter,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-043,New Growth,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-044,Office Hours,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-045,Golden Scarab,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-046,Sheriff,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-047,Planet Tee,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-048,Bear Tracks,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-049,Red Clasps,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-050,Blue Diamond,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-051,Clover Knot,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-052,Orchid Sash,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-053,Dune Scarf,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-054,Golden Wings,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-055,Balance,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-056,Lionheart,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-057,King of Diamonds,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-058,Trail Buckle,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-059,Island Bloom,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-060,Rolling Surf,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-061,Tiki Heat,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-062,Inky Arms,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-063,Pink Flamingo,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-064,Watermelon,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-065,Gold Dragon,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-066,Lemon Stand,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-067,Shark Grin,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-068,Moon Beach,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-069,Pocket Watch,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-070,Velvet Club,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-071,Mayor's Best,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-072,Night Count,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-073,Fairway,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-074,Clockmaker,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-075,Gala Night,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-076,Double Buckle,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-077,Admiral,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-078,Hoodie,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-079,Lava Flow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-080,Tidal Guard,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-081,Wind Rider,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-082,Living Stone,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-083,Wild Lightning,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-084,Ice Shards,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-085,Forest Heart,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-086,Sun Guard,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-087,Void Spiral,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt/shirts-088,Star Marshal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/yellow,Yellow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/teal,Teal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/navy,Navy,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shirt_color/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+species/none,Human,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+species/monkey,Monkey,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+species/alien,Alien,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/alabaster,Alabaster,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/porcelain,Porcelain,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/ivory,Ivory,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/aliencyan,Alien Cyan,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/rosy,Rosy,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/pale,Pale,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/fair,Fair,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/sand,Sand,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/honey,Honey,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/tan,Tan,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/olive,Olive,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/deep,Deep,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/ebony,Ebony,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/monkeybrown,Monkey Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/yellow,Yellow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/charcoal,Charcoal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+skin/snow,Snow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/yellow,Yellow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/teal,Teal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/navy,Navy,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+pants/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/tan,Tan,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+shoes/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/orange,Orange,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/yellow,Yellow,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/teal,Teal,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/purple,Purple,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/pink,Pink,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/black,Black,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eyewear_color/gray,Gray,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/default,Default,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/brown,Brown,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/amber,Amber,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/green,Green,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/blue,Blue,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/ice,Ice,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/violet,Violet,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/red,Red,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
+eye_style_color/white,White,other catalog control or slot,libfile_e092acd02bd88191a57f55d5d44a1311,,,0,False,,Separate catalog control or outside head attachment scope
