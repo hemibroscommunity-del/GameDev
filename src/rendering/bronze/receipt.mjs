@@ -116,10 +116,12 @@ export function receipts(retire) {
     const plate=matched('armor')&&matched('legsArmor')&&r.armor.gid!==r.legsArmor.gid&&
       look===plainLook.replace('/tshirt/none/none/','/tshirt/coppergreaves/copperplate/')
     if(!base&&!plate)return null
-    if(slot==='melee')return absent('weapon')?(base?'plain':'plate'):null
+    // v2.3.7539. A drawn Copper Great Sword needs its own matching room
+    // instance, just like a bow or staff. Stowed weapons remain invisible.
+    if(slot==='melee'&&absent('weapon'))return base?'plain':'plate'
     const k=activeWeapon[slot]
     if(!matched(k)||[r.armor?.gid,r.legsArmor?.gid].includes(r[k].gid))return null
-    return (slot==='staff'?'staff-':'bow-')+(base?'base':'plate')
+    return (slot==='melee'?'sword-':slot==='staff'?'staff-':'bow-')+(base?'base':'plate')
   }
   function unarmed(state,ws,look) {
     const j=joined,r=state?.rpg
