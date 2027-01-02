@@ -3801,7 +3801,7 @@ export class EffectsRenderer {
       window.__btStandInLegs = probe;
     }
     /* v2.3.7165: ?newbro=1 -- his swing, in place of today's (newBroSwingFx.js): today's strips below never loaded beside it */
-    // v2.3.7534. Only the existing admitted copper cut needs the legacy
+    // v2.3.7535. Only the existing admitted copper cut needs the legacy
     // swing timing sprites. The default character never requests them.
     this._prepareCut = () => {
       if (!this._destroyed && !this._newSwing)

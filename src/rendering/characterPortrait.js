@@ -1578,7 +1578,7 @@ export async function portraitDataUrl(opts, headshot, crispScale, localHead) {
   let cv = null, out = null;
   try {
     cv = document.createElement('canvas');
-    // v2.3.7534: the confirmed local starter shares this temporary headshot
+    // v2.3.7535: the confirmed local starter shares this temporary headshot
     // surface and its finally cleanup. Failed reads use the usual bust.
     if (headshot && localHead) {
       const url = await localHead(cv).catch(() => null);

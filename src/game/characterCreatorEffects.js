@@ -319,7 +319,7 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   function draw() {
   portraitRequest?.abort();
   const request = portraitRequest = sel.plainAllowed?.() && portraitHeading(sel) ? new AbortController() : null;
-  // v2.3.7534: route the registered portrait directly to the picker.
+  // v2.3.7535: route the registered portrait directly to the picker.
   // The old composer must never paint a different body while it decodes.
   if (typeof plainSource !== 'undefined' && plainSource) {
     const size = 256 * Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));

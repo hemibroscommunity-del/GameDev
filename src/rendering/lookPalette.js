@@ -139,7 +139,7 @@ const _atlasWanted = (() => { try { return !/(^|[?&])lookatlas=0(&|$)/.test(page
    Metal inlines too; nothing measured it before the judges) */
 let _why = 'default';
 function wantedByAddress() {
-  // v2.3.7534: signed hero pages carry their own materials.
+  // v2.3.7535: signed hero pages carry their own materials.
   if (plainSource) return false;
   try {
     /* v2.3.5228: this page's device, asked of game/deviceProfile.js by the

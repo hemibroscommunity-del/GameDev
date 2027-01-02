@@ -1,4 +1,4 @@
-// v2.3.7534. Both outfits use the same active owner. Nothing here writes a game
+// v2.3.7535. Both outfits use the same active owner. Nothing here writes a game
 // entity. A late decode cannot revive a retired slot or a previous connection.
 import data from '../../data/bronze/figure.json' with {type:'json'}
 import {motion} from './motion.mjs'

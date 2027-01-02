@@ -1,4 +1,4 @@
-// v2.3.7534. A heading is a deflated directory of independently cropped poses.
+// v2.3.7535. A heading is a deflated directory of independently cropped poses.
 // Only the active crop is expanded into the single premultiplied GPU buffer.
 export function openCells(bytes,count) {
   if (!(bytes instanceof Uint8Array) || bytes.length>1000000 || ![27,39,47].includes(count)) throw Error('figure page')

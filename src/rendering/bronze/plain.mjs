@@ -137,7 +137,7 @@ export async function drawPlain(h,off,signal,valid){
   } finally { image.close() }
 }
 
-// v2.3.7534. A menu portrait is never an equipment receipt. A different
+// v2.3.7535. A menu portrait is never an equipment receipt. A different
 // saved face gets the existing letter tile, not another player's artwork.
 export function plainRecord(look){
   if(!look||typeof look!=='object'||Array.isArray(look))return false

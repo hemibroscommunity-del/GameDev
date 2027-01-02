@@ -1,4 +1,4 @@
-// v2.3.7534. Exercise the same cropped-pose reader used by the normal local hero.
+// v2.3.7535. Exercise the same cropped-pose reader used by the normal local hero.
 import {readFileSync as read} from 'node:fs'
 import {inflateSync} from 'node:zlib'
 import {createHash} from 'node:crypto'

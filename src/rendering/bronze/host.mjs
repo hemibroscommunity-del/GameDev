@@ -99,7 +99,7 @@ export function start() {
     sprite.eventMode='none';
     const generation=++epoch;
     let undo,commit,marker;
-    // v2.3.7534. An unsupported local pose has no drawable hero frame.
+    // v2.3.7535. An unsupported local pose has no drawable hero frame.
     // Keep the player target and input mappers untouched. Never label a peer.
     function unavailable(S,pd,fx){
       if(!plainSource||!pd?.visible||pd.destroyed||S._zoneLoading||!pd.scale.x||!pd.scale.y||

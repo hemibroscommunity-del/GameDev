@@ -101,7 +101,7 @@ export function receipts(retire) {
     const proof = Object.freeze({self:j.self, owner:j.id, epoch, look, kit:plan(manifest,key,0,extended(key)?'flow':false).kit});
     return select(manifest,true,key,proof,proof) ? {key, proof, refs:shown.map(k => r[k])} : null;
   }
-  // v2.3.7534: default mannequin only. A stowed weapon is not painted.
+  // v2.3.7535: default mannequin only. A stowed weapon is not painted.
   // Require the room and the equipped local record to agree for every visible slot.
   function figure(state,ws,look) {
     const j=joined,r=state?.rpg,slot=r?.activeSlot

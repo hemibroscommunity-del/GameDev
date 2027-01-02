@@ -1,4 +1,4 @@
-// v2.3.7534. A portrait follows the local renderer's confirmed starter,
+// v2.3.7535. A portrait follows the local renderer's confirmed starter,
 // never a peer, the picker, or an empty inventory before the room replies.
 const listeners=new Set()
 let shown=false
