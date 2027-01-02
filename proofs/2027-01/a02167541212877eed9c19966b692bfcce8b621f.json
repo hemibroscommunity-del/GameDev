@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a02167541212877eed9c19966b692bfcce8b621f",
+  "tree": "d2d9bb435edacf1961718368f00ed769635354d7",
+  "committedAt": "2027-01-02T00:24:09-08:00",
+  "subject": "v2.3.7533 · Use labeled placeholders for unconverted world art",
+  "files": 12617,
+  "bytes": 1431470907,
+  "listingSha256": "8d9f5d4a89dee2afab3d9ad05f624e613b4fb521c4e79d2ae722aeaa5176b29f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
