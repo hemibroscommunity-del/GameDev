@@ -187,6 +187,14 @@ if (typeof window !== 'undefined') {
  *  rest (loadSlimeSprites). */
 let singlesPromise = null;   /* kept: the splat and the orb, global for the page's life; unloadSlimeSprites lets only the strips go (v2.3.6041, TRAPS §49) */
 export function loadSlimeSingles() {
+  // Keep the legacy shot fallback and loot anchors without the monster sheet.
+  if (WORLD_CUTOFF) {
+    if (!singlesPromise) singlesPromise = import('./worldMarkers.js').then(({ marker }) => {
+      SHEETS.remnants.frames = [marker('Loot', FRAME_W, FRAME_H)];
+      SHEETS.projectile.frames = [marker('Orb', FRAME_W, FRAME_H)];
+    });
+    return singlesPromise;
+  }
   if (!singlesPromise) singlesPromise = Promise.all(Object.keys(SHEETS).filter((k) => !WALKING.includes(k)).map((k) => (LIT_SINGLES ? loadSingleLit(k) : loadSheet(k))).concat(loadHitStill()));
   return singlesPromise;
 }
@@ -207,7 +215,6 @@ export function loadSlimeSingles() {
 const _still = { hit: null };
 let _stillSet = null;   /* kept: the hit's still, cut once and kept for the page's life (v2.3.6041, TRAPS §49) */
 function loadHitStill() {
-  if (WORLD_CUTOFF) return Promise.resolve();
   /* the strip's file, its first frame cut and kept; the rest let go */
   if (!_stillSet) _stillSet = loadSetLater({ files: { hit: SHEETS.hit.url }, into: _still, load: async (url) => {
     const r = await fetch(url);

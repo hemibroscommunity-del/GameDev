@@ -1,5 +1,6 @@
 /* The guide is available before a fight. Species totals come from kill
    credits only. It draws one portrait atlas, never the combat sheets. */
+import { WORLD_CUTOFF } from '@/game/worldCutoff.js';
 import React, { useEffect, useState } from 'react';
 import { BESTIARY } from '@/data/bestiary.js';
 import { codexDropsFor } from '@/data/codexDrops.js';
@@ -16,6 +17,11 @@ import { say } from '@/game/say.js';
 import './bestiary.css';
 
 export function FieldPortrait({ entry, size }) {
+  if (WORLD_CUTOFF) return (
+    <span className="bt-be-art" aria-hidden="true" style={{
+      width: size, display: 'inline-grid', placeItems: 'center', fontSize: 10,
+    }}>{entry.id}</span>
+  );
   const tile = Number(entry.id.slice(1));
   return <span className="bt-be-art" aria-hidden="true" style={{
     width: size,
