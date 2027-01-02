@@ -709,6 +709,7 @@ function idleBlock() {
 }
 
 async function handle(m) {
+  if (m.type === 'worldCutoff' && !W) { worldCutoff = true; return null; }
   if (m.type === 'objects') { objectsAt = keptManifest(m.manifest); return null; }   /* v2.3.6744: before init */
   if (m.type === 'init') return init(m);
   if (m.type === 'chunk') return chunk(m);
@@ -770,7 +771,6 @@ async function init(m) {
      -- v2.3.3315: of the size the room plays (caps.wheelsize, worldTrial.js) */
   const base = planFor(search, (m && m.size) | 0 || 1);
   PLAN = marketPlan(base, search, m && m.painted);
-  worldCutoff = m?.worldCutoff === true;
   liveArt = !!(m && m.painted);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */

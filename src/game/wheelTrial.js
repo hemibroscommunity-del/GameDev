@@ -372,9 +372,9 @@ export function wheelStart() {
          new address.  Its own message, first (the worker's queue keeps the
          order); a worker that does not know it ignores it and asks at a
          fresh address, as before, as it does with no version (npm run dev) */
+      if (WORLD_CUTOFF) w.postMessage({ type: 'worldCutoff' });
       w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });
-      if (WORLD_CUTOFF) w.postMessage({ type: 'init', search, worldCutoff: true, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
-      else w.postMessage({ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
+      w.postMessage({ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
     });
   }
   _initP.catch((e) => { wheelStats.error = String((e && e.message) || e); });

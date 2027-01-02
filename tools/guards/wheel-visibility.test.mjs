@@ -45,7 +45,7 @@ function scene(points, info = {}, now = 100) {
     WORLD_CUTOFF: info.cutoff === true,
     markerPage: (ix, k) => {
       const marker = (label, w, h) => ({
-        label, frame: { width: w, height: h }, destroy() { this.destroyed = true; },
+        label, source: { pixelWidth: w, pixelHeight: h }, destroy() { this.destroyed = true; },
       });
       const markers = moduleBody('worldMarkers.js');
       return new Function('marker', markers.slice(markers.indexOf('function markerPage(')) + '\nreturn markerPage;')(marker)(ix, k);
