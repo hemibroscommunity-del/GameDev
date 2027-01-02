@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9a6e43b70f39a143379189be8bbfa852fb12808d",
+  "tree": "e7faa26f0191cf38c7100b6ab30b56f7d2e7ab2b",
+  "committedAt": "2027-01-02T02:54:21-08:00",
+  "subject": "Keep the restored hero through login, movement and Pine attacks (#2757)",
+  "files": 12681,
+  "bytes": 1443284793,
+  "listingSha256": "03ea61313500b82f4501e3301870c0ba5db4c0dcc327f981b0512c2307e6a7df",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
