@@ -132,7 +132,8 @@ export function preloadFarmArt() {
   const gen = _gen;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const jobs = [];
-  if (WORLD_CUTOFF) {
+  const markers = typeof WORLD_CUTOFF !== 'undefined' && WORLD_CUTOFF;
+  if (markers) {
     for (const n of farmNames()) {
       const a = FARM_ART[n];
       if (a) _tex.set('farm:' + n, marker(n, a.w, a.h));
@@ -141,7 +142,7 @@ export function preloadFarmArt() {
       _tex.set(t.art, marker(t.art.split('/').pop(), 88, 72));
     }
   }
-  for (const n of WORLD_CUTOFF ? [] : farmNames()) {
+  for (const n of markers ? [] : farmNames()) {
     jobs.push(Assets.load(farmArtUrl(n)).then((t) => {
       /* v2.3.4452: landed after you left: let go of now, not at the next
          visit's free (up to ~9 MB held off the farm; state-machine sweep
@@ -159,7 +160,7 @@ export function preloadFarmArt() {
       farmArtStats.loaded++;
     }, () => { farmArtStats.failed++; }));
   }
-  for (const a of WORLD_CUTOFF ? [] : objAtlases()) {
+  for (const a of markers ? [] : objAtlases()) {
     /* v2.3.6744: the sheet and its page each at its own version: the page
        loaded first and handed to the sheet (sheetPage.js), never asked for
        at the sheet's query copied on; unloading the sheet lets it go */
@@ -190,7 +191,7 @@ export function freeFarmArt() {
   if (!_tex.size && !_sheets.size) return;
   try { releaseShadowTextures(); } catch (e) { /* no shadows yet */ }
   for (const [k, t] of _tex) {
-    if (WORLD_CUTOFF) t.destroy(true);
+    if (typeof WORLD_CUTOFF !== 'undefined' && WORLD_CUTOFF) t.destroy(true);
     else if (k.indexOf('farm:') === 0) Assets.unload(farmArtUrl(k.slice(5))).catch(() => {});
     else if (k.indexOf('icon:') === 0) { try { t.destroy(true); } catch (e) { /* gone */ } }
   }

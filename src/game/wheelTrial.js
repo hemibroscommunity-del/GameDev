@@ -373,7 +373,8 @@ export function wheelStart() {
          order); a worker that does not know it ignores it and asks at a
          fresh address, as before, as it does with no version (npm run dev) */
       w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });
-      w.postMessage({ type: 'init', search, worldCutoff: WORLD_CUTOFF, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
+      if (WORLD_CUTOFF) w.postMessage({ type: 'init', search, worldCutoff: true, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
+      else w.postMessage({ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
     });
   }
   _initP.catch((e) => { wheelStats.error = String((e && e.message) || e); });

@@ -1,4 +1,5 @@
-import { Texture, Cache } from 'pixi.js';
+import { witnessCanvas } from './canvasWitness.js';
+import { Texture, Cache, Rectangle } from 'pixi.js';
 import { keepAsImage } from './keepAsImage.js';
 import { fieldSpecies } from '../data/fieldIdentity.js';
 import { BESTIARY } from '../data/fieldArt.js';
@@ -25,11 +26,10 @@ export function marker(label, w, h, color = '#405c61', flip = false) {
   g.lineWidth = 3;
   g.strokeText(label, W / 2, y, max);
   g.fillText(label, W / 2, y, max);
+  witnessCanvas(cv, W >> 1, H >> 1);
   const tex = Texture.from(cv, true);
   keepAsImage(tex.source, Cache, { quiet: true });
-  tex.orig = tex.frame.clone();
-  tex.orig.width = w;
-  tex.orig.height = h;
+  tex.orig = new Rectangle(0, 0, w, h);
   tex.source.label = 'world35:' + label;
   return tex;
 }
@@ -62,7 +62,7 @@ export function markerPage(ix, k) {
     }
   }
   return { textures,
-    get bytes() { return held.reduce((n, t) => n + t.frame.width * t.frame.height * 4, 0); },
+    get bytes() { return held.reduce((n, t) => n + t.source.pixelWidth * t.source.pixelHeight * 4, 0); },
     destroy() { for (const t of held) t.destroy(true); } };
 }
 

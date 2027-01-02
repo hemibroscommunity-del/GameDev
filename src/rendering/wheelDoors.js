@@ -133,7 +133,7 @@ function dropPicture(home) {
   const p = _pics.get(home);
   if (!p) return;
   _pics.delete(home);
-  for (const t of [p.stand, p.flat].concat((p.ferns || []).map((f) => f.tex))) { if (t) { try { t.destroy(WORLD_CUTOFF); } catch (e) { /* gone */ } } }
+  for (const t of [p.stand, p.flat].concat((p.ferns || []).map((f) => f.tex))) { if (t) { try { if (WORLD_CUTOFF) t.destroy(true); else t.destroy(false); } catch (e) { /* gone */ } } }
   freeGrottoFx(p.fx);   /* v2.3.3567 */
   if (!WORLD_CUTOFF && p.state !== 'failed') Assets.unload(p.url).catch(() => { /* a leak, not a crash */ });
   _picVer++;

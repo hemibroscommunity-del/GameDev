@@ -103,7 +103,7 @@ export function freeDungeonArt(rec) {
   if (WORLD_CUTOFF) { rec.front.destroy(true); rec.top.destroy(true); }
   for (const set of [rec.things, rec.chest]) {
     if (!set) continue;
-    for (const k of Object.keys(set)) { try { set[k].destroy(WORLD_CUTOFF); } catch (e) { /* gone */ } }
+    for (const k of Object.keys(set)) { try { if (WORLD_CUTOFF) set[k].destroy(true); else set[k].destroy(false); } catch (e) { /* gone */ } }
   }
   freeGrottoFx(rec.fx); freeGrottoFx(rec.wallFx);   /* v2.3.3567 */
   rec.fx = rec.wallFx = null;

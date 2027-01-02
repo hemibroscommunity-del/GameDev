@@ -378,8 +378,8 @@ async function preloadWheel() {
     try {
       const day = await import('./townsfolkDay.js');
       /* `?folkbake=0`: baked when first met, as before (mp-townride's comparison) */
-      const ahead = !sw('folkbake');
-      if (!WORLD_CUTOFF && day.folkWalkWanted() && ahead) {
+      const ahead = !WORLD_CUTOFF && !sw('folkbake');
+      if (day.folkWalkWanted() && ahead) {
         const er = await import('../rendering/systems/entityRenderer.js');
         const tw = await import('./townsfolkWalk.js');
         const t1 = performance.now();
