@@ -14,7 +14,7 @@ const moduleBody = name => readFileSync(new URL('../../src/rendering/' + name, i
    rest of the objects. The check runs without a client install in CI.
    Break proof, 2026-12-21: omitting crossings.clear() on page drop
    leaves one visible site and fails the unloading check. */
-const source = moduleBody('commonsCrossings.js') + '\n' + moduleBody('wheelObjects.js');
+const source = moduleBody('commonsCrossings.js') + '\n' + moduleBody('flamePage.js') + '\n' + moduleBody('wheelObjects.js');
 const creek = JSON.parse(readFileSync(new URL('../../public/world/objects/creek-1.json', import.meta.url)));
 const creekTextures = Object.fromEntries(Object.entries(creek.frames).map(([key, { frame }]) =>
   [key, { width: frame.w / +creek.meta.scale, height: frame.h / +creek.meta.scale }]));

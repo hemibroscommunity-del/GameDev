@@ -13,6 +13,18 @@
 /** Is this texture source one of these (an R8 texture of colour numbers)? */
 export function isPaletteSource(src) { return !!(src && src._btPal && !src.destroyed); }
 
+// An alternate colour row can read only the same indexed picture.
+// Do not retain a second copy of its pixels after the page is released.
+export function paletteRowView(src, row, rgba) {
+  if (!isPaletteSource(src)) return null;
+  return {
+    get resource() { return src.resource; },
+    get destroyed() { return src.destroyed; },
+    _btPal: { ...src._btPal, row, rgba },
+    resolution: src.resolution,
+  };
+}
+
 /** A canvas or bitmap fit for drawImage. A packed palette has no such
  *  image, and a closed bitmap can outlive its pixels in Pixi's cache. */
 export function decodedImage(src) {

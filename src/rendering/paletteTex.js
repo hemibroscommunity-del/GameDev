@@ -444,7 +444,7 @@ function batchShader() {
 function packedId(el, slot, litPack) {
   const src = el.texture && el.texture._source;
   const P = src && src._btPal;
-  const row = P ? P.row + (litPack ? litAdd(P) : 0) : 0;
+  const row = P ? (el.texture._treeRow ?? P.row) + (litPack ? litAdd(P) : 0) : 0;
   return (((slot + 16 * row) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -792,7 +792,7 @@ function oneShader() {
 function oneId(el, slot) {
   const src = el.texture && el.texture._source;
   const P = src && src._btPal;
-  const code = (P && !src.destroyed) ? 2 + P.row + litAdd(P) : (el._btSharp ? 1 : 0);
+  const code = (P && !src.destroyed) ? 2 + (el.texture._treeRow ?? P.row) + litAdd(P) : (el._btSharp ? 1 : 0);
   return (((slot + ONE_ID_K * code) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -1080,7 +1080,7 @@ function paletteMeshExecute(meshPipe, mesh) {
   shader.resources.uSampler = source.style;
   shader.resources.uPalAtlas = atlas().source;
   shader.resources.textureUniforms.uniforms.uTextureMatrix = texture.textureMatrix.mapCoord;
-  shader.resources.paletteUniforms.uniforms.uPalRow = source._btPal.row;
+  shader.resources.paletteUniforms.uniforms.uPalRow = texture._treeRow ?? source._btPal.row;
   shader.groups[100] = renderer.globalUniforms.bindGroup;
   shader.groups[101] = meshPipe.localUniformsBindGroup;
   renderer.encoder.draw({ geometry: mesh._geometry, shader, state: mesh.state });

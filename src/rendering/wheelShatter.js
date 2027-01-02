@@ -137,7 +137,10 @@ function cutPicture(tex, n, hu, hv) {
   const pic = document.createElement('canvas'); pic.width = FW; pic.height = FH;
   const pg = pic.getContext('2d');
   /* v2.3.3190: drawSourceRect, so a page kept as colour numbers cuts the same */
-  try { drawSourceRect(pg, tex.source, fp.x, fp.y, FW, FH, 0, 0, FW, FH); } catch (e) { freeCanvas(pic); return null; }
+  try {
+    if (tex._treeRead) drawSourceRect(pg, tex._treeRead, fp.x, fp.y, FW, FH, 0, 0, FW, FH);
+    else drawSourceRect(pg, tex.source, fp.x, fp.y, FW, FH, 0, 0, FW, FH);
+  } catch (e) { freeCanvas(pic); return null; }
   /* where the picture is solid, at a quarter size (seeds and empty cells) */
   const Q = 4, qw = Math.max(1, Math.ceil(FW / Q)), qh = Math.max(1, Math.ceil(FH / Q));
   let alpha;

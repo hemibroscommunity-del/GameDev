@@ -270,7 +270,9 @@ function readSheet(url, image) {
   return new Promise((resolve) => {
     _pwWait.set(id, resolve);
     try {
-      const shape = image ? litShapeUrl(image) : null;   /* v2.3.6960: the page's shape (card LIT): none with lit off */
+      const shape = image === flameImage
+        ? (litOn() ? flameRoot + 'shapes/ember-1.png' + flameVersion : null)
+        : image ? litShapeUrl(image) : null;   /* v2.3.6960: the page's shape (card LIT): none with lit off */
       if (shape) w.postMessage({ shapeOf: id, shape });
       if (image) w.postMessage({ pageOf: id, image });   /* v2.3.6744: first, the page's own address (png8Worker.js) */
       w.postMessage({ id, url, bases: _basesWay() });
@@ -279,17 +281,19 @@ function readSheet(url, image) {
 }
 async function loadPalettePage(url, image) {
   const m = await readSheet(url, image);
+  if (image === flameImage && (!m?.ok || m.w !== 813 || m.h !== 1143 || m.n !== 248 || (litOn() && !m.shapeRows) ||
+      !['basalt', 'charstump'].every(id => [1, 2, 3, 4].every(n => m.data.frames[id + '-' + n + '-west'])))) return null;
   if (!m || !m.ok) return null;
   const rgba = new Uint8Array(1024);
   // v2.3.7483: only the lit renderer grades the props. Flat pages must
   // still match the original pictures on devices without palette support.
-  objectDaylight(m.rgb, m.alpha, m.n, rgba, litOn() ? m.data.meta.image : '', hotArt(m.image) ? glowOf : null);
+  objectDaylight(m.rgb, m.alpha, m.n, rgba, litOn() ? m.data.meta.image : '', (image === flameImage || hotArt(m.image)) ? glowOf : null);
   let label = m.image;
   try { const u = new URL(m.image); label = u.pathname + u.search; } catch (e) { /* as it came */ }
   /* (a picture from a file is collected off the chip when idle, and comes
      back from its numbers, which this keeps) */
   const src = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba,
-    alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true, shapeRows: m.shapeRows || 0 });
+    alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true, hot: image === flameImage, shapeRows: m.shapeRows || 0 });
   if (!src) return null;
   queueGpuUpload(src, { priority: 0 });   /* v2.3.7186 (card PERF): pre-upload object page ahead of first draw */
   noteShape('page', m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
@@ -299,7 +303,7 @@ async function loadPalettePage(url, image) {
      (artBottoms.js) -- nothing is read on the page.  `?pagebases=0`: read here off the picture, as before. */
   if (m.bottoms) {
     /* QA (mp-pagebases): both ways, and how they differ */
-    if (m.bytes && _basesWay() === 'both') await _compareBottoms(sheet, m);
+    if (m.bytes && _basesWay() === 'both') await comparePageBases(sheet, m, readPageBottoms, _bottoms, _basesStats, column => { if (_basesWorst.length < 40) _basesWorst.push(column); });
     for (const name of Object.keys(sheet.textures)) {
       const b = m.bottoms[name];
       if (b) _bottoms.set(sheet.textures[name], b);
@@ -319,43 +323,7 @@ function _basesWay() {
 }
 const _basesStats = { pages: 0, frames: 0, cols: 0, differ: 0, far: 0, worst: 0, emptyDiffers: 0, edge: 0, stray: 0 };
 const _basesWorst = [];   /* QA: the columns the two readings disagree on with no edge beside them to explain it */
-/* QA (mp-pagebases): the worker's line against the page's own canvas reading, column by column.  A browser scales
-   a picture its own way (Chromium: Skia's halved copies, then a coarse blend; Safari: its own), so a column that
-   half covers the EDGE of a post or a wall can fall on either side of it -- the board above one way, the foot the
-   other.  That is the only disagreement there should be: a column more than a row apart counts as `edge` when the
-   worker's reading is the page's reading of the column beside it (or the other way round), and as `stray` when
-   nothing beside it explains it. */
-async function _compareBottoms(sheet, m) {
-  await readPageBottoms(sheet, m.bytes);
-  for (const name of Object.keys(sheet.textures)) {
-    const a = _bottoms.get(sheet.textures[name]), b = m.bottoms[name];
-    if (!a || !b || a.length !== b.length) { _basesStats.stray++; continue; }
-    _basesStats.frames++;
-    /* in rows of the read's own height (the canvas's: up to 256) */
-    const fr = sheet.textures[name].frame, res = sheet.textureSource.resolution || 1;
-    const fw = Math.round(fr.width * res), fh = Math.round(fr.height * res);
-    const H = Math.max(1, Math.min(256, Math.round((fh / fw) * a.length)));
-    const near = (u, v) => ((u < 0) && (v < 0)) || ((u >= 0) && (v >= 0) && Math.round(Math.abs(u - v) * H) <= 1);
-    for (let x = 0; x < a.length; x++) {
-      _basesStats.cols++;
-      const empty = (a[x] < 0) !== (b[x] < 0);
-      const d = empty ? 999 : Math.round(Math.abs(a[x] - b[x]) * H);
-      if (d === 0) continue;
-      _basesStats.differ++;
-      if (d <= 1) continue;
-      _basesStats.far++;
-      if (empty) _basesStats.emptyDiffers++; else if (d > _basesStats.worst) _basesStats.worst = d;
-      let edge = false;
-      for (const o of [-1, 1, -2, 2]) {
-        const y = x + o;
-        const pa = (y < 0 || y >= a.length) ? -1 : a[y], pb = (y < 0 || y >= a.length) ? -1 : b[y];
-        if (near(b[x], pa) || near(a[x], pb)) { edge = true; break; }
-      }
-      if (edge) _basesStats.edge++;
-      else { _basesStats.stray++; if (_basesWorst.length < 40) _basesWorst.push({ name, x, n: a.length, H, page: +a[x].toFixed(4), worker: +b[x].toFixed(4), fw, fh }); }
-    }
-  }
-}
+import { comparePageBases } from './comparePageBases.js';
 if (typeof window !== 'undefined') window.__btPageBases = () => ({ ..._basesStats, way: _basesWay(), worstCols: _basesWorst.slice() });
 
 /* ═══ EACH FRAME'S BASE, READ OFF THE PICTURE AS IT ALWAYS WAS ═══
@@ -411,7 +379,7 @@ async function readPageBottoms(sheet, bytes) {
 const _pages = new Map();     /* page index -> { state: 'loading'|'ready'|'failed', sheet, wanted, p, palette } */
 let _loading = 0;
 let _pageRev = 0;    /* only changes to the ready set, independent of resettable QA counts */
-import { markerPage } from './worldMarkers.js';
+import { flameRoot, flameVersion, flameImage, placedPicture, cutoffPage } from './flamePage.js';
 function loadPage(ix, k) {
   let rec = _pages.get(k);
   if (rec) return rec.p;
@@ -433,7 +401,7 @@ function loadPage(ix, k) {
   };
   /* v2.3.3190: as colour numbers where the game draws them so (above) */
   const st = paletteStats();
-  const load = WORLD_CUTOFF ? Promise.resolve(markerPage(ix, k)) : paletteOn() && ix.palette[k]
+  const load = WORLD_CUTOFF ? cutoffPage(ix, k, rec, loadPalettePage, _bottoms, () => _pages.get(k) === rec && rec.gen === _gen) : paletteOn() && ix.palette[k]
     ? loadPalettePage(url, image).catch(() => null).then((sheet) => {
       if (sheet) { rec.palette = true; st.pages++; return sheet; }
       /* (let go while it was read -- the Wheel left, a rebuild: nothing to load) */
@@ -474,7 +442,7 @@ function notePageLoad(name, rec, ok) {
    numbers were read (and never loaded as a picture) must not unload the
    picture a later wish for the same page is loading */
 function freeSheet(url, rec, sheet) {
-  if (WORLD_CUTOFF) { sheet?.destroy(); return; }
+  if (WORLD_CUTOFF && !rec.palette) { sheet?.destroy(); return; }
   if (rec.palette) { try { if (sheet) sheet.destroy(true); } catch (e) { /* gone */ } return; }
   if (rec.picture) Assets.unload(url).catch(() => {});
 }
@@ -685,9 +653,10 @@ export class WheelObjects {
           if (pictureIn && !jumped && !this._late.has(i)) { this._late.add(i); wheelObjectStats.lateDraws++; }
           return;
         }
-        const tex = rec.sheet && rec.sheet.textures && rec.sheet.textures[(WORLD_CUTOFF && ix.o.flip[i] ? "~" : "") + ix.frame[ix.pk[i]]];
+        const tex = rec.sheet && rec.sheet.textures && placedPicture(rec, ix, i);
         if (!tex) return;
         const pic = new Sprite(tex);
+        if (rec.flame && ix.o.kinds[ix.o.kind[i]] === 'charstump') pic._charBase = [39, 32, 37, 35][ix.o.piece[i]];
         pic.anchor.set(ix.ax[ix.pk[i]], 1);
         pic.scale.set(ix.o.flip[i] ? -ix.scl[ix.pk[i]] : ix.scl[ix.pk[i]], ix.scl[ix.pk[i]]);
         /* v2.3.2983: a building with life is its picture and its life over it,
@@ -1175,7 +1144,7 @@ export function forEachWheelFlag(fn) {
 function texOf(ix, i) {
   const rec = _pages.get(ix.page[ix.pk[i]]);
   if (!rec || rec.state !== 'ready' || !rec.sheet || !rec.sheet.textures) return null;
-  const t = rec.sheet.textures[ix.frame[ix.pk[i]]];
+  const t = placedPicture(rec, ix, i);
   return t && t.source && !t.destroyed ? t : null;
 }
 /* the material's colour, paled for the dust it raises */
@@ -1263,7 +1232,7 @@ export function wheelScorch(oi, x, y, r, style) {
   const c = document.createElement('canvas'); c.width = S * 2; c.height = S;
   const g = c.getContext('2d', { willReadFrequently: true });
   /* v2.3.3190: drawSourceRect, so a page kept as colour numbers burns the same */
-  try { drawSourceRect(g, tex.source, p.fp.x + cu0, p.fp.y + cv0, cu1 - cu0, cv1 - cv0, cu0 - u0, cv0 - v0, cu1 - cu0, cv1 - cv0); } catch (e) { return null; }
+  try { drawSourceRect(g, tex._treeRead || tex.source, p.fp.x + cu0, p.fp.y + cv0, cu1 - cu0, cv1 - cv0, cu0 - u0, cv0 - v0, cu1 - cu0, cv1 - cv0); } catch (e) { return null; }
   let img;
   try { img = g.getImageData(0, 0, S, S); } catch (e) { return null; }
   const d = img.data;

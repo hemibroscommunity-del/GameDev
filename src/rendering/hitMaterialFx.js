@@ -533,7 +533,7 @@ function propChips(art, fx) {
     const g = cv.getContext('2d', { willReadFrequently: true });
     try {
       /* v2.3.3190: drawSourceRect, so a page kept as colour numbers cuts the same */
-      drawSourceRect(g, tex.source, FX + x0, FY + y0, w, h, 0, 0, w, h);
+      drawSourceRect(g, tex._treeRead || tex.source, FX + x0, FY + y0, w, h, 0, 0, w, h);
       out = bakeChipsFrom(cv, g, w, h, fx, radiiW.map((r) => Math.max(1.5, r / art.cs)), 0.6);
     } catch (e) { out = null; }
     /* v2.3.3046: the window's scratch canvas goes now (the chips are their own

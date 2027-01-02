@@ -160,9 +160,9 @@ function attach(host, ix, i, view) {
   const id = o.kinds[o.kind[i]], shape = footprint(id, o.piece[i], ix.w[k] / scale);
   const parts = [];
   const rec = { host, parts, pending: false, alpha: 1 };
-  if (!shape) return rec;
+  const stump = id === 'charstump' && (host._pic || host)._charBase;
+  if (!shape && !stump) return rec;
   const seed = ((Math.imul(Math.floor(o.x[i]), 4439) ^ Math.imul(Math.floor(o.y[i]), 2141)) >>> 0) % 997;
-  const x = o.x[i] + (shape.dx || 0) * (o.flip[i] ? -scale : scale), y = o.y[i], width = shape.width * scale;
   const add = (cell, px, py, w, h, alpha, front = false) => {
     const p = new Sprite(view.page.cells[cell]);
     p.anchor.set(0.5);
@@ -174,6 +174,11 @@ function attach(host, ix, i, view) {
     (front ? view.layer : view.ground).addChild(p);
     parts.push(p);
   };
+  if (stump) {
+    add(0, o.x[i], o.y[i] - 0.13 * stump * scale, 1.62 * stump * scale, (0.83 * stump + 5) * scale, 0.64);
+    return rec;
+  }
+  const x = o.x[i] + (shape.dx || 0) * (o.flip[i] ? -scale : scale), y = o.y[i], width = shape.width * scale;
   const shade = (px, py, w, a) => add(0, px + 1, py - w * 0.06, w * 1.58, w * 0.37 + 6, a);
   const dress = (cx, cy) => {
     const site = { x: cx, y: cy, width, shape, seed, add };
