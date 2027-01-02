@@ -53,6 +53,9 @@ on:
       - 'src/**'
       - 'server/**'
       - 'tools/qa/mp/**'
+      - 'tools/qa/client/**'
+      - 'public/material-hybrid/world/objects/**'
+      - 'package-lock.json'
       - 'package.json'
       - 'eslint.config.js'
       - 'vite.config.js'
@@ -66,6 +69,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
+      - run: npm run test:client
       - run: npm run build
 
   # ── v2.3.1729: the playable-path gate (see the header note) ──

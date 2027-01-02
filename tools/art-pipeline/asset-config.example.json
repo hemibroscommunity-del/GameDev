@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "asset": "example-character-run",
+  "kind": "character",
+  "camera": {"projection": "orthographic", "elevation_deg": 35, "azimuth_deg": 0, "headings": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]},
+  "canvas": {"native_px": 128, "alpha": "straight", "anchor": "fixed-feet", "dye_roles": ["skin", "hair", "cloth", "leather", "metal", "trim"]},
+  "motion": {"cycle_ms": 738, "frames": 20, "world_px_per_cycle": 68, "status": "example_only_measure_against_live_speed", "stance_drift_world_px_max": 1.0, "loop_closure_required": true},
+  "finish": {"style": "material-aware digital painting", "shadows": "no baked cast shadow; separately authored game contact shadow", "saturation": "muted terrain, accents only where legibility requires", "ground_height_limit": "character ankle"},
+  "stage_order": ["plan", "geometry", "guides", "paint", "pack", "qa"]
+}

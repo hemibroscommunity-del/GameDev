@@ -881,6 +881,17 @@ if (lintTouched) {
   add('PASS', 'eslint', 'no client or worker changes — lint skipped');
 }
 
+// Match Client CI. These tests use root dependencies unavailable to Server CI.
+// Include deletions (e.g. a missing atlas) as well as edits.
+const clientTestPaths = ['src', 'server', 'tools/qa/mp', 'tools/qa/client',
+  'public/material-hybrid/world/objects', 'package.json', 'package-lock.json',
+  'eslint.config.js', 'vite.config.js', '.github/workflows/client-ci.yml', 'tools/dev/precheck.mjs'];
+if (git(['diff', '--name-only', mergeBase, '--', ...clientTestPaths], { cwd: root }).trim()) {
+  const r = await runCapped('npm', ['run', 'test:client'], { cwd: root, capS: 120 });
+  if (r.status === 0 && !r.timedOut) add('PASS', 'client-tests', 'npm run test:client');
+  else add('FAIL', 'client-tests', `npm run test:client ${r.timedOut ? 'timed out' : 'failed'}\n${r.out.trim()}`);
+}
+
 /* ---- 7. server tests ----------------------------------------------- */
 /* ═══ v2.3.3001: ...AND FOR A CLIENT CHANGE, BECAUSE CI CAUGHT IT AGAIN ═══
  * Twenty of the suites READ the client (mirror-audit and its kind open

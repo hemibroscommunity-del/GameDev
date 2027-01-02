@@ -241,6 +241,8 @@ const FORMS = {
   'manual': '*',
   'mapframe': '0',
   'mappin': '0',
+  'materialhybrid': '0',
+  'materialpaint': '0',
   'materials': '0',
   'memalarm': '0',
   'menus3': '0',

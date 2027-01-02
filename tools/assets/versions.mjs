@@ -157,7 +157,7 @@ export function sizeTableJson(table) {
      '/sprites/traits/' v2.3.6745: the head pieces, species, capes and the NFT
                set (1,161 files; card KEEP part 6: TRAIT_VER, SPECIES_ART_VER,
                CAPE_ART_VER and the thumbnails' build number went to assetUrl) */
-export const PAGE_FAMILIES = Object.freeze(['/sfx/', '/icons/', '/world/objects/', '/sprites/traits/']);
+export const PAGE_FAMILIES = Object.freeze(['/sfx/', '/icons/', '/world/objects/', '/sprites/traits/', '/material-preview/world/objects/', '/material-hybrid/world/objects/']);
 
 /** The page's rows: [address, version], sorted, for the addresses of
  *  `table` (a Map, versionTable's) under `prefixes`; `versionOf` (the

@@ -1566,3 +1566,7 @@ owner's corrected armor set and the matching northeast shirt.
   `python3 tools/art/figure-render/newbro-roles.py --only gear/arms/hit-`.
 - Chest armor hides the shirt. The greaves remain independent. All pieces
   follow the body's frame, mirror and scale throughout the 250 ms reaction.
+
+## Part: grounded hybrid land art (tag 7540)
+
+The owner approved quiet digitally painted eight-land terrain with biome-matched rooted terrain contact and ankle-low detail at the existing camera. Native ground uses 84 indexed land/transition A/B swatches, existing swatch IDs, no change to water or hub. Painted objects preserve the exact existing silhouettes and alpha map. Ground contacts occupy spare cells in each existing primary biome page; no new texture size, colliders, placed objects, projection changes, or interactive weed behavior. The old material route remains an explicit comparator. ART takes its third block after recording the already-used HUDC continuation; version tags remain nonoverlapping.

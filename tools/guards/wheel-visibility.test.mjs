@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildObjectGrid, each } from '../../src/rendering/wheelObjectGrid.js';
 import { pageDropDue } from '../../src/rendering/artHolds.js';
+import { materialObjectModes, applyMaterialObjectRoutes } from '../../src/rendering/hybridGround.js';  // v2.3.7540: actual page routing, not a GPU-free stub.
 
 const moduleBody = name => readFileSync(new URL('../../src/rendering/' + name, import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '')
@@ -42,7 +43,7 @@ function scene(points, info = {}, now = 100) {
     events.push({ type, oi });
   };
   const deps = {
-    buildObjectGrid, each, pageDropDue,
+    buildObjectGrid, each, pageDropDue, materialObjectModes, applyMaterialObjectRoutes,
     PropFooting: class { update() {} clear() {} destroy() {} },
     RailGuide: class { update() {} clear() {} }, fitRailSprite: pic => pic,
     wheelInfo: () => ({ objects, worldW: objects.worldW, walk: { cols: 256 }, ...info }), wheelObjectStats: stats, wheelOnStop: noop,
