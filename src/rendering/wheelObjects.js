@@ -263,14 +263,14 @@ function stopPngWorker() {
   _pwWait.clear();
 }
 /* v2.3.6744: `image`, the page's own address with its version (card KEEP) */
-function readSheet(url, image) {
+function readSheet(url, image, pairedShape) {
   const w = pngWorker();
   if (!w) return Promise.resolve(null);
   const id = ++_pwSeq;
   return new Promise((resolve) => {
     _pwWait.set(id, resolve);
     try {
-      const shape = image === flameImage
+      const shape = pairedShape !== undefined ? pairedShape : image === flameImage
         ? (litOn() ? flameRoot + 'shapes/ember-1.png' + flameVersion : null)
         : image ? litShapeUrl(image) : null;   /* v2.3.6960: the page's shape (card LIT): none with lit off */
       if (shape) w.postMessage({ shapeOf: id, shape });
@@ -279,8 +279,8 @@ function readSheet(url, image) {
     } catch (e) { _pwWait.delete(id); resolve(null); }
   });
 }
-async function loadPalettePage(url, image) {
-  const m = await readSheet(url, image);
+async function loadPalettePage(url, image, pairedShape) {
+  const m = await readSheet(url, image, pairedShape);
   if (image === flameImage && (!m?.ok || m.w !== 813 || m.h !== 1143 || m.n !== 248 || (litOn() && !m.shapeRows) ||
       !['basalt', 'charstump'].every(id => [1, 2, 3, 4].every(n => m.data.frames[id + '-' + n + '-west'])))) return null;
   if (!m || !m.ok) return null;

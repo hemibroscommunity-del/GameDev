@@ -475,6 +475,13 @@ export const ASSET_FAMILIES = Object.freeze([
   fam('world-farm-sale-sign', 'supplied', 'public/world/farm/sale-sign.png', { draw: 'none', px: 'art law', note: 'cut with the farm; never placed' }),
   fam('world-farm-manifest', 'data', 'public/world/farm/manifest.json',
     { tool: 'tools/world/add-farm-art.mjs', draw: 'none', note: 'the game reads src/data/farmArt.js, which the same tool writes' }),
+  // v2.3.7538: registered Commons and Town pieces only.
+  fam('commons35-objects', 'supplied', 'public/world/ground/commons35/objects/*.png',
+    { draw: 'wheel', loader: 'src/rendering/flamePage.js', bundle: 'a row a page', px: 'art law' }),
+  fam('commons35-frames', 'data', 'public/world/ground/commons35/objects/*.json',
+    { draw: 'data', loader: 'src/rendering/flamePage.js' }),
+  fam('commons35-shape', 'supplied', 'public/world/ground/commons35/shapes/*.png',
+    { draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'laid under the picture', px: 'a quarter of the picture each way' }),
   fam('flame-ground', 'supplied', 'public/world/ground/flame35/ground/ember-{1,2,3,4}-A.png',
     { draw: 'wheel', loader: 'public/tools/world/core/ground-worker.js', bundle: 'a row a ground piece', px: '1024 x 512 registered relief' }),
   fam('flame-objects', 'supplied', 'public/world/ground/flame35/objects/ember-1.png',

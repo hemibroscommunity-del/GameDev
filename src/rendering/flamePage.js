@@ -45,13 +45,61 @@ function bindTreeWest(sheet, _bottoms) {
 export const flameRoot = '/world/ground/flame35/';
 export const flameVersion = '?v=307e0b80a2-ed0c9e0bc6-0c07c08531';
 export const flameImage = flameRoot + 'objects/ember-1.png' + flameVersion;
+// v2.3.7538: Town and Commons share pages with unconverted pieces.
+// Only these exact dictionaries are admitted. A changed picture, height
+// profile or frame table changes the same cache key for all three files.
+function commonsPage(name) {
+  switch (name) {
+    case 'commons-2': return ['ac0501a877-d7fdec3517-76f3c9596b', ['flowers-1', 'flowers-2', 'flowers-3', 'flowers-4', 'flowers-1-west', 'flowers-2-west', 'flowers-3-west', 'flowers-4-west']];
+    case 'town-3': return ['87a3b2bbb5-d8239c646a-9debb11d4e', ['signpost-1', 'signpost-2']];
+    case 'town-4': return ['b3e8c77d68-f07dd07639-6d3cab9e70', ['gate-1', 'fence-1', 'fence-2', 'fence-3']];
+    case 'town-5': return ['a851370d50-c6af4b7e8a-28218d454d', ['fence-down-1']];
+    default: return null;
+  }
+}
+
+async function loadCommons(ix, k, rec, loadPalettePage, current, [version, keys]) {
+  const root = '/world/ground/commons35/', page = ix.pageNames[k];
+  const picture = page + '.png?v=' + version;
+  const shape = litOn() ? root + 'shapes/' + picture : null;
+  const sheet = await loadPalettePage(root + 'objects/' + page + '.json?v=' + version,
+    root + 'objects/' + picture, shape).catch(() => null);
+  if (!sheet) return markerPage(ix, k);
+  const p = sheet.textureSource._btPal;
+  if (!current() || !p || (shape && !p.shapeRows) || Object.keys(sheet.textures).length !== keys.length ||
+      !keys.every(key => sheet.textures[key]?.source === sheet.textureSource)) {
+    sheet.destroy(true);
+    return markerPage(ix, k);
+  }
+  // markerPage only allocates on first use of a missing frame. Its lifetime
+  // and bytes belong to this same entry, including when leaving the Wheel.
+  const missing = markerPage(ix, k);
+  rec.palette = true;
+  rec.unconverted = missing.textures;
+  paletteStats().pages++;
+  return {
+    textures: sheet.textures,
+    get bytes() { return p.stride * (p.h + p.shapeRows) + missing.bytes; },
+    destroy() { missing.destroy(); sheet.destroy(true); }
+  };
+}
+
 export function placedPicture(rec, ix, i) {
   const frames = rec.sheet.textures, name = ix.frame[ix.pk[i]];
+  if (rec.unconverted) {
+    const reverse = ix.o.flip[i];
+    // Flower highlights have a separate signed frame. The rails use the
+    // map's original flip and unchanged foot, just like their source rig.
+    const key = reverse && name.startsWith('flowers-') ? name + '-west' : name;
+    return frames[key] || rec.unconverted[reverse ? '~' + name : name];
+  }
   if (!ix.o.flip[i]) return frames[name];
   if (rec.flame) return frames[name]._westTree || frames[name + '-west'];
   return frames[WORLD_CUTOFF ? '~' + name : name];
 }
 export async function cutoffPage(ix, k, rec, loadPalettePage, _bottoms, current) {
+  const entry = commonsPage(ix.pageNames[k]);
+  if (entry && ix.palette[k] && paletteOn()) return loadCommons(ix, k, rec, loadPalettePage, current, entry);
   if (ix.pageNames[k] === 'ember-1' && ix.palette[k] && paletteOn()) {
     const sheet = await loadPalettePage(flameRoot + 'objects/ember-1.json' + flameVersion, flameImage).catch(() => null);
     if (sheet) {
