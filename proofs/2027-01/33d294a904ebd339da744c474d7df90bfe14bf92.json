@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "33d294a904ebd339da744c474d7df90bfe14bf92",
+  "tree": "ea0b049d7721f03f16aef861950af74e5e91de27",
+  "committedAt": "2027-01-01T17:38:58-08:00",
+  "subject": "Merge pull request #2753 from hemibroscommunity-del/codex/restore-player-proportions",
+  "files": 12615,
+  "bytes": 1431226938,
+  "listingSha256": "0f23310b9977e86e39940c93a4af462beb11fa45815d2e2404478e55dcb3675d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
