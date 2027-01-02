@@ -3,15 +3,15 @@ import {twoButtonsLive} from '../../game/latch.js'
 import {stage,register} from './flow.mjs'
 import {phase,pair} from './rolling.mjs'
 // No clocks, locks, combat flags, appearance, gear or movement are written here.
-import {actions,edges} from '../../data/bronze/compassData.mjs'
+import {actions} from '../../data/bronze/compassData.mjs'
+import {slot,cellAt} from './swordClock.mjs'
+export {slot,cellAt}
 import {swordHeading,swordTurn,classicSwordDir,direction} from '../combatPose.js'
 import {swordCutDir} from '../../game/swordFeel.js'
 import {manualOn,tapLockOn} from '../../game/manualCombat.js'
 import {motionReduced} from '../../game/contactPunch.js'
 import {swingElapsed} from '../../game/impactFeel.js'
 
-export const slot=a=>Number.isFinite(a)?(Math.round(a*8/Math.PI)%16+16)%16:-1
-export const cellAt=e=>e>=0&&e<300?edges.findIndex(x=>x>e)-1:-1
 export function idle(page,S,world,now,current){
  const p=S.player,w=S.rpg.weapon,owner=S.myId,x=world?.x,y=world?.y,zone=S.currentZone
  const a=actions[page.heading]

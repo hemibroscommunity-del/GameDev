@@ -174,8 +174,8 @@ audio, music, fonts, and similar materials) must be properly licensed and
 credited where required." Every asset group in the repository is now accounted
 for above.
 
-## Character movement and ranged poses
+## Character movement and combat poses
 
-- Standard Run from Quaternius, Universal Animation Library, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Standard Run for the restored character and sword carry from Adobe Mixamo via [OpenGame](https://characters.opengame.io/), retargeted to BroTown's rig and rendered into game frames. The original motion file is excluded.
 - [Flare hero motion by Clint Bellanger](https://github.com/flareteam/flare-game-art-src/tree/00d4ca3a20718345d9f8d8ebad865ce52da05be9), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Retimed and adapted to the Bro Town rig, grip and planted poses.
 - Shoulder from the Bro Town concept, modeled with [Meshy 6 Lite](https://www.meshy.ai/), fitted, painted and rigged under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

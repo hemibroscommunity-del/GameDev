@@ -1,7 +1,7 @@
 // v2.3.7535. A heading is a deflated directory of independently cropped poses.
 // Only the active crop is expanded into the single premultiplied GPU buffer.
 export function openCells(bytes,count) {
-  if (!(bytes instanceof Uint8Array) || bytes.length>1000000 || ![27,39,47].includes(count)) throw Error('figure page')
+  if (!(bytes instanceof Uint8Array) || bytes.length>1000000 || ![27,39,43,47].includes(count)) throw Error('figure page')
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
   const offset=j=>j===count ? bytes.length : data.getUint32(4*j,true)
   if(offset(0)!==count*4)throw Error('figure directory')
