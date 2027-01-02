@@ -29,6 +29,15 @@ export const SLIME = {
   death: { url: '/sprites/monsters/slime-death-v10.png', frames: 15 },
 };
 
+// The stats film keeps its frame count and CSS offsets without requesting a world strip.
+if (import.meta.env?.VITE_WORLD35_ONLY === '1') {
+  for (const strip of Object.values(SLIME)) {
+    const frame = '<rect x="16" y="36" width="96" height="60" fill="#854438"/><text x="64" y="72" text-anchor="middle" fill="white">Slime</text>';
+    const cells = Array.from({ length: strip.frames }, (_, i) => '<g transform="translate(' + i * SLIME_PX + ')">' + frame + '</g>');
+    strip.url = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + strip.frames * SLIME_PX + '" height="128">' + cells.join('') + '</svg>');
+  }
+}
+
 /* ═══ v2.3.2979: THE BLUE SLIME, FOR RESIST'S SCENE ═══
    Resist only ever meets ONE slime attack: the blue slime's death burst (the
    ball is base damage; the burst is elemental -- combat.js v2.3.2680).  So

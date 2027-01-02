@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.1672: NPC ART (and, since v2.3.1775, world props) ═══
  *
  * One loader + one lookup for the flat world sprites: NPC figures, their
@@ -216,6 +217,7 @@ const HEADS_LET_GO = (() => { try { return !sw('npcheads'); } catch (e) { return
 const COIN_LET_GO = (() => { try { return !sw('coinflip'); } catch (e) { return true; } })();   /* v2.3.5741: the page's one reader (card T2) */
 
 export function loadNpcSprites() {
+  if (WORLD_CUTOFF) return Promise.resolve();
   if (_done) return _done;
   const srcs = npcSpriteSources();
   const heads = HEADS_LET_GO ? new Set((NPC_DATA || []).map((n) => n && n.portrait).filter(Boolean)) : new Set();
@@ -298,6 +300,7 @@ function townScenery() {
 /** Load town's NPCs and props.  Idempotent; resolves when every file has
  *  settled (a missing one leaves that NPC on its emoji, as before). */
 export function loadTownScenery() {
+  if (WORLD_CUTOFF) return Promise.resolve();
   if (_town) return _town;
   const { strips, stills } = townScenery();
   const keys = [], crops = [], animIds = [];
@@ -452,6 +455,7 @@ export function wheelWalkSources(live) {
     });
 }
 export function loadWheelNpcArt(late) {
+  if (WORLD_CUTOFF) return Promise.resolve();
   if (_wheelArt && !(late && _wheelArt.skipped)) return _wheelArt.p;
   /* ═══ v2.3.3809: NOT LOADED WHEN THEY ARE DRAWN LIVE ═══
      With the look palette on, the townsfolk are drawn from their looks, as
@@ -564,6 +568,7 @@ function decorBundle(src) { return 'decor:' + src; }
  *  Resolves to the number of sprites loaded; 0 for a zone with no decor and
  *  for the resident hubs, whose props are on the global manifest. */
 export async function loadZoneDecor(zoneId) {
+  if (WORLD_CUTOFF) return Promise.resolve();
   const srcs = zoneDecorSources(zoneId);
   if (!srcs.length) return 0;
   await Promise.allSettled(srcs.map((src) => Promise.resolve(

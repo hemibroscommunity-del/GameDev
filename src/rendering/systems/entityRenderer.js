@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../../game/worldCutoff.js';
 import { bronzeObserver } from '../bronze/feed.mjs';
 /**
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
@@ -204,7 +205,8 @@ import { keepTell } from '../../game/bakeKeep.js';   /* v2.3.6761: the bakes kep
 import { userAgent } from '@/game/deviceProfile.js';   /* v2.3.6761: the bake's version names the browser */
 import { stallTownOn } from '../../game/stallTownPage.js';
 let field = null;
-if (swHas('paintedwild') || PAINTED_WORLD) import('../paintedWild.js').then(mod => { field = mod; }).catch(() => {});
+import { displayMarker, showMonsterMarker } from '../worldMarkers.js';
+if (!WORLD_CUTOFF && (swHas('paintedwild') || PAINTED_WORLD)) import('../paintedWild.js').then(mod => { field = mod; }).catch(() => {});
 import { counterFacing, fitCounterLabel } from '../../data/marketViews.js';
 import { drawSmith } from '../forgePose.js';
 import { npcStall } from '../stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
@@ -5334,7 +5336,7 @@ function createMonsterDisplay(monster) {
   /* v2.3.2632: no ground shadow on any monster -- see the note at the top
      of this file where _mintShadow used to live. */
 
-  const spriteBody = (isFodder || variantKey || isSnowman || (field && monster.home && !monster.boss)) ? new Sprite() : null;
+  const spriteBody = (WORLD_CUTOFF || isFodder || variantKey || isSnowman || (field && monster.home && !monster.boss)) ? new Sprite() : null;
   if (spriteBody) {
     spriteBody.anchor.set(0.5, 1.0);
     spriteBody.visible = false;
@@ -8510,7 +8512,7 @@ export class EntityRenderer {
          monster's archetype changes, so we have to re-resolve the
          sprite set per frame.  display._spriteBody was already created
          at spawn time for any variant, so it's safe to reuse here. */
-      const paintedBody = field && field.fieldDraw(S, m, display, now);
+      const paintedBody = WORLD_CUTOFF ? showMonsterMarker(S, m, display) : field && field.fieldDraw(S, m, display, now);
       const hitProgress = !paintedBody && now < m._hitAnimEnd
         ? reactionElapsed(m, now) / Math.max(1, m._hitAnimEnd - m._hitAnimStart) : 0;
       if (paintedBody) {
@@ -9092,7 +9094,7 @@ export class EntityRenderer {
            the last moment is the one you have to react to. */
         // The field kit shares a slime fuse. Keep the plants in their
         // own silhouette. The server's ground ring still marks full reach.
-        const growth = paintedBody && display._wildArt?.id !== 'M000' ? 1.38 : m._burstScale || 3.5;
+        const growth = !WORLD_CUTOFF && paintedBody && display._wildArt?.id !== 'M000' ? 1.38 : m._burstScale || 3.5;
         const _bsK = 1 + (growth - 1) * (_bsT * _bsT);
         display._spriteBody.scale.x *= _bsK;
         display._spriteBody.scale.y *= _bsK;
@@ -15917,7 +15919,13 @@ export class EntityRenderer {
            point the walk/interaction code already treats as where the NPC is
            standing; anchoring at the frame centre instead would float him half
            a body above the street. */
-        if (npc.sprite) {
+        if (WORLD_CUTOFF) {
+          const fig = new Sprite(displayMarker(display, npc.name || npc.id, 84, 64, "#29547a"));
+          fig.anchor.set(0.5, 1);
+          display.addChildAt(fig, 0);
+          display._fig = fig;
+          display._figSrc = npc.sprite;
+        } else if (npc.sprite) {
           /* v2.3.2046: a walking NPC starts on his south frame, not on
              `sprite` -- which for him names a four-frame STRIP, and binding it
              raw would draw all four squashed into one body for the frame
@@ -15953,7 +15961,7 @@ export class EntityRenderer {
          then if the world left it out -- and, until it is in, still live. */
       if (display._folkLook === undefined) display._folkLook = npcLookAsPeer(npcLookByName(npc.name));
       let _folkLive = false;
-      if (display._folkLook) {
+      if (!WORLD_CUTOFF && display._folkLook) {
         const _folkOn = lookFolkOn();
         if (!_folkOn && zoneHomes(S.currentZone) && !wheelNpcPhotosHeld()) loadWheelNpcArt(true);
         const _photoMissing = !hasNpcWalk(npc.id) && !getNpcTexture(npc.sprite);

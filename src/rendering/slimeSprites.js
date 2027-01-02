@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* Slime monster sprite-sheet loader for the Pixi renderer.
  *
  * Mirrors the Canvas 2D path in BroTown.jsx (~line 1384):
@@ -144,6 +145,7 @@ async function loadSheet(state) {
  *  calls.  Caller can `await loadSlimeSprites()` if it cares about
  *  completion (the renderer doesn't — it polls hasState() per frame). */
 export function loadSlimeSprites() {
+  if (WORLD_CUTOFF) return loadSlimeSingles();
   if (loadPromise) return loadPromise;
   /* Walking: the strips through the door (the singles are loadSlimeSingles') */
   loadPromise = SLIME_WALK ? Promise.all(WALKING.map(loadSheetTracked)) : Promise.all(Object.keys(SHEETS).map(loadSheet));
@@ -205,6 +207,7 @@ export function loadSlimeSingles() {
 const _still = { hit: null };
 let _stillSet = null;   /* kept: the hit's still, cut once and kept for the page's life (v2.3.6041, TRAPS §49) */
 function loadHitStill() {
+  if (WORLD_CUTOFF) return Promise.resolve();
   /* the strip's file, its first frame cut and kept; the rest let go */
   if (!_stillSet) _stillSet = loadSetLater({ files: { hit: SHEETS.hit.url }, into: _still, load: async (url) => {
     const r = await fetch(url);

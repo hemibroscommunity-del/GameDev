@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.7004: THE TOWN'S PLOTS, DRAWN (card FRM PR 4) ═══
  *
  * Farming anywhere in BroTown (docs/specs/farm-anywhere.md §7, §8): every
@@ -116,7 +117,9 @@ function loadPlotPicture(n, round) {
 /** Behind the login screen (preloadAnimations.js preloadWorldAnimations):
  *  once the renderer has said whether pictures are drawn as colour numbers
  *  here (p256.js; paletteLoad.js then reads them so), every picture not in. */
+import { marker } from './worldMarkers.js';
 export function preloadTownPlotArt() {
+  if (WORLD_CUTOFF) return Promise.resolve();
   if (_loadP) return _loadP;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const p = whenPaletteDecided().then(() => Promise.all(townArtNames().filter((n) => !_tex.has(n)).map((n) => loadPlotPicture(n, 0))))
@@ -125,7 +128,13 @@ export function preloadTownPlotArt() {
   return p;
 }
 /* a picture a plot wants and has not got: its next later round, if due */
-function want(n) { const t = _tex.get(n); if (!t) _later.due(n); return t || null; }
+function want(n) {
+  if (WORLD_CUTOFF && !_tex.has(n)) {
+    const a = FARM_ART[n];
+    if (!a) return null;
+    _tex.set(n, marker(n, a.w, a.h));
+  }
+  const t = _tex.get(n); if (!t) _later.due(n); return t || null; }
 
 /* the Wheel the page draws: its length, its centre (mirror-audited,
    noMansLandRings.js) and its safe ground's radius (zones.js, from the

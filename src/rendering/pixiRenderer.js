@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 import { start as startBronze } from './bronze/host.mjs';
 /**
  * PixiJS Renderer — replaces canvasRenderer.js.
@@ -502,7 +503,7 @@ export async function initPixiRenderer(canvas) {
   loadPlayerDeathSprites().catch((err) => console.warn('Player death sprites failed to load, using fade-rotate fallback:', err));
   // Same for slime monsters (idle / shoot / hit / death / remnants).
   /* v2.3.5256: walking, only the splat and the orb here (wheelMonsterArt.js loads the strips as a slime comes near) */
-  (SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites()).catch((err) => console.warn('Slime sprites failed to load, using procedural fallback:', err));
+  (WORLD_CUTOFF || SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites()).catch((err) => console.warn('Slime sprites failed to load, using procedural fallback:', err));
   /* v2.3.1406: the snowman kick that lived here (pre-v2.3.1358 legacy) is
      GONE — it decoded the frost-only sheets at startup on every session,
      silently defeating the v2.3.1405 per-zone move.  preloadZoneAssets('frost')

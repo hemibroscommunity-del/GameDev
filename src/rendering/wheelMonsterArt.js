@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.2989: THE WHEEL'S MONSTERS' LOOKS, LOADED AS YOU WALK TOWARD THEM ═══
  *
  * Owner, 2026-10-02: "Yes only load as you walk towards it." -- the answer to
@@ -138,7 +139,7 @@ export function zoneWearsSlime(zoneId) {
 }
 
 /* Is this running here: a zone of other zones' monsters (the Wheel)? */
-export function wheelArtOn(zoneId) { return !!zoneHomes(zoneId); }
+export function wheelArtOn(zoneId) { return !WORLD_CUTOFF && !!zoneHomes(zoneId); }
 
 /* May a monster of this type be drawn?  Always, outside the Wheel. */
 export function wheelArtReady(arch) {
@@ -245,6 +246,7 @@ function lateFree(k) {
    module keeps them there as in the Wheel, and freeZoneAssets lets them go on
    the way out. */
 export function loadLandLooks(home) {
+  if (WORLD_CUTOFF) return Promise.resolve([]);
   const ks = new Set();
   for (const k of variantsForZone(home)) for (const q of looksOf(k)) ks.add(q);
   if (home === 'frost') ks.add('snowman');
@@ -256,7 +258,7 @@ export function loadLandLooks(home) {
 /* v2.3.5256: for a workshop's dungeon (game/dungeonArt.js enterArenaWithLooks):
    does any of these archetypes draw from the slime's sheets, and its look */
 export function archsWearSlime(archs) { return (archs || []).some(onSlime); }
-export function loadSlimeLook() { return loadLook('slime'); }
+export function loadSlimeLook() { return WORLD_CUTOFF ? Promise.resolve() : loadLook('slime'); }
 
 /* Leaving the Wheel: forget what was loaded here (freeZoneAssets lets all
    of it go, a beat later, as for any zone) and let the lazy kick back on. */

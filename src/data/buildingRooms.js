@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.3258: THE INSIDE OF EACH BUILDING ═══
  *
  * Owner, 2026-10-06: sent seventeen pictures of the inside of BroTown's
@@ -121,12 +122,16 @@ export function isBandRoom(panel) {
 
 /** Where a room's picture is asked for. */
 export function roomUrl(roomId) {
+  if (WORLD_CUTOFF) {
+    const label = String(roomId).replace(/[^a-z0-9_-]/gi, '');
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#304549"/><text x="300" y="80" text-anchor="middle" font-size="36" fill="white">' + label + '</text></svg>');
+  }
   return ROOM_DIR + roomId + '.webp?v=' + ROOMS_V;
 }
 
 /** The keeper drawn into a room, or null. */
 export function keeperFor(roomId) {
-  return own(ROOM_KEEPERS, roomId) ? ROOM_KEEPERS[roomId] : null;
+  return !WORLD_CUTOFF && own(ROOM_KEEPERS, roomId) ? ROOM_KEEPERS[roomId] : null;
 }
 
 /** Where a keeper's cell goes in the room, as percentages of the room's own

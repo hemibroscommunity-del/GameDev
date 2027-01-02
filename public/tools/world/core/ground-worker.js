@@ -97,6 +97,7 @@ import { joinCommonsFences, fitFenceFeet } from './commonsFences.js';
 import { encloseTown, fitTownRails } from './townPerimeter.js';
 import { porchRows } from './placing.js';
 let PLAN = BASE_PLAN;
+let worldCutoff = false;
 let liveArt = false;  /* v2.3.7064: the live painted market, not the Ground Studio */
 const K = Math.round(PLAN.worldPxPerArtPx / PIXEL.gamePxPerArtPx); /* 3 ground px a plan art px: 2 a game px */
 const WPA = PLAN.worldPxPerArtPx;                                 /* 1.5 game px a plan art px */
@@ -769,6 +770,7 @@ async function init(m) {
      -- v2.3.3315: of the size the room plays (caps.wheelsize, worldTrial.js) */
   const base = planFor(search, (m && m.size) | 0 || 1);
   PLAN = marketPlan(base, search, m && m.painted);
+  worldCutoff = m?.worldCutoff === true;
   liveArt = !!(m && m.painted);
   /* v2.3.3717: `?groundlean`, the smaller caches (LEAN) -- v2.3.3736: ON
      unless the address says `groundlean=0` (the owner, 2026-10-28) */
@@ -1124,7 +1126,9 @@ async function findSwatches(mm, pieces, withBlends) {
       for (const id of Object.keys(mine)) out[id] = { from: 'studio', vers: mine[id], pal, mapped: false };
     } finally { db.close(); }
   }
-  swatches = out;
+  // Keep step metadata and the real plan. Do not schedule any picture
+  // requests or partial retries for surfaces represented by plan colours.
+  swatches = worldCutoff ? Object.create(null) : out;
   stepChoices = Object.assign(Object.create(null), gameSteps, studioSteps);
 }
 
@@ -1376,13 +1380,14 @@ async function chunk(m) {
      downloading, or one this browser could not unpack): laid in their plan
      colour, plain -- the chequer is the Ground Studio's mark for a swatch
      nobody has made, and stays for those (A SLOW LINE, above) */
-  let late = null;
+  let late = worldCutoff ? Object.fromEntries(Array.from(ids, id => [id, true])) : null;
   for (const id of ids) if (swatches[id] && !tiles[id]) (late || (late = Object.create(null)))[id] = true;
   /* v2.3.3019: and the piece's water field, for the water's motion */
   const out = composeGround(PLAN, bp, mm, rect, tiles, { scale: K, blends, late, waterField: W.waves ? { rivers: W.rivers, shelf: true } : null });
   /* v2.3.3994: the rises painted over it (`?climb=1`: core/rises.js) */
   if (W.climb) risePaint(PLAN, out.data, out.w, out.h, Math.round(rect.x), Math.round(rect.y), K);
   const under = underOf(out.mat, out.w);
+  if (worldCutoff && (m.i & 1) === 0 && (m.j & 1) === 0) labelPlan(out, mm);
   /* v2.3.3717: how many pictures this piece kept (DIET) */
   let kept = 0;
   /* v2.3.5005: and each of them used as of now (a piece that waited for a
@@ -1427,4 +1432,34 @@ function underOf(mat, ow) {
     for (let u = 0; u < n; u++) out[v * n + u] = mat[row + u * UNDER * K];
   }
   return out;
+}
+
+// A small stamp in the existing chunk, never another world layer or texture.
+let stamp;
+function labelPlan(out, mm) {
+  if (typeof OffscreenCanvas === 'undefined') return;
+  stamp ||= new OffscreenCanvas(212, 44);
+  const g = stamp.getContext('2d', { willReadFrequently: true });
+  if (!g) return;
+  const x = (out.w - stamp.width) >> 1, y = (out.h - stamp.height) >> 1;
+  if (x < 0 || y < 0) return;
+  const id = mm.ids[out.mat[(out.h >> 1) * out.w + (out.w >> 1)]];
+  g.fillStyle = '#203839';
+  g.fillRect(0, 0, stamp.width, stamp.height);
+  g.font = 'bold 32px sans-serif';
+  g.fillStyle = '#dfedd9';
+  g.textAlign = 'center';
+  g.fillText(id || 'Ground', 106, 34, 204);
+  const pixels = g.getImageData(0, 0, stamp.width, stamp.height).data;
+  // Keep the stamp to two palette entries, including anti-aliased edges.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const light = pixels[i] > 128;
+    pixels[i] = light ? 223 : 32;
+    pixels[i + 1] = light ? 237 : 56;
+    pixels[i + 2] = light ? 217 : 57;
+  }
+  for (let i = 0; i < stamp.height; i++) {
+    const start = i * stamp.width * 4;
+    out.data.set(pixels.subarray(start, start + stamp.width * 4), ((y + i) * out.w + x) * 4);
+  }
 }
