@@ -1,11 +1,13 @@
+import { heroLabels } from '../../data/heroLabels.js';
+import {plainSource} from './plain.mjs'
 import {flowKey,extended,paint,bindSkin,attach} from './look.mjs'
 import {localShadowView} from '../lightfx/shadows.js';
 import {composite} from './rolling.mjs';
 import {extract} from './flow.mjs';
-import {BufferImageSource,Texture,Sprite,Rectangle} from 'pixi.js';
+import {BufferImageSource,Texture,Sprite,Rectangle,Text} from 'pixi.js';
 import {bronzeClient} from './client.mjs';
 import {_LOCAL_STANDIN_HIDE_KEYS} from '../leaves/entity-render.js';
-import {SELF_STAND_IN_FIELDS} from '../lightfx/casters.js';
+import {SELF_STAND_IN_FIELDS,collectLocalParts} from '../lightfx/casters.js';
 
 const keys=[..._LOCAL_STANDIN_HIDE_KEYS,'_spriteBody','_bodyHead','_bodyTorso','_bodyLegs',
   '_weaponContainer','_handCapSprite','_handArmSprite','_handArmShirt','_handArmLegs',
@@ -22,6 +24,26 @@ function report(k,v) {
   }
 }
 function upload(image,renderer,hash,bank) {
+  if(image?.present){
+    const {width,height}=image
+    const resource=new Uint8Array(width*height*4)
+    const source=new BufferImageSource({width,height,resource,alphaMode:'premultiplied-alpha',label:hash,autoGenerateMipmaps:false})
+    const texture=new Texture({source,frame:new Rectangle(0,0,1,1),orig:new Rectangle(0,0,1,1),dynamic:true})
+    let last,cell
+    report('upload',hash)
+    return {texture,present(j){
+      if(j!==last){
+        cell=image.present(j,resource)
+        source.update()
+        last=j
+      }
+      return cell
+    },destroy(){
+      localShadowView(texture,true)
+      texture.destroy(true)
+      report('retired',hash)
+    }}
+  }
   if(bank){
     // Drive C full-body + unchanged stride. One GPU source per owner.
     const width=172,height=201
@@ -76,7 +98,30 @@ export function start() {
     const sprite=new Sprite();
     sprite.eventMode='none';
     const generation=++epoch;
-    let undo,commit;
+    let undo,commit,marker;
+    // v2.3.7534. An unsupported local pose has no drawable hero frame.
+    // Keep the player target and input mappers untouched. Never label a peer.
+    function unavailable(S,pd,fx){
+      if(!plainSource||!pd?.visible||pd.destroyed||S._zoneLoading||!pd.scale.x||!pd.scale.y||
+         !S.player||S._dying||S.rpg?.hp<=0||S._ride?.on||!pd._spriteBody)return
+      const hidden=[...keys.map(k=>pd[k]),...SELF_STAND_IN_FIELDS.map(k=>fx[k]),
+        ...Object.values(fx.skillTraits||{})].filter(o=>o?.visible)
+      collectLocalParts(pd,fx,hidden)
+      marker??=new Text({text:'',style:{fontFamily:'sans-serif',fontSize:18,fontWeight:'bold',
+        fill:0xffffff,stroke:{color:0x181f29,width:4},align:'center'}})
+      marker.text=S.rpg?.activeSlot==='staff'?heroLabels.staff:S.rpg?.activeSlot==='ranged'?heroLabels.ranged:S.rpg?.weapon?heroLabels.sword:heroLabels.player
+      marker.eventMode='none'
+      marker.anchor.set(.5,1)
+      marker.position.set(0,Number.isFinite(S._standInFootY)?(S._standInFootY-pd.y)/pd.scale.y:0)
+      marker.scale.set(1/pd.scale.x,1/pd.scale.y)
+      undo=()=>{
+        undo=commit=null
+        marker.removeFromParent()
+        for(const o of hidden)if(!o.destroyed)o.visible=true
+      }
+      pd.addChild(marker)
+      for(const o of hidden)o.visible=false
+    }
     function reset() {
       undo?.();
       if (active===owner) {current=null;port.retire();}
@@ -84,6 +129,7 @@ export function start() {
     function dispose() {
       reset();
       canvas.removeEventListener('webglcontextlost',reset);
+      marker?.destroy();
       sprite.destroy();
       if(active===owner) active=null;
     }
@@ -98,15 +144,16 @@ export function start() {
         const bow=S.rpg?.activeSlot==='ranged'&&S._bowShowing&&!attack
         if (pd._swimK>0 || pd._fullsetOn || S._zoneLoading || !Number.isFinite(S._standInFootY) ||
           !pd.scale.x || !pd.scale.y || SELF_STAND_IN_FIELDS.some(k=>fx[k]?.visible&&!(attack&&k.startsWith("sword"))&&!(bow&&k.startsWith("bow"))) ||
-          !attack&&!bow&&Object.values(fx.skillTraits||{}).some(v=>v?.visible)) return;
+          !attack&&!bow&&Object.values(fx.skillTraits||{}).some(v=>v?.visible)) return unavailable(S,pd,fx);
         const frame=port.select(pd,now,fx,world);
-        if (!frame || (bow&&!frame.pine) || (attack && frame.elapsed==null)) return;
+        if (!frame || (bow&&!frame.pine) || (attack && frame.elapsed==null)) return unavailable(S,pd,fx);
         const {texture}=frame,[x,y,w,h,ax,ay,index]=texture.cutCrop||frame.cell;
         const ref=pd._spriteBody;
         if (ref.parent!==pd) return;
         const hidden=keys.map(k=>pd[k]).filter(o=>o?.visible);
         if(bow)hidden.push(...SELF_STAND_IN_FIELDS.filter(k=>k.startsWith("bow")).map(k=>fx[k]).concat(Object.values(fx.skillTraits||{})).filter(o=>o?.visible))
         if(attack)hidden.push(...SELF_STAND_IN_FIELDS.filter(k=>k.startsWith("sword")).map(k=>fx[k]).concat(Object.values(fx.skillTraits||{})).filter(o=>o?.visible))
+        if(plainSource)collectLocalParts(pd,fx,hidden)
         const swipe = (import.meta.env.VITE_FIRST_LAND === '1' || import.meta.env.VITE_BRONZE_FLOW==='1') && attack && frame.elapsed!=null &&
           frame.stamp===S.swingTimer && fx._heroSwipeNow===now && fx._heroSwipeEpoch===frame.stamp &&
           fx._heroSwipe?.visible && !fx._heroSwipe.destroyed ? fx._heroSwipe : null;
@@ -137,6 +184,7 @@ export function start() {
     }
     function after(er,painted) {
       if (!undo)return;
+      if(marker?.parent){undo();return}
       try {
         if(painted)commit?.();
         if (import.meta.env.VITE_BRONZE_TRACE==='1' && painted) {

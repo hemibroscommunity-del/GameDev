@@ -1,3 +1,4 @@
+import { plainSource } from '../bronze/plain.mjs';
 import { WORLD_CUTOFF } from '../../game/worldCutoff.js';
 import {bronzeObserver} from '../bronze/feed.mjs';
 /**
@@ -3738,6 +3739,7 @@ export class EffectsRenderer {
     };
     const _loadRecoloredBody = (target, dir, url, cfg, ver, mirrored) => {
       target[dir] = [];
+      if (plainSource) return;
       const rec = { target, dir, url, cfg, ver, mirrored: !!mirrored };
       this._bodyStrips.push(rec);
       if (this._bodyImgCache[url]) { this._bakeBodyStrip(rec); return; }
@@ -3799,7 +3801,13 @@ export class EffectsRenderer {
       window.__btStandInLegs = probe;
     }
     /* v2.3.7165: ?newbro=1 -- his swing, in place of today's (newBroSwingFx.js): today's strips below never loaded beside it */
-    this._newSwing = loadNewBroSwing(this, _loadImg, _sliceStandIn, _fxPreload, SWORD_ART_VERSION);
+    // v2.3.7534. Only the existing admitted copper cut needs the legacy
+    // swing timing sprites. The default character never requests them.
+    this._prepareCut = () => {
+      if (!this._destroyed && !this._newSwing)
+        this._newSwing = loadNewBroSwing(this, _loadImg, _sliceStandIn, _fxPreload, SWORD_ART_VERSION);
+    };
+    if (!plainSource) this._prepareCut();
     for (const dir of Object.keys(this._swordCfg)) {
       const cfg = this._swordCfg[dir];
       /* ═══ v2.3.2353: THE FALLBACKS ARE NOT LOADED WHEN NOTHING CAN REACH THEM ═══
@@ -3816,7 +3824,7 @@ export class EffectsRenderer {
          platform whose texture budget the whole P7 list is about.
          Loaded still if a cfg ever ships WITHOUT bodyUrl, which is exactly
          what the fallback was written for. */
-      if (!cfg.bodyUrl && !this._newSwing) {
+      if (!plainSource && !cfg.bodyUrl && !this._newSwing) {
         _loadSwordStrip(this._swordFrames, dir, cfg.url, cfg);
         if (cfg.armorUrl) _loadSwordStrip(this._swordArmorFrames, dir, cfg.armorUrl, cfg);
       }
@@ -3972,7 +3980,7 @@ export class EffectsRenderer {
            than a swing with no blade. */
     this._weaponRgba = Object.create(null);   /* pose -> true once its strips were asked for */
     this._loadWeaponStrips = (pose) => {
-      if (this._weaponRgba[pose] || this._destroyed) return [];
+      if (plainSource || this._weaponRgba[pose] || this._destroyed) return [];
       this._weaponRgba[pose] = true;
       const [cfgs, target, load] = pose === 'swing' ? [this._swordCfg, this._swordWeaponFrames, _loadSwordStrip]
         : [this._bowCfg, this._bowWeaponFrames, _loadBowStrip];
@@ -14064,6 +14072,7 @@ export class EffectsRenderer {
   }
 
   _gearStripFrame(slot, item, pose, dir, fw, fi) {
+    if (plainSource) return null;
     if (!item || item === 'none') return null;
     /* ═══ v2.3.1772: A RECOLOURED SET HAS NO SHEETS OF ITS OWN ═══
        Owner: "the animations while using the sword and bow revert to the iron

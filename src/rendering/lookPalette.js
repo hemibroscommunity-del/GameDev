@@ -1,3 +1,4 @@
+import { plainSource } from './bronze/plain.mjs';
 /* ═══ v2.3.3716: THE BODY KEPT ONCE, COLOURED ON THE GRAPHICS CHIP BY ITS LOOK ═══
  *
  * The owner: "The game needs to be extremely memory efficient."  Every look --
@@ -148,7 +149,8 @@ function wantedByAddress() {
     return c.on;
   } catch (e) { return true; }
 }
-const _wanted = wantedByAddress();
+// v2.3.7534. The signed actor pages already carry their own materials.
+const _wanted = !plainSource && wantedByAddress();
 /** The body's stand and jog drawn from the numbers (`?lookpalette=0`: not). */
 export function lookPaletteWanted() { return _wanted; }
 

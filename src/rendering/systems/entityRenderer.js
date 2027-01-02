@@ -1,3 +1,4 @@
+import { plainSource } from '../bronze/plain.mjs';
 import { WORLD_CUTOFF } from '../../game/worldCutoff.js';
 import { bronzeObserver } from '../bronze/feed.mjs';
 /**
@@ -12304,6 +12305,9 @@ export class EntityRenderer {
     }
     // The bow, guard and sword share one outfit. A fading shot or held
     // guard cannot borrow it during a cut, even for a single frame.
+    // v2.3.7534: the registered bow has its own readiness. Preserve the
+    // actual shot/hold window before the legacy sheet readiness check.
+    if (plainSource) display._registeredBow = !!(_bowDir && !_blockPose && !_swordSwing);
     if (_swordSwing || (_bowDir && this.combatPoseReady?.('bow', _bowDir) === false)) {
       _bowDir = null;
       _blockPose = false;
@@ -12702,7 +12706,10 @@ export class EntityRenderer {
        NFT/procedural fallbacks below don't draw a body in its place.  Declared
        at function scope (the NFT fallback is outside the spritesAvailable block). */
     let _armorHidesBody = false;
-    const spritesAvailable = hasPose(pose) || hasPose('stand');
+    // v2.3.7534. The local fitted host needs the same stride and hand clocks
+    // even when there is no legacy sheet. Keep the peer path independent.
+    const registeredFigure = !!(plainSource && bronzeObserver);
+    const spritesAvailable = registeredFigure || hasPose(pose) || hasPose('stand');
     if (spritesAvailable) {
       const spriteBody = display._spriteBody;
       let frameIdx = 0;
@@ -12935,7 +12942,11 @@ export class EntityRenderer {
          the raw sheet without the recolour above (playerSkins), baked behind
          the loading screen by preloadBodyAll. */
       let _pubAnim = false;
-      if (_swordSwing || _bowShot) {
+      if (registeredFigure || _swordSwing || _bowShot) {
+        if (registeredFigure) {
+          body.visible = false;
+          spriteBody.visible = !_swordSwing && !_bowShot;
+        }
         display._spritePathRendered = true;
         display._animPose = pose;
         display._animDir = dir;

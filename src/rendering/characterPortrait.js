@@ -1557,7 +1557,7 @@ export { CRISP_HEAD_SCALE, crispHeadOn } from '../game/crispHead.js';   /* its s
    (one synchronous piece: held to the page's 12 ms); kept in _portraitStats (crispMade, crispLast) */
 try { if (typeof window !== 'undefined') window.__btCrispHead = () => ({ on: crispHeadOn(), made: _portraitStats.crispMade, last: _portraitStats.crispLast && { ..._portraitStats.crispLast } }); } catch (e) { /* QA only */ }
 
-export async function portraitDataUrl(opts, headshot, crispScale) {
+export async function portraitDataUrl(opts, headshot, crispScale, localHead) {
   /* ═══ v2.3.3999: A HEADSHOT IS A HEMI BRO ═══
      The owner: "For profile picture art I want it in the style of the
      original hemi bro NFT's as much as possible with the custom stuff added
@@ -1569,7 +1569,7 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
   if (headshot) {
     // Classic shows the original standing sprite. New items without a bust
     // layer also use the game's own headshot, preserving the complete look.
-    const useFigure = !newBroPortrait(opts) || paintedFaces.eyestyle.includes(opts?.eyeStyle)
+    const useFigure = !!localHead || !newBroPortrait(opts) || paintedFaces.eyestyle.includes(opts?.eyeStyle)
       || paintedFaces.facialhair.includes(opts?.facialHair) || shirtStyle(opts?.shirt)
       || isPaintedItem(opts?.hair) || isPaintedItem(opts?.headwear) || isPaintedItem(opts?.eyewear);
     const hemi = useFigure ? '' : await hemiBustUrl(opts);
@@ -1578,6 +1578,12 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
   let cv = null, out = null;
   try {
     cv = document.createElement('canvas');
+    // v2.3.7534: the confirmed local starter shares this temporary headshot
+    // surface and its finally cleanup. Failed reads use the usual bust.
+    if (headshot && localHead) {
+      const url = await localHead(cv).catch(() => null);
+      return url || portraitDataUrl(opts, headshot, crispScale);
+    }
     /* ═══ v2.3.1953: A HEADSHOT HAS NO SILHOUETTE ═══
        Build is a whole-figure property: a 13% taller bro reads as tall because
        you can see how much of him there is.  Crop to head-and-shoulders and

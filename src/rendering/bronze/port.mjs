@@ -1,3 +1,5 @@
+import {showStarter} from './starter.mjs'
+import {figureOwner} from './figure.mjs'
 import {twoButtonsLive} from '../../game/latch.js'
 import {BufferImageSource,Texture,Rectangle,Graphics} from 'pixi.js'
 import {cycleMs as jogCycleMs,resolveDirection} from '../playerSprites.js'
@@ -27,7 +29,7 @@ import {idle,swing,selectAction,slot} from './compass.mjs'
 import {held} from './east.mjs'
 import { subscribe } from './feed.mjs';
 import { receipts } from './receipt.mjs';
-import {plainSource,plainOwner} from './plain.mjs'
+import {plainSource,plainOwner,plainLook} from './plain.mjs'
 import { motion } from './motion.mjs';
 import { index, localFile, descriptor, plan } from './adapter.mjs';
 import { owner } from './owner.mjs';
@@ -38,6 +40,7 @@ import { owner } from './owner.mjs';
 export function createPort({enabled=false, context, look, upload, staged=false, report=()=>{}}={}) {
   if (enabled!==true) return null;
   const plain=plainSource && plainOwner(plainSource,upload)
+  const figure=plain && figureOwner(upload,report,()=>manualFreeSwing()?3:!manualOn()&&!tapLockOn()&&!twoButtonsLive()?4:null,(s,d,t)=>pine.drawnX(s,d,t))
   let observedSwing, page, stride, previous, ticket, worker, serial=0, stopped=false;
   let eastFailed=false;
   const failed=new Set(),retry=new Set(),used=new Set();
@@ -45,6 +48,7 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
   let choose, stagedKey, abortWarm, recoverySocket;
   function warm() {
     if (!staged || stopped) return Promise.resolve(false);
+    if(plain && look()===plainLook)plain.prepare()
     if (warming) return warming;
     warming=new Promise(resolve=>{
       const deadline=setTimeout(fail,20000);
@@ -140,7 +144,9 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
     report('turn',[Date.now(),'decoded',q.k])
   }
   function retire() {
-    plain?.retire()
+    showStarter(null)
+    figure?.retire()
+    plain?.retire(!stopped)
     bow.clear();pine.reset();
     cancelTurn('retire')
     observedSwing=null;
@@ -158,20 +164,32 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
     return !manifest||!worker||ticket||page||blocked||stopped||!compass||stagedKey!=='goggles'||c?.S!==S||!c.live||c.socket!==socket||S.rpg?.activeSlot!=='staff'?null:room.inspect(S,socket,manifest,look(),c.epoch,'staff')
   },resource:pineResource,report,open:async()=>{const a=await import('./pine/open.mjs');return a.open()},motion,staffGatherNow,STAFF_FEEL,manualFreeSwing,manualOn,tapLockOn,twoButtonsLive})
   function prepareStaff(S,display,now){
+    if(figure&&S.rpg?.activeSlot==='staff'){
+      const c=context(),name=room.figure(S,c.socket,look())
+      if(name&&c.live){
+        if(ticket)retire()
+        plain.retire()
+        figure.prepare(c,name,display,now,stride)
+        return
+      }
+    }
     if(S.rpg?.activeSlot!=='ranged')bow.clear()
     if(S.rpg?.activeSlot==='staff'){if(ticket)retire();pine.prepare(S,display,now,stride)}
     else pine.reset()
   }
   const release=subscribe(enabled,{
     ...room,
-    pine:(kind,...args)=>kind==='held'||kind==='launch'||kind==='shot'?bow.event(kind,...args):pine[kind](...args),
+    pine:(kind,...args)=>figure && room.choice()==='none'
+      ?figure.event(kind,...args)
+      :kind==='held'||kind==='launch'||kind==='shot'?bow.event(kind,...args):pine[kind](...args),
     message(S,ws,msg) {
-      if(msg.type==='player_projectile'){if(ws===socket)pine.echo(msg);return}
+      if(msg.type==='player_projectile'){if(ws===socket){figure?.echo(msg);pine.echo(msg)};return}
       const replaced=msg.type==='state_sync' && socket!==ws;
       const previousSocket=socket;
       if (msg.type==='state_sync') socket=ws;
       if (msg.type==='player_state' && msg.payload?.activeSlot) report('echo',msg.payload.activeSlot);
       room.message(S,ws,msg);
+      if(plain&&msg.type==='player_state'&&ws===socket&&room.figure(S,ws,look())==='plain')plain.prepare()
       if (staged && msg.type==='state_sync') {
         if (replaced) recoverySocket=null;
         if (replaced && previousSocket && abortWarm) abortWarm();
@@ -304,12 +322,22 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
       const view=context()
       const id=look()
       if(import.meta.env.VITE_BRONZE_TRACE==='1')report('plain199',[room.choice(),id,room.unarmed(view?.S,socket,id)])
-      if(!stopped && view?.live && view.socket===socket && room.unarmed(view.S,socket,id)){
+      const name=!stopped&&view?.live&&view.socket===socket&&room.figure(view.S,socket,id)
+      if(name){
         if(ticket||page||turn)retire()
         if(page||turn)return null
-        return plain.select(view,display,now,stride)
+        if(name==='plain'){
+          figure.retire()
+          const frame=plain.select(view,display,now,stride)
+          return frame && {...frame,commit:()=>showStarter(frame.portraitPage)}
+        }
+        plain.retire()
+        const frame=figure.select(view,name,display,now,stride)
+        return frame && {...frame,commit:()=>showStarter(frame.portraitPage)}
       }
-      plain.retire()
+      showStarter(null)
+      figure.retire()
+      plain.retire(!stopped && id===plainLook && !view?.S.rpg?.weapon)
     }
     if (!manifest || !worker || blocked) return null;
     const c=context();
@@ -322,6 +350,7 @@ export function createPort({enabled=false, context, look, upload, staged=false, 
     if(c.S.rpg?.activeSlot==='staff')return pine.select(c.S,display,now)
     const active=c.live && room.inspect(c.S,c.socket,manifest,look(),c.epoch);
     if (!active || active.key!==stagedKey) { if(ticket) retire(); report('stock','receipt'); return null; }
+    if (plain && active.key==='goggles') fx?._prepareCut?.()
     if (ticket && !valid(ticket)) retire();
     if(extended(active.key)&&failed.has(ticket?.heading))return null
     if(flow&&flowKey(active.key)&&
