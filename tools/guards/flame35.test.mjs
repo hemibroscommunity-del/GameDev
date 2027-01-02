@@ -42,3 +42,40 @@ for (const [key, f] of Object.entries(original)) {
   }
 }
 console.log('Flame materials, signed frames, version pins and indexed backing verified');
+
+// v2.3.7538: mixed pages expose only registered pieces. The other slots
+// must still be labels, including when the player approaches from the west.
+const commons = 'public/world/ground/commons35/';
+const wanted = {
+  'commons-2': ['flowers-1', 'flowers-2', 'flowers-3', 'flowers-4'],
+  'town-3': ['signpost-1', 'signpost-2'],
+  'town-4': ['gate-1', 'fence-1', 'fence-2', 'fence-3'],
+  'town-5': ['fence-down-1'],
+};
+for (const [name, keys] of Object.entries(wanted)) {
+  const bytes = ['objects/' + name + '.png', 'shapes/' + name + '.png', 'objects/' + name + '.json'].map(file => {
+    const b = read(commons + file);
+    assert.equal(shipped.find(r => r.path === commons + file)?.sha256, sha(b));
+    return b;
+  });
+  const version = bytes.map(b => sha(b).slice(0, 10)).join('-');
+  const picture = await decodePng8(bytes[0], inflateSync, 4);
+  const shape = await decodePng8(bytes[1], inflateSync);
+  const table = JSON.parse(bytes[2]);
+  const old = JSON.parse(read('public/world/objects/' + name + '.json'));
+  assert.deepEqual(table.meta, old.meta);
+  assert.deepEqual([picture.w, picture.h], [old.meta.size.w, old.meta.size.h]);
+  assert(withShape(picture.idx, picture.stride, picture.h, shape.idx, shape.w, shape.h)?.shapeRows > 0);
+  for (const key of keys) assert.deepEqual(table.frames[key], old.frames[key]);
+  const all = name === 'commons-2' ? keys.concat(keys.map(key => key + '-west')) : keys;
+  assert.deepEqual(Object.keys(table.frames), all);
+  const register = owner.split('\n').find(line => line.includes("case '" + name + "': return "));
+  assert.deepEqual(JSON.parse(register.split('return ')[1].slice(0, -1).replaceAll("'", '"')), [version, all]);
+  for (const key of all) {
+    const { x, y, w, h } = table.frames[key].frame;
+    assert(x >= 0 && y >= 0 && x + w <= picture.w && y + h <= picture.h);
+    const native = old.frames[key.replace(/-west$/, '')].frame;
+    assert.deepEqual([w, h], [native.w, native.h]);
+  }
+}
+console.log('Commons and Town frame allowlists, registration and matching shape pairs verified');
