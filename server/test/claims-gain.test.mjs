@@ -58,6 +58,8 @@ import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { seededClock, DISTURBANCES } from './testroom.mjs';
 import * as B from './claimbots.mjs';
+import { rollLevelSuppliesForKill } from '../src/levelLoot.js';
+import { isDeepStrictEqual } from 'node:util';
 
 const BAR = 1.5;
 /* today's gains (main 82fb78d, the default seed): a line only falls */
@@ -144,6 +146,42 @@ const check = (name, ok, detail) => {
 /* each run its own clock and dice, seeded by its name: a run's number
    depends on that run alone, never on the runs before it */
 const seedOf = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+
+/* v2.3.6468: level supplies introduced extra draws after a kill. Keep
+   the real supply table and scale, but give it its own stream for this run.
+   Only the combat clock is installed. makeWorld calls prep again on deploy. */
+function claimWorld(clock, runName, options) {
+  const supplies = seededClock({ seed: seedOf('supplies|' + runName) });
+  return B.makeWorld(clock, { ...options, prep(room) {
+    if (options.prep) options.prep(room);
+    room._rollLevelSuppliesForKill = (monster, scale) => rollLevelSuppliesForKill(monster, scale, supplies.random);
+  } });
+}
+
+// Compare identical worlds with and without supply rolls, including a restart.
+async function supplyProbe(rolls) {
+  const name = 'claims supply probe';
+  const clock = seededClock({ seed: seedOf(name) }).install();
+  try {
+    const world = await claimWorld(clock, name, {});
+    const combat = [], drops = [];
+    for (let round = 0; round < 2; round++) {
+      if (round) await world.deploy();
+      for (let i = 0; i < 16; i++) {
+        if (rolls) drops.push(world.room._rollLevelSuppliesForKill({ level: 3 }, i % 2 ? 1 : 0.5));
+        combat.push(Math.random());
+      }
+    }
+    return { combat, drops };
+  } finally { clock.restore(); }
+}
+const control = await supplyProbe(false);
+const observed = await supplyProbe(true);
+const reference = seededClock({ seed: seedOf('supplies|claims supply probe') });
+const expected = Array.from({ length: 32 }, (_, i) => rollLevelSuppliesForKill({ level: 3 }, i % 2 ? 1 : 0.5, reference.random));
+check('supply rolls leave combat draws unchanged across a deploy', isDeepStrictEqual(control.combat, observed.combat));
+check('supply rolls match the real table on one continuous stream across a deploy',
+  expected.some(Boolean) && expected.includes(null) && isDeepStrictEqual(observed.drops, expected));
 
 const COMBAT = { tickMs: 22, prep: B.nearField };
 /* v2.3.6462: the break proof, at the reach the worker reads (combat.js
@@ -237,11 +275,12 @@ const sayOf = (h) => (h[2] && h[2].say) || h[0];
 async function runBot(c, [who, bot, opts], { d = null, ms, plant = null, flags = undefined, seed = SEED } = {}) {
   SEED_NAMES.add(c.id + '|' + who);
   const w = c.world || {};
-  const clock = seededClock({ seed: seedOf(seed + c.id + '|' + who + '|' + (d ? d.id : 'gain')) }).install();
-  try { return await runIn(clock, c, w, bot, opts, { d, ms, plant, flags }); } finally { clock.restore(); }
+  const runName = seed + c.id + '|' + who + '|' + (d ? d.id : 'gain');
+  const clock = seededClock({ seed: seedOf(runName) }).install();
+  try { return await runIn(clock, runName, c, w, bot, opts, { d, ms, plant, flags }); } finally { clock.restore(); }
 }
-async function runIn(clock, c, w, bot, opts, { d, ms, plant, flags }) {
-  const W = await B.makeWorld(clock, { tickMs: w.tickMs || 200, prep: w.prep || null, recs: w.recs ? w.recs() : {}, plant, fs: (opts && opts.fs) || 0, ...((flags || w.flags) ? { flags: flags || w.flags } : {}) });
+async function runIn(clock, runName, c, w, bot, opts, { d, ms, plant, flags }) {
+  const W = await claimWorld(clock, runName, { tickMs: w.tickMs || 200, prep: w.prep || null, recs: w.recs ? w.recs() : {}, plant, fs: (opts && opts.fs) || 0, ...((flags || w.flags) ? { flags: flags || w.flags } : {}) });
   const ph = new B.Phone(W, null, d, ms);
   const take = blank();
   const quiet = { l: console.log, w: console.warn, e: console.error };
