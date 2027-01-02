@@ -4,6 +4,7 @@ import {inflateSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {openCells,bowCell,staffCell,sector} from '../../src/rendering/bronze/figurePage.mjs'
+import {launch} from '../../src/rendering/bronze/pine/cast.mjs'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const manifest=JSON.parse(read('src/data/bronze/figure.json'))
 const roles={plate:27,'bow-base':47,'bow-plate':47,'staff-base':39,'staff-plate':39}
@@ -48,4 +49,15 @@ assert.deepEqual([0,339,340].map(t=>staffCell(t)),[34,38,null])
 assert.equal(staffCell(489,null,true),38)
 assert.equal(staffCell(490,null,true),null)
 assert.equal(staffCell(null,1),33)
+// v2.3.7536. Replay the first quick bolt against each registered socket.
+// Stationary base and bronze foot offsets measured relative to player origin.
+for(const y of [53.31317,52.86005]){
+  const foot={x:-.20264,y}
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4
+    const points=manifest.staff[i][staffCell(0)]
+    assert(launch({points},foot,29*Math.cos(angle),29*Math.sin(angle),angle),
+      'Pine release misses heading '+i*2+' at foot y '+y)
+  }
+}
 console.log({count,total,peak})
