@@ -1,4 +1,7 @@
-import { WORLD_CUTOFF } from '../game/worldCutoff.js';
+import { WORLD_CUTOFF as worldBuild } from '../game/worldCutoff.js';
+// The standalone look-gate reader runs the loader without the browser imports.
+// With no selected build, the existing look lifecycle is the default.
+const WORLD_CUTOFF = typeof worldBuild !== 'undefined' && worldBuild;
 /* ═══ v2.3.2989: THE WHEEL'S MONSTERS' LOOKS, LOADED AS YOU WALK TOWARD THEM ═══
  *
  * Owner, 2026-10-02: "Yes only load as you walk towards it." -- the answer to

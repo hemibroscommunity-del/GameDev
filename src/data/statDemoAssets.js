@@ -53,7 +53,9 @@ if (import.meta.env?.VITE_WORLD35_ONLY === '1') {
 let _blueSheets = null;
 export function setBlueSlimeSheets(sheets) { _blueSheets = sheets || null; }
 export function blueSlimeSheet(state) { return (_blueSheets && _blueSheets[state]) || null; }
-export const ORB_URL = '/sprites/monsters/slime-projectile-v1.png';
+export const ORB_URL = import.meta.env?.VITE_WORLD35_ONLY === '1'
+  ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><circle cx="64" cy="64" r="52" fill="#83c6fe" stroke="#203839" stroke-width="6"/></svg>')
+  : '/sprites/monsters/slime-projectile-v1.png';
 
 /* What leaves the hero's hands, at effectsRenderer's own _fxLoad URLs —
    covered by the manifest's `fx` group. */

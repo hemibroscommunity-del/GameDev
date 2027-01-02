@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '@/game/worldCutoff.js';
 import React from 'react';
 import { CharacterView, cropWidth } from '../sheet/CharacterView.jsx';
 import { CODEX_LOOKS, CODEX_STAGE, CODEX_SPECIAL_LABEL, CODEX_WINDUP_MS, codexStageUrls } from '@/data/codexStage.js';
@@ -120,7 +121,7 @@ export function useStageStrips(kind, elder) {
     const made = [];
     let held = [];
     setUrls(null);
-    if (!st) return undefined;
+    if (WORLD_CUTOFF || !st) return undefined;
     /* the elder form wears its second stage's colour IN PLACE of its own
        (wheelStageLooks.js); the blue slime keeps its retint under it */
     const tint = elder ? st.elderTint : (st.tint != null ? st.tint : null);
@@ -334,6 +335,8 @@ export function CodexStage({ kind, facts, elder, S }) {
 
   if (!st) return null;
   const entry = CODEX_ENTRIES[kind];
+  if (WORLD_CUTOFF) return <div className="bt-cx-stage" data-cx-stage={kind}
+    style={{ display: 'grid', placeItems: 'center' }}>{entry?.name || kind}</div>;
   const L = CODEX_LOOKS[st.look];
   const G = geom(L);
   const LS = CODEX_LOOKS.skeleton, GS = geom(LS);
@@ -425,6 +428,7 @@ export function CodexIdle({ kind, elder, h, w }) {
   if (!st) return null;
   const L = CODEX_LOOKS[st.look];
   const s0 = L.strips.idle;
+  if (WORLD_CUTOFF) return <span style={{ width: w, height: h }}>{kind}</span>;
   const k = Math.min((h * 0.92) / L.artRows, w / Math.max(1, L.x1 - L.x0));
   const s = reduced() ? { ...s0, still: true } : s0;
   const cx = (L.x0 + L.x1) / 2;

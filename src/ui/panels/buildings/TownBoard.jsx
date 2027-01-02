@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF, npcMarkerUrl } from '@/game/worldCutoff.js';
 import React from 'react';
 import { deskWords } from '@/game/deskWords.js';
 import { GROUPS, boardEntry, boardPinnable, boardName } from '@/data/townBoard.js';
@@ -47,6 +48,7 @@ export const TAP = { touchAction: 'manipulation', WebkitTapHighlightColor: 'tran
 const PAD = 1.45;
 function padOf(src) { return src.startsWith('/icons/ui/') || src.startsWith('/ui/controls/') ? PAD : 1; }
 export function Icon({ src, emoji, size, aspect }) {
+  if (WORLD_CUTOFF && src?.startsWith('/sprites/npc/')) src = npcMarkerUrl(src);
   const zoom = padOf(src);
   return (
     <img src={src} alt="" draggable={false} data-icon-zoom={zoom}
@@ -98,6 +100,7 @@ function fitOf(img, box) {
   return { z: +z.toFixed(3), cx, cy };
 }
 function Thumb({ src, emoji }) {
+  if (WORLD_CUTOFF && src?.startsWith('/sprites/npc/')) src = npcMarkerUrl(src);
   const ref = React.useRef(null);
   const apply = function (img, f) {
     if (!f) return;

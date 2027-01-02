@@ -1,4 +1,4 @@
-import { WORLD_CUTOFF } from '../game/worldCutoff.js';
+import { WORLD_CUTOFF, npcMarkerUrl } from '../game/worldCutoff.js';
 /* ═══ v2.3.1672: NPC ART (and, since v2.3.1775, world props) ═══
  *
  * One loader + one lookup for the flat world sprites: NPC figures, their
@@ -62,7 +62,7 @@ let _done = null;
    Woodworker baked again in the collection's gold glasses, monocle and Afro,
    the Mayor's portrait's monocle glass clear again */
 export const NPC_ART_VERSION = '2.3.3587';
-export const npcArtUrl = (src) => (src ? src + '?v=' + NPC_ART_VERSION : src);
+export const npcArtUrl = (src) => (WORLD_CUTOFF && src?.startsWith('/sprites/npc/') ? npcMarkerUrl(src) : src ? src + '?v=' + NPC_ART_VERSION : src);
 
 /** Every distinct sprite named by NPC_DATA.  Driven off the data table so a
  *  new NPC sprite is registered by adding the field and nothing else — a
