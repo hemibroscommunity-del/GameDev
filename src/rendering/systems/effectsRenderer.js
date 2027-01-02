@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../../game/worldCutoff.js';
 import {bronzeObserver} from '../bronze/feed.mjs';
 /**
  * Effects Renderer — particles, damage numbers, screen flashes, atmosphere,
@@ -1833,8 +1834,14 @@ const NODE_SPRITE_TEX = {};
    for as this file loads, before the renderer is made, they were held as
    pictures (5.6 MB at the memory check's fight).  Still on the loading
    screen's gate: the wait is pushed as it starts. */
+import { marker } from '../worldMarkers.js';
+import { TREE_ART } from '../../data/treeArt.js';
+import { ORE_ART } from '../../data/oreArt.js';
+function resourceArt(url, art) {
+  return WORLD_CUTOFF ? Promise.resolve(marker(art.name, art.w, art.h)) : _fxLoad(url);
+}
 const TREE_TEX = {};
-_fxPreload.push(treesWhenReady().then(() => Promise.allSettled(treeArtSources().map(({ lvl, url }) => _fxLoad(url).then((tex) => { if (tex) TREE_TEX[lvl] = tex; })
+_fxPreload.push(treesWhenReady().then(() => Promise.allSettled(treeArtSources().map(({ lvl, url }) => resourceArt(url, TREE_ART[lvl]).then((tex) => { if (tex) TREE_TEX[lvl] = tex; })
   .catch((err) => console.warn('[tree-art] load failed', url, err))))));
 /* ═══ v2.3.3345: ...AND EACH METAL ITS OWN ROCK ═══
    The owner's five ore rocks (copper, iron, black steel, titanium,
@@ -1849,7 +1856,7 @@ _fxPreload.push(treesWhenReady().then(() => Promise.allSettled(treeArtSources().
    the loading screen's gate: the wait is pushed as it starts.
    `?treenumbers=0`: pictures, as before. */
 const ORE_TEX = {};
-_fxPreload.push(treesWhenReady().then(() => Promise.allSettled(oreArtSources().map(({ lvl, url }) => _fxLoad(url).then((tex) => { if (tex) ORE_TEX[lvl] = tex; })
+_fxPreload.push(treesWhenReady().then(() => Promise.allSettled(oreArtSources().map(({ lvl, url }) => resourceArt(url, ORE_ART[lvl]).then((tex) => { if (tex) ORE_TEX[lvl] = tex; })
   .catch((err) => console.warn('[ore-art] load failed', url, err))))));
 /* v2.3.2956: where a node's HP bar hangs, as a fraction of its frame --
    measured off the same webps' alpha (>40): the pine's crown tops out at
@@ -1884,7 +1891,7 @@ _fxPreload.push(treesWhenReady().then(() => Promise.allSettled(oreArtSources().m
    px under the ground point, scaled by the zone's perspective like the fire
    and the cook themselves. */
 Promise.all(Object.entries(NODE_SPRITE_SOURCES).map(([k, path]) =>
-  _fxLoad(path).then((tex) => { NODE_SPRITE_TEX[k] = tex; })
+  (WORLD_CUTOFF ? Promise.resolve(marker('Fish', 627, 627)) : _fxLoad(path)).then((tex) => { NODE_SPRITE_TEX[k] = tex; })
 )).catch((err) => console.warn('[node-sprites] load failed', err));
 
 /* ═══ v2.3.3012: EACH GATHERING TIER LOOKS LIKE ITSELF ═══

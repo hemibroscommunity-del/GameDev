@@ -42,6 +42,14 @@ function scene(points, info = {}, now = 100) {
     events.push({ type, oi });
   };
   const deps = {
+    WORLD_CUTOFF: info.cutoff === true,
+    markerPage: (ix, k) => {
+      const marker = (label, w, h) => ({
+        label, source: { pixelWidth: w, pixelHeight: h }, destroy() { this.destroyed = true; },
+      });
+      const markers = moduleBody('worldMarkers.js');
+      return new Function('marker', markers.slice(markers.indexOf('function markerPage(')) + '\nreturn markerPage;')(marker)(ix, k);
+    },
     buildObjectGrid, each, pageDropDue,
     PropFooting: class { update() {} clear() {} destroy() {} },
     RailGuide: class { update() {} clear() {} }, fitRailSprite: pic => pic,
@@ -54,7 +62,7 @@ function scene(points, info = {}, now = 100) {
     WheelShatter: class { update() {} add() {} remove() {} }, wheelMaterialOf: noop, SHADE: {},
     WHEEL_SUN: { lx: 0.5, ly: 0.34 }, performance: { now: () => now },
     paletteOn: () => false, paletteStats: () => ({}), assetUrl: path => path,
-    loadSheetPage: async () => ({}), forgetSheet: noop, releaseShadowTextures: noop,
+    loadSheetPage: async () => { assert(!info.cutoff); return {}; }, forgetSheet: noop, releaseShadowTextures: noop,
     Assets: { load: async ({ src }) => ({ textures: src.endsWith('creek-1.json') ? creekTextures : { oak: {}, rock: {} } }), unload: async () => {} },
     Sprite: class {
       constructor() {
@@ -73,6 +81,20 @@ function scene(points, info = {}, now = 100) {
   const state = { currentZone: 'wheel', player: { x: 600, y: 600 } };
   const update = (x, y, w = 600, h = 800) => view.update(x, y, w, h, state);
   return { ...api, view, update, stats, state, change };
+}
+
+// Same page admission, canonical blockers and disposal, with no stock page.
+{
+  const s = scene([[550, 550, 0], [600, 580, 1]], { cutoff: true });
+  const page = await s.load(0);
+  s.update(400, 400);
+  assert.deepEqual([...s.view.sprites.keys()], [0]);
+  assert.deepEqual(s.view.blockers().map(b => b.oi), [0]);
+  const t = page.textures.oak;
+  assert.equal(t.label, 'oak');
+  assert.equal(page.bytes, 80 * 100 * 4);
+  s.view._dropPage(s.index(), 0);
+  assert.equal(t.destroyed, true);
 }
 
 {

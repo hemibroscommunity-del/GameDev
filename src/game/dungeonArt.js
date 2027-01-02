@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from './worldCutoff.js';
 /* ═══ v2.3.3566: A DUNGEON'S PICTURES, LOADED AND LET GO ═══
  *
  * The owner's ChatGPT pictures of each dungeon (src/data/dungeonArt.js, cut
@@ -41,10 +42,11 @@ export function hasDungeonArt(home) {
   return own(DUNGEON_ART, home);
 }
 
+import { marker } from '../rendering/worldMarkers.js';
 function frames(tex, list) {
   const out = Object.create(null);
   for (const f of list) {
-    out[f.id] = new Texture({ source: tex.source, frame: new Rectangle(f.x, f.y, f.w, f.h) });
+    out[f.id] = WORLD_CUTOFF ? marker(f.id, f.w, f.h) : new Texture({ source: tex.source, frame: new Rectangle(f.x, f.y, f.w, f.h) });
     out[f.id]._dgFoot = f.foot;
   }
   return out;
@@ -66,6 +68,14 @@ export async function loadDungeonArt(home) {
   const want = [A.walls.front.url, A.walls.top.url, A.inside.url].concat(BOSS_CHEST_ART ? [BOSS_CHEST_ART.url] : []);
   const rec = { home, urls: want.map(dungeonArtUrl), front: null, top: null, things: Object.create(null), chest: null };
   _live.add(rec);
+  if (WORLD_CUTOFF) {
+    rec.urls = [];
+    rec.front = marker('Wall', A.walls.front.w, A.walls.front.h);
+    rec.top = marker(home, A.walls.top.w, A.walls.top.h);
+    rec.things = frames(null, A.inside.frames);
+    if (BOSS_CHEST_ART) rec.chest = frames(null, BOSS_CHEST_ART.frames);
+    return withEffects(rec, A);
+  }
   const load = async (url) => { try { return await Assets.load(url); } catch (e) { return null; } };
   const [front, top, inside, chest] = await Promise.all(rec.urls.map(load));
   if (rec._freed) return null;
@@ -73,6 +83,10 @@ export async function loadDungeonArt(home) {
   if (inside) rec.things = frames(inside, A.inside.frames);
   if (chest) rec.chest = frames(chest, BOSS_CHEST_ART.frames);
   if (!front || !top) { freeDungeonArt(rec); return null; }
+  return withEffects(rec, A);
+}
+
+function withEffects(rec, A) {
   try {
     rec.fx = A.inside.slime ? mintGrottoFx(A.inside.slime) : null;
     rec.wallFx = A.walls.front.slime ? mintGrottoFx(A.walls.front.slime) : null;
@@ -86,9 +100,10 @@ export function freeDungeonArt(rec) {
   if (!rec || rec._freed) return;
   rec._freed = true;
   _live.delete(rec);
+  if (WORLD_CUTOFF) { rec.front.destroy(true); rec.top.destroy(true); }
   for (const set of [rec.things, rec.chest]) {
     if (!set) continue;
-    for (const k of Object.keys(set)) { try { set[k].destroy(false); } catch (e) { /* gone */ } }
+    for (const k of Object.keys(set)) { try { if (WORLD_CUTOFF) set[k].destroy(true); else set[k].destroy(false); } catch (e) { /* gone */ } }
   }
   freeGrottoFx(rec.fx); freeGrottoFx(rec.wallFx);   /* v2.3.3567 */
   rec.fx = rec.wallFx = null;

@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.3016: THE WHEEL'S DUNGEON MOUTHS, DRAWN ═══
  *
  * A land's landmark is its dungeon's way in (game/wheelDungeons.js) -- and,
@@ -94,6 +95,7 @@ const _pics = new Map();   /* home -> { url, state: 'loading'|'ready'|'failed', 
 let _picVer = 0;           /* bumped when a picture comes in or goes: the footprints change */
 let _liveDoors = null;
 
+import { marker } from './worldMarkers.js';
 function wantPicture(home) {
   if (!own(DUNGEON_ART, home)) return null;
   let p = _pics.get(home);
@@ -102,6 +104,16 @@ function wantPicture(home) {
   const url = dungeonArtUrl(A.url);
   p = { url, state: 'loading', tex: null, stand: null, flat: null, far: 0, A };
   _pics.set(home, p);
+  if (WORLD_CUTOFF) {
+    const fy = Math.max(1, Math.min(A.h - 1, A.foot[1]));
+    p.stand = marker(home, A.w, fy);
+    p.flat = marker('Entry', A.w, A.h - fy);
+    p.ferns = [];
+    p.fx = A.slime ? mintGrottoFx(A.slime) : null;
+    p.state = 'ready';
+    _picVer++;
+    return p;
+  }
   Assets.load(url).then((tex) => {
     if (_pics.get(home) !== p) { Assets.unload(url).catch(() => {}); return; }
     const fy = Math.max(1, Math.min(A.h - 1, A.foot[1]));
@@ -121,9 +133,9 @@ function dropPicture(home) {
   const p = _pics.get(home);
   if (!p) return;
   _pics.delete(home);
-  for (const t of [p.stand, p.flat].concat((p.ferns || []).map((f) => f.tex))) { if (t) { try { t.destroy(false); } catch (e) { /* gone */ } } }
+  for (const t of [p.stand, p.flat].concat((p.ferns || []).map((f) => f.tex))) { if (t) { try { if (WORLD_CUTOFF) t.destroy(true); else t.destroy(false); } catch (e) { /* gone */ } } }
   freeGrottoFx(p.fx);   /* v2.3.3567 */
-  if (p.state !== 'failed') Assets.unload(p.url).catch(() => { /* a leak, not a crash */ });
+  if (!WORLD_CUTOFF && p.state !== 'failed') Assets.unload(p.url).catch(() => { /* a leak, not a crash */ });
   _picVer++;
 }
 
@@ -171,14 +183,14 @@ export class WheelDoors {
     stand._vShade = SHADE.prop;
     const label = new Text({ text: d.name, style: new TextStyle(Object.assign({ fill: look.label }, LABEL_STYLE)) });
     label.anchor.set(0.5, 1);
-    label.y = -p.stand.frame.height * ART - LABEL_OVER;
+    label.y = -p.stand.orig.height * ART - LABEL_OVER;
     c.addChild(stand);
     /* v2.3.3567: what moves, over the picture and under its name -- its
        drips and pools (a picture row r is local y (r - foot) x ART), then its
        ferns, each on its base where it was cut from */
     const lx = (x) => (x - A.foot[0]) * ART, ly = (y) => (y - A.foot[1]) * ART;
     /* the mound's shade at a local height (0 its top, 1 its foot line) */
-    const span = p.stand.frame.height * ART;
+    const span = p.stand.orig.height * ART;
     const tAt = (y) => Math.max(0, Math.min(1, (y + span) / span));
     const band = (y0, y1) => ({ top: shadeMix(tAt(y0)), bot: shadeMix(tAt(y1)) });
     let drips = null, pools = null;

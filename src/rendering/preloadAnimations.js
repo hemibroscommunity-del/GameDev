@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.1358: THE ANIMATION PRELOAD MANIFEST ═══
  *
  * OWNER DIRECTIVE (2026-07-19, stated repeatedly): "Make sure ALL
@@ -128,7 +129,7 @@ export async function preloadZoneAssets(zoneId) {
     /* v2.3.2989: ...but not the Wheel's (a zone of other zones' monsters,
        `homes`): its eight lands' looks load as you walk toward them, the
        owner's "Yes only load as you walk towards it" (wheelMonsterArt.js) */
-    const keys = zoneHomes(zoneId) ? new Set() : variantsForZone(zoneId);
+    const keys = WORLD_CUTOFF || zoneHomes(zoneId) ? new Set() : variantsForZone(zoneId);
     /* skeleton has no zone entry — it only appears via the mummy->skeleton
        transform, so co-load it wherever mummy loads (sky). */
     if (keys.has('mummy')) keys.add('skeleton');
@@ -232,7 +233,7 @@ export async function preloadZoneAssets(zoneId) {
      snowmen stand; since v2.3.2989 they come as you walk toward them,
      wheelMonsterArt.js) */
   if (zoneId === 'frost') {
-    tasks.push(Promise.resolve(loadSnowmanSprites()).catch(() => {}));
+    if (!WORLD_CUTOFF) tasks.push(Promise.resolve(loadSnowmanSprites()).catch(() => {}));
     /* v2.3.2217: the thrown ball's burst — AWAITED (pushed into tasks) rather
        than fire-and-forget, so it is ready before the zone overlay lifts
        instead of popping in on the first snowball that lands. */
@@ -369,7 +370,7 @@ export async function freeZoneAssets(fromZoneId, toZoneId) {
 export async function preloadWorldAnimations() {
   const groups = {
     /* v2.3.5256: the slimes' strips load as you walk (wheelMonsterArt.js), not here: only their splat and orb; `?slimewalk=0` as before */
-    slime: SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites(),
+    slime: WORLD_CUTOFF || SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites(),
     playerDeath: loadPlayerDeathSprites(),
     /* v2.3.2712: the textures time of day, dust, blood and the crumbling
        corpse draw from -- minted in a canvas, not downloaded, but a first-use

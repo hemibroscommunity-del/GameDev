@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.3258: GETTING A ROOM'S PICTURE READY BEFORE THE DOOR OPENS ═══
  *
  * The seventeen building pictures (data/buildingRooms.js) are ~300 KB each and
@@ -57,6 +58,7 @@ function load(url, decode) {
     let go of the one before.  `null` (no door, or a window with no room) lets
     the held one go. */
 export function warmRoom(panel) {
+  if (WORLD_CUTOFF) return;
   const id = roomIdFor(panel);
   if (!id) { releaseRoom(); return; }
   if (_held && _held.id === id) return;
@@ -78,6 +80,7 @@ export function releaseRoom() {
     cache, one at a time, in idle moments.  Once per page; a no-op where the
     connection says to save data. */
 export function prefetchRooms() {
+  if (WORLD_CUTOFF) return;
   if (_prefetchStarted || typeof Image === 'undefined') return;
   _prefetchStarted = true;
   const conn = typeof navigator !== 'undefined' ? navigator.connection : null;

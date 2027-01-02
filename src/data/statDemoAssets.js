@@ -29,6 +29,15 @@ export const SLIME = {
   death: { url: '/sprites/monsters/slime-death-v10.png', frames: 15 },
 };
 
+// The stats film keeps its frame count and CSS offsets without requesting a world strip.
+if (import.meta.env?.VITE_WORLD35_ONLY === '1') {
+  for (const strip of Object.values(SLIME)) {
+    const frame = '<rect x="16" y="36" width="96" height="60" fill="#854438"/><text x="64" y="72" text-anchor="middle" fill="white">Slime</text>';
+    const cells = Array.from({ length: strip.frames }, (_, i) => '<g transform="translate(' + i * SLIME_PX + ')">' + frame + '</g>');
+    strip.url = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + strip.frames * SLIME_PX + '" height="128">' + cells.join('') + '</svg>');
+  }
+}
+
 /* ═══ v2.3.2979: THE BLUE SLIME, FOR RESIST'S SCENE ═══
    Resist only ever meets ONE slime attack: the blue slime's death burst (the
    ball is base damage; the burst is elemental -- combat.js v2.3.2680).  So
@@ -44,7 +53,9 @@ export const SLIME = {
 let _blueSheets = null;
 export function setBlueSlimeSheets(sheets) { _blueSheets = sheets || null; }
 export function blueSlimeSheet(state) { return (_blueSheets && _blueSheets[state]) || null; }
-export const ORB_URL = '/sprites/monsters/slime-projectile-v1.png';
+export const ORB_URL = import.meta.env?.VITE_WORLD35_ONLY === '1'
+  ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><circle cx="64" cy="64" r="52" fill="#83c6fe" stroke="#203839" stroke-width="6"/></svg>')
+  : '/sprites/monsters/slime-projectile-v1.png';
 
 /* What leaves the hero's hands, at effectsRenderer's own _fxLoad URLs —
    covered by the manifest's `fx` group. */

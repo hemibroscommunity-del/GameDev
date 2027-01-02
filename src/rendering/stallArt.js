@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* The optional market shares one indexed page across ten booths and
  * two tents, plus four landmark pages. A Bro and his labels stay on
  * the normal folk renderer. Booths sort independently at their feet.
@@ -55,7 +56,9 @@ function frame(tex, id, x, y, w, h) {
 
 /** Load the stalls' pictures, in the stall town only (resolves when they have
  *  come or been given up on for now). */
+import { marker } from './worldMarkers.js';
 export function loadStallArt() {
+  if (WORLD_CUTOFF) return Promise.resolve(null);
   if (!stallTownOn()) return Promise.resolve(null);
   if (!_set) {
     // Preload can run before WebGL is ready. Let Pixi choose its parser after
@@ -70,7 +73,7 @@ export function loadStallArt() {
 /* Each entity renderer owns one small performance. Only a visible stall in
  * the preview can start one. A late or failed atlas never hides a vendor. */
 export function updateMarket(life, displays, S, now, wind, cues) {
-  if (!stallTownOn() || !displays?.size || !S.npcs?.length) return life?.destroy();
+  if (WORLD_CUTOFF || !stallTownOn() || !displays?.size || !S.npcs?.length) return life?.destroy();
   if (!_got.courier) _set?.ensure();
   const quiet = quietMarket(S, now);
   const map = typeof window !== 'undefined' && !!window.__btWorldMap?.open;
@@ -101,7 +104,7 @@ export function npcStall(layer, display, npc) {
   }
   const own = stallArtFor(npc && npc.name);
   const art = MARKET_VIEWS[npc.name];
-  const t = art ? (_got.booths && frame(_got.booths, art.cell, ...art.frame))
+  const t = WORLD_CUTOFF ? marker("Stall", 110, 82) : art ? (_got.booths && frame(_got.booths, art.cell, ...art.frame))
     : own && _got[own.key];
   if (!t) { if (_set) _set.ensure(); return; }
   const st = new Sprite(t);
@@ -116,9 +119,10 @@ export function npcStall(layer, display, npc) {
   st.y = (npc.spawnY ?? npc.y) + (art ? art.dy : -back);
   display._stall = st;
   layer.addChild(st);
-  const key = own ? own.key : art.key;
+  const key = own ? own.key : art?.key || npc.id;
   _shown[key] = { key, stall: st, banner: null };
-  if (own?.banner) hangBanner(display, npc, own);
+  if (WORLD_CUTOFF) display.once('destroyed', () => t.destroy(true));
+  else if (own?.banner) hangBanner(display, npc, own);
   display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
 }
 

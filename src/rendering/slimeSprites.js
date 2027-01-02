@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* Slime monster sprite-sheet loader for the Pixi renderer.
  *
  * Mirrors the Canvas 2D path in BroTown.jsx (~line 1384):
@@ -144,6 +145,7 @@ async function loadSheet(state) {
  *  calls.  Caller can `await loadSlimeSprites()` if it cares about
  *  completion (the renderer doesn't — it polls hasState() per frame). */
 export function loadSlimeSprites() {
+  if (WORLD_CUTOFF) return loadSlimeSingles();
   if (loadPromise) return loadPromise;
   /* Walking: the strips through the door (the singles are loadSlimeSingles') */
   loadPromise = SLIME_WALK ? Promise.all(WALKING.map(loadSheetTracked)) : Promise.all(Object.keys(SHEETS).map(loadSheet));
@@ -185,6 +187,14 @@ if (typeof window !== 'undefined') {
  *  rest (loadSlimeSprites). */
 let singlesPromise = null;   /* kept: the splat and the orb, global for the page's life; unloadSlimeSprites lets only the strips go (v2.3.6041, TRAPS §49) */
 export function loadSlimeSingles() {
+  // Keep the legacy shot fallback and loot anchors without the monster sheet.
+  if (WORLD_CUTOFF) {
+    if (!singlesPromise) singlesPromise = import('./worldMarkers.js').then(({ marker }) => {
+      SHEETS.remnants.frames = [marker('Loot', FRAME_W, FRAME_H)];
+      SHEETS.projectile.frames = [marker('Orb', FRAME_W, FRAME_H)];
+    });
+    return singlesPromise;
+  }
   if (!singlesPromise) singlesPromise = Promise.all(Object.keys(SHEETS).filter((k) => !WALKING.includes(k)).map((k) => (LIT_SINGLES ? loadSingleLit(k) : loadSheet(k))).concat(loadHitStill()));
   return singlesPromise;
 }

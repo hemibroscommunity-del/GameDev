@@ -8,7 +8,13 @@ the wrong perspective (top down instead of 3/4 view and some of them included
 props like boulders that look bad standing beside them)."*
 
 **Tags:** 7080 to 7099, one a PR, in order; a second block, 7160 to 7179,
-since v2.3.7160 (the first is spent).
+since v2.3.7160 (the first is spent). The third block is 7520 to 7539.
+The world cutoff uses 7533 after the starter and run updates in PRs #2753 and #2754.
+
+**World cutoff (tag 7533).** Production uses named markers in place of
+unverified world sheets. Keep placement data, doors, collision and controls.
+Check the service panel, north gate and a field fight, and trace requests.
+Build with VITE_WORLD35_ONLY=0 to restore the previous visuals.
 **Read:** `CLAUDE.md` (the art law); `docs/WORLD-BIBLE.md` part 6;
 `public/tools/style/bible.js`; `docs/WORLD-MAP-PIPELINE.md`.
 **Not yours without asking the orchestrator:** a ground picture, the plan,

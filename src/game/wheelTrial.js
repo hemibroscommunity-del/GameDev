@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from './worldCutoff.js';
 /* ═══ v2.3.2943: THE WHEEL TRIAL — the game's side of the ground worker ═══
  *
  * `?trial=wheel` (src/game/worldTrial.js) turns the World View into the whole
@@ -141,6 +142,7 @@ export function wheelObjectsOn() {
 /* v2.3.2983: `?nolife` leaves the buildings still -- no smoke, lamps,
    sparks or glints (src/rendering/wheelLife.js) -- to tell their cost */
 export function wheelLifeOn() {
+  if (WORLD_CUTOFF) return false;
   return !swHas('nolife');
 }
 const _stopFns = new Set();
@@ -370,6 +372,7 @@ export function wheelStart() {
          new address.  Its own message, first (the worker's queue keeps the
          order); a worker that does not know it ignores it and asks at a
          fresh address, as before, as it does with no version (npm run dev) */
+      if (WORLD_CUTOFF) w.postMessage({ type: 'worldCutoff' });
       w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });
       w.postMessage({ type: 'init', search, painted: PAINTED_WORLD, moving: _waterMoves, palette: _palette, size });
     });

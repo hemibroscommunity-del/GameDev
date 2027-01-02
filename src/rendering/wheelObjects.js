@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.2975: THE WHEEL'S OBJECTS — buildings, trees, rocks and props ═══
  *
  * Owner, 2026-10-02, with a zip of every object but the Town Hall: "Wire
@@ -410,6 +411,7 @@ async function readPageBottoms(sheet, bytes) {
 const _pages = new Map();     /* page index -> { state: 'loading'|'ready'|'failed', sheet, wanted, p, palette } */
 let _loading = 0;
 let _pageRev = 0;    /* only changes to the ready set, independent of resettable QA counts */
+import { markerPage } from './worldMarkers.js';
 function loadPage(ix, k) {
   let rec = _pages.get(k);
   if (rec) return rec.p;
@@ -431,7 +433,7 @@ function loadPage(ix, k) {
   };
   /* v2.3.3190: as colour numbers where the game draws them so (above) */
   const st = paletteStats();
-  const load = paletteOn() && ix.palette[k]
+  const load = WORLD_CUTOFF ? Promise.resolve(markerPage(ix, k)) : paletteOn() && ix.palette[k]
     ? loadPalettePage(url, image).catch(() => null).then((sheet) => {
       if (sheet) { rec.palette = true; st.pages++; return sheet; }
       /* (let go while it was read -- the Wheel left, a rebuild: nothing to load) */
@@ -472,6 +474,7 @@ function notePageLoad(name, rec, ok) {
    numbers were read (and never loaded as a picture) must not unload the
    picture a later wish for the same page is loading */
 function freeSheet(url, rec, sheet) {
+  if (WORLD_CUTOFF) { sheet?.destroy(); return; }
   if (rec.palette) { try { if (sheet) sheet.destroy(true); } catch (e) { /* gone */ } return; }
   if (rec.picture) Assets.unload(url).catch(() => {});
 }
@@ -637,7 +640,7 @@ export class WheelObjects {
     const pagesChanged = this._visIx !== ix || this._visRev !== _pageRev;
     if (pagesChanged) {
       let ready = 0, mb = 0;
-      for (const [k, rec] of _pages) if (rec.state === 'ready') { ready++; mb += rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k]; }
+      for (const [k, rec] of _pages) if (rec.state === 'ready') { ready++; mb += WORLD_CUTOFF ? rec.sheet.bytes / 1048576 : rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k]; }
       wheelObjectStats.pages = ready;
       wheelObjectStats.mb = Math.round(mb * 10) / 10;
       this._blockAt = null;
@@ -682,7 +685,7 @@ export class WheelObjects {
           if (pictureIn && !jumped && !this._late.has(i)) { this._late.add(i); wheelObjectStats.lateDraws++; }
           return;
         }
-        const tex = rec.sheet && rec.sheet.textures && rec.sheet.textures[ix.frame[ix.pk[i]]];
+        const tex = rec.sheet && rec.sheet.textures && rec.sheet.textures[(WORLD_CUTOFF && ix.o.flip[i] ? "~" : "") + ix.frame[ix.pk[i]]];
         if (!tex) return;
         const pic = new Sprite(tex);
         pic.anchor.set(ix.ax[ix.pk[i]], 1);

@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* Variant-side sprite registry.  Each entry exposes a uniform
  * interface so the renderer can dispatch without per-variant code.
  *
@@ -239,6 +240,7 @@ export const VARIANT_SPRITES = {
    pays for the ~10-20MB of variant textures.  Each variant's load() caches
    internally, so per-variant kicks are idempotent. */
 export function loadAllVariantSprites() {
+  if (WORLD_CUTOFF) return Promise.resolve([]);
   return Promise.all(
     Object.values(VARIANT_SPRITES)
       .map(v => (v.load ? v.load() : null))
@@ -261,7 +263,7 @@ export function variantSpritesFor(variantKey) {
   /* Lazy first-sighting load: the renderer calls this every frame for a visible
      monster; kick the variant's own loader once and let it fall back to the base
      archetype until the sheets land. */
-  if (_kicksOn && v && v.load && !_variantLoadKicked.has(variantKey)) {
+  if (!WORLD_CUTOFF && _kicksOn && v && v.load && !_variantLoadKicked.has(variantKey)) {
     _variantLoadKicked.add(variantKey);
     try { Promise.resolve(v.load()).catch(() => {}); } catch (e) { /* ignore */ }
   }

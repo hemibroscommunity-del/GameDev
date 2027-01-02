@@ -1,3 +1,4 @@
+import { WORLD_CUTOFF } from './worldCutoff.js';
 /* ═══ v2.3.2932: THE WORLD TRIAL ═══
  *
  * Owner, 2026-09-29: "Can we do one trial run where you just replicate the
@@ -377,7 +378,7 @@ async function preloadWheel() {
     try {
       const day = await import('./townsfolkDay.js');
       /* `?folkbake=0`: baked when first met, as before (mp-townride's comparison) */
-      const ahead = !sw('folkbake');
+      const ahead = !WORLD_CUTOFF && !sw('folkbake');
       if (day.folkWalkWanted() && ahead) {
         const er = await import('../rendering/systems/entityRenderer.js');
         const tw = await import('./townsfolkWalk.js');
