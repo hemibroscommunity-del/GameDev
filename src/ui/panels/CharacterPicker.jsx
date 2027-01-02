@@ -1,3 +1,4 @@
+import { plainSource, plainRecord, savedFace } from '@/rendering/bronze/plain.mjs';
 import React from 'react';
 import { BroStylePicker } from '../BroStylePicker.jsx';
 import { useBroStyle } from '../useBroStyle.js';
@@ -164,6 +165,13 @@ function Portrait({ entry }) {
     let alive = true;
     setUrl('');
     if (!look) return undefined;
+    if (plainSource) {
+      if (!plainRecord(look)) return undefined;
+      const read = new AbortController();
+      savedFace(document.createElement('canvas'), read.signal).then(u => { if (u && !read.signal.aborted) setUrl(u); })
+        .catch(() => { /* letter fallback */ });
+      return () => read.abort();
+    }
     const cos = peerCosmeticsFromWire(look);
     if (!portraitHasSubject(cos)) return undefined;
     const portrait = portraitOptsFromPeer(cos);

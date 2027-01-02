@@ -1,3 +1,4 @@
+import { plainSource } from './bronze/plain.mjs';
 /* ═══ v2.3.3716: THE BODY KEPT ONCE, COLOURED ON THE GRAPHICS CHIP BY ITS LOOK ═══
  *
  * The owner: "The game needs to be extremely memory efficient."  Every look --
@@ -138,6 +139,8 @@ const _atlasWanted = (() => { try { return !/(^|[?&])lookatlas=0(&|$)/.test(page
    Metal inlines too; nothing measured it before the judges) */
 let _why = 'default';
 function wantedByAddress() {
+  // v2.3.7535: signed hero pages carry their own materials.
+  if (plainSource) return false;
   try {
     /* v2.3.5228: this page's device, asked of game/deviceProfile.js by the
        choice itself (the lanes' `look` knob and its overrides: card O PR 8);

@@ -1,3 +1,4 @@
+import { plainSource } from './bronze/plain.mjs';
 import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 /* ═══ v2.3.1358: THE ANIMATION PRELOAD MANIFEST ═══
  *
@@ -371,7 +372,7 @@ export async function preloadWorldAnimations() {
   const groups = {
     /* v2.3.5256: the slimes' strips load as you walk (wheelMonsterArt.js), not here: only their splat and orb; `?slimewalk=0` as before */
     slime: WORLD_CUTOFF || SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites(),
-    playerDeath: loadPlayerDeathSprites(),
+    playerDeath: plainSource ? Promise.resolve() : loadPlayerDeathSprites(),
     /* v2.3.2712: the textures time of day, dust, blood and the crumbling
        corpse draw from -- minted in a canvas, not downloaded, but a first-use
        GPU upload is still the hitch the law forbids, and it would land on
@@ -436,13 +437,13 @@ export async function preloadWorldAnimations() {
        strip this size is precisely the mid-play hitch the law forbids, and it
        would land at the most dramatic moment the bow has. */
     arrowBlast: ensureArrowBlastTex(),
-    traits: preloadTraits(),
+    traits: plainSource ? Promise.resolve() : preloadTraits(),
     /* v2.3.2023: five stills per cape.  Global rather than per-zone -- a cape
        is worn everywhere, so it belongs on the gate with the player's own
        art, not behind a zone overlay. */
-    capes: preloadCapes(),
+    capes: plainSource ? Promise.resolve() : preloadCapes(),
     /* v2.3.7165: ?newbro=1, his armour and shirt on his standing (newBroGearSheets.js); nothing with the switch off */
-    newBroGear: loadNewBroGear(),
+    newBroGear: plainSource ? Promise.resolve() : loadNewBroGear(),
     /* v2.3.1672: NPC art.  GLOBAL, not per-zone: the only NPC art today is
        Mayor Bro, who stands in town — and town is a resident hub that is
        never freed (see the ZONE-ASSET EXCEPTION in CLAUDE.md), so there is no
@@ -613,8 +614,8 @@ export async function preloadWorldAnimations() {
      not gating per se.  The loading screen is allowed to take longer
      (CLAUDE.md, preloading is LAW). */
   const wave2 = {
-    fullset: preloadFullsetFigures(),
-    jogHeads: preloadJogHeadOverlays(),
+    fullset: plainSource ? Promise.resolve() : preloadFullsetFigures(),
+    jogHeads: plainSource ? Promise.resolve() : preloadJogHeadOverlays(),
   };
   timeLoadGroups(wave2);
   await settleGroups(wave2, report);

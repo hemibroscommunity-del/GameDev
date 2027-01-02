@@ -1,3 +1,6 @@
+import { plainSource } from '@/rendering/bronze/plain.mjs';
+import {watchStarter,starterShown} from '@/rendering/bronze/starter.mjs';
+import { starterFace } from '@/rendering/bronze/appearance.mjs';
 import { onBroStyleChange } from '../../game/broStyle.js';
 import { getEyewearColor, onEyewearColorChange, eyewearColorTarget } from '../../rendering/traits/eyewearColorCatalog.js';
 import React, { useEffect, useRef, useState, startTransition } from 'react';   /* v2.3.4470: + startTransition (the band's beat) */
@@ -1208,8 +1211,19 @@ export const BottomDashboard = () => {
   useEffect(() => {
     let alive = true;
     let seq = 0;
+    let controller;
     const regen = () => {
       const mine = ++seq;
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      if (plainSource) {
+        setProfilePortrait('');
+        if (starterShown()) starterFace(document.createElement('canvas'), signal)
+          .then(url => { if (alive && url && mine === seq) setProfilePortrait(url); })
+          .catch(() => {});
+        return;
+      }
       portraitDataUrl({
         skin: getSkin(), pants: getPants(), shoes: getShoes(),
         hair: getHair(), hairColor: hairColorTarget(getHairColor()),
@@ -1222,10 +1236,11 @@ export const BottomDashboard = () => {
         species: getSpecies(),   /* v2.3.2682 */
         shirt: getShirt(), shirtColor: shirtColorTarget(getShirtColor()),
       /* v2.3.6959 (card OG part 38): the head composed at 3x, nearest (characterPortrait.js crispHeadOn; `?crisphead=0` the 96 px) */
-      }, true, crispHeadOn() ? CRISP_HEAD_SCALE : 1).then(url => { if (alive && url && mine === seq) setProfilePortrait(url); });
+      }, true, crispHeadOn() ? CRISP_HEAD_SCALE : 1, starterShown() ? cv => starterFace(cv,signal) : undefined)
+      .then(url => { if (alive && url && mine === seq) setProfilePortrait(url); });
     };
     regen();
-    const unsubs = [onBroStyleChange(regen), onSkinChange(regen), onHairChange(regen), onHairColorChange(regen),
+    const unsubs = [watchStarter(regen), onBroStyleChange(regen), onSkinChange(regen), onHairChange(regen), onHairColorChange(regen),
       onHeadwearChange(regen), onHatColorChange(regen),
       onFacialHairChange(regen), onFacialHairColorChange(regen),
       onShirtChange(regen), onShirtColorChange(regen), onEyeColorChange(regen), /* v2.3.1928 */
@@ -1233,7 +1248,7 @@ export const BottomDashboard = () => {
       onEyeStyleChange(regen), /* v2.3.2643: same rule, same change */
       onSpeciesChange(regen), /* v2.3.2682: same rule, same change */
       onPantsChange(regen), onShoesChange(regen)];
-    return () => { alive = false; unsubs.forEach(u => u && u()); };
+    return () => { controller?.abort(); alive = false; unsubs.forEach(u => u && u()); };
   }, []);
   /* Native non-passive touchmove preventDefault on the dashboard.
      Stops iOS from interpreting an upward swipe over the bars/buttons

@@ -138,7 +138,7 @@ function controls(){
     return {texture:frame.texture,cell:[...frame.cell,q.j],stamp:q.entry?.stamp??t,
       pine:[q.k,q.j,q.r],reaction:q.rx,seat:q.rx?.jump77?sprite=>bind77(sprite,d,s._standInFootY,true):undefined,mask:q.rx?undefined:()=>clip(q,view),commit(){previous=q}}
   }
-  return {reset,fire,prepare,first,tip,glow,select,echo(msg){
+  return {reset,fire,prepare,first,tip,glow,select,drawnX,echo(msg){
     if(clock?.current()&&!clock.echo(msg)&&!clock.current())reject()
   }}
 }

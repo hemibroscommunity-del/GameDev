@@ -1,3 +1,4 @@
+import { plainSource } from './bronze/plain.mjs';
 import { WORLD_CUTOFF } from '../game/worldCutoff.js';
 import { start as startBronze } from './bronze/host.mjs';
 /**
@@ -132,12 +133,12 @@ export function preloadPlayerAssets() {
   lockBroStyle();
   _preStep('start');
   return Promise.allSettled([
-    loadPlayerSprites(),
-    loadWeaponSprites(),
-    loadShieldSprites(),
+    plainSource ? null : loadPlayerSprites(),
+    plainSource ? null : loadWeaponSprites(),
+    plainSource ? null : loadShieldSprites(),
     loadPlayerAnchors(),
-    preloadGear(),
-    preloadBodyAll(),
+    plainSource ? null : preloadGear(),
+    plainSource ? null : preloadBodyAll(),
     /* v2.3.1022: hold the intro until the starting-zone (town) map is in the
        Assets cache -> no black-ground flash on join.  Warmed early at modal
        time, so this is a cached/in-flight await (~0ms) unless the network is
@@ -149,7 +150,7 @@ export function preloadPlayerAssets() {
     townSkippedOnTheWay() ? null : preloadStartZoneMap('town'),
     /* v2.3.1022: warm the swing/bowshot gear sheets (network-only, parallel)
        so the first armored attack doesn't cold-load mid-combat. */
-    preloadCombatGear(),
+    plainSource ? null : preloadCombatGear(),
     /* v2.3.1358 (owner directive — CLAUDE.md "Animation preloading is
        LAW"): every GLOBAL animation — slime + player-death sheets, all
        EffectsRenderer strips (skill + attack stand-ins, icons), head
@@ -186,22 +187,22 @@ export function preloadPlayerAssets() {
 function _broChain(results) {
   const later = spareLaterOn();
   noteSpareLater(later);
-  planPrewarmProgress();
+  if (!plainSource) planPrewarmProgress();
   const { screen } = broChain(later, {
-    masks: () => prewarmMaskedBodyFrames(),
+    masks: () => plainSource ? undefined : prewarmMaskedBodyFrames(),
     /* behind the screen (?sparelater=0): `fast`, as before.  After it: the
        pass `later` (entityRenderer.js), its end the first one that runs to it */
-    alt: later
+    alt: plainSource ? () => {} : later
       ? () => { prewarmAltWornSets({ later: true }).catch(() => {}); return whenSpareSetsBaked(); }
       : () => prewarmAltWornSets({ fast: true }),
     /* v2.3.701: force GPU upload of the baked textures behind the intro
        so early play doesn't pay lazy first-draw upload stalls. */
-    upload: () => uploadBakedTextures(_appRef && _appRef.renderer),
+    upload: () => plainSource ? undefined : uploadBakedTextures(_appRef && _appRef.renderer),
     /* v2.3.1022: also GPU-upload the gear sheets (idle/jog + the preloaded
        swing/bowshot strips) so a first armored turn/swing doesn't pay a
        lazy first-draw upload.  Staggered + dedup'd; appended here so it runs
        after the bake and never blocks the parallel network preloads above. */
-    gear: () => uploadGearTextures(_appRef && _appRef.renderer),
+    gear: () => plainSource ? undefined : uploadGearTextures(_appRef && _appRef.renderer),
     warm: () => {
       /* v2.3.1361: init the damage-popup BitmapText pipe (batcher/shader
          + glyph-atlas GPU upload) behind the intro — it was the last
@@ -238,6 +239,7 @@ function _broChain(results) {
  * Warm the shared sheets only. The body, hand anchors and fitted gear are
  * cached by pose, so loading them here would pin the first style previewed. */
 export function prewarmBaseSheets() {
+  if (plainSource) return Promise.resolve([]);
   return Promise.allSettled([loadWeaponSprites(), loadShieldSprites()]);
 }
 
@@ -498,9 +500,9 @@ export async function initPixiRenderer(canvas) {
 
   // Load player sprite sheets (non-blocking — entityRenderer falls back
   // to procedural Graphics on the first few frames before sheets resolve).
-  loadPlayerSprites().catch((err) => console.warn('Player sprites failed to load, using procedural fallback:', err));
+  if (!plainSource) loadPlayerSprites().catch((err) => console.warn('Player sprites failed to load, using procedural fallback:', err));
   // Player death animation — 21-frame transformation (alive -> skeleton -> bone pile).
-  loadPlayerDeathSprites().catch((err) => console.warn('Player death sprites failed to load, using fade-rotate fallback:', err));
+  if (!plainSource) loadPlayerDeathSprites().catch((err) => console.warn('Player death sprites failed to load, using fade-rotate fallback:', err));
   // Same for slime monsters (idle / shoot / hit / death / remnants).
   /* v2.3.5256: walking, only the splat and the orb here (wheelMonsterArt.js loads the strips as a slime comes near) */
   (WORLD_CUTOFF || SLIME_WALK ? loadSlimeSingles() : loadSlimeSprites()).catch((err) => console.warn('Slime sprites failed to load, using procedural fallback:', err));
@@ -516,9 +518,9 @@ export async function initPixiRenderer(canvas) {
      dead weight on the iPhone's WebGL budget.  Each variant still falls back to
      the base archetype until its sheet lands. */
   // Weapon icons (sword / bow / staff).
-  loadWeaponSprites().catch((err) => console.warn('Weapon sprites failed to load, using procedural fallback:', err));
+  if (!plainSource) loadWeaponSprites().catch((err) => console.warn('Weapon sprites failed to load, using procedural fallback:', err));
   // Shield (front / 3-quarter / side wood-shield views).
-  loadShieldSprites().catch((err) => console.warn('Shield sprites failed to load, using procedural arc fallback:', err));
+  if (!plainSource) loadShieldSprites().catch((err) => console.warn('Shield sprites failed to load, using procedural arc fallback:', err));
   // Per-frame hand anchors + weapon grip points.
   loadPlayerAnchors().catch((err) => console.warn('Player anchors failed to load, using procedural fallback:', err));
   /* v2.3.1119: zone maps load PER-ZONE on entry, not all 12 up front.  Each

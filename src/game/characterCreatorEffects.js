@@ -1,4 +1,5 @@
-import {plainPortrait, portraitHeading} from '../rendering/bronze/plain.mjs';
+import { heroLabels } from '../data/heroLabels.js';
+import {plainSource, plainPortrait, portraitHeading} from '../rendering/bronze/plain.mjs';
 import { drawCharacterPortrait, prewarmPortraitDirs } from '@/rendering/characterPortrait.js';
 import { prewarmBaseSheets } from '@/rendering/pixiRenderer.js';
 import { preloadTraitThumbs } from '@/rendering/traitThumbs.js';
@@ -318,6 +319,30 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
   function draw() {
   portraitRequest?.abort();
   const request = portraitRequest = sel.plainAllowed?.() && portraitHeading(sel) ? new AbortController() : null;
+  // v2.3.7535: route the registered portrait directly to the picker.
+  // The old composer must never paint a different body while it decodes.
+  if (typeof plainSource !== 'undefined' && plainSource) {
+    const size = 256 * Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+    off.width = off.height = size;
+    const placeholder = label => {
+      const ctx = off.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold ' + Math.round(size / 17) + 'px sans-serif';
+      ctx.fillText(label, size / 2, size / 2);
+      blit();
+    };
+    if (!request) return placeholder(heroLabels.appearance);
+    return plainPortrait(sel, off, request.signal).then(painted => {
+      if (request.signal.aborted) return;
+      if (!painted) return placeholder(heroLabels.character);
+      _figBounds = measureFigure(off);
+      blit();
+    }).catch(() => {
+      if (!request.signal.aborted) placeholder(heroLabels.character);
+    });
+  }
   return drawCharacterPortrait(off, Object.assign(portraitLook(sel), {
     /* v2.3.1300: baked contact shadow — login preview only (exports and
        headshots keep a clean figure). */
@@ -333,17 +358,6 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
        because portraitDataUrl's headshot crop uses raw pixel coords. */
     scale: Math.round(window.devicePixelRatio || 1),
   })).then(function () {
-    if (request?.signal.aborted) return;
-    if (request && portraitHeading(sel)) {
-      _figBounds = measureFigure(off);
-      blit();
-      return plainPortrait(sel,off,request.signal).then(painted => {
-        if (painted && !request.signal.aborted) {
-          _figBounds = measureFigure(off);
-          blit();
-        }
-      }).catch(() => {}); // The normal portrait is already on the canvas.
-    }
     /* v2.3.715: warm the other 7 angles for whatever is selected NOW, so
        rotating never waits on the network. */
     prewarmPortraitDirs({ broStyle: sel.broStyle, hair: hairSel, facialHair: facialHairSel, headwear: headwearSel, eyewear: eyewearSel, eyeStyle: eyeStyleSel, species: speciesSel });   /* v2.3.2643: + the eye style; v2.3.2682: + the species */
@@ -547,6 +561,7 @@ export function wireSplashPrewarm(showNameModal) {
      there is no town ground to flash, and this was the last thing loading its
      11.3 MB map on the way in (mp-gpuaudit found it). */
   try { if (!townSkippedOnTheWay()) import('@/rendering/tiledMaps.js').then((m) => m.preloadStartZoneMap('town')).catch(function () {}); } catch (e) {}
+  if (typeof plainSource !== 'undefined' && plainSource) return; // The fixed mannequin uses its own signed portrait.
   /* v2.3.1023: warm the trait thumbnails (hair/hat/beard/shirt) up front so the
      customizer's category tiles appear instantly instead of fetching on tab
      open.  Cheap now that the thumbs are shrunk to 128px (~191KB total). */

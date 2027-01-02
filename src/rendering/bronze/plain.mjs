@@ -44,12 +44,26 @@ export async function bitmap(h,signal){
 // Only the next real frame may promote a completed decode to GPU ownership.
 export function plainOwner(bank,upload,decode=bitmap){
   let page,pending,previous,failed
-  function retire(){
+  function retire(keepSpawn=false){
+    // A reconnect while loading can discard the room many times. The still
+    // unclaimed public image has no socket, player data, texture or lease.
+    if(keepSpawn && !page && pending?.spawn){previous=failed=null;return}
     const old=page
     pending?.abort.abort()
     pending?.image?.close()
     page=pending=previous=failed=null
     try { old?.resource.destroy() } finally { old?.image.close() }
+  }
+  // A room can identify the starter before the first world draw. Decode
+  // the normal south spawn once. Only select() can consume this page.
+  function prepare(h,spawn=false){
+    if(!pending && h!==failed){
+      const q=pending={h,spawn,abort:new AbortController()}
+      decode(h,q.abort.signal).then(image=>{
+        if(pending!==q)image.close()
+        else q.image=image
+      }).catch(()=>{if(pending===q){failed=q.spawn?null:h;pending=null}})
+    }
   }
   function select(c,d,now,stride){
     if(!c?.live||d!==c.display||c.S._zoneLoading){retire();return null}
@@ -57,19 +71,14 @@ export function plainOwner(bank,upload,decode=bitmap){
     previous=motion(c.S,d,now,stride,previous)
     if(!previous)return null
     const h=bank.headings[previous.heading]
+    if(pending)pending.spawn=false
     if(pending && pending.h!==h){
       pending.abort.abort()
       pending.image?.close()
       pending=null
     }
     if(page?.h!==h){
-      if(!pending && h!==failed){
-        const q=pending={h,abort:new AbortController()}
-        decode(h,q.abort.signal).then(image=>{
-          if(pending!==q)image.close()
-          else q.image=image
-        }).catch(()=>{if(pending===q){failed=h;pending=null}})
-      }
+      prepare(h)
       if(!pending?.image)return null
       const image=pending.image,old=page
       pending=page=null
@@ -80,9 +89,9 @@ export function plainOwner(bank,upload,decode=bitmap){
     }
     const texture=page.resource.texture
     if(texture.destroyed||!texture.source||texture.source.destroyed){retire();return null}
-    return {texture,cell:h.cells[previous.index],stamp:now}
+    return {texture,cell:h.cells[previous.index],stamp:now,portraitPage:page}
   }
-  return {retire,select}
+  return {retire,select,prepare(){if(!page)prepare(bank.headings[4],true)}}
 }
 
 // Creator placement must be registered by the producer in the existing square
@@ -100,6 +109,10 @@ export function portraitHeading(sel,bank=plainSource){
 export async function plainPortrait(sel,off,signal){
   const h=portraitHeading(sel)
   if(!h)return false
+  return drawPlain(h,off,signal,()=>portraitHeading(sel)===h)
+}
+
+export async function drawPlain(h,off,signal,valid){
   const p=h.portrait
   // An optional sharp, preframed full figure takes precedence over game cell 22.
   const cell=h.cells[22]
@@ -113,7 +126,7 @@ export async function plainPortrait(sel,off,signal){
   if(rect?.length!==4||!rect.every(Number.isFinite)||rect[2]<=0||rect[3]<=0)return false
   const image=await bitmap(p||h,signal)
   try {
-    if(signal.aborted||portraitHeading(sel)!==h)return false
+    if(signal.aborted||!valid())return false
     const S=off.width
     const crop=p?[0,0,image.width,image.height]:h.cells[22].slice(0,4)
     const ctx=off.getContext('2d')
@@ -122,4 +135,26 @@ export async function plainPortrait(sel,off,signal){
     if(import.meta.env.VITE_BRONZE_TRACE==='1')globalThis.__portrait199={k:h.k,sha:(p||h).sha,rect}
     return true
   } finally { image.close() }
+}
+
+// v2.3.7535. A menu portrait is never an equipment receipt. A different
+// saved face gets the existing letter tile, not another player's artwork.
+export function plainRecord(look){
+  if(!look||typeof look!=='object'||Array.isArray(look))return false
+  return ['hw','fh','hr','ew','sc','es','st'].every(k=>(look[k]??'none')==='none')&&
+    ['sk','hc','htc','fhc','ewc','stc','pt','sh','ec'].every(k=>(look[k]??'default')==='default')&&
+    !['th','tt','sa','sb','pa','pb','ta','tf','tm','tb','tr','sp','pp','fp'].some(k=>look[k])&&
+    (look.hg??'average')==='average'&&(look.fr??'medium')==='medium'
+}
+
+export async function savedFace(cv,signal){
+  const p=plainSource?.headings[4]?.portrait
+  if(!p||p.w!==336||p.h!==910)return null
+  const image=await bitmap(p,signal)
+  try{
+    if(signal.aborted)return null
+    cv.width=cv.height=144
+    cv.getContext('2d').drawImage(image,96,0,144,144,0,0,144,144)
+    return cv.toDataURL()
+  }finally{image.close();cv.width=cv.height=0}
 }

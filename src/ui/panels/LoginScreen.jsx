@@ -1,3 +1,4 @@
+import { plainSource } from '@/rendering/bronze/plain.mjs';
 import React from 'react';
 import { BT_AUDIO } from '@/data/index.js';
 import { nextSplashPhase } from '@/game/splashScene.js';
@@ -151,6 +152,7 @@ export const LoginScreen = ({ onCreateNew, onPlay, checking, fromCreator, onMenu
      lands in the same image cache drawCharacterPortrait reads, so a hit
      costs nothing and a miss is what we have today. */
   React.useEffect(() => {
+    if (plainSource) return;
     let cancelled = false;
     /* Dynamic import so the portrait module is not pulled into the login
        screen's own critical path — the point is to spend IDLE time, not to

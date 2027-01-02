@@ -101,6 +101,26 @@ export function receipts(retire) {
     const proof = Object.freeze({self:j.self, owner:j.id, epoch, look, kit:plan(manifest,key,0,extended(key)?'flow':false).kit});
     return select(manifest,true,key,proof,proof) ? {key, proof, refs:shown.map(k => r[k])} : null;
   }
+  // v2.3.7535: default mannequin only. A stowed weapon is not painted.
+  // Require the room and the equipped local record to agree for every visible slot.
+  function figure(state,ws,look) {
+    const j=joined,r=state?.rpg,slot=r?.activeSlot
+    if(!j || j.key!=='none' || state!==j.state || r!==j.rpg || state.myId!==j.id ||
+       ws!==j.socket || ws.readyState!==1 || j.pending || !slots.has(slot) ||
+       state.currentZone!=='wheel' || slot!==j.echo.activeSlot ||
+       r.gloves || j.echo.gloves || r.shield || j.echo.shield) return null
+    const absent=k=>r[k]===null && j.echo[k]===null
+    const matched=k=>exact(r[k],gear[k]) && exact(j.echo[k],gear[k]) &&
+      r[k].gid===j.echo[k].gid && r[k].quality===j.echo[k].quality
+    const base=absent('armor')&&absent('legsArmor')&&look===plainLook
+    const plate=matched('armor')&&matched('legsArmor')&&r.armor.gid!==r.legsArmor.gid&&
+      look===plainLook.replace('/tshirt/none/none/','/tshirt/coppergreaves/copperplate/')
+    if(!base&&!plate)return null
+    if(slot==='melee')return absent('weapon')?(base?'plain':'plate'):null
+    const k=activeWeapon[slot]
+    if(!matched(k)||[r.armor?.gid,r.legsArmor?.gid].includes(r[k].gid))return null
+    return (slot==='staff'?'staff-':'bow-')+(base?'base':'plate')
+  }
   function unarmed(state,ws,look) {
     const j=joined,r=state?.rpg
     if(!j || j.key!=='none' || look!==plainLook || state!==j.state || r!==j.rpg ||
@@ -109,5 +129,5 @@ export function receipts(retire) {
        r.gloves || j.echo.gloves) return false
     return [...parts,'shield'].every(k=>j.echo[k]===null && r[k]===null)
   }
-  return { unarmed, message, intent, close, inspect, choice:()=>joined?.key };
+  return { figure, unarmed, message, intent, close, inspect, choice:()=>joined?.key };
 }

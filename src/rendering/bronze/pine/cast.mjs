@@ -2,12 +2,12 @@
 const sin=Math.sin(35*Math.PI/180),cos=Math.cos(35*Math.PI/180)
 const slot=a=>((Math.round(a*8/Math.PI)%16)+16)%16
 const row=(list,t)=>Number.isFinite(t)&&t>=0?list.findLast(([ms])=>ms>=0&&ms<=t)?.[2]??null:null
-export function castClock(m){
+export function castClock(m,look='goggles'){
  let active=null
  const stop=()=>{active=null}
  function begin(s,receipt,b,shot,mode){
   stop()
-  if(!receipt||receipt.key!=='goggles'||receipt.proof.owner!==s.myId||
+  if(!receipt||receipt.key!==look||receipt.proof.owner!==s.myId||
      s.rpg.activeSlot!=='staff'||!(s.rpg.hp>0)||s._dying||s._specialAttack||!b||
      b!==s.arrows.at(-1)||!b.isStaff||b.ownerId!=null||b.isSpecial||b.retreat||b.big||b._releaseElem||
      b._projElem||b.element||b._fxSeen!=null||!Number.isFinite(b.ang)||b.ang!==s._staffCastAng||

@@ -1,3 +1,7 @@
+import { heroLabels } from '../../../data/heroLabels.js';
+import { plainSource } from '@/rendering/bronze/plain.mjs';
+import {starterShown,watchStarter} from '@/rendering/bronze/starter.mjs';
+import { starterFigure } from '@/rendering/bronze/appearance.mjs';
 import { onBroStyleChange } from '../../../game/broStyle.js';
 import { getShirt, onShirtChange } from '@/rendering/traits/shirtCatalog.js';
 import { wornShirt } from '@/rendering/traits/shirtStyles.js';
@@ -158,6 +162,7 @@ export function localPortraitOpts(dir, weapon, shield, extra) {
    the thing about to hit him reads as a bug -- which is exactly how the
    owner reported it. */
 export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDrawn }) => {
+  const starter = React.useSyncExternalStore(watchStarter, starterShown, starterShown);
   const ref = React.useRef(null);
   const rev = useWardrobeRev();
 
@@ -181,6 +186,7 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
        to know where the figure landed on it (__btFigure) -- StatDemo plants
        its attack frames on those feet. */
     const opts = localPortraitOpts(dir, weapon, shield, weaponOut ? { scale, weaponOut: true } : { scale });
+    const controller = new AbortController();
     const run = (attempt) => {
       drawCharacterPortrait(cv, opts)
         .catch(() => { /* a missing sheet degrades to a bare figure, never a throw */ })
@@ -193,11 +199,27 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
           if (onDrawn) onDrawn(cv);
         });
     };
-    run(0);
-    return () => { alive = false; if (retryTimer) clearTimeout(retryTimer); };
+    if (plainSource && !onDrawn) {
+      const label = () => {
+        if (!alive) return;
+        cv.width = cv.height = 256 * scale;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = 'white'; ctx.textAlign = 'center';
+        ctx.font = 'bold ' + 21 * scale + 'px sans-serif';
+        ctx.fillText(heroLabels.player, cv.width / 2, cv.height / 2);
+      };
+      if (!starter || shield) label();
+      else starterFigure(cv, opts.dir, controller.signal, scale)
+        .then(drawn => { if (!drawn) label(); }).catch(label);
+    }
+    else if (!starter || (starter==='plain' && (weapon || weaponOut)) || shield || onDrawn) run(0);
+    else starterFigure(cv, opts.dir, controller.signal, scale)
+      .catch(() => false)
+      .then(drawn => { if (alive && !drawn) run(0); });
+    return () => { controller.abort(); alive = false; if (retryTimer) clearTimeout(retryTimer); };
     /* The weapon and shield materials drive their art. The server replaces
        the objects on each delta, so key on the values that change the drawing. */
-  }, [rev, scale, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, shield && shield.gearBase, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
+  }, [starter, rev, scale, dir, weapon && (weapon.id || weapon.type), weapon && weapon.gearBase, !!shield, shield && shield.gearBase, !!weaponOut]);   /* v2.3.2230: dir joins the deps -- a facing the effect never re-reads is a facing that silently sticks */
 
   const winW = crop ? cropWidth(size) : size;
   /* Slide the canvas so the figure's measured centre lands in the window's

@@ -106,6 +106,14 @@ function selfStandIns(fx, out) {
   for (let i = 0; i < SELF_STAND_IN_SETS.length; i++) walkSet(fx[SELF_STAND_IN_SETS[i]], out, 0);
 }
 
+// v2.3.7535. The fitted host replaces all visible figure parts on a
+// submitted draw, including unnamed layers. Reuse the exact caster walk
+// so world labels, bars, shadows and non-casting particles stay untouched.
+export function collectLocalParts(pd, fx, out) {
+  walkDisplay(pd, out, pd._uiLayer);
+  selfStandIns(fx, out);
+}
+
 const MONSTER_CELL = 256;   /* a look's cell (liveScalePx is measured against it) */
 
 /**
